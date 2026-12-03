@@ -14,6 +14,15 @@ declare
   v_json jsonb;
   x uuid;
 begin
+  -- Discord sync calls are queued only when the Vault secrets exist (set up in build step 3). Without
+  -- them, add dummy ones here; they and the queued requests roll back with the test, so nothing is sent.
+  if not exists (select 1 from vault.secrets where name = 'discord_sync_url') then
+    perform vault.create_secret('https://example.invalid/discord-sync', 'discord_sync_url');
+  end if;
+  if not exists (select 1 from vault.secrets where name = 'discord_sync_secret') then
+    perform vault.create_secret('test-only', 'discord_sync_secret');
+  end if;
+
   foreach x in array u loop
     insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     values (x, 'authenticated', 'authenticated', x || '@test.hal',
@@ -25,6 +34,7 @@ begin
   insert into public.staff_roles (user_id, role) values (u[1], 'admin'), (u[2], 'admin');
 
   select id into v_season from public.seasons where status in ('signups', 'regular', 'playoffs');
+  if v_season is null then insert into public.seasons (name, status) values ('AA ' || gen_random_uuid(), 'signups') returning id into v_season; end if;
   update public.seasons set status = 'signups', roster_lock_at = null where id = v_season;
   insert into public.teams (season_id, name, tag, captain_id, status) values (v_season, 'AA T ' || left(gen_random_uuid()::text, 4), 'AAT', u[2], 'approved') returning id into v_t;
   insert into public.teams (season_id, name, tag, captain_id, status) values (v_season, 'AA T2 ' || left(gen_random_uuid()::text, 4), 'AAU', u[5], 'approved') returning id into v_t2;

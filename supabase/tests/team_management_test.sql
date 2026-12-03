@@ -16,7 +16,7 @@ begin
     values (u, 'authenticated', 'authenticated', u || '@test.hal',
             jsonb_build_object('provider_id', 'd-' || u, 'full_name', 'user ' || left(u::text, 8)), now(), now());
   end loop;
-  update public.profiles set activision_id = 'p' || left(id::text, 8) || '#1234567', platform = 'xbox',
+  update public.profiles set cod_rank = 'gold', activision_id = 'p' || left(id::text, 8) || '#1234567', platform = 'xbox',
                              age_confirmed_at = now(), controller_confirmed_at = now()
    where id in (v_cap, v_co, v_p, v_late);
 

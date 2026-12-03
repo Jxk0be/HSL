@@ -52,7 +52,7 @@ begin
     insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     values (x, 'authenticated', 'authenticated', x || '@test.hal', jsonb_build_object('provider_id', 'd-' || x, 'full_name', 'ad' || left(x::text, 6)), now(), now());
   end loop;
-  update public.profiles set activision_id = 'ad' || left(id::text, 6) || '#1234567' where id = any (u);
+  update public.profiles set cod_rank = 'gold', activision_id = 'ad' || left(id::text, 6) || '#1234567' where id = any (u);
   ha := u[1:4];
   hb := u[5:8];
   v_admin := u[9];
@@ -235,6 +235,10 @@ begin
   v_checks := v_checks + 1;
 
   -- The last owner can't be removed.
+  -- A fresh database has no owner yet, so give it one (rolled back like everything else).
+  if not exists (select 1 from public.staff_roles where role = 'owner') then
+    insert into public.staff_roles (user_id, role) values (u[2], 'owner');
+  end if;
   begin
     delete from public.staff_roles where role = 'owner';
     if (select count(*) from public.staff_roles where role = 'owner') = 0 then

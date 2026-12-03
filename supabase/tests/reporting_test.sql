@@ -54,7 +54,7 @@ begin
     insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     values (x, 'authenticated', 'authenticated', x || '@test.hal', jsonb_build_object('provider_id', 'd-' || x, 'full_name', 'rp' || left(x::text, 6)), now(), now());
   end loop;
-  update public.profiles set activision_id = 'rp' || left(id::text, 6) || '#1234567' where id = any (u);
+  update public.profiles set cod_rank = 'gold', activision_id = 'rp' || left(id::text, 6) || '#1234567' where id = any (u);
   ha := u[1:4];
   hb := u[5:8];
 

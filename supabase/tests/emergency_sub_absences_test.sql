@@ -16,7 +16,7 @@ begin
     insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     values (x, 'authenticated', 'authenticated', x || '@test.hal', jsonb_build_object('provider_id', 'd-' || x, 'full_name', 'ab' || left(x::text, 6)), now(), now());
   end loop;
-  update public.profiles set activision_id = 'ab' || left(id::text, 6) || '#1234567', platform = 'xbox',
+  update public.profiles set cod_rank = 'gold', activision_id = 'ab' || left(id::text, 6) || '#1234567', platform = 'xbox',
                              age_confirmed_at = now(), controller_confirmed_at = now()
    where id = any (a || b || fa || array[v_admin]);
   insert into public.staff_roles (user_id, role) values (v_admin, 'admin');
@@ -63,11 +63,11 @@ begin
   exception when others then
     if sqlerrm like 'FAIL%' then raise; end if;
   end;
+  reset role;  -- available_players() is internal only (migration available_players_private)
   if public.available_players(v_match, v_ta) <> 3
      or (select count(*) from public.match_absences where match_id = v_match and team_id = v_ta) <> 2 then
     raise exception 'FAIL: absences not recorded';
   end if;
-  reset role;
   v_checks := v_checks + 2;
 
   -- A player from another team can't be marked out by this captain.

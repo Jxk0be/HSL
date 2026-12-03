@@ -55,11 +55,17 @@ These let GitHub Actions lint the database, apply migrations and deploy the Edge
 
 ### Your computer (`.env` in the repo root and `apps/web/.env.local`; never committed)
 
-`.env`: `SUPABASE_PROJECT_REF`, `SUPABASE_SERVICE_ROLE_KEY`, `DISCORD_APP_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID` (used by `pnpm commands:register`). `apps/web/.env.local`: the `VITE_` values above. See `.env.example` and `apps/web/.env.example`.
+`.env`: `SUPABASE_PROJECT_REF`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `DISCORD_APP_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID` (used by `pnpm commands:register`). `apps/web/.env.local`: the `VITE_` values above. See `.env.example` and `apps/web/.env.example`.
 
 ### In the app (Admin → Discord → Channels, owner only)
 
 Channel IDs for the ten bot channels (see `docs/discord-server-text.md`, step 7).
+
+### Database state (step 2, Dec 3, 2026)
+
+The Supabase project (`scyhqkkyuvtdojxyffzj`, "Hell Sent League", us-east-1, Postgres 17, PostgREST 17.1) has every migration applied with `npx supabase db push --remote` from a linked CLI (`npx supabase link --project-ref scyhqkkyuvtdojxyffzj`; the CLI v3 links and pushes with its login token, no database password needed). Every SQL test in `supabase/tests` passes there. Extensions `pg_cron`, `pg_net` (schema `extensions`) and Vault are on; buckets `screenshots` (private), `team-logos`, `season-media`, `map-media` (public) exist with their policies; the 7 pg_cron jobs are scheduled (they do nothing useful until the Vault secrets exist in step 3). The CLI v3 targets the local stack by default: always pass `--remote` (`db push --remote`, `db query --remote=scyhqkkyuvtdojxyffzj -f supabase/tests/<file>.sql`).
+
+Advisor baseline (expected, not to fix): security WARNs for SECURITY DEFINER functions callable by `anon`/`authenticated` (the RPC design: each re-checks permissions) and INFO "RLS enabled, no policy" on the service-role-only tables; performance INFO "unused index" until there is traffic.
 
 ## 2. First deploy, in order
 

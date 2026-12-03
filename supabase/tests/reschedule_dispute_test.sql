@@ -18,7 +18,7 @@ begin
     insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     values (x, 'authenticated', 'authenticated', x || '@test.hal', jsonb_build_object('provider_id', 'd-' || x, 'full_name', 'rs' || left(x::text, 6)), now(), now());
   end loop;
-  update public.profiles set activision_id = 'rs' || left(id::text, 6) || '#1234567' where id = any (u);
+  update public.profiles set cod_rank = 'gold', activision_id = 'rs' || left(id::text, 6) || '#1234567' where id = any (u);
 
   select id into v_season from public.seasons where status in ('signups', 'regular', 'playoffs');
   if v_season is null then
@@ -197,7 +197,7 @@ begin
 
   -- Every event reached the outbox.
   if (select array_agg(distinct type order by type) from public.notifications_outbox where id > v_outbox_before)
-     <> array['dispute_comment', 'dispute_opened', 'dispute_resolved', 'reschedule_accepted', 'reschedule_cancelled',
+     <> array['dispute_comment', 'dispute_opened', 'dispute_resolved', 'match_result', 'reschedule_accepted', 'reschedule_cancelled',
               'reschedule_declined', 'reschedule_expired', 'reschedule_requested'] then
     raise exception 'FAIL: outbox events wrong: %', (select array_agg(distinct type order by type) from public.notifications_outbox where id > v_outbox_before);
   end if;

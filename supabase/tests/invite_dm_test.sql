@@ -9,7 +9,7 @@ begin
     insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     values (x, 'authenticated', 'authenticated', x || '@test.hal', jsonb_build_object('provider_id', 'd-' || x, 'full_name', 'iv' || left(x::text, 6)), now(), now());
   end loop;
-  update public.profiles set activision_id = 'iv' || left(id::text, 6) || '#1234567', platform = 'xbox', age_confirmed_at = now(), controller_confirmed_at = now()
+  update public.profiles set cod_rank = 'gold', activision_id = 'iv' || left(id::text, 6) || '#1234567', platform = 'xbox', age_confirmed_at = now(), controller_confirmed_at = now()
    where id = any (u);
   select id into v_season from public.seasons where status in ('signups', 'regular', 'playoffs');
   if v_season is null then insert into public.seasons (name, status) values ('IV ' || gen_random_uuid(), 'signups') returning id into v_season; end if;

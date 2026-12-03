@@ -14,7 +14,7 @@ begin
     insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     values (x, 'authenticated', 'authenticated', x || '@test.hal', jsonb_build_object('provider_id', 'd-' || x, 'full_name', 'db' || left(x::text, 6)), now(), now());
   end loop;
-  update public.profiles set activision_id = 'db' || left(id::text, 6) || '#1234567', platform = 'xbox',
+  update public.profiles set cod_rank = 'gold', activision_id = 'db' || left(id::text, 6) || '#1234567', platform = 'xbox',
                              age_confirmed_at = now(), controller_confirmed_at = now()
    where id = any (u);
 

@@ -15,11 +15,11 @@ begin
     insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     values (x, 'authenticated', 'authenticated', x || '@test.hal', jsonb_build_object('provider_id', 'd-' || x, 'full_name', 'ci' || left(x::text, 6)), now(), now());
   end loop;
-  update public.profiles set activision_id = 'ci' || left(id::text, 6) || '#1234567' where id = any (u);
+  update public.profiles set cod_rank = 'gold', activision_id = 'ci' || left(id::text, 6) || '#1234567' where id = any (u);
 
   select id into v_season from public.seasons where status in ('signups', 'regular', 'playoffs');
   if v_season is null then
-    insert into public.seasons (name, status) values ('Checkin ' || gen_random_uuid(), 'regular') returning id into v_season;
+    insert into public.seasons (name, status) values ('Checkin ' || gen_random_uuid(), 'signups') returning id into v_season;
   end if;
   insert into public.teams (season_id, name, tag, captain_id, status) values (v_season, 'Alpha ' || left(gen_random_uuid()::text, 4), 'CIA', u[1], 'approved') returning id into v_a;
   insert into public.teams (season_id, name, tag, captain_id, status) values (v_season, 'Bravo ' || left(gen_random_uuid()::text, 4), 'CIB', u[7], 'approved') returning id into v_b;

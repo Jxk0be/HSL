@@ -15,7 +15,7 @@ begin
     values (x, 'authenticated', 'authenticated', x || '@test.hal', jsonb_build_object('provider_id', 'd-' || x, 'full_name', 'lf' || left(x::text, 6)), now(), now());
   end loop;
   -- u1 and u2 have complete profiles; u3 doesn't.
-  update public.profiles set activision_id = 'lf' || left(id::text, 6) || '#1234567', platform = 'playstation', age_confirmed_at = now(), controller_confirmed_at = now()
+  update public.profiles set cod_rank = 'gold', activision_id = 'lf' || left(id::text, 6) || '#1234567', platform = 'playstation', age_confirmed_at = now(), controller_confirmed_at = now()
    where id in (u[1], u[2]);
 
   select id into v_season from public.seasons where status in ('signups', 'regular', 'playoffs');
@@ -64,7 +64,10 @@ begin
   if exists (select 1 from public.notifications_outbox where id > v_outbox and type like 'lfg_%') then
     raise exception 'FAIL: recording the message id queued an event';
   end if;
+  -- A site edit has a signed-in user (with none, is_internal() treats it as the bot).
+  perform set_config('request.jwt.claims', json_build_object('sub', u[1], 'role', 'authenticated')::text, true);
   update public.free_agent_posts set note = 'Edited on the site' where id = v_post;
+  perform set_config('request.jwt.claims', '', true);
   if not exists (select 1 from public.notifications_outbox where id > v_outbox and type = 'lfg_changed'
                   and payload ->> 'message_id' = '222') then
     raise exception 'FAIL: site edit did not queue lfg_changed';

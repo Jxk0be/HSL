@@ -15,7 +15,7 @@ begin
     insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     values (x, 'authenticated', 'authenticated', x || '@test.hal', jsonb_build_object('provider_id', 'd-' || x, 'full_name', 'e8' || left(x::text, 6)), now(), now());
   end loop;
-  update public.profiles set activision_id = 'e8' || left(id::text, 6) || '#1234567', discord_username = 'disc_' || left(id::text, 6)
+  update public.profiles set cod_rank = 'gold', activision_id = 'e8' || left(id::text, 6) || '#1234567', discord_username = 'disc_' || left(id::text, 6)
    where id = any (p || array[q]);
   insert into public.eights_queue (user_id, joined_at) values (q, now());
   insert into public.eights_matches (number, status, winner, mode_name, map_name, resolved_at)

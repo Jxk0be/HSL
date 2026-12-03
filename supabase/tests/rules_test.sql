@@ -40,7 +40,7 @@ begin
             now(), now());
   end loop;
   -- Everyone onboarded except p6 (no controller confirmation yet).
-  update public.profiles set activision_id = 'p' || left(id::text, 8) || '#1234567', age_confirmed_at = now(),
+  update public.profiles set cod_rank = 'gold', activision_id = 'p' || left(id::text, 8) || '#1234567', age_confirmed_at = now(),
                              controller_confirmed_at = now(), platform = 'playstation'
    where id = any (array[v_owner, v_admin_on_a, v_admin, v_caster, v_cap_a, v_cap_b] || v_p);
   update public.profiles set controller_confirmed_at = null where id = v_p[6];
@@ -278,7 +278,7 @@ begin
     if sqlerrm like 'FAIL%' then raise; end if;
   end;
   begin
-    update public.profiles set activision_id = 'no-hash-here' where id = v_p[6];
+    update public.profiles set cod_rank = 'gold', activision_id = 'no-hash-here' where id = v_p[6];
     raise exception 'FAIL: bad Activision ID accepted';
   exception when others then
     if sqlerrm like 'FAIL%' then raise; end if;

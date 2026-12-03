@@ -26,6 +26,7 @@ begin
   insert into public.staff_roles (user_id, role) values (u[4], 'admin');
 
   select id into v_season from public.seasons where status in ('signups', 'regular', 'playoffs');
+  if v_season is null then insert into public.seasons (name, status) values ('TS ' || gen_random_uuid(), 'signups') returning id into v_season; end if;
   -- Week 1 is this week (Monday of today, league time).
   update public.seasons
      set status = 'signups', roster_lock_at = null,
