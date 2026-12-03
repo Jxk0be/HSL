@@ -1,0 +1,350 @@
+@import 'tailwindcss';
+
+/*
+ * HSL design tokens. Black and gray, one accent (red). Green is for wins and status only.
+ * Use these utilities (bg-surface, text-muted, border-line, text-accent, bg-brand text-on-brand, ...)
+ * instead of raw hex values in components.
+ *  - accent: red for text, links, borders and tints (lighter, passes AA on every surface).
+ *  - brand: solid red fills with white text (buttons, checkboxes). Never white text on bg-accent.
+ */
+@theme {
+  /* Surfaces */
+  --color-bg: #0a0a0b;
+  --color-surface: #111113;
+  --color-surface-2: #17171a;
+  --color-surface-3: #1f1f23;
+  --color-line: #27272c;
+  --color-line-strong: #35353c;
+
+  /* Text (neutral grays) */
+  --color-text: #ededf0;
+  --color-muted: #a1a1aa;
+  --color-faint: #74747d;
+
+  /* Accent: red, carried over from BIL until the HSL design system (build step 5) */
+  --color-accent: #ff4f5c;
+  --color-accent-strong: #ff7781;
+  --color-accent-dim: #9e1c26;
+  --color-accent-soft: rgb(255 79 92 / 0.1);
+  --color-on-accent: #0a0a0b;
+
+  /* Solid red fills (white text) */
+  --color-brand: #d91f2b;
+  --color-brand-strong: #b81823;
+  --color-on-brand: #ffffff;
+
+  /* Status (sparingly) */
+  --color-win: #4fb07c;
+  --color-win-soft: rgb(79 176 124 / 0.12);
+  --color-loss: #f2785c;
+  --color-loss-soft: rgb(242 120 92 / 0.12);
+  --color-live: #ff4f5c;
+
+  /* App shell (rail, top bar) and tracks */
+  --color-rail: #0d0d0f;
+  --color-chip: #1a1a1e;
+  --color-track: #222227;
+  /* Discord's brand blurple: only for "Continue with Discord" and the Discord chip. */
+  --color-discord: #5865f2;
+  --spacing-rail: 72px;
+  --spacing-topbar: 60px;
+
+  /* Type */
+  --font-sans: Barlow, 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
+    Roboto, sans-serif;
+  --font-display: 'Chakra Petch', 'Barlow Condensed', 'Arial Narrow', ui-sans-serif, system-ui,
+    sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Shape */
+  --radius-sm: 0.25rem;
+  --radius-md: 0.375rem;
+  --radius-lg: 0.625rem;
+  --shadow-panel: 0 1px 0 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
+  --shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.8);
+
+  /* Motion */
+  --animate-toast-in: toast-in 180ms ease-out;
+  @keyframes toast-in {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
+
+/*
+ * Profile colors (a player's chosen accent on their public page; profiles.profile_color). Kept
+ * outside @theme: they're only referenced through var() at runtime, so Tailwind would drop them.
+ */
+:root {
+  --color-profile-red: #ff4f5c;
+  --color-profile-blue: #5b9dff;
+  --color-profile-green: #4fb07c;
+  --color-profile-gold: #e5b84b;
+  --color-profile-purple: #a98bff;
+  --color-profile-teal: #3cc3b8;
+}
+
+
+/* Tabular figures for every score and stat. */
+@utility tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Small tracked caps used for labels and eyebrows. */
+@utility eyebrow {
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+}
+
+/* Display headings. */
+@utility font-heading {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+
+/* Eyebrow with a short accent bar in front. */
+@utility eyebrow-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-family: var(--font-display);
+  font-weight: 600;
+  font-size: 0.75rem;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  &::before {
+    content: '';
+    width: 20px;
+    height: 2px;
+    flex: none;
+    background: var(--color-accent);
+  }
+}
+
+/* Diagonal stripes layered over the element's own background color. */
+@utility texture-stripes {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 12px,
+    rgb(255 255 255 / 0.025) 12px 24px
+  );
+}
+
+/* Darker stripes for bg-brand bands. */
+@utility texture-stripes-brand {
+  background-image: repeating-linear-gradient(
+    135deg,
+    transparent 0 12px,
+    rgb(0 0 0 / 0.18) 12px 24px
+  );
+}
+
+/* 2px top border; set --card-accent (e.g. var(--color-line-strong)) for a neutral card. */
+@utility card-accent {
+  border-top: 2px solid var(--card-accent, var(--color-accent));
+}
+
+/* Giant page titles. */
+@utility title-xl {
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+  font-size: clamp(2.25rem, 5vw, 4rem);
+  line-height: 1;
+  text-wrap: balance;
+}
+
+/* Inline rich text inside rulebook rules and callouts. */
+@utility rule-prose {
+  & strong {
+    font-weight: 600;
+    color: var(--color-text);
+  }
+  & a {
+    color: var(--color-accent);
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  & code {
+    font-family: var(--font-mono);
+    font-size: 0.9em;
+  }
+}
+
+/* Print: clean black on white, no site chrome. */
+/* Loading placeholder: a gray block with a slow shimmer. Size it with h- and w- utilities. */
+@utility skeleton {
+  position: relative;
+  overflow: hidden;
+  border-radius: var(--radius-md);
+  background-color: var(--color-surface-3);
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.045), transparent);
+    animation: skeleton-shimmer 1.6s ease-in-out infinite;
+  }
+}
+
+@keyframes skeleton-shimmer {
+  to {
+    transform: translateX(100%);
+  }
+}
+
+/*
+ * Motion for page changes (App.vue / AdminLayout <Transition name="page">) and for content
+ * replacing its skeleton (UiLoadGate, <Transition name="reveal">). Reduced motion turns both off
+ * through the global rule in the base layer.
+ */
+.page-enter-active {
+  transition:
+    opacity 220ms ease-out,
+    transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.page-leave-active {
+  transition: opacity 90ms ease-in;
+}
+.page-enter-from {
+  opacity: 0;
+  transform: translateY(10px);
+}
+.page-leave-to {
+  opacity: 0;
+}
+
+.reveal-enter-active {
+  transition:
+    opacity 200ms ease-out,
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.reveal-leave-active {
+  transition: opacity 70ms ease-in;
+}
+.reveal-enter-from {
+  opacity: 0;
+  transform: translateY(6px);
+}
+.reveal-leave-to {
+  opacity: 0;
+}
+
+/*
+ * Hero entrance: add `rise` to each hero line and stagger with style="--rise-delay: 120ms".
+ * Scroll reveal: the v-reveal directive (directives/reveal.ts) adds `reveal`, then `is-revealed`.
+ */
+.rise {
+  animation: rise 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--rise-delay, 0ms);
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+.reveal {
+  opacity: 0;
+  transform: translateY(20px);
+  transition:
+    opacity 600ms ease-out,
+    transform 700ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition-delay: var(--reveal-delay, 0ms);
+}
+.reveal.is-revealed {
+  opacity: 1;
+  transform: none;
+}
+@media print {
+  .reveal {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .page-enter-from,
+  .reveal-enter-from,
+  .reveal {
+    transform: none;
+  }
+  .rise {
+    animation: none;
+  }
+  /* The global reduced-motion rule would make the infinite shimmer flicker; drop it instead. */
+  .skeleton::after {
+    display: none;
+  }
+}
+
+@media print {
+  @page {
+    margin: 16mm;
+  }
+  html,
+  body {
+    background: #fff !important;
+    color: #000 !important;
+  }
+  * {
+    color: #000 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  a {
+    text-decoration: none !important;
+  }
+}
+
+@layer base {
+  html {
+    color-scheme: dark;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    @apply bg-bg font-sans text-text antialiased;
+    min-height: 100dvh;
+  }
+
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-accent;
+  }
+
+  ::selection {
+    background: rgb(255 79 92 / 0.35);
+  }
+
+  a {
+    color: inherit;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}

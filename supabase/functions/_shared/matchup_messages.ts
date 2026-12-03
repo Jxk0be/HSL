@@ -1,0 +1,331 @@
+/**
+ * Team-scheduled matches (rule 6): the weekly matchup channel, proposed times, deadline reminders
+ * and the no-show outcome. Pure builders and timing rules, tested in matchup_messages_test.ts; the
+ * I/O is in matchup_flow.ts (proposals, reminders) and matchday_flow.ts (opening the channel).
+ * Buttons ("feature:action:id"):
+ *   mtime:accept:<proposalId> / mtime:decline:<proposalId>   the other team answers a proposed time
+ */
+import type { MessagePayload } from './discord.ts'
+import { halEmbed, HAL_LOSS, HAL_WIN } from './embeds.ts'
+import { discordTime, weekLabel } from './match_messages.ts'
+import { addDays, dayLabel, LEAGUE_TZ, mondayOf, zonedDate, zonedToUtc } from './time.ts'
+
+export interface MuTeam {
+  id: string
+  name: string
+  tag: string
+}
+
+export interface MuMatch {
+  id: string
+  week: number
+  stage: string
+  /** The deadline: the match has to start by then. */
+  playBy: string
+  home: MuTeam
+  away: MuTeam
+}
+
+export type ProposalStatus = 'pending' | 'accepted' | 'declined' | 'cancelled' | 'expired'
+
+const MIN = 60_000
+const HOUR = 60 * MIN
+/** Proposals made later than this before the deadline don't count when deciding who forfeits (mirrors enforce_match_deadlines). */
+export const PROPOSAL_CUTOFF_HOURS = 24
+/** Each team needs this long between its own matches (mirrors match_time_problem). */
+export const TEAM_GAP_HOURS = 2
+
+const NO_PINGS = { parse: [] as ('roles' | 'users' | 'everyone')[] }
+const button = (style: 1 | 2 | 3 | 4, label: string, custom_id: string) => ({ type: 2, style, label, custom_id })
+const linkButton = (label: string, url: string) => ({ type: 2, style: 5, label, url })
+const row = (...components: unknown[]) => ({ type: 1, components })
+const matchUrl = (siteUrl: string, id: string) => `${siteUrl}/matches/${id}`
+const roundLabel = (m: { week: number; stage: string }) => (m.stage === 'playoff' ? 'Playoffs' : weekLabel(m.week))
+
+// ---- Timing ----------------------------------------------------------------------------------
+
+/** Monday 12:00 AM (league time) of the league week the deadline falls in. */
+export function weekStartOf(playBy: string, tz: string = LEAGUE_TZ): Date {
+  return zonedToUtc(mondayOf(zonedDate(playBy, tz)), '00:00', tz)
+}
+
+/** The matchup channel opens at the start of the match's league week. */
+export function shouldOpenMatchup(playBy: string, now: number, tz: string = LEAGUE_TZ): boolean {
+  return now >= weekStartOf(playBy, tz).getTime()
+}
+
+export type ReminderSlot = '48h' | '24h'
+
+/** The reminder due now for a match with no agreed time (the latest one only, so a late run never posts two). */
+export function dueDeadlineReminder(playBy: string, now: number): ReminderSlot | null {
+  const t = new Date(playBy).getTime()
+  if (now >= t - 24 * HOUR && now < t - HOUR) return '24h'
+  if (now >= t - 48 * HOUR && now < t - 24 * HOUR) return '48h'
+  return null
+}
+
+/** Days a time can be picked on: from today (or the week's Monday) to the deadline's day. */
+export function scheduleDays(playBy: string, now: Date, tz: string = LEAGUE_TZ): { date: string; label: string }[] {
+  const monday = mondayOf(zonedDate(playBy, tz))
+  const today = zonedDate(now, tz)
+  const last = zonedDate(playBy, tz)
+  const out: { date: string; label: string }[] = []
+  for (let date = monday; date <= last; date = addDays(date, 1)) {
+    if (date >= today) out.push({ date, label: dayLabel(date) })
+  }
+  return out
+}
+
+const pad = (n: number) => String(n).padStart(2, '0')
+
+/** "9:00 PM ET" for "21:00". */
+export function timeLabel(hhmm: string): string {
+  const [h, m] = hhmm.split(':').map(Number) as [number, number]
+  const h12 = h % 12 === 0 ? 12 : h % 12
+  return `${h12}:${pad(m)} ${h < 12 ? 'AM' : 'PM'} ET`
+}
+
+/**
+ * A typed start time as "HH:MM", or null. Accepts "21:00", "9pm", "9:30 PM", "930pm", "9:30 pm et".
+ * A bare hour from 1 to 11 means PM (league matches are evening games); "12" is noon.
+ */
+export function parseTimeInput(input: string): string | null {
+  const s = input.trim().toLowerCase().replace(/\s*(et|est|edt|eastern)\.?$/, '').replace(/\s+/g, ' ').trim()
+  const m = s.match(/^(\d{1,2})(?::?(\d{2}))?\s*(am|pm|a|p)?$/)
+  if (!m) return null
+  let h = Number(m[1])
+  const min = m[2] ? Number(m[2]) : 0
+  const ap = m[3]?.[0]
+  if (min > 59) return null
+  if (ap) {
+    if (h < 1 || h > 12) return null
+    if (ap === 'a') h = h === 12 ? 0 : h
+    else h = h === 12 ? 12 : h + 12
+  } else if (h >= 1 && h <= 11) {
+    h += 12
+  } else if (h > 23) {
+    return null
+  }
+  return `${pad(h)}:${pad(min)}`
+}
+
+const SLOTS = Array.from({ length: 48 }, (_, i) => `${pad(Math.floor(i / 2))}:${i % 2 ? '30' : '00'}`)
+
+/** Autocomplete for the time option: what was typed (if it parses) first, then matching 30-minute slots. Max 25. */
+export function timeChoices(query: string): { name: string; value: string }[] {
+  const q = query.trim()
+  const parsed = q ? parseTimeInput(q) : null
+  const pool = q
+    ? SLOTS.filter((s) => timeLabel(s).toLowerCase().replace(/\s+/g, '').includes(q.toLowerCase().replace(/\s+/g, '')) || s.startsWith(q))
+    : SLOTS.filter((s) => s >= '12:00') // afternoon and evening first
+  const values = [...new Set([...(parsed ? [parsed] : []), ...pool])].slice(0, 25)
+  return values.map((v) => ({ name: timeLabel(v), value: v }))
+}
+
+// ---- Messages --------------------------------------------------------------------------------
+
+/** First post in the weekly matchup channel (both rosters are pinged with it). */
+export function matchupIntro(m: MuMatch, siteUrl: string): MessagePayload {
+  const cutoff = new Date(new Date(m.playBy).getTime() - PROPOSAL_CUTOFF_HOURS * HOUR).toISOString()
+  return {
+    allowed_mentions: NO_PINGS,
+    embeds: [
+      halEmbed({
+        title: `${roundLabel(m)}: ${m.home.name} vs ${m.away.name}`,
+        url: matchUrl(siteUrl, m.id),
+        description: [
+          "This is your shared channel for this week's match. Use it to agree on a time, set up the lobby and talk during the match. League admins and casters can read it.",
+          '',
+          `**Deadline:** the match has to **start by ${discordTime(m.playBy)}** (${discordTime(m.playBy, 'R')}).`,
+          '',
+          '**How to set the time**',
+          '1. Agree on a time with the other team here.',
+          '2. A captain or co-captain types **`/schedule`** in this channel and picks the day and time (Eastern). You can also do it on the match page.',
+          "3. The other team's captain or co-captain presses **Accept**. That's it: reminders and check-in follow as usual.",
+          '',
+          `Times must be at least 1 hour away, and each team needs ${TEAM_GAP_HOURS} hours between its own matches. A new proposal replaces one that hasn't been answered, and you can move an agreed time the same way until an hour before it starts.`,
+          '',
+          '**If no time is agreed by the deadline**',
+          `• A team that never proposed a time (by ${discordTime(cutoff, 'f')}, 24 hours before the deadline) forfeits, as long as the other team did.`,
+          m.stage === 'playoff'
+            ? '• If neither team proposed a time, or both did, **the higher seed advances** and the lower seed forfeits.'
+            : '• If neither team proposed a time, or both did, **both teams forfeit**.',
+          '• Every forfeit counts toward the 2-forfeit limit: 2 forfeits in a season and a team is removed (rule 12.2).',
+          '',
+          '**Match day:** check in from your team channel 15 minutes before the start, then report with `/report`. Problems go through `/dispute`.',
+        ].join('\n'),
+      }),
+    ],
+    components: [row(linkButton('Match page', matchUrl(siteUrl, m.id)), linkButton('Scheduling rules', `${siteUrl}/rules#6`))],
+  }
+}
+
+export interface TimeProposalView {
+  id: string
+  proposer: MuTeam
+  other: MuTeam
+  proposedAt: string
+  status: ProposalStatus
+  responder: string | null
+  /** The agreed time this would move (only while pending). */
+  currentAt: string | null
+}
+
+export function timeProposalMessage(p: TimeProposalView, siteUrl: string, matchId: string): MessagePayload {
+  const when = `**${discordTime(p.proposedAt)}** (${discordTime(p.proposedAt, 'R')})`
+  const by = p.responder ? ` by **${p.responder}**` : ''
+  const lines = [`**${p.proposer.name}** proposes ${when}.`]
+  if (p.currentAt) lines.push(`Currently set for ${discordTime(p.currentAt)}.`)
+  switch (p.status) {
+    case 'pending':
+      lines.push(`Captain or co-captain of **${p.other.name}**: accept or decline below. To suggest a different time instead, use **/schedule**.`)
+      break
+    case 'accepted':
+      lines.push(`✅ Accepted${by}. The match time is set.`)
+      break
+    case 'declined':
+      lines.push(`❌ Declined${by}.`)
+      break
+    case 'cancelled':
+      lines.push(`Withdrawn by ${p.proposer.name}.`)
+      break
+    case 'expired':
+      lines.push('Expired: that time came too close to accept.')
+      break
+  }
+  return {
+    allowed_mentions: NO_PINGS,
+    embeds: [
+      halEmbed({
+        title: `Proposed time: ${p.proposer.tag} vs ${p.other.tag}`,
+        url: matchUrl(siteUrl, matchId),
+        description: lines.join('\n'),
+        ...(p.status === 'accepted' ? { color: HAL_WIN } : p.status === 'declined' ? { color: HAL_LOSS } : {}),
+      }),
+    ],
+    components:
+      p.status === 'pending'
+        ? [row(button(3, 'Accept', `mtime:accept:${p.id}`), button(4, 'Decline', `mtime:decline:${p.id}`))]
+        : [],
+  }
+}
+
+export function timeDeclinedNotice(p: TimeProposalView, playBy: string): MessagePayload {
+  return {
+    allowed_mentions: NO_PINGS,
+    embeds: [
+      halEmbed({
+        title: 'Time declined',
+        color: HAL_LOSS,
+        description: `**${p.other.name}** declined ${discordTime(p.proposedAt)}. Agree on another time here and propose it with **/schedule**. The match has to start by ${discordTime(playBy)}.`,
+      }),
+    ],
+  }
+}
+
+export function timeSetNotice(d: { home: MuTeam; away: MuTeam; at: string; matchId: string; moved: boolean }, siteUrl: string): MessagePayload {
+  return {
+    allowed_mentions: NO_PINGS,
+    embeds: [
+      halEmbed({
+        title: d.moved ? 'Match moved' : 'Match time set',
+        url: matchUrl(siteUrl, d.matchId),
+        color: HAL_WIN,
+        description: [
+          `**${d.home.name}** vs **${d.away.name}** · ${discordTime(d.at)} (${discordTime(d.at, 'R')})`,
+          'Reminders (24 hours and 1 hour before) and the check-in button land in your team channels. Check-in opens 15 minutes before the start.',
+          `[Match page](${matchUrl(siteUrl, d.matchId)})`,
+        ].join('\n'),
+      }),
+    ],
+  }
+}
+
+/** In the matchup channel when no time is agreed yet, 48 and 24 hours before the deadline. */
+export function deadlineReminder(m: MuMatch, slot: ReminderSlot, siteUrl: string): MessagePayload {
+  const lines = [
+    `**${m.home.name}** vs **${m.away.name}** still has no agreed time. It has to **start by ${discordTime(m.playBy)}** (${discordTime(m.playBy, 'R')}).`,
+    'Captains and co-captains: agree on a time here and propose it with **/schedule**.',
+  ]
+  if (slot === '24h') {
+    lines.push(
+      '',
+      m.stage === 'playoff'
+        ? 'Proposals from now on no longer protect you: if no time is agreed by the deadline, a team that never proposed one forfeits, and if neither team did, the higher seed advances.'
+        : 'Proposals from now on no longer protect you: if no time is agreed by the deadline, a team that never proposed one forfeits, and if neither team did, both forfeit.',
+    )
+  }
+  return {
+    allowed_mentions: NO_PINGS,
+    embeds: [
+      halEmbed({
+        title: slot === '24h' ? '⏰ 24 hours left to play this match' : '⏰ 2 days left to set a time',
+        url: matchUrl(siteUrl, m.id),
+        description: lines.join('\n'),
+      }),
+    ],
+  }
+}
+
+/**
+ * single: the loser never proposed a time in time. seed: playoffs, neither (or both) did, so the
+ * higher seed advanced. double: regular season, neither (or both) did, so both forfeited.
+ */
+export type UnplayedOutcome = { kind: 'single' | 'seed'; loser: MuTeam; winner: MuTeam } | { kind: 'double' }
+
+/** To each team channel once the deadline passed with no agreed time. */
+export function unplayedTeamNotice(m: MuMatch, outcome: UnplayedOutcome, forTeam: MuTeam, forfeits: number, siteUrl: string): MessagePayload {
+  const lost = outcome.kind === 'double' || outcome.loser.id === forTeam.id
+  const why =
+    outcome.kind === 'double'
+      ? 'Neither team proposed a time in time (or both did and none was agreed), so **both teams forfeit**.'
+      : outcome.kind === 'seed'
+        ? `Neither team proposed a time in time (or both did and none was agreed), so the higher seed, **${outcome.winner.name}**, advances 3–0.`
+        : `**${outcome.loser.name}** never proposed a time, so they forfeit and **${outcome.winner.name}** wins 3–0.`
+  const lines = [`No time was agreed for **${m.home.name}** vs **${m.away.name}** (${roundLabel(m)}) by the deadline. ${why}`]
+  if (lost) {
+    lines.push(
+      '',
+      forfeits >= 2
+        ? `This is **forfeit ${forfeits}** for ${forTeam.name} this season. Under rule 12.2 a team with 2 forfeits is removed from the league; admins will be in touch.`
+        : `This is forfeit ${forfeits} of 2 for ${forTeam.name} this season. A second forfeit removes the team from the league (rule 12.2).`,
+    )
+  }
+  lines.push('', `Think this is wrong? Your captain can open a dispute on the [match page](${matchUrl(siteUrl, m.id)}) within 24 hours.`)
+  return {
+    allowed_mentions: NO_PINGS,
+    embeds: [halEmbed({ title: lost ? 'Match forfeited' : 'Win by forfeit', url: matchUrl(siteUrl, m.id), color: lost ? HAL_LOSS : HAL_WIN, description: lines.join('\n') })],
+  }
+}
+
+/** #admin-only, so staff can check the outcome and act on rule 12.2. */
+export function unplayedAdminNotice(
+  m: MuMatch,
+  outcome: UnplayedOutcome,
+  forfeitCounts: { team: MuTeam; count: number }[],
+  siteUrl: string,
+): MessagePayload {
+  const who =
+    outcome.kind === 'double'
+      ? 'Both teams forfeit (double forfeit).'
+      : outcome.kind === 'seed'
+        ? `Neither team scheduled it: the higher seed, ${outcome.winner.name}, advances; ${outcome.loser.name} forfeits.`
+        : `${outcome.loser.name} forfeits (never proposed a time); ${outcome.winner.name} wins.`
+  const atLimit = forfeitCounts.filter((c) => c.count >= 2)
+  return {
+    allowed_mentions: NO_PINGS,
+    embeds: [
+      halEmbed({
+        title: `Unplayed: ${m.home.tag} vs ${m.away.tag} · ${roundLabel(m)}`,
+        url: matchUrl(siteUrl, m.id),
+        description: [
+          `No time agreed by the deadline (${discordTime(m.playBy, 'f')}). ${who}`,
+          `Forfeits this season: ${forfeitCounts.map((c) => `${c.team.tag} ${c.count}`).join(' · ')}`,
+          ...(atLimit.length ? ['', `⚠️ ${atLimit.map((c) => c.team.name).join(' and ')} reached 2 forfeits: removal under rule 12.2.`] : []),
+          '',
+          'To change the outcome, use Admin → Content → Matches on the site.',
+        ].join('\n'),
+      }),
+    ],
+  }
+}

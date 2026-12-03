@@ -1,0 +1,42 @@
+<script setup lang="ts">
+import { computed } from 'vue'
+import CallingCard from './CallingCard.vue'
+import { callingCardById } from '@/config/callingCards'
+
+/**
+ * Puts a player's equipped calling card behind whatever is in the slot (a hero, a list card, a
+ * roster row), with a dark wash so text stays readable. With no card it renders the slot as is.
+ * The wrapper is `relative isolate overflow-hidden`; size and spacing come from the caller's class.
+ */
+const props = withDefaults(
+  defineProps<{
+    card?: string | null
+    /** Freeze the art (use in lists). */
+    still?: boolean
+    /** How dark the wash is: 'strong' for dense rows, 'soft' for big heroes. */
+    wash?: 'soft' | 'strong'
+    as?: string
+  }>(),
+  { card: null, still: false, wash: 'strong', as: 'div' },
+)
+
+const def = computed(() => callingCardById(props.card))
+</script>
+
+<template>
+  <component :is="as" class="relative isolate overflow-hidden">
+    <template v-if="def">
+      <CallingCard :card="def.id" backdrop :still="still" class="-z-10" />
+      <div
+        class="pointer-events-none absolute inset-0 -z-10"
+        :class="
+          wash === 'soft'
+            ? 'bg-gradient-to-r from-black/85 via-black/55 to-black/10'
+            : 'bg-gradient-to-r from-black/85 via-black/55 to-black/15'
+        "
+        aria-hidden="true"
+      />
+    </template>
+    <slot />
+  </component>
+</template>

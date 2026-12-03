@@ -1,0 +1,205 @@
+/**
+ * discord-sync: makes Discord roles and team channels match the database.
+ *
+ * Callers:
+ *  - Postgres triggers via pg_net (header x-hal-sync-secret = Vault discord_sync_secret)
+ *    actions: team_sync, team_removed, user_sync (team_approved/team_renamed/member_joined/
+ *    member_left/staff_role_changed/free_agent_changed are accepted as aliases).
+ *  - The owner's buttons on Admin → Discord (Supabase user JWT; owner only): full_resync, and
+ *    post_guides (posts or refreshes the pinned channel guides).
+ *  - Any admin from Admin → Announcements: announcements_preview, announcement_post, and
+ *    announcement_custom (pasted text posted as an announcement embed).
+ *
+ * Deployed with verify_jwt off because pg_net can't send a JWT; both paths authenticate here.
+ * Secrets: DISCORD_BOT_TOKEN, DISCORD_APP_ID (= the bot's user id), DISCORD_GUILD_ID.
+ */
+import { adminClient } from '../_shared/supabase.ts'
+import { postAllGuides, siteUrl } from './guides.ts'
+import { postAnnouncementNow, postCustomAnnouncement, previewAnnouncements } from '../_shared/announcement_flow.ts'
+import type { AnnouncementKey } from '../_shared/announcements.ts'
+import { emptyStats, ensureSettings, fullResync, kickFromDiscord, logError, removeTeamDiscord, stripLeagueRoles, syncTeam, syncUser, type SyncEnv } from './sync.ts'
+import { refreshMatchPost } from '../_shared/eights_flow.ts'
+
+declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+}
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } })
+
+const ALIASES: Record<string, string> = {
+  team_approved: 'team_sync',
+  team_renamed: 'team_sync',
+  member_joined: 'user_sync',
+  member_left: 'user_sync',
+  staff_role_changed: 'user_sync',
+  free_agent_changed: 'user_sync',
+}
+
+/** Actions the owner can run from the site (everything else is trigger-only). */
+const OWNER_ACTIONS = ['full_resync', 'post_guides']
+/** Actions any admin (or the owner) can run from Admin → Announcements. */
+const ADMIN_ACTIONS = ['announcements_preview', 'announcement_post', 'announcement_custom']
+
+let cachedSecret: { value: string | null; at: number } | null = null
+async function syncSecret(): Promise<string | null> {
+  if (cachedSecret && Date.now() - cachedSecret.at < 5 * 60_000) return cachedSecret.value
+  const { data } = await adminClient().rpc('discord_sync_secret')
+  cachedSecret = { value: typeof data === 'string' ? data : null, at: Date.now() }
+  return cachedSecret.value
+}
+
+/** Constant-time string comparison. */
+function safeEqual(a: string, b: string): boolean {
+  if (a.length !== b.length) return false
+  let diff = 0
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i)
+  return diff === 0
+}
+
+/** The signed-in caller's user id when they are the owner (or, with adminOk, any admin). */
+async function staffCaller(req: Request, adminOk: boolean): Promise<string | null> {
+  const jwt = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '')
+  if (!jwt) return null
+  const db = adminClient()
+  const { data } = await db.auth.getUser(jwt)
+  if (!data.user) return null
+  const { data: ok } = adminOk
+    ? await db.rpc('is_admin_for', { p_user_id: data.user.id })
+    : await db.rpc('has_role_for', { p_user_id: data.user.id, p_role: 'owner' })
+  return ok === true ? data.user.id : null
+}
+
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
+  if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
+
+  let body: Record<string, unknown>
+  try {
+    body = await req.json()
+  } catch {
+    return json({ error: 'bad request' }, 400)
+  }
+  const action = ALIASES[String(body.action)] ?? String(body.action)
+
+  const secret = req.headers.get('x-hal-sync-secret')
+  const expected = await syncSecret()
+  const internal = Boolean(secret && expected && safeEqual(secret, expected))
+  let caller: string | null = null
+  if (!internal) {
+    const allowed = OWNER_ACTIONS.includes(action) || ADMIN_ACTIONS.includes(action)
+    caller = allowed ? await staffCaller(req, ADMIN_ACTIONS.includes(action)) : null
+    if (!caller) return json({ error: 'unauthorized' }, 401)
+  }
+
+  // Admin → Announcements: preview every season announcement, or post one now.
+  if (action === 'announcements_preview') {
+    return json({ ok: true, ...(await previewAnnouncements(adminClient(), siteUrl())) })
+  }
+  if (action === 'announcement_post') {
+    try {
+      const error = await postAnnouncementNow(adminClient(), String(body.key) as AnnouncementKey, {
+        by: caller ?? '',
+        everyone: body.everyone === true,
+        siteUrl: siteUrl(),
+      })
+      return json(error ? { ok: false, error } : { ok: true }, error ? 400 : 200)
+    } catch (err) {
+      await logError(adminClient(), action, body, err)
+      return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500)
+    }
+  }
+
+  if (action === 'announcement_custom') {
+    try {
+      const error = await postCustomAnnouncement(adminClient(), String(body.text ?? ''), {
+        by: caller ?? '',
+        everyone: body.everyone === true,
+      })
+      return json(error ? { ok: false, error } : { ok: true }, error ? 400 : 200)
+    } catch (err) {
+      await logError(adminClient(), action, { everyone: body.everyone === true }, err)
+      return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500)
+    }
+  }
+
+  const guildId = Deno.env.get('DISCORD_GUILD_ID')
+  const botUserId = Deno.env.get('DISCORD_APP_ID')
+  if (!guildId || !botUserId) return json({ error: 'DISCORD_GUILD_ID / DISCORD_APP_ID not set' }, 500)
+  const env: SyncEnv = { db: adminClient(), guildId, botUserId }
+
+  // Owner-triggered full resync: run it and return the counts.
+  if (action === 'full_resync') {
+    try {
+      const stats = await fullResync(env)
+      return json({ ok: true, stats })
+    } catch (err) {
+      await logError(env.db, action, body, err)
+      return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500)
+    }
+  }
+
+  if (action === 'post_guides') {
+    try {
+      const stats = await postAllGuides(env.db)
+      return json({ ok: true, stats })
+    } catch (err) {
+      await logError(env.db, action, body, err)
+      return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500)
+    }
+  }
+
+  // Trigger calls: acknowledge immediately, do the work in the background.
+  const work = (async () => {
+    const stats = emptyStats()
+    try {
+      switch (action) {
+        case 'team_sync': {
+          const settings = await ensureSettings(env)
+          await syncTeam(env, String(body.team_id), settings, stats)
+          break
+        }
+        case 'team_removed':
+          await removeTeamDiscord(
+            env,
+            (body.role_id as string) ?? null,
+            (body.channel_id as string) ?? null,
+            (body.voice_channel_id as string) ?? null,
+          )
+          break
+        case 'user_sync': {
+          const settings = await ensureSettings(env)
+          await syncUser(env, String(body.user_id), settings, stats)
+          break
+        }
+        case 'kick_member':
+          await kickFromDiscord(env, String(body.discord_id), (body.user_id as string) ?? null, (body.reason as string) ?? null)
+          break
+        case 'user_removed': {
+          const settings = await ensureSettings(env)
+          await stripLeagueRoles(env, String(body.discord_id), settings)
+          break
+        }
+        case 'eights_votes_closed':
+          // pg_cron (eights_tick) closed 8s mode votes whose 2 minutes ran out: show the mode and map.
+          for (const id of (body.match_ids as string[] | undefined) ?? []) {
+            await refreshMatchPost(env.db, id).catch((err) => logError(env.db, action, { match_id: id }, err))
+          }
+          break
+        case 'audit_log':
+          // Posting audit entries to #audit-log is a later step.
+          break
+        default:
+          throw new Error(`unknown action ${action}`)
+      }
+    } catch (err) {
+      await logError(env.db, action, body, err)
+    }
+  })()
+  if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(work)
+  else await work
+  return json({ ok: true, queued: action }, 202)
+})
