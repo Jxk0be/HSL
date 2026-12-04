@@ -206,6 +206,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'season', name: 'admin-season', component: () => import('@/views/admin/AdminSeasonView.vue'), meta: { title: 'Season & Schedule', staff: 'admin' } },
       { path: 'preseason', name: 'admin-preseason', component: () => import('@/views/admin/AdminPreseasonView.vue'), meta: { title: 'Preseason', staff: 'admin' } },
       { path: 'maps', name: 'admin-maps', component: () => import('@/views/admin/AdminMapsView.vue'), meta: { title: 'Modes & maps', staff: 'admin' } },
+      { path: 'imported', name: 'admin-imported', component: () => import('@/views/admin/AdminImportedPlayersView.vue'), meta: { title: 'Imported players', staff: 'admin' } },
       { path: 'content', name: 'admin-content', component: () => import('@/views/admin/AdminContentView.vue'), meta: { title: 'Content', staff: 'admin' } },
       { path: 'roles', name: 'admin-roles', component: () => import('@/views/admin/AdminRolesView.vue'), meta: { title: 'User Roles', staff: 'owner' } },
       { path: 'announcements', name: 'admin-announcements', component: () => import('@/views/admin/AdminAnnouncementsView.vue'), meta: { title: 'Announcements', staff: 'admin' } },

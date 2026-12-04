@@ -11,6 +11,7 @@
     "test": "pnpm --filter web test",
     "db:types": "supabase gen types typescript --project-id scyhqkkyuvtdojxyffzj --schema public > apps/web/src/types/database.ts",
     "commands:register": "pnpm --filter scripts exec tsx register-commands.ts",
+    "import:csv": "pnpm --filter scripts exec tsx import-csv.ts",
     "test:functions": "npx -y deno@2.1.4 test --node-modules-dir=none --allow-env supabase/functions"
   },
   "devDependencies": {

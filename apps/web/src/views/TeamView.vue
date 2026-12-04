@@ -19,6 +19,7 @@ import { useSeasonSchedule } from '@/composables/useMatches'
 import { useStandings, useTeamModeRecords, useTeamPlayerStats, useTeamRecord } from '@/composables/useStats'
 import TeamStatsPanel from '@/components/team/TeamStatsPanel.vue'
 import { useRecruitBoard } from '@/composables/useRecruiting'
+import { useTeamImportedPlayers } from '@/composables/useImportedPlayers'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import UiStatTile from '@/components/ui/UiStatTile.vue'
 import { useAuthStore } from '@/stores/auth'
@@ -57,6 +58,7 @@ const mapDiff = computed(() => {
 })
 const { posts, loading: postsLoading } = useRecruitBoard()
 const { status: discordStatus, loading: discordLoading } = useTeamDiscordPresence(id)
+const { players: waiting, loading: waitingLoading } = useTeamImportedPlayers(id)
 const ready = useReady(
   () =>
     loading.value ||
@@ -66,7 +68,8 @@ const ready = useReady(
     modesLoading.value ||
     standingsLoading.value ||
     postsLoading.value ||
-    discordLoading.value,
+    discordLoading.value ||
+    waitingLoading.value,
 )
 const recruitPost = computed(() => posts.value.find((p) => p.teamId === id.value) ?? null)
 
@@ -137,8 +140,23 @@ watch(team, (t) => {
           <UiTabs v-model="tab" :tabs="tabs" label="Team sections" hash-sync>
             <template #default="{ active }">
               <section v-if="active === 'roster'" aria-label="Roster">
-                <p class="eyebrow mb-3 text-faint">{{ team.roster.length }} of {{ team.rules.max_roster }} players</p>
-                <RosterList :players="team.roster" :caption="`${team.name} roster`" link-players />
+                <p class="eyebrow mb-3 text-faint">{{ team.roster.length + waiting.length }} of {{ team.rules.max_roster }} players</p>
+                <RosterList v-if="team.roster.length || !waiting.length" :players="team.roster" :caption="`${team.name} roster`" link-players />
+                <div v-if="waiting.length" :class="team.roster.length ? 'mt-6' : ''">
+                  <h3 class="eyebrow-line text-muted">Waiting to sign in</h3>
+                  <p class="mt-1 text-sm text-muted">On the roster from the old league site. They show up above once they sign in with Discord.</p>
+                  <ul class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                    <li
+                      v-for="p in waiting"
+                      :key="p.id"
+                      class="chamfer chamfer-sm relative flex items-center gap-2 border border-line bg-surface px-3 py-2.5 text-sm [--chamfer-line:var(--color-line)]"
+                    >
+                      <span class="min-w-0 flex-1 truncate font-semibold">{{ p.name }}</span>
+                      <UiBadge v-if="p.isCaptain" variant="accent">Captain</UiBadge>
+                      <span class="text-xs text-faint">{{ p.role === 'starter' ? 'Starter' : 'Sub' }}</span>
+                    </li>
+                  </ul>
+                </div>
               </section>
 
               <div v-else-if="active === 'matches'" class="grid gap-6 lg:grid-cols-2">

@@ -21,7 +21,7 @@ export interface TeamSummary {
 export interface TeamDetail extends TeamSummary {
   seasonId: string
   seasonName: string
-  captainId: string
+  captainId: string | null
   coCaptainId: string | null
   rosterChangesUsed: number
   forfeitCount: number

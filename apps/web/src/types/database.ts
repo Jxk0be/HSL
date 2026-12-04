@@ -1352,6 +1352,202 @@ export type Database = {
           },
         ]
       }
+      import_batches: {
+        Row: {
+          applied_at: string
+          checksum: string
+          id: string
+          source: string
+          summary: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          applied_at?: string
+          checksum: string
+          id?: string
+          source: string
+          summary?: NonNullable<Json>
+        }
+        Update: {
+          applied_at?: string
+          checksum?: string
+          id?: string
+          source?: string
+          summary?: NonNullable<Json>
+        }
+        Relationships: []
+      }
+      import_keys: {
+        Row: {
+          batch_id: string
+          created_at: string
+          key: string
+          kind: string
+          row_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          batch_id: string
+          created_at?: string
+          key: string
+          kind: string
+          row_id: string
+        }
+        Update: {
+          batch_id?: string
+          created_at?: string
+          key?: string
+          kind?: string
+          row_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "import_keys_batch_id_fkey"
+            columns: ["batch_id"]
+            isOneToOne: false
+            referencedRelation: "import_batches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      imported_map_stats: {
+        Row: {
+          created_at: string
+          deaths: number
+          id: string
+          imported_player_id: string
+          kills: number
+          map_number: number
+          match_id: string
+          team_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          deaths: number
+          id?: string
+          imported_player_id: string
+          kills: number
+          map_number: number
+          match_id: string
+          team_id: string
+        }
+        Update: {
+          created_at?: string
+          deaths?: number
+          id?: string
+          imported_player_id?: string
+          kills?: number
+          map_number?: number
+          match_id?: string
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "imported_map_stats_imported_player_id_fkey"
+            columns: ["imported_player_id"]
+            isOneToOne: false
+            referencedRelation: "imported_players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imported_map_stats_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "match_results_v"
+            referencedColumns: ["match_id"]
+          },
+          {
+            foreignKeyName: "imported_map_stats_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imported_map_stats_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      imported_players: {
+        Row: {
+          activision_id: string | null
+          claimed_at: string | null
+          discord_id: string | null
+          external_key: string
+          id: string
+          imported_at: string
+          is_captain: boolean
+          name: string
+          note: string | null
+          role: Database["public"]["Enums"]["member_role"] | null
+          team_id: string | null
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          activision_id?: string | null
+          claimed_at?: string | null
+          discord_id?: string | null
+          external_key: string
+          id?: string
+          imported_at?: string
+          is_captain?: boolean
+          name: string
+          note?: string | null
+          role?: Database["public"]["Enums"]["member_role"] | null
+          team_id?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          activision_id?: string | null
+          claimed_at?: string | null
+          discord_id?: string | null
+          external_key?: string
+          id?: string
+          imported_at?: string
+          is_captain?: boolean
+          name?: string
+          note?: string | null
+          role?: Database["public"]["Enums"]["member_role"] | null
+          team_id?: string | null
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "imported_players_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imported_players_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imported_players_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imported_players_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       map_modes: {
         Row: {
           map_id: string
@@ -3675,7 +3871,7 @@ export type Database = {
       teams: {
         Row: {
           banner_url: string | null
-          captain_id: string
+          captain_id: string | null
           co_captain_id: string | null
           created_at: string
           description: string | null
@@ -3685,6 +3881,7 @@ export type Database = {
           division_id: string | null
           forfeit_count: number
           id: string
+          imported_at: string | null
           logo_url: string | null
           name: string
           review_note: string | null
@@ -3697,7 +3894,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           banner_url?: string | null
-          captain_id: string
+          captain_id?: string | null
           co_captain_id?: string | null
           created_at?: string
           description?: string | null
@@ -3707,6 +3904,7 @@ export type Database = {
           division_id?: string | null
           forfeit_count?: number
           id?: string
+          imported_at?: string | null
           logo_url?: string | null
           name: string
           review_note?: string | null
@@ -3718,7 +3916,7 @@ export type Database = {
         }
         Update: {
           banner_url?: string | null
-          captain_id?: string
+          captain_id?: string | null
           co_captain_id?: string | null
           created_at?: string
           description?: string | null
@@ -3728,6 +3926,7 @@ export type Database = {
           division_id?: string | null
           forfeit_count?: number
           id?: string
+          imported_at?: string | null
           logo_url?: string | null
           name?: string
           review_note?: string | null
@@ -4071,8 +4270,40 @@ export type Database = {
         Returns: Json
       }
       admin_health: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_imported_players: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          activision_id: string
+          claimed_at: string
+          deaths: number
+          discord_hint: string
+          id: string
+          is_captain: boolean
+          kills: number
+          maps: number
+          name: string
+          note: string
+          recused: boolean
+          role: string
+          team_has_captain: boolean
+          team_id: string
+          team_name: string
+          team_status: string
+          team_tag: string
+          user_id: string
+          user_name: string
+        }[]
+      }
       admin_kick_from_discord: {
         Args: { p_reason?: string; p_user: string }
+        Returns: undefined
+      }
+      admin_link_imported_player: {
+        Args: { p_imported_id: string; p_user_id: string }
+        Returns: string
+      }
+      admin_merge_imported_players: {
+        Args: { p_drop: string; p_keep: string }
         Returns: undefined
       }
       admin_mismatch_queue: { Args: Record<PropertyKey, never>; Returns: Json }
@@ -4087,6 +4318,10 @@ export type Database = {
       }
       admin_set_result: {
         Args: { p_maps: Json; p_match_id: string }
+        Returns: undefined
+      }
+      admin_set_team_captain: {
+        Args: { p_team_id: string; p_user_id: string }
         Returns: undefined
       }
       apply_map_resolutions: {
@@ -4451,6 +4686,23 @@ export type Database = {
           p_user_id: string
         }
         Returns: boolean
+      }
+      import_apply: {
+        Args: { p_apply?: boolean; p_payload: Json }
+        Returns: Json
+      }
+      import_claim_player: {
+        Args: { p_imported_id: string; p_user_id: string }
+        Returns: string
+      }
+      import_key_row: { Args: { p_key: string }; Returns: string }
+      import_run: { Args: { p: Json; p_batch_id: string }; Returns: Json }
+      imported_spots: {
+        Args: {
+          p_role?: Database["public"]["Enums"]["member_role"]
+          p_team_id: string
+        }
+        Returns: number
       }
       invitable_players: {
         Args: { p_limit?: number; p_search: string }
@@ -5064,6 +5316,15 @@ export type Database = {
           checked_at: string
           in_server: boolean
           user_id: string
+        }[]
+      }
+      team_imported_players: {
+        Args: { p_team_id: string }
+        Returns: {
+          id: string
+          is_captain: boolean
+          name: string
+          role: string
         }[]
       }
       team_open_spots: {
