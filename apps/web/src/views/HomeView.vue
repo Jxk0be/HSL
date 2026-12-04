@@ -123,7 +123,7 @@ const leaders = computed(() =>
           <h1 id="home-title" class="title-xl mt-5 [text-shadow:0_4px_24px_rgb(0_0_0/0.6)]">
             <span class="rise inline-block" style="--rise-delay: 160ms">{{ c.hero.headline[0] }}</span><br /><span class="rise inline-block text-muted" style="--rise-delay: 260ms">{{ c.hero.headline[1] }}</span>
           </h1>
-          <p class="rise mt-6 max-w-xl text-lg text-muted" style="--rise-delay: 380ms">{{ site.tagline }}</p>
+          <p class="rise mt-6 max-w-xl text-lg text-muted" style="--rise-delay: 380ms">{{ c.hero.intro }}</p>
           <ul class="rise mt-7 flex flex-wrap justify-center gap-2" style="--rise-delay: 480ms" aria-label="League at a glance">
             <template v-if="counts">
               <li class="tnum chamfer chamfer-sm relative border border-line bg-chip px-4 py-1.5 text-sm"><b class="font-heading text-text">{{ counts.players }}</b> <span class="text-muted">{{ plural(counts.players, 'player', 'players') }}</span></li>

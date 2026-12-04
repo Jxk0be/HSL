@@ -44,7 +44,7 @@ Write all copy (site, bot messages, docs, database error messages) in American E
 - BIL text in applied migrations is overridden by migration `hsl_relabel` (step 2): the audit feed labels system actions "HSL bot" (`audit_summary` / `audit_log_public`) and `rank_block_reason()` says HSL, matching `lib/validation/profile.ts`. Older migration files still contain the BIL wording; never edit them.
 - Game: Call of Duty: Modern Warfare 4. CDL ruleset and Gentlemen's Agreements (GAs). Modes, maps and GAs are admin-editable data (the owner supplies them later). Never hard-code them.
 - Region: NA only. League times are defined in America/New_York and shown in each viewer's local time.
-- Entry: free. Prize: $250 to the champion ($62.50 per starter), paid by PayPal or Venmo within 7 days of the final (carried over from BIL; TODO(owner): confirm, see rulebook 13).
+- Entry: free. There is no prize money: never mention prizes, payouts or cash anywhere (site, rulebook, bot, docs). The rulebook's old Section 13 (Prizes) was removed on Dec 4, 2026, so League Staff is Section 13 and Changes is Section 14. `seasons.prize_text` still exists in the database but nothing sets or shows it (the Season settings form has no Prize field, the season hub shows "Entry: Free"); the bot's announcement builder only prints it when set.
 
 ## Season format
 - Up to 16 teams in one division. If more than 16 sign up, split into Premier and Contender. The data model must support multiple divisions per season.
@@ -213,7 +213,7 @@ Stored `staff_roles` values stay owner / admin / caster (and `audit_log.actor_ro
   - `useRulebook()` uses only the copy of `rules/rulebook.md` bundled at build time (`?raw` import); rule changes go live with the next Netlify deploy. The "last updated" date is `__RULEBOOK_COMMIT__` (date only), read from git in `vite.config.ts`. The site never links to or fetches from GitHub: the owner doesn't want their GitHub account associated with the league.
   - While the repo is private, visitors get the bundled copy and the history link 404s.
   - `parseRulebook()` (`src/lib/rulebook.ts`) turns the markdown into sections, rules (`**N.N**`), callouts (`> [!IMPORTANT]`/`> [!NOTE]`), and lists attached to the rule before them. Only inline fragments become HTML, sanitized with DOMPurify (strong, em, a, code, br, s).
-  - Keep the rulebook in that format; the parser test checks the real file has 15 sections and rule 4.2.
+  - Keep the rulebook in that format; the parser test checks the real file has 14 sections and rule 4.2.
   - Recent changes: a `Recent changes:` line under `Effective:` followed by a bullet list, newest first, each `- **Dec 3, 2026** What changed`. Paragraphs that are only an HTML comment (`<!-- TODO(owner): … -->`) are skipped by the parser, so owner notes can live in the file. `parseRulebook()` returns them as `book.changes` (bare rule numbers like 3.13 become `/rules#3.13` links); the Rules page shows the latest 3 in a box under the intro ("Show all" for more, "New" badge for 14 days). Add an entry whenever a rule is added or changed, and keep the #rules summary in `docs/discord-server-text.md` in step.
   - Anchors: sections are `/rules#4`, rules are `/rules#4.2`. Those ids aren't valid CSS selectors, so the router skips hash scrolling for `rules` and `RulesView` scrolls with `getElementById`. Use `CSS.escape` for any other hash.
   - Print: `print:hidden` on site chrome, plus a print block in `main.css`.

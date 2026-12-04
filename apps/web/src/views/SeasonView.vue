@@ -104,7 +104,7 @@ const settings = computed(() => {
     ['Regular season', `${s.regular_weeks} weeks`],
     ['Playoffs', `Top ${s.playoff_teams}`],
     ['Roster changes', `${s.max_roster_changes} per team`],
-    ['Prize', s.prize_text ?? 'Free entry'],
+    ['Entry', 'Free'],
   ] as const
 })
 const dates = computed(() => {
@@ -126,7 +126,7 @@ const dates = computed(() => {
 const chips = computed(() => {
   const s = season.value
   if (!s) return []
-  return [phaseLabel(phase.value ?? ''), site.gameShort, site.teamSize, 'Bo5', `Top-${s.playoff_teams} playoffs`, 'Free entry', ...(s.prize_text ? [s.prize_text] : [])]
+  return [phaseLabel(phase.value ?? ''), site.gameShort, site.teamSize, 'Bo5', `Top-${s.playoff_teams} playoffs`, 'Free entry']
 })
 
 // ---- Share ------------------------------------------------------------------------

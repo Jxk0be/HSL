@@ -212,7 +212,7 @@ Then the restrictions:
 
 ```
 # Welcome to the Hell Sent League 🕶️
-A free-entry, NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to Crimson** players. Controller only, 18+. Best-of-5 series twice a week, with a $250 prize for the champions.
+A free-entry, NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to Crimson** players. Controller only, 18+. Best-of-5 series twice a week, and it costs nothing to play.
 
 ## Get set up (2 minutes)
 **1.** Log in on the site with Discord: https://YOUR-SITE/login

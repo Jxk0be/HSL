@@ -1,21 +1,20 @@
 /** Home page copy. Keep league facts in step with CLAUDE.md and rules/rulebook.md. */
 export const homeContent = {
   eyebrow: 'Call of Duty · NA · Controller · Gold to Crimson',
-  headline: 'Compete for the crown.',
-  intro:
-    'Hell Sent League is a free-entry competitive Call of Duty league for Gold to Crimson players, on the CDL ruleset. Best-of-5 series, twice a week, with a $250 prize for the champions.',
+  headline: 'One league. Every map matters.',
+  intro: 'Follow the standings, match results, and player performances as the HSL season unfolds.',
   status: 'Season 1 · Signups open soon',
   facts: [
     { label: 'Entry', value: 'Free' },
     { label: 'Ranks', value: 'Gold – Crimson' },
-    { label: 'Prize pool', value: '$250' },
     { label: 'Format', value: 'Best of 5' },
     { label: 'Match times', value: 'You pick · by Sun 7 PM ET' },
   ],
   /** Logged-out landing hero. */
   hero: {
     eyebrow: 'Invite-only · NA · Controller',
-    headline: ['Compete for', 'the crown.'],
+    headline: ['One league.', 'Every map matters.'],
+    intro: 'Follow the standings, match results, and player performances as the HSL season unfolds.',
   },
   /** "How the league works" grid; `to` is a site path, `discord` links to the invite. */
   features: [
@@ -29,7 +28,7 @@ export const homeContent = {
   ],
   cta: {
     title: 'Gold to Crimson. Prove it.',
-    body: 'Free entry, a real season and $250 to the champions. Sign in with Discord to get started.',
+    body: 'Free to enter, a real season, and every map on the record. Sign in with Discord to get started.',
   },
   pillars: [
     {

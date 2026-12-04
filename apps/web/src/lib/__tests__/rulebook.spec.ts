@@ -65,9 +65,9 @@ describe('parseRulebook', () => {
     expect(rule.text).toContain('First rule with a link')
   })
 
-  it('parses the real rulebook into 15 sections with rule 4.2', () => {
+  it('parses the real rulebook into 14 sections with rule 4.2', () => {
     const real = parseRulebook(bundled)
-    expect(real.sections).toHaveLength(15)
+    expect(real.sections).toHaveLength(14)
     expect(allRules(real).some((r) => r.number === '4.2')).toBe(true)
     expect(real.effective).toBeTruthy()
     expect(bundled).not.toContain('(proposed)')

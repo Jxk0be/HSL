@@ -40,7 +40,7 @@ async function login() {
         <p class="eyebrow-line text-faint">{{ site.name }}</p>
         <p class="title-xl mt-5">Your squad.<br /><span class="text-muted">Your stage.</span></p>
         <p class="mt-6 max-w-md text-lg text-muted">
-          Free-entry competitive Call of Duty with a real season, verified stats and a $250 prize for the champions.
+          A free competitive Call of Duty league with a real season, verified results and every map on the record.
         </p>
       </div>
       <svg class="waves absolute inset-x-0 bottom-0 h-40 w-[200%]" viewBox="0 0 1600 160" preserveAspectRatio="none" fill="none">

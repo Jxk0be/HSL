@@ -2,10 +2,11 @@
 
 These rules govern Season 1 of Hell Sent League (HSL), a free-entry, NA-only Call of Duty: Modern Warfare 4 league. By registering, every player and captain agrees to them.
 
-Effective: December 3, 2026
+Effective: December 4, 2026
 
 Recent changes:
 
+- **Dec 4, 2026** HSL is a free league with no prize money: the old Section 13 is removed, so League Staff and Conflicts of Interest is now Section 13 and Changes to These Rules is Section 14.
 - **Dec 3, 2026** Rulebook adopted.
 
 ## 1. General
@@ -250,32 +251,22 @@ Recent changes:
 
 **12.3** A suspended or banned player may not play, captain or join a team until the suspension or ban ends.
 
-## 13. Prizes
+## 13. League Staff and Conflicts of Interest
 
-<!-- TODO(owner): confirm the HSL prize amount, split and payout method. -->
+**13.1** HSL staff roles are owner, admin and caster. Casters can only mark matches as broadcast and add their stream link.
 
-**13.1** The champion receives $250: $62.50 for each of the 4 starters.
+**13.2** The league owner's team plays in HSL.
 
-**13.2** Prizes are paid by PayPal or Venmo within 7 days of the final.
+**13.3** Staff never take staff actions on a match or team involving a team they are rostered on. This covers results, stats, mismatches, disputes, check-ins, reschedules, roster decisions and penalties. The league database enforces it, so a rostered staff member cannot override it.
 
-**13.3** Only players who meet Section 2 and are on the champion's roster at the final are eligible for a prize share.
+**13.4** Another admin handles anything involving a staff member's own team.
 
-## 14. League Staff and Conflicts of Interest
+**13.5** Every staff action is recorded in the public audit log on the website, with who did it, what changed and when. Private information (emails, Discord IDs, dispute evidence) is never shown there.
 
-**14.1** HSL staff roles are owner, admin and caster. Casters can only mark matches as broadcast and add their stream link.
+## 14. Changes to These Rules
 
-**14.2** The league owner's team plays in HSL.
+**14.1** League staff may change these rules during the season. Changes are announced in Discord.
 
-**14.3** Staff never take staff actions on a match or team involving a team they are rostered on. This covers results, stats, mismatches, disputes, check-ins, reschedules, roster decisions and penalties. The league database enforces it, so a rostered staff member cannot override it.
+**14.2** Every change is announced in Discord, and the website shows the date of the latest change.
 
-**14.4** Another admin handles anything involving a staff member's own team.
-
-**14.5** Every staff action is recorded in the public audit log on the website, with who did it, what changed and when. Private information (emails, Discord IDs, dispute evidence) is never shown there.
-
-## 15. Changes to These Rules
-
-**15.1** League staff may change these rules during the season. Changes are announced in Discord.
-
-**15.2** Every change is announced in Discord, and the website shows the date of the latest change.
-
-**15.3** A rule change does not apply to a match that was played before the change.
+**14.3** A rule change does not apply to a match that was played before the change.

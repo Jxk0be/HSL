@@ -6,7 +6,7 @@ A complete description of the website and Discord bot as copied from the BIL app
 
 ## 1. What it is
 
-Hell Sent League (HSL, casually "HSL"; formerly Hell Sent League, HSL) is a free, invite-style competitive **Call of Duty: Modern Warfare 4** league for **North American, controller-only, 18+ players ranked Gold to Crimson**. The champion team wins $250 ($62.50 per starter), paid by PayPal or Venmo within 7 days of the final.
+Hell Sent League (HSL, casually "HSL"; formerly Hell Sent League, HSL) is a free, invite-style competitive **Call of Duty: Modern Warfare 4** league for **North American, controller-only, 18+ players ranked Gold to Crimson**. Entry is free and there is no prize money.
 
 The product has two halves that share one database:
 
@@ -45,13 +45,13 @@ The database is built from ~64 additive, timestamp-named migrations. Generated S
 
 ## 3. League rules the software enforces
 
-The rulebook (`rules/rulebook.md`, 15 sections: General, Eligibility, Teams and Rosters, Substitutes, Season Format, Scheduling and Reschedules, Match Day, Game Settings/Maps/GAs, Reporting and Stats, Disputes, Conduct and Integrity, Penalties, Prizes, League Staff and Conflicts of Interest, Changes) is the source of truth. The software enforces:
+The rulebook (`rules/rulebook.md`, 14 sections: General, Eligibility, Teams and Rosters, Substitutes, Season Format, Scheduling and Reschedules, Match Day, Game Settings/Maps/GAs, Reporting and Stats, Disputes, Conduct and Integrity, Penalties, League Staff and Conflicts of Interest, Changes) is the source of truth. The software enforces:
 
 **Eligibility.** 18+ (confirmed at signup), controller only (PC allowed with controller; admins may ask for a live screen-share), NA only. Rank bracket Gold–Crimson: each player sets `cod_rank` (higher of previous-CoD peak and current). Iridescent players need an admin-approved exception; Top 250 and below Gold are ineligible. A profile is "complete" only with an Activision ID (`Name#1234567`, unique ignoring case), platform, 18+ and controller confirmations, and an eligible rank.
 
 **Season format.** Up to 16 teams per division; more than 16 → Premier and Contender divisions (the model supports any number of divisions). Optional preseason → 8-week regular season, 2 matches/week (default Tue & Thu 9:00 PM ET, stored as season settings) → top-8 playoffs over 2 weeks (1v8, 4v5, 2v7, 3v6) → offseason. Series are best-of-5; higher seed picks first, picks alternate.
 
-**Season settings** (on `seasons`): status (`draft → signups → regular → playoffs → … `), signups open date, start date, regular weeks, matches per week, playoff team count, match nights, match time, time zone, roster lock date, max roster (7), max starters (4), max subs (3), max roster changes (3), prize text. Only one active season at a time.
+**Season settings** (on `seasons`): status (`draft → signups → regular → playoffs → … `), signups open date, start date, regular weeks, matches per week, playoff team count, match nights, match time, time zone, roster lock date, max roster (7), max starters (4), max subs (3), max roster changes (3). Only one active season at a time.
 
 **Rosters.** One team per player per season. Up to 4 starters (captain included) + 3 subs. One captain, one optional co-captain. Everyone who signs in is a free agent by default. Captains invite players while they have an open spot; the player accepts/declines (site or Discord DM). Accepting joins immediately (no admin approval), cancels their other invites and takes them off the free-agent list. Invites expire after 7 days. Players can leave (a captain must transfer captaincy first); captains can remove players. During regular season/playoffs each add/drop counts toward 3 roster changes. Rosters lock ~2 weeks before playoffs. Playoff eligibility needs 2+ regular-season matches. A dropped player can't join or create another team in the same division for 24 hours. Teams start `pending` and need 4 players before an admin can approve them. Teams can only be created during signups (staff exempt).
 
@@ -75,7 +75,7 @@ The rulebook (`rules/rulebook.md`, 15 sections: General, Eligibility, Teams and 
 
 | Role | Can do |
 |---|---|
-| **Owner** | Everything: seasons, settings, divisions, user roles, Discord settings and resync, payouts, every admin action, except staff actions on their own team's matches. The last owner can't be removed. |
+| **Owner** | Everything: seasons, settings, divisions, user roles, Discord settings and resync, every admin action, except staff actions on their own team's matches. The last owner can't be removed. |
 | **Admin** | Mismatches, disputes, team approvals, roster/emergency-sub approvals, rank exceptions, add/edit/remove matches and results, teams, free agent posts, bans and penalties, modes & maps, schedule and playoffs, preseason, announcements, health. Not roles or seasons. |
 | **Caster** | Claim a match, go live with a stream link (shows a live banner), end the broadcast, add a replay link. Nothing else. |
 | **Captain / co-captain** | Manage own team (name, tag, logo, description, invites, roles, removals), check in, report, reschedule, open disputes, recruiting post, preseason scheduling. Only the captain picks the co-captain, transfers captaincy or disbands. |
