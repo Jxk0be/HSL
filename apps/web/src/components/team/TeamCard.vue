@@ -19,7 +19,7 @@ defineEmits<{ interest: [postId: string] }>()
 </script>
 
 <template>
-  <article class="chamfer relative flex h-full flex-col overflow-hidden border border-line bg-surface shadow-panel transition-[border-color,transform] duration-150 hover:-translate-y-px hover:border-line-strong hover:[--chamfer-line:var(--color-line-strong)] motion-reduce:hover:translate-y-0">
+  <article class="chamfer relative flex h-full flex-col overflow-hidden border border-line bg-surface shadow-panel transition-[border-color,background-color,transform] hover:bg-surface-2 duration-150 hover:-translate-y-px hover:border-line-strong hover:[--chamfer-line:var(--color-line-strong)] motion-reduce:hover:translate-y-0">
     <div class="team-banner relative aspect-[3/1] bg-surface-2">
       <img v-if="team.bannerUrl" :src="team.bannerUrl" alt="" class="size-full object-cover" loading="lazy" />
       <div class="absolute inset-0 bg-gradient-to-t from-surface/80 to-transparent" aria-hidden="true" />
@@ -35,7 +35,11 @@ defineEmits<{ interest: [postId: string] }>()
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
           <h3 class="truncate font-heading text-xl">
-            <RouterLink :to="`/teams/${team.id}`" class="link-hover">{{ team.name }}</RouterLink>
+            <!-- The name's link covers the whole card (::after), so a click anywhere opens the team page. -->
+            <RouterLink
+              :to="`/teams/${team.id}`"
+              class="after:absolute after:inset-0 after:z-[1] focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-accent)]"
+            >{{ team.name }}</RouterLink>
           </h3>
           <p class="mt-0.5 text-sm text-muted">
             <span class="font-heading text-text">{{ team.tag }}</span>
@@ -54,10 +58,11 @@ defineEmits<{ interest: [postId: string] }>()
         <span class="text-xs text-muted"><span class="tnum">{{ team.rosterSize }}</span> players</span>
       </div>
       <div class="mt-4 flex flex-wrap gap-2 border-t border-line pt-4">
-        <UiButton :to="`/teams/${team.id}`" size="sm" variant="secondary">View team</UiButton>
+        <UiButton :to="`/teams/${team.id}`" size="sm" variant="secondary" tabindex="-1" aria-hidden="true">View team</UiButton>
         <UiButton
           v-if="recruitPostId && canInterest"
           size="sm"
+          class="z-[2]"
           :disabled="interested"
           :loading="busy"
           @click="$emit('interest', recruitPostId)"
