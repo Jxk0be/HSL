@@ -94,13 +94,14 @@ async function refreshMembers() {
                       label="Channel link"
                       type="url"
                       placeholder="https://twitch.tv/yourchannel"
-                      hint="Shown on the public Casters page, and filled in when you go live."
                       :error="streamError"
                       autocomplete="off"
                     />
                   </div>
+                  <!-- The hint sits under the row so the button lines up with the field. -->
                   <UiButton type="submit" :loading="savingStream" :disabled="Boolean(streamError)">Save</UiButton>
                 </form>
+                <p v-if="!streamError" class="mt-1.5 text-xs text-muted">Shown on the public Casters page, and filled in when you go live.</p>
               </section>
 
               <section v-if="myLive" aria-labelledby="my-live" class="flex flex-col gap-3">
