@@ -4,11 +4,23 @@
  * functions; messages in eights.ts.
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { discordErrorCode, editMessage, moveMember, NOT_IN_VOICE, sendMessage } from './discord.ts'
+import {
+  deleteMessage,
+  discordErrorCode,
+  editMessage,
+  getChannelMessages,
+  moveMember,
+  NOT_IN_VOICE,
+  sendMessage,
+  UNKNOWN_CHANNEL,
+  UNKNOWN_MESSAGE,
+} from './discord.ts'
+import { boardHash } from './boards.ts'
 import {
   disputeAlert,
   matchPost,
   pickTeam,
+  planQueueBump,
   queueBoard,
   TEAM_METHODS,
   type EightsMatch,
@@ -17,7 +29,6 @@ import {
   type Team,
   type TeamMethod,
 } from './eights.ts'
-import { reconcile } from './board_sync.ts'
 import { withAdminPing } from './admin_alerts.ts'
 import { loadStaffRoleId, type ChannelSettings } from './match_data.ts'
 
@@ -135,15 +146,53 @@ export async function loadLeaderboard(db: SupabaseClient, limit = 100): Promise<
   }))
 }
 
-/** The queue post as the scheduler's board sync wants it (family "eights"). */
-export async function queueBoards(db: SupabaseClient, channelId: string) {
-  return [{ key: 'eights:queue', channelId, payload: queueBoard(await loadQueue(db)) }]
+const QUEUE_KEY = 'eights:queue'
+const siteUrl = () => (Deno.env.get('SITE_URL') ?? '').replace(/\/+$/, '')
+
+/**
+ * Makes the queue post the newest message in #lf-8s, up to date: edits it in place when it already
+ * is the newest message, otherwise deletes it (and any stray copies) and posts it again. There is
+ * no gateway, so chat isn't seen as it happens: eights_tick calls this every 15 seconds, and every
+ * join, leave and new match calls it straight away. Its message id lives in discord_boards.
+ */
+export async function bumpQueueBoard(db: SupabaseClient, channelId: string): Promise<boolean> {
+  const payload = queueBoard(await loadQueue(db), siteUrl())
+  const hash = await boardHash(payload)
+  const { data: row } = await db
+    .from('discord_boards')
+    .select('channel_id, message_id, content_hash')
+    .eq('key', QUEUE_KEY)
+    .maybeSingle()
+  const stored = row?.channel_id === channelId ? (row.message_id as string) : null
+  const plan = planQueueBump(await getChannelMessages(channelId, 10), Deno.env.get('DISCORD_APP_ID') ?? '', stored)
+
+  const gone = (err: unknown) => [UNKNOWN_MESSAGE, UNKNOWN_CHANNEL].includes(discordErrorCode(err) ?? 0)
+  for (const id of plan.deleteIds) {
+    await deleteMessage(channelId, id).catch((err) => {
+      if (!gone(err)) throw err
+    })
+  }
+  if (row && row.channel_id !== channelId) await deleteMessage(row.channel_id, row.message_id).catch(() => {}) // channel moved
+
+  let messageId = plan.keepId
+  if (messageId && messageId === stored && row?.content_hash === hash) return false
+  if (messageId) await editMessage(channelId, messageId, payload)
+  else messageId = (await sendMessage(channelId, payload)).id
+  await db.from('discord_boards').upsert({
+    key: QUEUE_KEY,
+    channel_id: channelId,
+    message_id: messageId,
+    content_hash: hash,
+    keep: false,
+    updated_at: new Date().toISOString(),
+  })
+  return true
 }
 
-/** Redraws the queue post now (after a join or leave) instead of waiting for the scheduler. */
+/** Redraws the queue post now (after a join, leave or new match) instead of waiting for the tick. */
 export async function refreshQueueBoard(db: SupabaseClient, channels: ChannelSettings): Promise<void> {
   if (!channels.eights) return
-  await reconcile(db, 'eights', await queueBoards(db, channels.eights))
+  await bumpQueueBoard(db, channels.eights)
 }
 
 /** Redraws the match post (report counts, result). */
@@ -216,6 +265,8 @@ export async function startMatch(db: SupabaseClient, matchId: string, channels: 
   if (channels.eights) {
     const msg = await sendMessage(channels.eights, matchPost(m))
     await db.from('eights_matches').update({ channel_id: channels.eights, message_id: msg.id }).eq('id', m.id)
+    // The match post is now the newest message: put the queue back under it.
+    await bumpQueueBoard(db, channels.eights).catch((err) => console.error('8s queue board failed', err))
   }
   if (m.status === 'live') await moveTeams(db, matchId, channels)
   return m

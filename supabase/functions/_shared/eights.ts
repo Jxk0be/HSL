@@ -1,7 +1,8 @@
 /**
  * 8s (casual 4v4 pick-ups) messages. Pure builders, tested in eights_test.ts; the I/O is in
  * eights_flow.ts. Buttons ("feature:action:id"):
- *   eights:join / eights:leave / eights:board   queue board in #lf-8s (join is also "Queue again")
+ *   eights:join / eights:leave / eights:board   queue post in #lf-8s (join is also "Queue again"); the
+ *                                               queue post also has a link button to the site's /8s page
  *   eights:team:<matchId>:<method>              a player votes how teams are made (balanced|random|captains)
  *   eights:vote:<matchId>:<modeId>              a player votes for the mode (same 2 minutes)
  *   eights:pick:<matchId>:<userId>              the captain whose turn it is drafts a player
@@ -9,7 +10,7 @@
  *   eights:won:<matchId>:<a|b>                  a player in the match reports the winner
  *   eights:fix:<matchId>:<a|b|cancel>           HSL Staff settles a disputed match
  */
-import type { MessagePayload } from './discord.ts'
+import type { ChannelMessage, MessagePayload } from './discord.ts'
 import { halEmbed, HAL_LOSS, HAL_WIN } from './embeds.ts'
 
 export const QUEUE_SIZE = 8
@@ -124,29 +125,54 @@ export function teamChange(players: EightsPlayer[]): number | null {
   return c.length ? Math.round(c.reduce((a, b) => a + b, 0) / c.length) : null
 }
 
-/** The pinned queue post in #lf-8s, redrawn whenever someone joins or leaves. */
-export function queueBoard(queue: EightsPlayer[]): MessagePayload {
+/** Every queue post's title starts with this (how the bot finds its old ones in the channel). */
+export const QUEUE_TITLE = '8s queue'
+
+/**
+ * The queue post in #lf-8s. The bot keeps it the newest message in the channel (planQueueBump), so
+ * it is short. The site link only shows for an https site (Discord refuses some local addresses).
+ */
+export function queueBoard(queue: EightsPlayer[], siteUrl = ''): MessagePayload {
   const list = queue.length ? queue.map((p, i) => `${i + 1}. ${who(p)}`).join('\n') : 'Nobody yet. Be the first.'
+  const buttons: unknown[] = [
+    button(3, 'Join queue', 'eights:join'),
+    button(4, 'Leave queue', 'eights:leave'),
+    button(2, 'Leaderboard', 'eights:board'),
+  ]
+  if (/^https:\/\//.test(siteUrl)) buttons.push({ type: 2, style: 5, label: '8s on the site', url: `${siteUrl.replace(/\/+$/, '')}/8s` })
   return {
     embeds: [
       halEmbed({
-        title: `8s queue · ${queue.length}/${QUEUE_SIZE}`,
+        title: `${QUEUE_TITLE} · ${queue.length}/${QUEUE_SIZE}`,
         description:
-          `Press **Join queue**, then hop in **🔊 8s Waiting Room**. At ${QUEUE_SIZE} players you get 2 minutes to vote ` +
-          `on how teams are made (**Balanced** by Elo, **Random** or **Captains** who draft) and on the mode. ` +
-          `I pick a random map for the mode, then move everyone into their team's voice channel.\n\n` +
-          `After the game, press who won on the match post: ${REPORTS_PER_TEAM} players from each team need to agree. ` +
-          `If the reports don't match, an admin decides. Wins move your Elo; the leaderboard ranks by win % ` +
-          `once you've played ${MIN_GAMES} games. Anyone with a HSL account and their Activision ID on it can play. ` +
-          `Queue spots expire after 2 hours.`,
-        fields: [{ name: 'In the queue', value: list }],
+          `Press **Join queue**, then hop in **🔊 8s Waiting Room**. At ${QUEUE_SIZE} you vote on how teams are made ` +
+          `(Balanced, Random or Captains) and the mode. Spots expire after 2 hours. \`/8s join\` and \`/8s leave\` work too.`,
+        fields: [{ name: `In the queue (${queue.length}/${QUEUE_SIZE})`, value: list }],
       }),
     ],
-    components: [
-      row(button(3, 'Join queue', 'eights:join'), button(2, 'Leave queue', 'eights:leave'), button(2, 'Leaderboard', 'eights:board')),
-    ],
+    components: [row(...buttons)],
     allowed_mentions: { parse: [] },
   }
+}
+
+/**
+ * Keeps one queue post at the bottom of #lf-8s. Given the channel's newest messages (newest first),
+ * the bot's user id and the post the bot last recorded: keep the newest message if it is a queue
+ * post (edit it), otherwise post a new one; every other queue post found is deleted (old ones, or a
+ * double post from two updates at once).
+ */
+export function planQueueBump(
+  messages: ChannelMessage[],
+  botId: string,
+  storedId: string | null,
+): { keepId: string | null; deleteIds: string[] } {
+  const isBoard = (m: ChannelMessage) => m.author?.id === botId && Boolean(m.embeds?.[0]?.title?.startsWith(QUEUE_TITLE))
+  const newest = messages[0]
+  const keepId = newest && isBoard(newest) ? newest.id : null
+  const ids = new Set(messages.filter(isBoard).map((m) => m.id))
+  if (storedId) ids.add(storedId)
+  if (keepId) ids.delete(keepId)
+  return { keepId, deleteIds: [...ids] }
 }
 
 export function reportCounts(m: EightsMatch): Record<Team, number> {

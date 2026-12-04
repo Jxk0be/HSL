@@ -18,7 +18,7 @@ import { postAllGuides, siteUrl } from './guides.ts'
 import { postAnnouncementNow, postCustomAnnouncement, previewAnnouncements } from '../_shared/announcement_flow.ts'
 import type { AnnouncementKey } from '../_shared/announcements.ts'
 import { emptyStats, ensureSettings, fullResync, kickFromDiscord, logError, removeTeamDiscord, stripLeagueRoles, syncTeam, syncUser, type SyncEnv } from './sync.ts'
-import { advanceMatch } from '../_shared/eights_flow.ts'
+import { advanceMatch, bumpQueueBoard } from '../_shared/eights_flow.ts'
 import { loadChannels } from '../_shared/match_data.ts'
 import { syncServerMembers } from '../_shared/members_sync.ts'
 
@@ -212,13 +212,20 @@ Deno.serve(async (req) => {
           await stripLeagueRoles(env, String(body.discord_id), settings)
           break
         }
+        case 'eights_tick':
         case 'eights_changed':
         case 'eights_votes_closed': {
-          // pg_cron (eights_tick) closed 8s votes or timed-out draft picks: redraw the posts and move
-          // the players once their teams are final. (eights_votes_closed is the pre-draft name.)
+          // pg_cron (eights_tick, every 15s): redraw 8s matches whose vote closed or whose draft pick
+          // timed out and move players once their teams are final, then keep the queue post the
+          // newest message in #lf-8s (someone may have chatted). The other two names are older.
           const channels = await loadChannels(env.db)
           for (const id of (body.match_ids as string[] | undefined) ?? []) {
             await advanceMatch(env.db, id, channels).catch((err) => logError(env.db, action, { match_id: id }, err))
+          }
+          if (channels.eights) {
+            // Not logged to discord_sync_errors: this runs every 15s and would flood it. The
+            // scheduler's 5-minute board pass runs the same bump and logs a failure there.
+            await bumpQueueBoard(env.db, channels.eights).catch((err) => console.error('8s queue board failed', err))
           }
           break
         }

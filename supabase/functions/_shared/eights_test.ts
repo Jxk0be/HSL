@@ -1,5 +1,5 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1'
-import { disputeAlert, leaderboardEmbed, matchPost, methodWinner, pickTeam, queueBoard, resolvedAlert, teamRating, type EightsMatch } from './eights.ts'
+import { disputeAlert, leaderboardEmbed, matchPost, methodWinner, pickTeam, planQueueBump, queueBoard, resolvedAlert, teamRating, type EightsMatch } from './eights.ts'
 import { parseCustomId } from './interactions.ts'
 
 const player = (n: number) => ({ userId: `u${n}`, name: `Player${n}`, discordId: `${1000 + n}` })
@@ -25,6 +25,34 @@ Deno.test('queue board lists players, shows the count and has join / leave / lea
   assertEquals(buttons(p), ['eights:join', 'eights:leave', 'eights:board'])
   assertEquals(p.allowed_mentions, { parse: [] })
   assertEquals(queueBoard([]).embeds![0]!.fields![0]!.value, 'Nobody yet. Be the first.')
+})
+
+Deno.test("queue board links the site's 8s page only for an https site", () => {
+  // deno-lint-ignore no-explicit-any
+  const link = (url: string) => (queueBoard([], url).components as any[])[0].components.find((b: any) => b.style === 5)
+  assertEquals(link('https://hsl.gg/')?.url, 'https://hsl.gg/8s')
+  assertEquals(link('http://localhost:5174'), undefined)
+  assertEquals(link(''), undefined)
+})
+
+Deno.test('the queue post stays the newest message: keep it if it is, else repost and clear old copies', () => {
+  const bot = 'bot'
+  const board = (id: string) => ({ id, author: { id: bot }, embeds: [{ title: '8s queue · 3/8' }] })
+  const chat = (id: string) => ({ id, author: { id: 'someone' }, embeds: [] })
+  const matchMsg = (id: string) => ({ id, author: { id: bot }, embeds: [{ title: '8s match #4' }] })
+  // Already at the bottom: keep it, nothing to delete.
+  assertEquals(planQueueBump([board('9'), chat('8')], bot, '9'), { keepId: '9', deleteIds: [] })
+  // Someone chatted: repost, delete the old one.
+  assertEquals(planQueueBump([chat('10'), board('9')], bot, '9'), { keepId: null, deleteIds: ['9'] })
+  // A match post went up: repost under it; the match post itself is never touched.
+  assertEquals(planQueueBump([matchMsg('11'), board('9')], bot, '9'), { keepId: null, deleteIds: ['9'] })
+  // Two updates at once left a stray copy: keep the newest, delete the other.
+  assertEquals(planQueueBump([board('12'), chat('11'), board('10')], bot, '10'), { keepId: '12', deleteIds: ['10'] })
+  // The stored post scrolled out of the last 10 messages: still deleted by id.
+  assertEquals(planQueueBump([chat('20')], bot, '5'), { keepId: null, deleteIds: ['5'] })
+  // Someone else's look-alike is never touched; an empty channel just gets a post.
+  assertEquals(planQueueBump([{ id: '3', author: { id: 'x' }, embeds: [{ title: '8s queue' }] }], bot, null), { keepId: null, deleteIds: [] })
+  assertEquals(planQueueBump([], bot, null), { keepId: null, deleteIds: [] })
 })
 
 Deno.test('a live match pings exactly its 8 players and offers both report buttons', () => {

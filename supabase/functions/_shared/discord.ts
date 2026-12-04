@@ -115,6 +115,17 @@ export const editMessage = (channelId: string, messageId: string, payload: Messa
 export const deleteMessage = (channelId: string, messageId: string) =>
   discordRequest('DELETE', `/channels/${channelId}/messages/${messageId}`)
 
+/** The minimal shape of a fetched message. */
+export interface ChannelMessage {
+  id: string
+  author?: { id: string }
+  embeds?: { title?: string }[]
+}
+
+/** The newest messages in a channel, newest first (needs Read Message History). */
+export const getChannelMessages = (channelId: string, limit = 10) =>
+  discordRequest<ChannelMessage[]>('GET', `/channels/${channelId}/messages?limit=${limit}`)
+
 /** Pins a message (needs Pin Messages / Manage Messages in that channel). */
 export const pinMessage = (channelId: string, messageId: string, reason?: string) =>
   discordRequest('PUT', `/channels/${channelId}/pins/${messageId}`, { reason })
