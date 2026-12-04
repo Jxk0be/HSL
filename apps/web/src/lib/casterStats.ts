@@ -71,11 +71,11 @@ export interface SheetIssue {
 }
 
 /** Everything that would stop caster_save_stats from accepting the sheet. */
-export function validateSheet(sheet: Sheet): SheetIssue[] {
+export function validateSheet(sheet: Sheet, maxMaps = SERIES_MAX_MAPS): SheetIssue[] {
   const issues: SheetIssue[] = []
   if (sheet.notes.length > NOTES_MAX) issues.push({ map: 0, message: `Notes are limited to ${NOTES_MAX} characters.` })
   for (const m of sheet.maps) {
-    if (m.number < 1 || m.number > SERIES_MAX_MAPS) issues.push({ map: m.number, message: `Map numbers go from 1 to ${SERIES_MAX_MAPS}.` })
+    if (m.number < 1 || m.number > maxMaps) issues.push({ map: m.number, message: `Map numbers go from 1 to ${maxMaps}.` })
     if (!mapHasStats(m)) {
       if (m.screenshots.length) issues.push({ map: m.number, message: 'Enter the players for this map, or remove its screenshots.' })
       continue
@@ -129,9 +129,13 @@ export interface StoredLine {
 }
 
 /** Rebuilds the form from caster_sheet(): at least `mapCount` maps, 4 rows per side. */
-export function fromStoredSheet(stored: { lines: StoredLine[]; notes: string | null; screenshots: Record<string, string[]> }, mapCount: number): Sheet {
+export function fromStoredSheet(
+  stored: { lines: StoredLine[]; notes: string | null; screenshots: Record<string, string[]> },
+  mapCount: number,
+  maxMaps = SERIES_MAX_MAPS,
+): Sheet {
   const highest = Math.max(mapCount, ...stored.lines.map((l) => l.map_number), ...Object.keys(stored.screenshots).map(Number))
-  const sheet = emptySheet(Math.min(SERIES_MAX_MAPS, Math.max(1, highest)))
+  const sheet = emptySheet(Math.min(maxMaps, Math.max(1, highest)))
   for (const m of sheet.maps) {
     for (const side of ['home', 'away'] as const) {
       const lines = stored.lines

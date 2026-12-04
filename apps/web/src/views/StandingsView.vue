@@ -17,7 +17,7 @@ const ready = useReady(() => loading.value)
     <PageHeader
       :eyebrow="season?.name ?? 'Season'"
       title="Standings"
-      description="Series wins first, then map differential, head-to-head and deciding-map rounds (rule 5.5)."
+      description="Series win % first, then map differential, head-to-head and deciding-map rounds (rules 5.4 and 5.5). The top 8 make the playoffs."
     >
       <template #actions>
         <UiButton to="/season" variant="secondary">Season hub</UiButton>

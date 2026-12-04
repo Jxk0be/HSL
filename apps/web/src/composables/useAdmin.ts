@@ -741,6 +741,12 @@ export async function loadResultMaps(matchId: string): Promise<ResultMap[]> {
   return (data ?? []).map((m) => ({ mode_id: m.mode_id, map_id: m.map_id, home_score: m.home_score, away_score: m.away_score }))
 }
 
+/** A match's length (3, or 5 for the playoff grand final and its reset). */
+export async function loadMatchBestOf(matchId: string): Promise<number> {
+  const { data } = await supabase.from('matches').select('best_of').eq('id', matchId).maybeSingle()
+  return data?.best_of ?? 3
+}
+
 // ---- Health ----------------------------------------------------------------------
 export interface AdminHealth {
   client_errors_24h: number

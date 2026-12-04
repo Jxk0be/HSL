@@ -141,6 +141,7 @@ function sgMatch(id: string, over: Partial<MatchCardData>): MatchCardData {
     scheduledAt: sgSoon, defaultAt: sgSoon, timeTbd: false, playBy: null,
     home: { ...sgTeams[0] }, away: { ...sgTeams[1] }, homeSeries: null, awaySeries: null, winnerTeamId: null,
     forfeitTeamId: null, doubleForfeit: false, broadcastLive: false, broadcastUrl: null, broadcastBy: null, vodUrl: null, confirmedAt: null,
+    bestOf: 3, bracketSlot: null,
     ...over,
   }
 }
@@ -150,14 +151,20 @@ const sgMatches: MatchCardData[] = [
   sgMatch('m3', { home: { ...sgTeams[1] }, away: { ...sgTeams[2] }, timeTbd: true, playBy: sgSoon }),
 ]
 const sgStandings: StandingRow[] = sgTeams.map((t, i) => ({
-  team_id: t.id, name: t.name, tag: t.tag, logo_url: '', rank: i + 1, wins: 6 - i * 2, losses: i * 2, played: 6,
+  team_id: t.id, name: t.name, tag: t.tag, logo_url: '', rank: i + 1, wins: 6 - i * 2, losses: i * 2, played: 6, win_pct: Math.round(((6 - i * 2) / 6) * 1000) / 10,
   maps_won: 18 - i * 4, maps_lost: 6 + i * 3, map_diff: 12 - i * 7, h2h_wins: 0, deciding_diff: 0,
   last5: ['W', 'W', 'L', 'W', 'L'].slice(i), needs_admin_decision: i === 3,
 }))
+const sgTeam = (i: number) => ({ id: sgTeams[i]!.id, tag: sgTeams[i]!.tag, name: sgTeams[i]!.name, logoUrl: null })
+const sgSeeds = [0, 1, 2, 3, 0, 1, 2, 3].map((i, n) => ({ ...sgTeam(i), id: `seed${n + 1}`, name: `${sgTeams[i]!.name} ${n + 1}` }))
+const sgPo = (id: string, slot: string, h: number, a: number, done: boolean, bestOf = 3): BracketMatchIn => ({
+  id, slot, scheduledAt: done ? sgPast : sgSoon, timeTbd: !done, status: done ? 'confirmed' : 'scheduled', bestOf,
+  home: sgSeeds[h]!, away: sgSeeds[a]!, homeSeries: done ? 2 : null, awaySeries: done ? 1 : null,
+  winnerTeamId: done ? sgSeeds[h]!.id : null, forfeitTeamId: null,
+})
 const sgBracket: BracketMatchIn[] = [
-  { id: 'p1', round: 1, scheduledAt: sgPast, status: 'confirmed', home: { ...sgTeams[0] }, away: { ...sgTeams[3] }, homeSeries: 2, awaySeries: 0, winnerTeamId: 't1' },
-  { id: 'p2', round: 1, scheduledAt: sgPast, status: 'confirmed', home: { ...sgTeams[1] }, away: { ...sgTeams[2] }, homeSeries: 1, awaySeries: 2, winnerTeamId: 't3' },
-  { id: 'p3', round: 2, scheduledAt: sgSoon, status: 'scheduled', home: { ...sgTeams[0] }, away: { ...sgTeams[2] }, homeSeries: null, awaySeries: null, winnerTeamId: null },
+  sgPo('p1', 'WQF1', 0, 7, true), sgPo('p2', 'WQF2', 3, 4, true), sgPo('p3', 'WQF3', 1, 6, true), sgPo('p4', 'WQF4', 2, 5, true),
+  sgPo('p5', 'WSF1', 0, 3, false), sgPo('p6', 'WSF2', 1, 2, false), sgPo('p7', 'LR1A', 4, 7, false), sgPo('p8', 'LR1B', 5, 6, false),
 ]
 const sgDeskTeam = (i: number, forfeits = 0) => ({ id: sgTeams[i]!.id, name: sgTeams[i]!.name, tag: sgTeams[i]!.tag, logoUrl: null, forfeits, tried: false })
 const sgDeskBase: DeskRow = {
@@ -468,7 +475,7 @@ const sgTeamCard: TeamSummary = {
           <StandingsTable :rows="sgStandings" :cutoff="2" caption="Sample standings" />
           <TeamCard :team="sgTeamCard" :record="{ wins: 5, losses: 1 }" recruit-post-id="r1" />
         </div>
-        <div class="mt-6"><PlayoffBracket :matches="sgBracket" :seeds="{ t1: 1, t2: 2, t3: 3, t4: 4 }" :size="4" season-name="Season 1" :loading="false" /></div>
+        <div class="mt-6"><PlayoffBracket :matches="sgBracket" :seeds="sgSeeds" season-name="Season 1" :loading="false" /></div>
         <div class="mt-6 max-w-xl">
           <CasterStatSide v-model="sgStatLines" match-id="sample" :map-number="1" side="home" :team="{ tag: 'SRPH', name: 'Seraphim' }" :roster="sgStatRoster" :taken="new Set(sgStatLines.map((l) => l.key).filter(Boolean))" />
         </div>

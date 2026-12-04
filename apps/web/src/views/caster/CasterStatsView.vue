@@ -16,7 +16,6 @@ import { useReady } from '@/composables/useReady'
 import { useToast } from '@/composables/useToast'
 import { ACCEPTED_IMAGE_TYPES } from '@/lib/image'
 import { weekLabel } from '@/lib/preseason'
-import { SERIES_MAX_MAPS } from '@/lib/reporting'
 import {
   MAX_SHEET_SHOTS,
   NOTES_MAX,
@@ -53,6 +52,8 @@ const rosterFor = (teamId: string | undefined) => roster.value.filter((o) => o.t
 
 const confirmed = computed(() => match.value?.status === 'confirmed')
 const resultMaps = computed(() => detail.maps.value.length)
+/** 3, or 5 for the playoff grand final and its reset. */
+const maxMaps = computed(() => match.value?.bestOf ?? 3)
 
 // ---- Form state and draft -------------------------------------------------------------------
 const form = ref<Sheet | null>(null)
@@ -61,7 +62,7 @@ const restoredDraft = ref(false)
 let initialised = ''
 
 function mapCountFor(stats: number) {
-  return Math.min(SERIES_MAX_MAPS, Math.max(confirmed.value ? resultMaps.value : SERIES_MAX_MAPS, stats, 1))
+  return Math.min(maxMaps.value, Math.max(confirmed.value ? resultMaps.value : maxMaps.value, stats, 1))
 }
 
 function readDraft(): Sheet | null {
@@ -83,8 +84,8 @@ function clearDraft() {
 function initForm(useDraft = true) {
   const s = stored.sheet.value
   if (!s || !match.value) return
-  const base = fromStoredSheet(s, 0)
-  const fresh = fromStoredSheet(s, mapCountFor(sheetMapCount(base)))
+  const base = fromStoredSheet(s, 0, maxMaps.value)
+  const fresh = fromStoredSheet(s, mapCountFor(sheetMapCount(base)), maxMaps.value)
   const draft = useDraft ? readDraft() : null
   restoredDraft.value = Boolean(draft && JSON.stringify(draft) !== JSON.stringify(fresh))
   form.value = restoredDraft.value && draft ? draft : fresh
@@ -139,7 +140,7 @@ const flagged = computed(() => Boolean(form.value && confirmed.value && sheetMap
 
 function addMap() {
   const f = form.value
-  if (!f || f.maps.length >= SERIES_MAX_MAPS) return
+  if (!f || f.maps.length >= maxMaps.value) return
   const n = f.maps.length + 1
   f.maps.push(emptySheetMap(n))
   tab.value = String(n)
@@ -168,7 +169,7 @@ function removeShot(path: string) {
 
 // ---- Save -----------------------------------------------------------------------------------
 const showIssues = ref(false)
-const issues = computed(() => (form.value ? validateSheet(form.value) : []))
+const issues = computed(() => (form.value ? validateSheet(form.value, maxMaps.value) : []))
 const issuesFor = (n: number) => (showIssues.value ? issues.value.filter((i) => i.map === n).map((i) => i.message) : [])
 const warnings = computed(() => (form.value ? sheetWarnings(form.value) : []))
 const saving = ref(false)
@@ -299,7 +300,7 @@ async function refreshMembers() {
               </section>
             </div>
           </UiTabs>
-          <UiButton v-if="editable && form.maps.length < SERIES_MAX_MAPS && !confirmed" size="sm" variant="secondary" class="self-start" @click="addMap">Add map {{ form.maps.length + 1 }}</UiButton>
+          <UiButton v-if="editable && form.maps.length < maxMaps && !confirmed" size="sm" variant="secondary" class="self-start" @click="addMap">Add map {{ form.maps.length + 1 }}</UiButton>
 
           <label class="flex flex-col gap-1.5 text-sm">
             <span class="font-medium">Notes <span class="text-muted">(optional, for staff)</span></span>

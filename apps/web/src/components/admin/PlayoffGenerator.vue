@@ -2,17 +2,24 @@
 import { computed, ref, watch } from 'vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiInput from '@/components/ui/UiInput.vue'
-import UiSelect from '@/components/ui/UiSelect.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
+import UiSkeleton from '@/components/ui/UiSkeleton.vue'
+import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
 import type { AdminTeam, Division } from '@/composables/useSeasonAdmin'
-import { useSeasonMatches } from '@/composables/useSeasonMatches'
+import { usePlayoffBracket, usePlayoffSetup } from '@/composables/usePlayoffs'
+import { useStandings } from '@/composables/useStats'
 import { useToast } from '@/composables/useToast'
-import { computeStandings } from '@/lib/standings'
-import { playoffPairs } from '@/lib/schedule'
-import { addDays, formatLeagueTime, mondayOf, zonedToUtc } from '@/lib/time'
+import { STAGES, SLOTS, defaultStageDates, type StageKey } from '@/lib/bracket'
+import { addDays, formatLeagueTime, mondayOf, toZoned, zonedToUtc } from '@/lib/time'
 import type { Database } from '@/types/database'
 
+/**
+ * Playoff setup (Admin and Staff): the top 8 by the standings (series win %, the same order as
+ * Standings and the Leaderboard's Teams tab), adjustable, plus a deadline for each stage. Saving
+ * creates the four winners' quarterfinals; every later match is created by the database once the
+ * results that feed it are in (playoff_advance).
+ */
 const props = defineProps<{
   season: Database['public']['Tables']['seasons']['Row']
   divisions: Division[]
@@ -21,185 +28,211 @@ const props = defineProps<{
 }>()
 
 const toast = useToast()
-const sm = useSeasonMatches(() => props.season.id)
+const seasonId = computed(() => props.season.id)
+const { rows: standings, loading: standingsLoading } = useStandings(seasonId, null)
+const { bracket, matches, loading: bracketLoading, reload } = usePlayoffBracket(seasonId)
+const setup = usePlayoffSetup()
+const tz = computed(() => props.season.timezone)
 
-const divisionId = ref('')
+// ---- Seeds: every approved team in standings order; the first 8 are in --------------------
+const order = ref<string[]>([])
 watch(
-  () => props.divisions,
-  (d) => (divisionId.value = d[0]?.id ?? ''),
+  standings,
+  (rows) => {
+    const ranked = rows.map((r) => r.team_id)
+    const rest = props.teams.map((t) => t.id).filter((id) => !ranked.includes(id))
+    order.value = [...ranked, ...rest]
+  },
   { immediate: true },
 )
-const divisionOptions = computed(() =>
-  props.divisions.length ? props.divisions.map((d) => ({ value: d.id, label: d.name })) : [{ value: '', label: 'Whole league' }],
-)
-const divTeams = computed(() => props.teams.filter((t) => (props.divisions.length ? t.divisionId === divisionId.value : true)))
-const name = (id: string) => props.teams.find((t) => t.id === id)?.name ?? 'Unknown'
-
-// Seeds from standings (rule 5.5), adjustable when the tiebreaks run out.
-const standings = computed(() =>
-  computeStandings(
-    divTeams.value.map((t) => ({ id: t.id, name: t.name })),
-    sm.results.value.filter((r) => (r.divisionId ?? '') === divisionId.value),
-  ),
-)
-const seeds = ref<string[]>([])
-watch(standings, (s) => (seeds.value = s.slice(0, props.season.playoff_teams).map((r) => r.teamId)), { immediate: true })
-const needsDecision = computed(() => standings.value.filter((s) => s.needsAdminDecision).map((s) => s.teamId))
+const rowOf = (id: string) => standings.value.find((r) => r.team_id === id)
+const nameOf = (id: string) => props.teams.find((t) => t.id === id)?.name ?? rowOf(id)?.name ?? 'Unknown'
+const changedFromStandings = computed(() => order.value.slice(0, 8).some((id, i) => standings.value[i]?.team_id !== id))
 function move(i: number, dir: -1 | 1) {
   const j = i + dir
-  if (j < 0 || j >= seeds.value.length) return
-  const next = [...seeds.value]
+  if (j < 0 || j >= order.value.length) return
+  const next = [...order.value]
   ;[next[i], next[j]] = [next[j]!, next[i]!]
-  seeds.value = next
+  order.value = next
 }
 
-const playoffMatches = computed(() =>
-  sm.matches.value.filter((m) => m.stage === 'playoff' && (m.divisionId ?? '') === divisionId.value),
+// ---- Deadlines: a date per stage, one time (the season's deadline time), Eastern ------------
+const firstMonday = computed(() =>
+  props.season.starts_on ? addDays(mondayOf(props.season.starts_on), props.season.regular_weeks * 7) : '',
 )
-const rounds = computed(() => [...new Set(playoffMatches.value.map((m) => m.playoffRound ?? 1))].sort())
-const lastRound = computed(() => rounds.value.at(-1) ?? 0)
-const lastRoundMatches = computed(() =>
-  playoffMatches.value
-    .filter((m) => m.playoffRound === lastRound.value)
-    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt) || a.id.localeCompare(b.id)),
-)
-const lastRoundDone = computed(() => lastRoundMatches.value.length > 0 && lastRoundMatches.value.every((m) => m.winnerTeamId))
+const dates = ref<Record<StageKey, string>>({} as Record<StageKey, string>)
+const time = ref(props.season.play_by_time.slice(0, 5))
+function resetDates() {
+  if (firstMonday.value) dates.value = defaultStageDates(firstMonday.value, addDays)
+}
+watch(firstMonday, resetDates, { immediate: true })
+const deadlineIso = (key: StageKey) => (dates.value[key] ? zonedToUtc(dates.value[key], time.value, tz.value).toISOString() : '')
 
-// Next round's pairs: round 1 from seeds, later rounds from winners (adjustable).
-const pairs = ref<[string, string][]>([])
-watch(
-  [seeds, lastRoundMatches, lastRound],
-  () => {
-    if (lastRound.value === 0) {
-      pairs.value = seeds.value.length === props.season.playoff_teams ? playoffPairs(seeds.value) : []
-    } else {
-      const winners = lastRoundMatches.value.map((m) => m.winnerTeamId ?? '')
-      pairs.value = []
-      for (let i = 0; i + 1 < winners.length; i += 2) pairs.value.push([winners[i]!, winners[i + 1]!])
-    }
-  },
-  { immediate: true },
-)
-const roundName = (r: number, total = Math.log2(props.season.playoff_teams)) =>
-  r === total ? 'Final' : r === total - 1 ? 'Semifinals' : r === total - 2 ? 'Quarterfinals' : `Round ${r}`
-const nextRound = computed(() => lastRound.value + 1)
-const finished = computed(() => lastRound.value >= Math.log2(props.season.playoff_teams) && lastRoundDone.value)
+const problem = computed(() => {
+  if (order.value.length < 8) return `The playoffs need 8 approved teams; this season has ${order.value.length}.`
+  for (const st of STAGES) if (!dates.value[st.key]) return `Pick a date for the ${st.label.toLowerCase()}.`
+  const at = STAGES.map((st) => Date.parse(deadlineIso(st.key)))
+  if (at.some((t, i) => i > 0 && t < at[i - 1]!)) return 'Each stage’s deadline has to be on or after the one before it.'
+  return null
+})
 
-/**
- * Team-scheduled seasons (rule 6.8): the round gets a deadline instead of a time; the two teams
- * pick their time in the matchup channel, from the Monday of the deadline's week. Defaults to
- * Sunday of the round's playoff week at the season deadline time.
- */
-const teamMode = computed(() => props.season.team_scheduling)
-const date = ref('')
-const time = ref(teamMode.value ? props.season.play_by_time.slice(0, 5) : props.season.match_time.slice(0, 5))
-const defaultDeadline = computed(() =>
-  props.season.starts_on ? addDays(mondayOf(props.season.starts_on), (props.season.regular_weeks + nextRound.value - 1) * 7 + 6) : '',
-)
-watch(
-  defaultDeadline,
-  (d) => {
-    if (teamMode.value && d) date.value = d
-  },
-  { immediate: true },
-)
-const teamOptions = computed(() => divTeams.value.map((t) => ({ value: t.id, label: t.name })))
-
-async function create() {
-  if (!date.value) return toast.error(teamMode.value ? 'Pick a deadline for this round.' : 'Pick a date for this round.')
-  const at = zonedToUtc(date.value, time.value, props.season.timezone).toISOString()
-  if (teamMode.value && new Date(at).getTime() < Date.now() + 24 * 3600_000) {
-    return toast.error('Give the teams at least a day: pick a deadline more than 24 hours away.')
-  }
-  const rows = pairs.value.map(([home, away]) => ({
-    division_id: divisionId.value || null,
-    week: props.season.regular_weeks + nextRound.value,
-    stage: 'playoff' as const,
-    playoff_round: nextRound.value,
-    home_team_id: home,
-    away_team_id: away,
-    default_at: at,
-    play_by: teamMode.value ? at : null,
-  }))
-  if (rows.some((r) => !r.home_team_id || !r.away_team_id || r.home_team_id === r.away_team_id)) {
-    return toast.error('Every match needs two different teams.')
-  }
-  const r = await sm.createMatches(rows, false)
+const replacing = ref(false)
+async function save() {
+  if (problem.value) return toast.error(problem.value)
+  const deadlines = Object.fromEntries(STAGES.map((st) => [st.key, deadlineIso(st.key)])) as Record<StageKey, string>
+  const r = await setup.generate(props.season.id, order.value.slice(0, 8), deadlines, replacing.value)
   if (!r.ok) return toast.error(r.message)
-  toast.success(`${roundName(nextRound.value)} created.`)
+  toast.success(replacing.value ? 'Bracket set up again.' : 'Bracket set. The winners’ quarterfinals are on the schedule.')
+  replacing.value = false
+  await reload()
 }
+function startOver() {
+  if (!bracket.value) return
+  // Prefill with what's saved so only the changes need making.
+  order.value = [...bracket.value.seeds.map((t) => t.id), ...order.value.filter((id) => !bracket.value!.seeds.some((t) => t.id === id))]
+  for (const st of STAGES) {
+    const iso = bracket.value.deadlines[st.key]
+    if (iso) {
+      const z = toZoned(iso, tz.value)
+      dates.value[st.key] = z.date
+      time.value = z.time
+    }
+  }
+  replacing.value = true
+}
+
+// ---- The saved bracket ---------------------------------------------------------------
+const played = computed(() => matches.value.some((m) => m.status !== 'scheduled' && m.status !== 'cancelled'))
+const slotRows = computed(() =>
+  SLOTS.map((d) => ({ def: d, match: matches.value.find((m) => m.slot === d.slot && m.status !== 'cancelled') ?? null })).filter(
+    (r) => r.match || r.def.slot !== 'GF2',
+  ),
+)
+const loading = computed(() => standingsLoading.value || bracketLoading.value)
 </script>
 
 <template>
   <div class="flex flex-col gap-6">
-    <div class="flex flex-wrap items-end gap-3">
-      <div class="w-56">
-        <UiSelect v-model="divisionId" label="Division" :options="divisionOptions" :disabled="divisions.length === 0" />
-      </div>
-      <p class="pb-2 text-sm text-muted">Top {{ season.playoff_teams }}, single elimination. The higher seed is the home team.</p>
-    </div>
+    <p class="text-sm text-muted">
+      Top 8, double elimination: a team is out after two series losses. Every series is best of 3 except the grand final,
+      which is best of 5; if the losers-bracket team wins it, a second best-of-5 (the reset) decides the title. The better
+      seed is home and picks the first map; in the finals the winners-bracket team is home.
+    </p>
 
-    <UiEmptyState v-if="divTeams.length < season.playoff_teams" title="Not enough teams for the bracket" :description="`This division has ${divTeams.length} approved teams; the bracket needs ${season.playoff_teams}. Change the playoff size on the Season tab.`" />
+    <UiSkeleton v-if="loading" :lines="8" />
 
-    <template v-else>
-      <!-- Seeds (round 1 only) -->
-      <section v-if="lastRound === 0" aria-labelledby="seeds-title">
-        <h3 id="seeds-title" class="font-heading text-xl">Seeds</h3>
-        <p class="mt-1 text-sm text-muted">
-          From the standings: series wins, map differential, head-to-head, deciding-map rounds. Teams flagged
-          as tied after every tiebreak need an admin decision; use the arrows to set their order.
+    <!-- Saved bracket -->
+    <template v-else-if="bracket && !replacing">
+      <section aria-labelledby="po-seeds" class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <h3 id="po-seeds" class="font-heading text-xl">Seeds</h3>
+          <span class="flex flex-wrap gap-2">
+            <UiButton size="sm" variant="secondary" to="/playoffs">View bracket</UiButton>
+            <UiButton v-if="canEdit && !played" size="sm" variant="ghost" @click="startOver">Start over</UiButton>
+          </span>
+        </div>
+        <ol class="chamfer relative grid divide-y divide-line border border-line bg-surface sm:grid-cols-2 sm:divide-y-0">
+          <li v-for="(t, i) in bracket.seeds" :key="t.id" class="flex items-center gap-3 px-4 py-2 text-sm sm:border-b sm:border-line">
+            <span class="tnum w-6 text-muted">{{ i + 1 }}</span>
+            <span class="flex-1">{{ t.name }}</span>
+          </li>
+        </ol>
+        <p v-if="played" class="text-xs text-muted">Playoff matches have been played, so the bracket can’t start over. Fix single matches on the Scheduling page or Content → Matches.</p>
+      </section>
+
+      <section aria-labelledby="po-matches" class="flex flex-col gap-3">
+        <h3 id="po-matches" class="font-heading text-xl">Matches</h3>
+        <ul class="chamfer relative flex flex-col divide-y divide-line border border-line bg-surface">
+          <li v-for="r in slotRows" :key="r.def.slot" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
+            <span class="w-44 shrink-0 text-muted">{{ r.def.name }}<template v-if="r.def.bestOf === 5"> (Bo5)</template></span>
+            <template v-if="r.match">
+              <RouterLink :to="`/matches/${r.match.id}`" class="min-w-0 flex-1 link-hover">{{ r.match.home.name }} <span class="text-muted">vs</span> {{ r.match.away.name }}</RouterLink>
+              <UiBadge v-if="r.match.winnerTeamId" variant="win">{{ r.match.winnerTeamId === r.match.home.id ? r.match.home.tag : r.match.away.tag }} won</UiBadge>
+              <span v-else class="text-xs text-muted">{{ r.match.timeTbd ? 'Time TBD' : formatLeagueTime(r.match.scheduledAt, season.timezone) }}</span>
+            </template>
+            <span v-else class="flex-1 text-faint">Waiting for earlier results</span>
+            <span class="w-full text-xs text-faint sm:w-auto">
+              Deadline {{ bracket.deadlines[r.def.stage] ? formatLeagueTime(bracket.deadlines[r.def.stage]!, season.timezone) : '—' }}
+            </span>
+          </li>
+        </ul>
+        <p class="text-xs text-muted">
+          Each match appears here and in Discord once both its teams are known. Set times, extend a deadline or record a
+          forfeit on the Scheduling page; a changed result re-pairs any later match that hasn’t started.
         </p>
-        <ol class="mt-3 flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
-          <li v-for="(id, i) in seeds" :key="id" class="flex items-center gap-3 px-4 py-2 text-sm">
-            <span class="tnum w-6 font-mono text-muted">{{ i + 1 }}</span>
-            <span class="flex-1">{{ name(id) }}</span>
-            <UiBadge v-if="needsDecision.includes(id)" variant="accent">Tied: admin decides</UiBadge>
+      </section>
+    </template>
+
+    <UiEmptyState
+      v-else-if="order.length < 8"
+      title="Not enough teams for the bracket"
+      :description="`The playoffs need 8 approved teams; this season has ${order.length}.`"
+    />
+
+    <!-- Set up (or start over) -->
+    <template v-else>
+      <section aria-labelledby="po-seed-edit" class="flex flex-col gap-3">
+        <h3 id="po-seed-edit" class="font-heading text-xl">{{ replacing ? 'Start over: seeds' : 'Seeds' }}</h3>
+        <p class="text-sm text-muted">
+          From the standings: series win %, then map differential, head-to-head and deciding-map rounds. The top 8 make it;
+          move teams with the arrows if a tie needs an admin decision.
+        </p>
+        <ol class="chamfer relative flex flex-col divide-y divide-line border border-line bg-surface">
+          <li
+            v-for="(id, i) in order"
+            :key="id"
+            class="flex flex-wrap items-center gap-3 px-4 py-2 text-sm"
+            :class="[i >= 8 ? 'text-faint' : '', i === 8 ? 'border-t-2 border-t-line-strong' : '']"
+          >
+            <span class="tnum w-6 text-muted">{{ i < 8 ? i + 1 : '–' }}</span>
+            <span class="min-w-32 flex-1">{{ nameOf(id) }}</span>
+            <span v-if="rowOf(id)" class="tnum text-xs text-muted">{{ rowOf(id)!.wins }}–{{ rowOf(id)!.losses }} · {{ rowOf(id)!.win_pct }}%</span>
+            <UiBadge v-if="rowOf(id)?.needs_admin_decision" variant="accent">Tied: admin decides</UiBadge>
             <span v-if="canEdit" class="flex gap-1">
-              <UiButton size="sm" variant="ghost" :disabled="i === 0" @click="move(i, -1)">↑<span class="sr-only"> Move {{ name(id) }} up</span></UiButton>
-              <UiButton size="sm" variant="ghost" :disabled="i === seeds.length - 1" @click="move(i, 1)">↓<span class="sr-only"> Move {{ name(id) }} down</span></UiButton>
+              <UiButton size="sm" variant="ghost" :disabled="i === 0" @click="move(i, -1)">↑<span class="sr-only"> Move {{ nameOf(id) }} up</span></UiButton>
+              <UiButton size="sm" variant="ghost" :disabled="i === order.length - 1" @click="move(i, 1)">↓<span class="sr-only"> Move {{ nameOf(id) }} down</span></UiButton>
             </span>
           </li>
         </ol>
-      </section>
-
-      <!-- Existing rounds -->
-      <section v-for="r in rounds" :key="r" :aria-labelledby="`round-${r}`">
-        <h3 :id="`round-${r}`" class="font-heading text-xl">{{ roundName(r) }}</h3>
-        <ul class="mt-2 flex flex-col gap-2">
-          <li v-for="m in playoffMatches.filter((x) => x.playoffRound === r)" :key="m.id" class="flex flex-wrap items-center gap-3 border border-line bg-surface px-4 py-2.5 text-sm">
-            <span class="flex-1">{{ name(m.homeTeamId) }} <span class="text-muted">vs</span> {{ name(m.awayTeamId) }}</span>
-            <span class="text-xs text-muted">
-              <template v-if="m.timeTbd">Time TBD · by {{ formatLeagueTime(m.scheduledAt, season.timezone) }}</template>
-              <template v-else>{{ formatLeagueTime(m.scheduledAt, season.timezone) }}</template>
-            </span>
-            <UiBadge v-if="m.winnerTeamId" variant="win">{{ name(m.winnerTeamId) }} won</UiBadge>
-            <UiBadge v-else>{{ m.status }}</UiBadge>
-          </li>
-        </ul>
-      </section>
-
-      <!-- Create the next round -->
-      <section v-if="canEdit && !finished && (lastRound === 0 || lastRoundDone)" aria-labelledby="next-title" class="chamfer relative border border-line bg-surface p-5">
-        <h3 id="next-title" class="font-heading text-xl">Create {{ roundName(nextRound) }}</h3>
-        <ul class="mt-3 flex flex-col gap-3">
-          <li v-for="(p, i) in pairs" :key="i" class="grid gap-2 sm:grid-cols-2">
-            <UiSelect v-model="p[0]" :label="`Match ${i + 1} home`" :options="teamOptions" />
-            <UiSelect v-model="p[1]" :label="`Match ${i + 1} away`" :options="teamOptions" />
-          </li>
-        </ul>
-        <div class="mt-4 grid gap-3 sm:grid-cols-[12rem_10rem_auto] sm:items-end">
-          <UiInput v-model="date" type="date" :label="teamMode ? 'Deadline (ET)' : 'Date (ET)'" />
-          <UiInput v-model="time" type="time" :label="teamMode ? 'Must start by (ET)' : 'Time (ET)'" />
-          <UiButton :loading="sm.busy.value" @click="create">Create {{ roundName(nextRound) }}</UiButton>
-        </div>
-        <p v-if="teamMode" class="mt-3 text-xs text-muted">
-          The teams pick their own time in the matchup channel the bot opens on the Monday of the deadline's week (right away if that Monday has passed).
-          If no time is agreed by the deadline, the team that never proposed one forfeits; if neither (or both) did, the higher seed advances (rule 6.6).
+        <p v-if="changedFromStandings" class="card-accent border border-line bg-surface-2 px-4 py-2 text-sm">
+          The seeds differ from the standings order. That’s fine for a tie the rules leave to admins; the public log shows the seeds you save.
         </p>
       </section>
-      <p v-else-if="lastRound > 0 && !lastRoundDone" class="text-sm text-muted">
-        The next round can be created once every {{ roundName(lastRound) }} match has a confirmed winner.
-      </p>
+
+      <section aria-labelledby="po-deadlines" class="flex flex-col gap-3">
+        <div class="flex flex-wrap items-end justify-between gap-3">
+          <h3 id="po-deadlines" class="font-heading text-xl">Deadlines</h3>
+          <UiButton size="sm" variant="ghost" @click="resetDates">Use the default dates</UiButton>
+        </div>
+        <p class="text-sm text-muted">
+          Two rounds a week: a Thursday and a Sunday deadline for three weeks, starting the Monday after the regular season
+          ({{ firstMonday || 'set the season start first' }}). Teams pick their own times; like the regular season, the
+          deadline is a rule staff enforce, nothing forfeits automatically.
+        </p>
+        <ul class="chamfer relative flex flex-col divide-y divide-line border border-line bg-surface">
+          <li v-for="st in STAGES" :key="st.key" class="grid items-center gap-2 px-4 py-2.5 sm:grid-cols-[1fr_11rem]">
+            <span>
+              <span class="block text-sm font-medium">{{ st.label }}</span>
+              <span class="block text-xs text-muted">{{ st.hint }}</span>
+            </span>
+            <UiInput v-model="dates[st.key]" type="date" :label="`${st.label} deadline (ET)`" hide-label :disabled="!canEdit" />
+          </li>
+        </ul>
+        <div class="w-44">
+          <UiInput v-model="time" type="time" label="Deadline time (ET)" :disabled="!canEdit" />
+        </div>
+      </section>
+
+      <div v-if="canEdit" class="flex flex-col gap-3">
+        <p v-if="problem" class="text-sm text-loss" role="alert">{{ problem }}</p>
+        <span class="flex flex-wrap gap-2">
+          <UiButton variant="accent" :loading="setup.busy.value" :disabled="!!problem" @click="save">
+            {{ replacing ? 'Save the new bracket' : 'Set the bracket' }}
+          </UiButton>
+          <UiButton v-if="replacing" variant="ghost" @click="replacing = false">Cancel</UiButton>
+        </span>
+        <PublicLogNotice />
+      </div>
     </template>
   </div>
 </template>

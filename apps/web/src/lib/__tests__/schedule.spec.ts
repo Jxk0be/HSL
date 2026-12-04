@@ -127,6 +127,20 @@ describe('computeStandings', () => {
     expect(rows[0]).toMatchObject({ wins: 1, mapDiff: 3 })
   })
 
+  it('ranks by series win %, not series wins (teams can play different numbers of matches)', () => {
+    const rows = computeStandings(t, [
+      win('a', 'b', 'a', [[250, 200], [6, 3]]),
+      win('c', 'b', 'c', [[250, 200], [6, 3]]),
+      win('c', 'a', 'c', [[250, 200], [6, 3]]),
+      win('b', 'c', 'b', [[250, 200], [6, 3]]),
+    ])
+    // c: 2-1 (66.7%), a: 1-1 (50%), b: 1-2 (33.3%).
+    expect(rows.map((r) => [r.teamId, r.winPct])).toEqual([['c', 66.7], ['a', 50], ['b', 33.3]])
+    const fewer = computeStandings(t, [win('a', 'b', 'a', [[250, 200], [6, 3]]), win('c', 'b', 'c', [[250, 200], [6, 3]]), win('c', 'b', 'c', [[250, 200], [6, 3]]), win('b', 'c', 'b', [[250, 200], [6, 3]])])
+    // a: 1-0 (100%) is above c: 2-1 (66.7%).
+    expect(fewer[0]!.teamId).toBe('a')
+  })
+
   it('uses head-to-head when wins and map differential tie', () => {
     const rows = computeStandings(t, [
       win('b', 'a', 'b', [[250, 200], [6, 3], [3, 1]]),

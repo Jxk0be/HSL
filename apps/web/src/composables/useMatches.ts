@@ -44,10 +44,14 @@ export interface MatchCardData {
   /** Replay link added after the cast. */
   vodUrl: string | null
   confirmedAt: string | null
+  /** 3, or 5 for the playoff grand final and its reset. */
+  bestOf: number
+  /** Playoff bracket slot (WQF1 … GF2), see lib/bracket.ts; null outside the bracket. */
+  bracketSlot: string | null
 }
 
 export const MATCH_SELECT =
-  'id, season_id, division_id, week, stage, playoff_round, status, scheduled_at, default_at, time_tbd, play_by, home_series, away_series, winner_team_id, forfeit_team_id, double_forfeit, broadcast_live, broadcast_url, broadcast_by, vod_url, confirmed_at, home:teams!matches_home_team_id_fkey(id, name, tag, logo_url), away:teams!matches_away_team_id_fkey(id, name, tag, logo_url)'
+  'id, season_id, division_id, week, stage, playoff_round, status, scheduled_at, default_at, time_tbd, play_by, home_series, away_series, winner_team_id, forfeit_team_id, double_forfeit, broadcast_live, broadcast_url, broadcast_by, vod_url, confirmed_at, best_of, bracket_slot, home:teams!matches_home_team_id_fkey(id, name, tag, logo_url), away:teams!matches_away_team_id_fkey(id, name, tag, logo_url)'
 
 type MatchRow = {
   id: string
@@ -71,6 +75,8 @@ type MatchRow = {
   broadcast_by: string | null
   vod_url: string | null
   confirmed_at: string | null
+  best_of: number
+  bracket_slot: string | null
   home: { id: string; name: string; tag: string; logo_url: string | null }
   away: { id: string; name: string; tag: string; logo_url: string | null }
 }
@@ -101,6 +107,8 @@ export function toMatchCard(m: MatchRow): MatchCardData {
     broadcastBy: m.broadcast_by,
     vodUrl: m.vod_url,
     confirmedAt: m.confirmed_at,
+    bestOf: m.best_of ?? 3,
+    bracketSlot: m.bracket_slot ?? null,
   }
 }
 

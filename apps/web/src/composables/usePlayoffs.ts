@@ -1,7 +1,7 @@
 import { ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { useRealtime } from './useRealtime'
-import type { BracketMatchIn } from '@/lib/bracket'
+import type { BracketMatchIn, BracketTeam, StageKey } from '@/lib/bracket'
 
 export interface PlayoffSeason {
   id: string
@@ -30,65 +30,112 @@ export function usePlayoffSeason() {
   return { season, loading }
 }
 
-/** A division's playoff matches (null division = whole league) plus regular-season seeds. */
-export function usePlayoffMatches(seasonId: MaybeRefOrGetter<string | null | undefined>, divisionId: MaybeRefOrGetter<string | null | undefined>) {
+export interface PlayoffBracketData {
+  /** Teams in seed order (seed 1 first). */
+  seeds: BracketTeam[]
+  deadlines: Partial<Record<StageKey, string>>
+  createdAt: string
+}
+
+type TeamRow = { id: string; tag: string; name: string; logo_url: string | null }
+const team = (t: TeamRow): BracketTeam => ({ id: t.id, tag: t.tag, name: t.name, logoUrl: t.logo_url })
+
+/** A season's double-elimination bracket: its seeds and deadlines (null until staff set it up) and its matches. */
+export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | undefined>) {
+  const bracket = ref<PlayoffBracketData | null>(null)
   const matches = ref<BracketMatchIn[]>([])
-  const seeds = ref<Record<string, number>>({})
   const loading = ref(true)
+  const error = ref<string | null>(null)
 
   async function load() {
     const s = toValue(seasonId)
     if (!s) {
+      bracket.value = null
       matches.value = []
       loading.value = false
       return
     }
-    const d = toValue(divisionId)
-    let q = supabase
-      .from('matches')
-      .select(
-        'id, playoff_round, scheduled_at, status, home_series, away_series, winner_team_id, ' +
-          'home:teams!matches_home_team_id_fkey(id, tag, name, logo_url), away:teams!matches_away_team_id_fkey(id, tag, name, logo_url)',
-      )
-      .eq('season_id', s)
-      .eq('stage', 'playoff')
-      .neq('status', 'cancelled')
-    q = d ? q.eq('division_id', d) : q
-    const [{ data }, { data: table }] = await Promise.all([
-      q,
-      supabase.rpc('division_standings', { p_season_id: s, p_division_id: d ?? undefined }),
+    const [b, m] = await Promise.all([
+      supabase.from('playoff_brackets').select('seeds, deadlines, created_at').eq('season_id', s).maybeSingle(),
+      supabase
+        .from('matches')
+        .select(
+          'id, bracket_slot, scheduled_at, time_tbd, status, best_of, home_series, away_series, winner_team_id, forfeit_team_id, ' +
+            'home:teams!matches_home_team_id_fkey(id, tag, name, logo_url), away:teams!matches_away_team_id_fkey(id, tag, name, logo_url)',
+        )
+        .eq('season_id', s)
+        .eq('stage', 'playoff')
+        .not('bracket_slot', 'is', null),
     ])
+    error.value = b.error?.message ?? m.error?.message ?? null
     type Row = {
       id: string
-      playoff_round: number | null
+      bracket_slot: string | null
       scheduled_at: string
+      time_tbd: boolean
       status: string
+      best_of: number
       home_series: number | null
       away_series: number | null
       winner_team_id: string | null
-      home: { id: string; tag: string; name: string; logo_url: string | null }
-      away: { id: string; tag: string; name: string; logo_url: string | null }
+      forfeit_team_id: string | null
+      home: TeamRow
+      away: TeamRow
     }
-    const team = (t: Row['home']) => ({ id: t.id, tag: t.tag, name: t.name, logoUrl: t.logo_url })
-    matches.value = ((data ?? []) as unknown as Row[]).map((m) => ({
-      id: m.id,
-      round: m.playoff_round ?? 1,
-      scheduledAt: m.scheduled_at,
-      status: m.status,
-      home: team(m.home),
-      away: team(m.away),
-      homeSeries: m.home_series,
-      awaySeries: m.away_series,
-      winnerTeamId: m.winner_team_id,
+    matches.value = ((m.data ?? []) as unknown as Row[]).map((r) => ({
+      id: r.id,
+      slot: r.bracket_slot,
+      scheduledAt: r.scheduled_at,
+      timeTbd: r.time_tbd,
+      status: r.status,
+      bestOf: r.best_of,
+      home: team(r.home),
+      away: team(r.away),
+      homeSeries: r.home_series,
+      awaySeries: r.away_series,
+      winnerTeamId: r.winner_team_id,
+      forfeitTeamId: r.forfeit_team_id,
     }))
-    seeds.value = Object.fromEntries((table ?? []).map((r) => [r.team_id, r.rank]))
+    if (b.data) {
+      const ids = b.data.seeds
+      const { data: teams } = await supabase.from('teams').select('id, tag, name, logo_url').in('id', ids)
+      const byId = new Map((teams ?? []).map((t) => [t.id, team(t)]))
+      bracket.value = {
+        seeds: ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])),
+        deadlines: (b.data.deadlines ?? {}) as Partial<Record<StageKey, string>>,
+        createdAt: b.data.created_at,
+      }
+    } else {
+      bracket.value = null
+    }
     loading.value = false
   }
 
   useRealtime('playoffs', [{ table: 'matches' }], () => void load(), 1500)
-  watch([() => toValue(seasonId), () => toValue(divisionId)], () => {
-    loading.value = true
-    void load()
-  }, { immediate: true })
-  return { matches, seeds, loading, reload: load }
+  watch(
+    () => toValue(seasonId),
+    () => {
+      loading.value = true
+      void load()
+    },
+    { immediate: true },
+  )
+  return { bracket, matches, loading, error, reload: load }
+}
+
+/** Staff: set the seeds and each stage's deadline (playoff_generate). `replace` starts over while nothing is played. */
+export function usePlayoffSetup() {
+  const busy = ref(false)
+  async function generate(seasonId: string, seeds: string[], deadlines: Record<StageKey, string>, replace = false) {
+    busy.value = true
+    const { data, error } = await supabase.rpc('playoff_generate', {
+      p_season_id: seasonId,
+      p_seeds: seeds,
+      p_deadlines: deadlines,
+      p_replace: replace,
+    })
+    busy.value = false
+    return error ? { ok: false as const, message: error.message } : { ok: true as const, created: data ?? 0 }
+  }
+  return { busy, generate }
 }

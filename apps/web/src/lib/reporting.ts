@@ -5,8 +5,9 @@
  * Captains report map results only (mode, map, scores, optional screenshots). Player stats come
  * from casters; PlayerRow, kd, parseStat and parsePastedRow are kept for StatGrid (casters).
  *
- * Every series is a best-of-3 (series_wins_needed() / series_max_maps() in SQL). Each map number
- * can have a fixed mode (game_modes.series_slot): map 1 Hardpoint, map 2 Hijack, map 3 S&D.
+ * Series are best-of-3 unless the match says otherwise (matches.best_of: the playoff grand final
+ * and its reset are best-of-5; wins_needed(best_of) in SQL). Each map number can have a fixed mode
+ * (game_modes.series_slot): map 1 Hardpoint, map 2 Hijack, map 3 S&D; maps 4 and 5 are any mode.
  */
 
 /** Map wins needed to take a series (best-of-3). Mirrors public.series_wins_needed(). */
@@ -16,12 +17,20 @@ export const SERIES_MAX_MAPS = 3
 /** Fewest maps a finished series can have. */
 export const SERIES_MIN_MAPS = SERIES_WINS
 
+/** Map wins needed in a best-of-N (2 in a Bo3, 3 in a Bo5). Mirrors public.wins_needed(). */
+export function winsNeeded(bestOf: number | null | undefined = SERIES_MAX_MAPS): number {
+  return Math.floor(((bestOf ?? SERIES_MAX_MAPS) + 1) / 2)
+}
+
 /**
  * The series score a forfeit shows for one team: the winner gets SERIES_WINS (2–0, as in
  * match_results_v); the team that forfeited, and both teams in a double forfeit, get 0.
  */
-export function forfeitScore(m: { forfeitTeamId: string | null; doubleForfeit?: boolean | null }, teamId: string): number {
-  return m.doubleForfeit || m.forfeitTeamId === teamId ? 0 : SERIES_WINS
+export function forfeitScore(
+  m: { forfeitTeamId: string | null; doubleForfeit?: boolean | null; bestOf?: number | null },
+  teamId: string,
+): number {
+  return m.doubleForfeit || m.forfeitTeamId === teamId ? 0 : winsNeeded(m.bestOf)
 }
 
 /** A side's series score for display: forfeits come out as 2–0 (forfeitScore), anything else as stored (0 when empty). */
@@ -32,6 +41,7 @@ export function seriesScore(
     awaySeries: number | null
     forfeitTeamId: string | null
     doubleForfeit?: boolean | null
+    bestOf?: number | null
     home: { id: string }
     away: { id: string }
   },
@@ -91,7 +101,8 @@ export interface SeriesState {
 }
 
 /** Series score from the maps whose scores are filled in (ties and blanks count for nobody). */
-export function seriesState(maps: Pick<ReportMap, 'homeScore' | 'awayScore'>[]): SeriesState {
+export function seriesState(maps: Pick<ReportMap, 'homeScore' | 'awayScore'>[], bestOf = SERIES_MAX_MAPS): SeriesState {
+  const need = winsNeeded(bestOf)
   let home = 0
   let away = 0
   let decidedAt = -1
@@ -99,22 +110,23 @@ export function seriesState(maps: Pick<ReportMap, 'homeScore' | 'awayScore'>[]):
     if (m.homeScore == null || m.awayScore == null || m.homeScore === m.awayScore) return
     if (m.homeScore > m.awayScore) home++
     else away++
-    if (decidedAt < 0 && (home === SERIES_WINS || away === SERIES_WINS)) decidedAt = i
+    if (decidedAt < 0 && (home === need || away === need)) decidedAt = i
   })
   return { home, away, decidedAt, finished: decidedAt >= 0 }
 }
 
-/** How many map cards the form should show: at least 2, one more while undecided, max 3. */
-export function mapsNeeded(maps: Pick<ReportMap, 'homeScore' | 'awayScore'>[]): number {
-  const s = seriesState(maps)
-  if (s.finished) return Math.max(SERIES_MIN_MAPS, s.decidedAt + 1)
+/** How many map cards the form should show: at least the wins needed, one more while undecided, max best-of. */
+export function mapsNeeded(maps: Pick<ReportMap, 'homeScore' | 'awayScore'>[], bestOf = SERIES_MAX_MAPS): number {
+  const min = winsNeeded(bestOf)
+  const s = seriesState(maps, bestOf)
+  if (s.finished) return Math.max(min, s.decidedAt + 1)
   const played = maps.filter((m) => m.homeScore != null && m.awayScore != null).length
-  return Math.min(SERIES_MAX_MAPS, Math.max(SERIES_MIN_MAPS, played + 1))
+  return Math.min(bestOf, Math.max(min, played + 1))
 }
 
 /** The fixed mode for each map number (index 0 = map 1), from game_modes.series_slot; null = any mode. */
-export function slotModes<T extends { active: boolean; seriesSlot: number | null }>(modes: T[]): (T | null)[] {
-  return Array.from({ length: SERIES_MAX_MAPS }, (_, i) => modes.find((m) => m.active && m.seriesSlot === i + 1) ?? null)
+export function slotModes<T extends { active: boolean; seriesSlot: number | null }>(modes: T[], bestOf = SERIES_MAX_MAPS): (T | null)[] {
+  return Array.from({ length: bestOf }, (_, i) => modes.find((m) => m.active && m.seriesSlot === i + 1) ?? null)
 }
 
 export function kd(kills: number | null, deaths: number | null): string {
@@ -158,13 +170,18 @@ export interface ReportIssue {
  * Everything that would stop submit_report from accepting the report. `fixed` is slotModes():
  * the mode each map number must be played on (null = any).
  */
-export function validateReport(maps: ReportMap[], fixed: ({ id: string; name: string } | null)[] = []): ReportIssue[] {
+export function validateReport(
+  maps: ReportMap[],
+  fixed: ({ id: string; name: string } | null)[] = [],
+  bestOf = SERIES_MAX_MAPS,
+): ReportIssue[] {
   const issues: ReportIssue[] = []
-  if (maps.length < SERIES_MIN_MAPS || maps.length > SERIES_MAX_MAPS) {
-    issues.push({ map: -1, message: `A series is ${SERIES_MIN_MAPS} to ${SERIES_MAX_MAPS} maps.` })
+  const need = winsNeeded(bestOf)
+  if (maps.length < need || maps.length > bestOf) {
+    issues.push({ map: -1, message: `A series is ${need} to ${bestOf} maps.` })
   }
-  const s = seriesState(maps)
-  if (!s.finished) issues.push({ map: -1, message: `The series isn’t finished: one team needs ${SERIES_WINS} map wins.` })
+  const s = seriesState(maps, bestOf)
+  if (!s.finished) issues.push({ map: -1, message: `The series isn’t finished: one team needs ${need} map wins.` })
   if (s.finished && s.decidedAt < maps.length - 1) {
     issues.push({ map: s.decidedAt + 1, message: 'This map was played after the series was decided. Remove it.' })
   }
@@ -220,8 +237,9 @@ export function seriesWinner(
   maps: Pick<ReportMap, 'homeScore' | 'awayScore'>[],
   home: { name: string },
   away: { name: string },
+  bestOf = SERIES_MAX_MAPS,
 ): string | null {
-  const s = seriesState(maps)
+  const s = seriesState(maps, bestOf)
   if (!s.finished) return null
   return s.home > s.away ? `${home.name} ${s.home}–${s.away}` : `${away.name} ${s.away}–${s.home}`
 }

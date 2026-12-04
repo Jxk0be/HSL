@@ -70,3 +70,14 @@ Deno.test('series maths: unfinished, played after the decider, gaps', () => {
   const format = parseReportLines(['Hardpoint Vista 250-187', 'hp|vista|1-0'], data)
   assertEquals(!format.ok && format.errors[0]!.startsWith('Map 1: write it as'), true)
 })
+
+Deno.test('best-of-5: needs 3 map wins, maps 4 and 5 have no fixed mode', () => {
+  const short = parseReportLines(['Hardpoint | Vista | 250-187', 'snd / rio / 6-3'], { ...data, bestOf: 5 })
+  assertEquals(short.ok, false)
+  const r = parseReportLines(
+    ['Hardpoint | Vista | 250-187', 'snd / rio / 3-6', 'ctl, rio, 3:2', 'snd | rio | 2-6', 'Hardpoint | Vista | 250-100'],
+    { ...data, bestOf: 5 },
+  )
+  assertEquals(r.ok, true)
+  if (r.ok) assertEquals(seriesOf(r.maps), { home: 3, away: 2 })
+})

@@ -5,9 +5,9 @@ import UiModal from '@/components/ui/UiModal.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import PublicLogNotice from './PublicLogNotice.vue'
 import { useGameData } from '@/composables/useGameData'
-import { adminResults, loadResultMaps, type ResultMap } from '@/composables/useAdmin'
+import { adminResults, loadMatchBestOf, loadResultMaps, type ResultMap } from '@/composables/useAdmin'
 import { useToast } from '@/composables/useToast'
-import { SERIES_MAX_MAPS, SERIES_MIN_MAPS, parseStat, seriesState, slotModes } from '@/lib/reporting'
+import { parseStat, seriesState, slotModes, winsNeeded } from '@/lib/reporting'
 
 /**
  * Override a match's result: set its maps and series directly. Player stats on kept maps stay.
@@ -24,6 +24,8 @@ const game = useGameData()
 const rows = ref<ResultMap[]>([])
 const busy = ref(false)
 const reason = ref('')
+/** 3, or 5 for the playoff grand final and its reset (read from the match when the editor opens). */
+const bestOf = ref(3)
 
 const blank = (): ResultMap => ({ mode_id: '', map_id: '', home_score: null, away_score: null })
 
@@ -31,12 +33,14 @@ watch(open, async (v) => {
   if (!v || !props.match) return
   reason.value = ''
   void game.load()
-  rows.value = await loadResultMaps(props.match.id)
-  while (rows.value.length < SERIES_MIN_MAPS) rows.value.push(blank())
+  const [maps, len] = await Promise.all([loadResultMaps(props.match.id), loadMatchBestOf(props.match.id)])
+  bestOf.value = len
+  rows.value = maps
+  while (rows.value.length < winsNeeded(bestOf.value)) rows.value.push(blank())
 })
 
 // Map numbers with a fixed mode (series_slot) always use it.
-const fixed = computed(() => slotModes(game.modes.value))
+const fixed = computed(() => slotModes(game.modes.value, bestOf.value))
 watch([fixed, () => rows.value.length], () => {
   rows.value.forEach((r, i) => {
     const slot = fixed.value[i]
@@ -47,7 +51,7 @@ watch([fixed, () => rows.value.length], () => {
   })
 })
 
-const series = computed(() => seriesState(rows.value.map((r) => ({ homeScore: r.home_score, awayScore: r.away_score }))))
+const series = computed(() => seriesState(rows.value.map((r) => ({ homeScore: r.home_score, awayScore: r.away_score })), bestOf.value))
 const mapsFor = (modeId: string) => game.maps.value.filter((m) => !modeId || game.legal.value.has(`${m.id}:${modeId}`))
 
 function setScore(i: number, side: 'home_score' | 'away_score', raw: string) {
@@ -105,8 +109,8 @@ async function save() {
         </label>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <UiButton size="sm" variant="secondary" :disabled="rows.length >= SERIES_MAX_MAPS" @click="rows.push(blank())">Add map</UiButton>
-        <UiButton size="sm" variant="ghost" :disabled="rows.length <= SERIES_MIN_MAPS" @click="rows.pop()">Remove last map</UiButton>
+        <UiButton size="sm" variant="secondary" :disabled="rows.length >= bestOf" @click="rows.push(blank())">Add map</UiButton>
+        <UiButton size="sm" variant="ghost" :disabled="rows.length <= winsNeeded(bestOf)" @click="rows.pop()">Remove last map</UiButton>
         <span class="tnum ml-auto text-sm">Series {{ match.home.tag }} {{ series.home }} – {{ series.away }} {{ match.away.tag }}</span>
       </div>
       <UiInput

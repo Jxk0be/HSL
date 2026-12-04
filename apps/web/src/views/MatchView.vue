@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { weekLabel } from '@/lib/preseason'
+import { slotName } from '@/lib/bracket'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UiBadge from '@/components/ui/UiBadge.vue'
@@ -124,7 +125,9 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
         <div class="relative mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
           <div class="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
             <span class="eyebrow-line">
-              <template v-if="match.stage === 'playoff'">Playoffs · </template>{{ weekLabel(match.week) }}
+              <template v-if="match.stage === 'playoff'">Playoffs · {{ slotName(match.bracketSlot) ?? weekLabel(match.week) }}</template>
+              <template v-else>{{ weekLabel(match.week) }}</template>
+              <template v-if="match.bestOf !== 3"> · Best of {{ match.bestOf }}</template>
             </span>
             <MatchStatus :match="match" />
           </div>

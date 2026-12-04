@@ -20,6 +20,7 @@ defineProps<{
           <th scope="col" class="eyebrow w-10 px-3 py-3 text-right text-muted">#</th>
           <th scope="col" class="eyebrow px-3 py-3 text-left text-muted">Team</th>
           <th scope="col" class="eyebrow px-3 py-3 text-right text-muted" title="Series wins and losses">W–L</th>
+          <th scope="col" class="eyebrow px-3 py-3 text-right text-muted" title="Series win percentage: the standings rank by it">Win %</th>
           <th v-if="!compact" scope="col" class="eyebrow hidden px-3 py-3 text-right text-muted sm:table-cell" title="Maps won and lost">Maps</th>
           <th scope="col" class="eyebrow px-3 py-3 text-right text-muted" title="Map differential">+/-</th>
           <th v-if="!compact" scope="col" class="eyebrow hidden px-3 py-3 text-left text-muted md:table-cell">Last 5</th>
@@ -37,6 +38,7 @@ defineProps<{
               </RouterLink>
             </td>
             <td class="tnum px-3 py-3 text-right font-medium">{{ r.wins }}–{{ r.losses }}</td>
+            <td class="tnum px-3 py-3 text-right">{{ r.played ? `${r.win_pct}%` : '—' }}</td>
             <td v-if="!compact" class="tnum hidden px-3 py-3 text-right text-muted sm:table-cell">{{ r.maps_won }}–{{ r.maps_lost }}</td>
             <td class="tnum px-3 py-3 text-right" :class="r.map_diff > 0 ? 'text-win' : r.map_diff < 0 ? 'text-loss' : 'text-muted'">
               {{ r.map_diff > 0 ? `+${r.map_diff}` : r.map_diff }}

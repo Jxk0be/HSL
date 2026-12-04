@@ -246,7 +246,6 @@ watch(
                     v-if="isComplete"
                     :season-id="season.id"
                     :season-name="season.name"
-                    :size="season.playoff_teams"
                   />
                   <UiCard accent="neutral" striped title="About the season">
                     <p v-for="p in site.seasonAbout" :key="p" class="mt-2 text-muted first:mt-0">{{ p }}</p>
@@ -283,7 +282,7 @@ watch(
                 :playoff-teams="season.playoff_teams"
               />
               <MatchesPanel v-else-if="active === 'matches'" :matches="matches" :loading="matchesLoading" />
-              <BracketPanel v-else-if="active === 'bracket'" :season-id="season.id" :season-name="season.name" :size="season.playoff_teams" />
+              <BracketPanel v-else-if="active === 'bracket'" :season-id="season.id" :season-name="season.name" />
               <TeamGrid v-else-if="active === 'teams'" :teams="teams" :loading="teamsLoading" :error="teamsError" :season-id="season.id" />
               <div v-else-if="active === 'rules'">
                 <p class="mb-4 text-muted">The full rulebook, with search and linkable rules, is on the <RouterLink to="/rules" class="link">Rules page</RouterLink>.</p>

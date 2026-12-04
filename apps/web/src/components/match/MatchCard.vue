@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { weekLabel } from '@/lib/preseason'
+import { slotName } from '@/lib/bracket'
 import { computed } from 'vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from './LeagueTime.vue'
@@ -83,8 +84,8 @@ const label = computed(() => {
   >
     <div class="flex items-center justify-between gap-2 text-xs text-muted">
       <span>
-        <template v-if="match.stage === 'playoff'">Playoffs · </template>
-        {{ weekLabel(match.week) }} ·
+        <template v-if="match.stage === 'playoff'">{{ slotName(match.bracketSlot) ?? `Playoffs · ${weekLabel(match.week)}` }} ·</template>
+        <template v-else>{{ weekLabel(match.week) }} ·</template>
         <template v-if="match.timeTbd">Time TBD, by <LeagueTime :iso="match.scheduledAt" /></template>
         <LeagueTime v-else :iso="match.scheduledAt" />
       </span>

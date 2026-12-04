@@ -13,7 +13,7 @@ import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
 import { useGameData } from '@/composables/useGameData'
 import { useReport } from '@/composables/useReport'
 import { useToast } from '@/composables/useToast'
-import { SERIES_MIN_MAPS, SERIES_WINS, emptyMap, mapsNeeded, seriesState, seriesWinner, slotModes, validateReport } from '@/lib/reporting'
+import { emptyMap, mapsNeeded, seriesState, seriesWinner, slotModes, validateReport, winsNeeded } from '@/lib/reporting'
 
 const route = useRoute()
 const toast = useToast()
@@ -28,6 +28,8 @@ onMounted(() => void game.load())
 const now = ref(Date.now())
 const clock = setInterval(() => (now.value = Date.now()), 30_000)
 const opensLater = computed(() => Boolean(match.value && new Date(match.value.scheduledAt).getTime() > now.value))
+// 3, or 5 for the playoff grand final and its reset.
+const bestOf = computed(() => match.value?.bestOf ?? 3)
 const settled = computed(() => ['confirmed', 'forfeit', 'cancelled'].includes(match.value?.status ?? ''))
 const mySide = computed(() => {
   if (!match.value || !myTeamId.value) return null
@@ -39,13 +41,13 @@ watch(
   () => maps.value.map((m) => [m.homeScore, m.awayScore]),
   () => {
     if (!sides.value) return
-    const need = mapsNeeded(maps.value)
+    const need = mapsNeeded(maps.value, bestOf.value)
     while (maps.value.length < need) maps.value.push(emptyMap())
   },
 )
 
 // Each map number with a fixed mode (map 1 Hardpoint, map 2 Hijack, map 3 S&D) gets it filled in.
-const fixedModes = computed(() => slotModes(game.modes.value))
+const fixedModes = computed(() => slotModes(game.modes.value, bestOf.value))
 watch(
   [fixedModes, () => maps.value.length],
   () => {
@@ -60,13 +62,13 @@ watch(
   { immediate: true },
 )
 
-const series = computed(() => seriesState(maps.value))
-const winnerLine = computed(() => (match.value ? seriesWinner(maps.value, match.value.home, match.value.away) : null))
+const series = computed(() => seriesState(maps.value, bestOf.value))
+const winnerLine = computed(() => (match.value ? seriesWinner(maps.value, match.value.home, match.value.away, bestOf.value) : null))
 const showIssues = ref(false)
-const issues = computed(() => (sides.value ? validateReport(maps.value, fixedModes.value) : []))
+const issues = computed(() => (sides.value ? validateReport(maps.value, fixedModes.value, bestOf.value) : []))
 const issuesFor = (i: number) => (showIssues.value ? issues.value.filter((x) => x.map === i).map((x) => x.message) : [])
 const seriesIssues = computed(() => (showIssues.value ? issues.value.filter((x) => x.map === -1).map((x) => x.message) : []))
-const removable = (i: number) => series.value.finished && i > series.value.decidedAt && i >= SERIES_MIN_MAPS
+const removable = (i: number) => series.value.finished && i > series.value.decidedAt && i >= winsNeeded(bestOf.value)
 
 function removeMap(i: number) {
   maps.value.splice(i, 1)
@@ -156,7 +158,7 @@ function discard() {
 
     <template v-else>
       <header class="flex flex-col gap-4 border-b border-line pb-6">
-        <p class="eyebrow-line text-muted">Report match · {{ weekLabel(match.week) }}</p>
+        <p class="eyebrow-line text-muted">Report match · {{ weekLabel(match.week) }}<template v-if="bestOf !== 3"> · Best of {{ bestOf }}</template></p>
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
           <span class="flex items-center gap-3">
             <TeamLogo :tag="match.home.tag" :name="match.home.name" :logo-url="match.home.logoUrl" decorative />
@@ -235,7 +237,7 @@ function discard() {
         >
           <span class="eyebrow-line text-muted">Series winner</span>
           <span v-if="winnerLine" class="tnum font-heading text-xl text-text">{{ winnerLine }}</span>
-          <span v-else class="text-sm text-muted">Not decided yet: one team needs {{ SERIES_WINS }} map wins.</span>
+          <span v-else class="text-sm text-muted">Not decided yet: one team needs {{ winsNeeded(bestOf) }} map wins.</span>
         </div>
 
         <ul v-if="seriesIssues.length" id="series-issues" class="flex flex-col gap-1 border border-loss/50 bg-loss-soft px-4 py-3 text-sm text-loss">

@@ -158,11 +158,8 @@ const { ranks } = usePlayerRanks(() => podiumRows.value.flatMap((r) => (r.user_i
 
 // ---- Teams --------------------------------------------------------------------------
 const { rows: standings, loading: standingsLoading } = useStandings(seasonId, null)
-const teamRows = computed(() =>
-  [...standings.value]
-    .sort((a, b) => b.wins - a.wins || b.map_diff - a.map_diff || a.name.localeCompare(b.name))
-    .map((t) => ({ ...t, win_pct: t.played ? Math.round((t.wins / t.played) * 100) : 0 })),
-)
+// The standings order (series win %, then the rule 5.5 tiebreaks): the same order that seeds the playoffs.
+const teamRows = computed(() => [...standings.value].sort((a, b) => a.rank - b.rank))
 type TeamRow = (typeof teamRows.value)[number]
 const asTeam = (r: unknown) => r as TeamRow
 const teamSort = ref<TableSort | null>(null)
@@ -394,7 +391,7 @@ const ready = useReady(
             </template>
             <template #cell-win_pct="{ row }">{{ asTeam(row).win_pct }}%</template>
           </UiTable>
-          <p class="text-xs text-muted">Regular season only. Win % is series won out of series played.</p>
+          <p class="text-xs text-muted">Regular season only. Ranked by series win % (series won out of series played), then map differential: the same order that seeds the playoffs.</p>
         </template>
       </div>
 

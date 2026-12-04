@@ -91,23 +91,24 @@ Recent changes:
 
 **5.1** The league has one division of up to 16 teams.
 
-**5.2** A season has a 2-week preseason, an 8-week regular season with 2 matches per week, and a playoff for the top 8 teams lasting 2 weeks, followed by the offseason.
+**5.2** A season has a 2-week preseason, an 8-week regular season with 2 matches per week, and a double-elimination playoff for the top 8 teams lasting about 3 weeks (5.8), followed by the offseason.
 
-**5.3** Every match is a best-of-3 series: the first team to win 2 maps wins. The modes are played in a fixed order (8.2). The higher seed picks the first map, and picks alternate after that.
+**5.3** Every match is a best-of-3 series: the first team to win 2 maps wins. The one exception is the playoff grand final, which is best-of-5: the first team to win 3 maps wins. The modes are played in a fixed order (8.2). The higher seed picks the first map, and picks alternate after that.
 
-**5.4** Standings are ranked by series wins.
+**5.4** Standings are ranked by series win percentage: series won divided by series played. Teams can play different numbers of matches in a season, so the percentage keeps the table fair. A forfeit counts as a series played.
 
 **5.5** Ties in the standings are broken in this order:
 
-1. Series wins
-2. Map differential (maps won minus maps lost)
-3. Head-to-head result between the tied teams
-4. Round differential on deciding maps
-5. Admin decision
+1. Map differential (maps won minus maps lost)
+2. Head-to-head result between the tied teams
+3. Round differential on deciding maps
+4. Admin decision
 
 **5.6** To play in the playoffs, a player must have played in at least 2 regular-season matches for their team.
 
 **5.7** Preseason matches are optional. Teams that sign up are paired for 1 or 2 matches, and the two captains agree on each time. They are played and reported like league matches (Sections 7 to 10), but they don't count toward standings, stats, leaderboards or the forfeit limit in 12.2. Each preseason match must be at least 2 hours apart from any other match, so league casters can cover it.
+
+**5.8** The playoffs are double elimination. The top 8 teams in the final standings are seeded 1 to 8 and meet 1 v 8, 4 v 5, 2 v 7 and 3 v 6. A team that loses once drops to the losers bracket; a second loss knocks it out. The winners-bracket champion and the losers-bracket champion meet in a best-of-5 grand final. If the losers-bracket team wins it, the bracket resets and a second best-of-5 decides the title. The higher seed is the home team and picks first in every playoff match except the grand final, where the winners-bracket team is home.
 
 ## 6. Scheduling
 
@@ -128,7 +129,7 @@ Recent changes:
 
 **6.7** Staff may set or change a match time when both captains ask, or when something outside the teams' control (such as a game or server outage) gets in the way.
 
-**6.8** Playoff matches are scheduled the same way. When staff create a playoff round they set its deadline, usually Sunday at 7:00 PM Eastern of that playoff week. The matchup channels open on the Monday of the deadline's week (right away if that Monday has passed), and times can be picked from that Monday up to the deadline.
+**6.8** Playoff matches are scheduled the same way. When staff set up the bracket they give every round its own deadline, usually a Thursday or Sunday at 7:00 PM Eastern. A playoff match appears once both of its teams are known. The matchup channels open on the Monday of the deadline's week (right away if that Monday has passed), and times can be picked from that Monday up to the deadline.
 
 ## 7. Match Day
 
@@ -151,7 +152,7 @@ Recent changes:
 
 **8.1** HSL follows the current CDL ruleset and Gentlemen's Agreement (GA) list for Modern Warfare 4, as updated during the season.
 
-**8.2** Mode order for every series: map 1 is Hardpoint, map 2 is Hijack and map 3 is Search and Destroy. Map 3 is played only when the series is tied 1–1.
+**8.2** Mode order for every series: map 1 is Hardpoint, map 2 is Hijack and map 3 is Search and Destroy. Map 3 is played only when the series is tied 1–1. In the best-of-5 grand final, map 4 is Hardpoint and map 5 is Search and Destroy; each map after the first is played only while neither team has 3 map wins.
 
 **8.3** The modes are Hardpoint, Search and Destroy and Hijack. The maps played in each mode are listed on the [Map pool](/maps) page, which league staff keep up to date. 8s use the same pool.
 

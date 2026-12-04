@@ -39,6 +39,7 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 | Players and bans: `ban_player`, `admin_remove_account`, `admin_kick_from_discord`, stat flags | `is_admin` + `account_action_block` | Admin + Staff | Admin + Staff |
 | Team delete | `admin_delete_team` | Admin + Staff | Admin + Staff |
 | Schedule and playoff generation | `create_matches` | Admin + Staff | Admin + Staff |
+| Playoff bracket setup | `playoff_generate` (`playoff_advance` is internal, run by trigger) | Admin + Staff | Admin + Staff |
 | Preseason: invites, generate, cancel pairing | `preseason_*` (they stamp `seasons.preseason_generated_at` as SECURITY DEFINER) | Admin + Staff | Admin + Staff |
 | Map pool: game_modes, maps, map_modes, GAs, `map-media` bucket | RLS `is_admin` | Admin + Staff | Admin + Staff (league content, not a season setting) |
 | Announcements: preview / post now / custom | discord-sync `is_admin_for` | Admin + Staff | Admin + Staff |

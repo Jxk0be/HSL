@@ -1976,6 +1976,8 @@ export type Database = {
         Row: {
           away_series: number | null
           away_team_id: string
+          best_of: number
+          bracket_slot: string | null
           broadcast_by: string | null
           broadcast_live: boolean
           broadcast_started_at: string | null
@@ -2009,6 +2011,8 @@ export type Database = {
         Insert: {
           away_series?: number | null
           away_team_id: string
+          best_of?: number
+          bracket_slot?: string | null
           broadcast_by?: string | null
           broadcast_live?: boolean
           broadcast_started_at?: string | null
@@ -2040,6 +2044,8 @@ export type Database = {
         Update: {
           away_series?: number | null
           away_team_id?: string
+          best_of?: number
+          bracket_slot?: string | null
           broadcast_by?: string | null
           broadcast_live?: boolean
           broadcast_started_at?: string | null
@@ -2490,6 +2496,55 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      playoff_brackets: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          deadlines: NonNullable<Json>
+          division_id: string | null
+          format: string
+          season_id: string
+          seeds: string[]
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          deadlines: NonNullable<Json>
+          division_id?: string | null
+          format?: string
+          season_id: string
+          seeds: string[]
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          deadlines?: NonNullable<Json>
+          division_id?: string | null
+          format?: string
+          season_id?: string
+          seeds?: string[]
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "playoff_brackets_division_id_fkey"
+            columns: ["division_id"]
+            isOneToOne: false
+            referencedRelation: "divisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "playoff_brackets_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: true
+            referencedRelation: "seasons"
             referencedColumns: ["id"]
           },
         ]
@@ -4598,6 +4653,8 @@ export type Database = {
         Returns: {
           away_series: number | null
           away_team_id: string
+          best_of: number
+          bracket_slot: string | null
           broadcast_by: string | null
           broadcast_live: boolean
           broadcast_started_at: string | null
@@ -4672,6 +4729,7 @@ export type Database = {
           rank: number
           tag: string
           team_id: string
+          win_pct: number
           wins: number
         }[]
       }
@@ -5074,6 +5132,34 @@ export type Database = {
           win_pct: number
         }[]
       }
+      playoff_advance: { Args: { p_season_id: string }; Returns: number }
+      playoff_generate: {
+        Args: {
+          p_deadlines: Json
+          p_replace?: boolean
+          p_season_id: string
+          p_seeds: string[]
+        }
+        Returns: number
+      }
+      playoff_slots: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          away_src: string
+          best_of: number
+          bracket: string
+          deadline_key: string
+          home_src: string
+          name: string
+          round: number
+          slot: string
+          sort: number
+        }[]
+      }
+      playoff_source_team: {
+        Args: { p_season_id: string; p_seeds: string[]; p_src: string }
+        Returns: string
+      }
       preseason_cancel_pairing: {
         Args: { p_pairing_id: string }
         Returns: undefined
@@ -5470,6 +5556,7 @@ export type Database = {
         Args: { p_new_captain: string; p_team_id: string }
         Returns: undefined
       }
+      try_timestamptz: { Args: { p: string }; Returns: string }
       try_uuid: { Args: { p: string }; Returns: string }
       undo_forfeit_counts: {
         Args: {
@@ -5503,6 +5590,7 @@ export type Database = {
           user_id: string
         }[]
       }
+      wins_needed: { Args: { p_best_of: number }; Returns: number }
     }
     Enums: {
       cod_rank:

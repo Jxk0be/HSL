@@ -268,6 +268,7 @@ Every staff action is public on the audit log: https://YOUR-SITE/audit-log
 
 **Matches**
 • You pick the time. Every Monday the bot opens a matchup channel with your opponent; a captain proposes a time with `/schedule` and the other captain accepts. Every match is a best-of-3: Hardpoint, Hijack, then Search & Destroy if it’s 1–1 (5.3, 8.2, 6.1–6.3).
+• Standings rank by series win %. The top 8 make a double-elimination playoff; the grand final is a best-of-5 with a bracket reset (5.4, 5.8).
 • Deadline: the match has to start by Sunday 7:00 PM Eastern. No agreed time = forfeit: the team that never proposed one loses 2–0, or both teams forfeit if neither (or both) did. Playoffs work the same, with a deadline per round; if neither team schedules, the higher seed advances (6.6, 6.8).
 • Check in 15 minutes before: the captain picks exactly 4 players. 15 min late = lose map 1, 30 min late = lose the series (7.2–7.3).
 

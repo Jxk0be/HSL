@@ -1,6 +1,6 @@
 /**
  * Standings from confirmed regular-season results, with the rulebook's tiebreaks (rule 5.5):
- *   1. series wins  2. map differential  3. head-to-head among the tied teams
+ *   1. series win %  2. map differential  3. head-to-head among the tied teams
  *   4. round differential on deciding maps  5. admin decision (flagged, then by name)
  * "Deciding map" = the last map of each series (the map that settled it).
  */
@@ -30,6 +30,8 @@ export interface StandingRow {
   played: number
   wins: number
   losses: number
+  /** Series win %, 0–100 with one decimal (0 with no matches). Mirrors division_standings.win_pct. */
+  winPct: number
   mapsWon: number
   mapsLost: number
   mapDiff: number
@@ -48,6 +50,7 @@ export function computeStandings(teams: { id: string; name: string }[], results:
         played: 0,
         wins: 0,
         losses: 0,
+        winPct: 0,
         mapsWon: 0,
         mapsLost: 0,
         mapDiff: 0,
@@ -100,7 +103,10 @@ export function computeStandings(teams: { id: string; name: string }[], results:
       away.decidingRoundDiff += deciding.awayScore - deciding.homeScore
     }
   }
-  for (const row of rows.values()) row.mapDiff = row.mapsWon - row.mapsLost
+  for (const row of rows.values()) {
+    row.mapDiff = row.mapsWon - row.mapsLost
+    row.winPct = row.played ? Math.round((row.wins * 1000) / row.played) / 10 : 0
+  }
 
   // Head-to-head series wins within a group of tied teams.
   const h2h = (group: StandingRow[]) => {
@@ -114,10 +120,10 @@ export function computeStandings(teams: { id: string; name: string }[], results:
     return wins
   }
 
-  const byPrimary = (a: StandingRow, b: StandingRow) => b.wins - a.wins || b.mapDiff - a.mapDiff
+  const byPrimary = (a: StandingRow, b: StandingRow) => b.winPct - a.winPct || b.mapDiff - a.mapDiff
   const sorted = [...rows.values()].sort(byPrimary)
 
-  // Resolve groups tied on wins and map differential.
+  // Resolve groups tied on win % and map differential.
   const out: StandingRow[] = []
   for (let i = 0; i < sorted.length; ) {
     let j = i + 1
@@ -129,6 +135,7 @@ export function computeStandings(teams: { id: string; name: string }[], results:
         (a, b) =>
           (wins.get(b.teamId) ?? 0) - (wins.get(a.teamId) ?? 0) ||
           b.decidingRoundDiff - a.decidingRoundDiff ||
+          b.wins - a.wins ||
           a.name.localeCompare(b.name),
       )
       for (let k = 0; k < group.length; k++) {
