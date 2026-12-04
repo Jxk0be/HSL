@@ -34,8 +34,8 @@ const label = computed(() => {
   <!-- Row: week · home · score/time · away · status -->
   <article
     v-if="layout === 'row'"
-    class="relative flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2.5 transition-colors hover:border-line-strong"
-    :class="match.broadcastLive ? 'texture-stripes border-accent-dim' : ''"
+    class="chamfer chamfer-sm relative flex items-center gap-2 border bg-surface px-3 py-2.5 transition-colors hover:bg-surface-2"
+    :class="match.broadcastLive ? 'texture-crack border-accent-dim [--chamfer-line:var(--color-accent-dim)]' : 'border-line hover:border-line-strong hover:[--chamfer-line:var(--color-line-strong)]'"
     :aria-label="label"
   >
     <span class="w-9 shrink-0 font-heading text-xs text-faint">{{ match.stage === 'playoff' ? 'PO' : weekLabel(match.week, true) }}</span>
@@ -45,9 +45,9 @@ const label = computed(() => {
     </span>
     <span class="tnum w-20 shrink-0 text-center font-heading" aria-hidden="true">
       <template v-if="final">
-        <span :class="won('home') ? 'text-accent' : 'text-muted'">{{ score('home') }}</span>
+        <span :class="won('home') ? 'text-text' : 'text-faint'">{{ score('home') }}</span>
         <span class="text-faint">–</span>
-        <span :class="won('away') ? 'text-accent' : 'text-muted'">{{ score('away') }}</span>
+        <span :class="won('away') ? 'text-text' : 'text-faint'">{{ score('away') }}</span>
       </template>
       <span v-else-if="match.timeTbd" class="text-xs text-muted">Time TBD</span>
       <span v-else class="text-xs text-muted"><LeagueTime :iso="match.scheduledAt" short /></span>
@@ -56,16 +56,16 @@ const label = computed(() => {
       <TeamLogo :tag="match.away.tag" :logo-url="match.away.logoUrl" size="sm" decorative />
       <span class="truncate font-heading" :class="final && !won('away') ? 'text-muted' : ''">{{ match.away.tag }}</span>
     </span>
-    <span v-if="match.broadcastLive" class="shrink-0 rounded-full bg-brand px-2 py-0.5 font-heading text-[10px] tracking-wider text-on-brand">LIVE</span>
-    <RouterLink :to="`/matches/${match.id}`" class="absolute inset-0 rounded-lg">
+    <span v-if="match.broadcastLive" class="shrink-0 bg-live px-1.5 py-0.5 font-heading text-[10px] tracking-wider text-on-accent">LIVE</span>
+    <RouterLink :to="`/matches/${match.id}`" class="ring-focus absolute inset-0">
       <span class="sr-only">{{ label }}</span>
     </RouterLink>
   </article>
 
   <article
     v-else
-    class="relative flex flex-col gap-3 rounded-xl border bg-surface p-4 shadow-panel transition-[border-color,transform] duration-150 hover:-translate-y-px hover:border-line-strong motion-reduce:hover:translate-y-0"
-    :class="match.broadcastLive ? 'texture-stripes card-accent border-accent-dim' : 'border-line'"
+    class="chamfer relative flex flex-col gap-3 border bg-surface p-4 shadow-panel transition-[border-color,background-color,transform] duration-150 hover:-translate-y-px hover:bg-surface-2 motion-reduce:hover:translate-y-0"
+    :class="match.broadcastLive ? 'texture-crack card-accent border-accent-dim [--chamfer-line:var(--color-accent)]' : 'border-line hover:border-line-strong hover:[--chamfer-line:var(--color-line-strong)]'"
     :aria-label="label"
   >
     <div class="flex items-center justify-between gap-2 text-xs text-muted">
@@ -85,27 +85,27 @@ const label = computed(() => {
         <span
           v-if="final"
           class="tnum w-6 text-right font-heading text-xl"
-          :class="won(side) ? 'text-accent' : 'text-muted'"
+          :class="won(side) ? 'text-text' : 'text-faint'"
           aria-hidden="true"
         >{{ score(side) }}</span>
       </div>
     </div>
 
     <div v-if="!compact || match.broadcastLive" class="flex items-center justify-between gap-2">
-      <RouterLink :to="`/matches/${match.id}`" class="text-sm text-accent after:absolute after:inset-0 hover:text-accent-strong">
+      <RouterLink :to="`/matches/${match.id}`" class="text-sm font-semibold text-text after:absolute after:inset-0 link-hover focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-accent)]">
         {{ final ? 'Match details' : 'Preview' }}<span class="sr-only">: {{ match.home.name }} vs {{ match.away.name }}</span>
       </RouterLink>
       <RouterLink
         v-if="match.broadcastLive && match.broadcastUrl"
         :to="{ path: '/watch', query: { match: match.id } }"
-        class="relative z-10 rounded-md bg-brand px-3 py-1 font-heading text-xs tracking-wider text-on-brand hover:bg-brand-strong"
+        class="chamfer chamfer-sm ring-focus relative z-10 bg-accent px-3 py-1 font-heading text-xs tracking-wider text-on-accent [--chamfer-line:var(--color-accent)] hover:bg-accent-strong"
       >
-        <span class="text-loss" aria-hidden="true">●</span> LIVE · Watch<span class="sr-only"> {{ match.home.name }} vs {{ match.away.name }} live</span>
+        <span aria-hidden="true">●</span> LIVE · Watch<span class="sr-only"> {{ match.home.name }} vs {{ match.away.name }} live</span>
       </RouterLink>
       <RouterLink
         v-else-if="match.vodUrl && !compact"
         :to="{ path: `/matches/${match.id}`, hash: '#replay' }"
-        class="relative z-10 text-xs text-muted hover:text-accent"
+        class="relative z-10 text-xs text-muted link-hover"
       >
         Watch replay<span class="sr-only"> of {{ match.home.name }} vs {{ match.away.name }}</span>
       </RouterLink>
@@ -114,7 +114,7 @@ const label = computed(() => {
         :href="match.broadcastUrl"
         target="_blank"
         rel="noopener noreferrer"
-        class="relative z-10 text-xs text-muted hover:text-accent"
+        class="relative z-10 text-xs text-muted link-hover"
       >
         Watch broadcast<span class="sr-only"> of {{ match.home.name }} vs {{ match.away.name }} (opens in a new tab)</span>
       </a>

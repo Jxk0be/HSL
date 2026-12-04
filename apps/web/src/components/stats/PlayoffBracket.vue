@@ -29,13 +29,13 @@ const lost = (m: BracketMatchIn, side: Side) => m.winnerTeamId !== null && m.win
   <div class="flex flex-col gap-6">
         <div
           v-if="winner"
-          class="flex items-center gap-4 rounded-lg border border-accent-dim bg-accent-soft px-5 py-4"
+          class="chamfer texture-crack card-accent relative flex items-center gap-4 border border-line-strong bg-surface px-5 py-4 [--card-accent:var(--color-text)] [--chamfer-line:var(--color-line-strong)]"
           role="status"
         >
           <TeamLogo :tag="winner.tag" :name="winner.name" :logo-url="winner.logoUrl" size="lg" decorative />
           <div>
-            <p class="eyebrow text-accent">{{ seasonName }} champions</p>
-            <RouterLink :to="`/teams/${winner.id}`" class="font-heading text-3xl hover:text-accent">{{ winner.name }}</RouterLink>
+            <p class="eyebrow-line text-muted">{{ seasonName }} champions</p>
+            <RouterLink :to="`/teams/${winner.id}`" class="font-heading text-3xl link-hover">{{ winner.name }}</RouterLink>
           </div>
         </div>
 
@@ -52,14 +52,14 @@ const lost = (m: BracketMatchIn, side: Side) => m.winnerTeamId !== null && m.win
         <div v-else class="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0" tabindex="0" aria-label="Playoff bracket">
           <ol class="grid min-w-max auto-cols-[16rem] grid-flow-col gap-6">
             <li v-for="r in rounds" :key="r.round" class="flex flex-col">
-              <h2 class="eyebrow mb-3 text-accent">{{ r.name }}</h2>
+              <h2 class="eyebrow-line mb-3 text-muted">{{ r.name }}</h2>
               <ol class="flex flex-1 flex-col justify-around gap-4">
                 <li v-for="(slot, i) in r.slots" :key="i">
                   <component
                     :is="slot.match ? 'RouterLink' : 'div'"
                     :to="slot.match ? `/matches/${slot.match.id}` : undefined"
-                    class="block overflow-hidden rounded-lg border border-line bg-surface"
-                    :class="slot.match ? 'hover:border-line-strong focus-visible:outline-2 focus-visible:outline-accent' : 'border-dashed'"
+                    class="chamfer chamfer-sm relative block overflow-hidden border border-line bg-surface"
+                    :class="slot.match ? 'ring-focus hover:border-line-strong hover:bg-surface-2' : 'border-dashed'"
                   >
                     <template v-if="slot.match">
                       <div
@@ -71,7 +71,7 @@ const lost = (m: BracketMatchIn, side: Side) => m.winnerTeamId !== null && m.win
                         <span v-if="seeds[slot.match[side].id] && r.round === 1" class="tnum w-4 text-xs text-muted">{{ seeds[slot.match[side].id] }}</span>
                         <TeamLogo :tag="slot.match[side].tag" :name="slot.match[side].name" :logo-url="slot.match[side].logoUrl" size="sm" decorative />
                         <span class="min-w-0 flex-1 truncate text-sm" :class="won(slot.match, side) ? 'font-medium text-text' : ''">{{ slot.match[side].name }}</span>
-                        <span class="tnum font-heading text-lg" :class="won(slot.match, side) ? 'text-accent' : 'text-muted'">{{ score(slot.match, side) ?? '' }}</span>
+                        <span class="tnum text-lg font-bold" :class="won(slot.match, side) ? 'text-text' : 'text-faint'">{{ score(slot.match, side) ?? '' }}</span>
                       </div>
                       <p v-if="!slot.match.winnerTeamId" class="border-t border-line px-3 py-1.5 text-xs text-muted">
                         <LeagueTime :iso="slot.match.scheduledAt" />

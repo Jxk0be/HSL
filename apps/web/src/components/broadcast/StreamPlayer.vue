@@ -30,7 +30,7 @@ const platform = computed(() => streamPlatform(props.url))
 
 <template>
   <div v-if="embed" class="grid gap-3" :class="chat && embed.chatSrc ? 'lg:grid-cols-[1fr_22rem]' : ''">
-    <div class="relative aspect-video overflow-hidden rounded-lg border border-line bg-black">
+    <div class="chamfer relative aspect-video overflow-hidden border border-line bg-black">
       <iframe
         v-if="loaded"
         :src="embed.src"
@@ -55,7 +55,7 @@ const platform = computed(() => streamPlatform(props.url))
         </span>
       </button>
     </div>
-    <div v-if="chat && embed.chatSrc && loaded" class="hidden h-full min-h-[24rem] overflow-hidden rounded-lg border border-line lg:block">
+    <div v-if="chat && embed.chatSrc && loaded" class="hidden h-full min-h-[24rem] overflow-hidden border border-line lg:block">
       <iframe :src="embed.chatSrc" :title="`${title} chat`" class="size-full" />
     </div>
   </div>
@@ -64,7 +64,7 @@ const platform = computed(() => streamPlatform(props.url))
     :href="url"
     target="_blank"
     rel="noopener noreferrer"
-    class="flex aspect-video items-center justify-center rounded-lg border border-line bg-surface-2 text-accent hover:text-accent-strong"
+    class="chamfer texture-crack ring-focus relative flex aspect-video items-center justify-center border border-line bg-surface-2 text-text hover:bg-surface-3"
   >
     Watch on {{ platform }}<span class="sr-only"> (opens in a new tab)</span>
   </a>

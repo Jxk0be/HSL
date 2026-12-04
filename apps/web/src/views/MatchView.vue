@@ -58,7 +58,7 @@ const iReported = computed(() =>
 )
 
 const final = computed(() => match.value?.status === 'confirmed' || match.value?.status === 'forfeit')
-/** Check-in is the one card that can need the viewer's action right now (red accent). */
+/** Check-in is the one card that can need the viewer's action right now (gold accent). */
 const needsCheckin = computed(() => {
   const m = match.value
   if (!m || !captainOf.value || m.timeTbd) return false
@@ -90,9 +90,9 @@ watch(match, (m) => {
         <div class="mx-auto flex max-w-5xl flex-col items-center gap-8 px-4 py-10 sm:px-6 sm:py-14">
           <div class="flex w-full justify-between"><div class="skeleton h-4 w-32 rounded-sm" /><div class="skeleton h-6 w-20 rounded-full" /></div>
           <div class="grid w-full grid-cols-[1fr_auto_1fr] items-center gap-4">
-            <div class="flex flex-col items-center gap-3"><div class="skeleton size-20 rounded-xl sm:size-24" /><div class="skeleton h-5 w-28 rounded-sm" /></div>
+            <div class="flex flex-col items-center gap-3"><div class="skeleton size-20 sm:size-24" /><div class="skeleton h-5 w-28 rounded-sm" /></div>
             <div class="skeleton h-14 w-24" />
-            <div class="flex flex-col items-center gap-3"><div class="skeleton size-20 rounded-xl sm:size-24" /><div class="skeleton h-5 w-28 rounded-sm" /></div>
+            <div class="flex flex-col items-center gap-3"><div class="skeleton size-20 sm:size-24" /><div class="skeleton h-5 w-28 rounded-sm" /></div>
           </div>
           <div class="flex gap-2"><div v-for="n in 5" :key="n" class="skeleton h-10 w-24" /></div>
         </div>
@@ -107,7 +107,7 @@ watch(match, (m) => {
 
     <template v-else>
       <!-- Scoreboard header -->
-      <section class="texture-stripes relative overflow-hidden border-b border-line bg-surface" aria-labelledby="match-title">
+      <section class="texture-crack relative overflow-hidden border-b border-line bg-surface" aria-labelledby="match-title">
         <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent to-bg" aria-hidden="true" />
         <div class="relative mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
           <div class="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
@@ -118,19 +118,19 @@ watch(match, (m) => {
           </div>
           <h1 id="match-title" class="sr-only">{{ match.home.name }} vs {{ match.away.name }}</h1>
           <div class="mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
-            <RouterLink :to="`/teams/${match.home.id}`" class="flex min-w-0 flex-col items-center gap-3 text-center hover:text-accent">
+            <RouterLink :to="`/teams/${match.home.id}`" class="flex min-w-0 flex-col items-center gap-3 text-center link-hover">
               <TeamLogo :tag="match.home.tag" :name="match.home.name" :logo-url="match.home.logoUrl" size="xl" decorative />
               <span class="w-full truncate font-heading text-lg sm:text-2xl">{{ match.home.name }}</span>
             </RouterLink>
             <div class="flex flex-col items-center text-center" :aria-label="final ? `Series ${series('home')} to ${series('away')}` : 'Not played yet'">
               <p v-if="final" class="title-xl tnum leading-none">
-                <span :class="match.winnerTeamId === match.home.id ? 'text-accent' : 'text-muted'">{{ series('home') }}</span>
+                <span :class="match.winnerTeamId === match.home.id ? 'text-text' : 'text-faint'">{{ series('home') }}</span>
                 <span class="mx-1 text-faint sm:mx-2">–</span>
-                <span :class="match.winnerTeamId === match.away.id ? 'text-accent' : 'text-muted'">{{ series('away') }}</span>
+                <span :class="match.winnerTeamId === match.away.id ? 'text-text' : 'text-faint'">{{ series('away') }}</span>
               </p>
               <p v-else class="title-xl text-faint">VS</p>
             </div>
-            <RouterLink :to="`/teams/${match.away.id}`" class="flex min-w-0 flex-col items-center gap-3 text-center hover:text-accent">
+            <RouterLink :to="`/teams/${match.away.id}`" class="flex min-w-0 flex-col items-center gap-3 text-center link-hover">
               <TeamLogo :tag="match.away.tag" :name="match.away.name" :logo-url="match.away.logoUrl" size="xl" decorative />
               <span class="w-full truncate font-heading text-lg sm:text-2xl">{{ match.away.name }}</span>
             </RouterLink>
@@ -152,8 +152,8 @@ watch(match, (m) => {
             <li
               v-for="m in maps"
               :key="m.id"
-              class="flex items-center gap-3 rounded-lg border bg-bg/60 px-3 py-2 text-sm"
-              :class="m.winnerTeamId ? 'border-line-strong' : 'border-line'"
+              class="chamfer chamfer-sm relative flex items-center gap-3 border bg-bg/60 px-3 py-2 text-sm"
+              :class="m.winnerTeamId ? 'border-line-strong [--chamfer-line:var(--color-line-strong)]' : 'border-line'"
             >
               <span class="tnum font-heading text-faint">{{ m.number }}</span>
               <span class="min-w-0">
@@ -161,8 +161,8 @@ watch(match, (m) => {
                 <span class="block text-xs text-muted">{{ m.mode }}</span>
               </span>
               <span v-if="m.homeScore !== null" class="tnum font-heading">
-                <span :class="m.winnerTeamId === match.home.id ? 'text-accent' : 'text-muted'">{{ m.homeScore }}</span><span class="text-faint">–</span><span
-                  :class="m.winnerTeamId === match.away.id ? 'text-accent' : 'text-muted'"
+                <span :class="m.winnerTeamId === match.home.id ? 'text-text' : 'text-faint'">{{ m.homeScore }}</span><span class="text-faint">–</span><span
+                  :class="m.winnerTeamId === match.away.id ? 'text-text' : 'text-faint'"
                   >{{ m.awayScore }}</span
                 >
               </span>
@@ -170,7 +170,7 @@ watch(match, (m) => {
           </ol>
 
           <div class="mt-6 flex flex-wrap justify-center gap-2">
-            <UiButton v-if="match.broadcastLive && match.broadcastUrl" :to="{ path: '/watch', query: { match: match.id } }">LIVE · Watch here</UiButton>
+            <UiButton v-if="match.broadcastLive && match.broadcastUrl" variant="accent" :to="{ path: '/watch', query: { match: match.id } }">LIVE · Watch here</UiButton>
             <UiButton v-else-if="match.vodUrl" :to="{ hash: '#replay' }" variant="secondary">Watch the replay</UiButton>
             <UiButton v-else-if="match.broadcastUrl" :href="match.broadcastUrl" variant="secondary">Watch on {{ streamPlatform(match.broadcastUrl) }}</UiButton>
             <UiBadge v-if="!match.playBy && match.scheduledAt !== match.defaultAt" variant="outline">
@@ -197,14 +197,14 @@ watch(match, (m) => {
         <DisputePanel v-if="auth.isSignedIn" :match="match" :captain-of="captainOf" :staff="neutralStaff" @changed="reload()" />
         <UiCard v-else-if="dispute" eyebrow="Dispute" :title="dispute.status === 'open' ? 'Under review' : 'Resolved'">
           <p class="text-sm text-muted">{{ dispute.reason }}</p>
-          <p v-if="dispute.resolution" class="mt-3 text-sm"><strong class="text-accent">Decision:</strong> {{ dispute.resolution }}</p>
+          <p v-if="dispute.resolution" class="mt-3 text-sm"><strong class="text-text">Decision:</strong> {{ dispute.resolution }}</p>
         </UiCard>
 
         <MatchTimeCard v-if="match.playBy" :match="match" :captain-of="captainOf" @changed="reload()" />
         <RescheduleCard v-else-if="match.stage !== 'preseason'" accent="neutral" :match="match" :captain-of="captainOf" @changed="reload()" />
         <UiCard v-else-if="captainOf" eyebrow="Match time" title="Preseason match">
           <p class="text-sm text-muted">
-            To move it, propose a new time on <RouterLink to="/my-team" class="text-accent hover:text-accent-strong">My team</RouterLink> or with
+            To move it, propose a new time on <RouterLink to="/my-team" class="link">My team</RouterLink> or with
             <code>/preseason</code> in your shared preseason channel. The other captain accepts.
           </p>
         </UiCard>
@@ -221,14 +221,14 @@ watch(match, (m) => {
             :description="final ? 'This result was recorded without map details.' : 'Map scores and scoreboards appear once both captains report and the result is confirmed.'"
           />
           <div v-else class="flex flex-col gap-4">
-            <article v-for="m in maps" :key="m.id" class="overflow-hidden rounded-xl border border-line bg-surface" :aria-labelledby="`map-${m.number}`">
+            <article v-for="m in maps" :key="m.id" class="chamfer relative overflow-hidden border border-line bg-surface" :aria-labelledby="`map-${m.number}`">
               <header class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
-                <span class="tnum font-mono text-sm text-accent">{{ m.number }}</span>
+                <span class="tnum text-sm text-faint">{{ String(m.number).padStart(2, '0') }}</span>
                 <h3 :id="`map-${m.number}`" class="flex-1 font-heading text-lg">{{ m.mode }} · {{ m.map }}</h3>
                 <span v-if="m.homeScore !== null" class="tnum font-heading text-lg">
-                  <span :class="(m.homeScore ?? 0) > (m.awayScore ?? 0) ? 'text-accent' : 'text-muted'">{{ m.homeScore }}</span>
+                  <span :class="(m.homeScore ?? 0) > (m.awayScore ?? 0) ? 'text-text' : 'text-faint'">{{ m.homeScore }}</span>
                   <span class="text-faint"> – </span>
-                  <span :class="(m.awayScore ?? 0) > (m.homeScore ?? 0) ? 'text-accent' : 'text-muted'">{{ m.awayScore }}</span>
+                  <span :class="(m.awayScore ?? 0) > (m.homeScore ?? 0) ? 'text-text' : 'text-faint'">{{ m.awayScore }}</span>
                 </span>
               </header>
               <div v-if="m.players.length" class="overflow-x-auto">
@@ -246,7 +246,7 @@ watch(match, (m) => {
                   </thead>
                   <tbody>
                     <tr v-for="p in m.players" :key="p.userId" class="border-b border-line last:border-b-0">
-                      <td class="px-4 py-2"><RouterLink :to="`/players/${p.userId}`" class="hover:text-accent">{{ p.name }}</RouterLink></td>
+                      <td class="px-4 py-2"><RouterLink :to="`/players/${p.userId}`" class="link-hover">{{ p.name }}</RouterLink></td>
                       <td class="hidden px-4 py-2 text-muted sm:table-cell">{{ teamName(p.teamId) }}</td>
                       <td class="tnum px-4 py-2 text-right">{{ p.kills }}</td>
                       <td class="tnum px-4 py-2 text-right">{{ p.deaths }}</td>
@@ -261,11 +261,11 @@ watch(match, (m) => {
         </section>
 
         <section v-if="screenshots.length" aria-labelledby="shots-title">
-          <h2 id="shots-title" class="eyebrow mb-1 text-accent">Screenshots</h2>
+          <h2 id="shots-title" class="eyebrow-line mb-1 text-muted">Screenshots</h2>
           <p class="mb-3 text-xs text-muted">Visible to the two teams and league staff only. Until the result is confirmed, each team sees just its own.</p>
           <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
             <li v-for="s in screenshots" :key="s.path">
-              <a :href="s.url" target="_blank" rel="noopener noreferrer" class="block overflow-hidden rounded-md border border-line hover:border-accent-dim">
+              <a :href="s.url" target="_blank" rel="noopener noreferrer" class="block overflow-hidden border border-line hover:border-line-strong">
                 <img :src="s.url" :alt="`Scoreboard screenshot from ${teamName(s.teamId)}`" class="aspect-video w-full object-cover" loading="lazy" />
               </a>
             </li>

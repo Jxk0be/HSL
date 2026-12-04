@@ -23,6 +23,17 @@ import UiCheckbox from '@/components/ui/UiCheckbox.vue'
 import UiPagination from '@/components/ui/UiPagination.vue'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
 import type { TableSort } from '@/components/ui/types'
+import MatchCard from '@/components/match/MatchCard.vue'
+import MapCallingCard from '@/components/maps/MapCallingCard.vue'
+import StandingsTable from '@/components/stats/StandingsTable.vue'
+import PlayoffBracket from '@/components/stats/PlayoffBracket.vue'
+import TeamCard from '@/components/team/TeamCard.vue'
+import CallingCard from '@/components/cards/CallingCard.vue'
+import { callingCards } from '@/config/callingCards'
+import type { MatchCardData } from '@/composables/useMatches'
+import type { StandingRow } from '@/composables/useStats'
+import type { BracketMatchIn } from '@/lib/bracket'
+import type { TeamSummary } from '@/composables/useTeams'
 import { useToast } from '@/composables/useToast'
 
 const toast = useToast()
@@ -99,7 +110,45 @@ const surfaces = [
   ['surface-2', 'bg-surface-2'],
   ['surface-3', 'bg-surface-3'],
 ] as const
+// Sample league data for the "League components" section (dev only; the real pages read Supabase).
+const sgTeams = [
+  { id: 't1', name: 'Seraphs', tag: 'SRPH', logoUrl: null },
+  { id: 't2', name: 'Gatekeepers', tag: 'GATE', logoUrl: null },
+  { id: 't3', name: 'Ashborn', tag: 'ASH', logoUrl: null },
+  { id: 't4', name: 'Cinder Kings', tag: 'CNDR', logoUrl: null },
+] as const
+const sgSoon = new Date(Date.now() + 26 * 3600_000).toISOString()
+const sgPast = new Date(Date.now() - 50 * 3600_000).toISOString()
+function sgMatch(id: string, over: Partial<MatchCardData>): MatchCardData {
+  return {
+    id, seasonId: 's', divisionId: null, week: 3, stage: 'regular', playoffRound: null, status: 'scheduled',
+    scheduledAt: sgSoon, defaultAt: sgSoon, timeTbd: false, playBy: null,
+    home: { ...sgTeams[0] }, away: { ...sgTeams[1] }, homeSeries: null, awaySeries: null, winnerTeamId: null,
+    forfeitTeamId: null, doubleForfeit: false, broadcastLive: false, broadcastUrl: null, broadcastBy: null, vodUrl: null, confirmedAt: null,
+    ...over,
+  }
+}
+const sgMatches: MatchCardData[] = [
+  sgMatch('m1', { status: 'confirmed', scheduledAt: sgPast, homeSeries: 3, awaySeries: 1, winnerTeamId: 't1', vodUrl: 'https://twitch.tv/videos/1' }),
+  sgMatch('m2', { home: { ...sgTeams[2] }, away: { ...sgTeams[3] }, broadcastLive: true, broadcastUrl: 'https://twitch.tv/hsl', status: 'live' }),
+  sgMatch('m3', { home: { ...sgTeams[1] }, away: { ...sgTeams[2] }, timeTbd: true, playBy: sgSoon }),
+]
+const sgStandings: StandingRow[] = sgTeams.map((t, i) => ({
+  team_id: t.id, name: t.name, tag: t.tag, logo_url: '', rank: i + 1, wins: 6 - i * 2, losses: i * 2, played: 6,
+  maps_won: 18 - i * 4, maps_lost: 6 + i * 3, map_diff: 12 - i * 7, h2h_wins: 0, deciding_diff: 0,
+  last5: ['W', 'W', 'L', 'W', 'L'].slice(i), needs_admin_decision: i === 3,
+}))
+const sgBracket: BracketMatchIn[] = [
+  { id: 'p1', round: 1, scheduledAt: sgPast, status: 'confirmed', home: { ...sgTeams[0] }, away: { ...sgTeams[3] }, homeSeries: 3, awaySeries: 0, winnerTeamId: 't1' },
+  { id: 'p2', round: 1, scheduledAt: sgPast, status: 'confirmed', home: { ...sgTeams[1] }, away: { ...sgTeams[2] }, homeSeries: 2, awaySeries: 3, winnerTeamId: 't3' },
+  { id: 'p3', round: 2, scheduledAt: sgSoon, status: 'scheduled', home: { ...sgTeams[0] }, away: { ...sgTeams[2] }, homeSeries: null, awaySeries: null, winnerTeamId: null },
+]
+const sgTeamCard: TeamSummary = {
+  id: 't1', name: 'Seraphs', tag: 'SRPH', logoUrl: null, bannerUrl: null, status: 'approved', division: 'Premier', divisionId: 'd1', rosterSize: 6,
+  starters: [{ avatarUrl: null, name: 'Kairo' }, { avatarUrl: null, name: 'Lumen' }, { avatarUrl: null, name: 'Vex' }, { avatarUrl: null, name: 'Nine' }],
+}
 </script>
+
 
 <template>
   <div>
@@ -370,6 +419,28 @@ const surfaces = [
               <UiButton size="sm" @click="modalOpen = true">Open modal</UiButton>
             </div>
           </UiCard>
+        </div>
+      </section>
+
+      <section aria-labelledby="sg-league">
+        <h2 id="sg-league" class="eyebrow-line mb-4 text-muted">League components (sample data)</h2>
+        <div class="grid gap-4 md:grid-cols-3">
+          <MatchCard v-for="m in sgMatches" :key="m.id" :match="m" />
+        </div>
+        <ul class="mt-4 flex flex-col gap-2">
+          <li v-for="m in sgMatches" :key="m.id"><MatchCard :match="m" layout="row" /></li>
+        </ul>
+        <div class="mt-6 grid gap-4 md:grid-cols-2">
+          <MapCallingCard name="Reactor" :modes="['Hardpoint', 'Search & Destroy']" active-mode="Hardpoint" :index="0" />
+          <MapCallingCard name="Unknown Ground" :modes="['Control']" :index="1" />
+        </div>
+        <div class="mt-6 grid gap-6 lg:grid-cols-2">
+          <StandingsTable :rows="sgStandings" :cutoff="2" caption="Sample standings" />
+          <TeamCard :team="sgTeamCard" :record="{ wins: 5, losses: 1 }" recruit-post-id="r1" />
+        </div>
+        <div class="mt-6"><PlayoffBracket :matches="sgBracket" :seeds="{ t1: 1, t2: 2, t3: 3, t4: 4 }" :size="4" season-name="Season 1" :loading="false" /></div>
+        <div class="mt-6 grid gap-3 sm:grid-cols-2">
+          <CallingCard v-for="c in callingCards" :key="c.id" :card="c.id" name="Kairo" tag="SRPH" :label="c.name" />
         </div>
       </section>
 

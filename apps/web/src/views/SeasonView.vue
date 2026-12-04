@@ -185,7 +185,7 @@ watch(
       >
         <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-2 sm:gap-4 sm:px-6">
           <p v-if="milestone" class="min-w-0 flex-1 truncate text-xs sm:text-sm">
-            <span class="eyebrow mr-2 hidden text-accent sm:inline">Next up</span>
+            <span class="eyebrow mr-2 hidden text-faint sm:inline">Next up</span>
             <span class="text-muted">{{ milestone.label }} in </span>
             <span class="tnum font-heading text-text"><UiCountdown :to="milestone.at.toISOString()" compact /></span>
           </p>
@@ -193,13 +193,13 @@ watch(
           <p class="tnum hidden shrink-0 text-sm text-muted sm:block">
             <span class="font-heading text-text">{{ hub.approvedTeams.value }} / {{ hub.capacity.value }}</span> teams
           </p>
-          <span v-if="cta" class="shrink-0"><UiButton :to="cta.to" size="sm">{{ cta.label }}</UiButton></span>
+          <span v-if="cta" class="shrink-0"><UiButton :to="cta.to" variant="accent" size="sm">{{ cta.label }}</UiButton></span>
         </div>
       </div>
 
       <!-- Hero -->
       <header class="relative overflow-hidden border-b border-line">
-        <div class="absolute inset-0 bg-surface texture-stripes" aria-hidden="true">
+        <div class="absolute inset-0 bg-surface texture-crack" aria-hidden="true">
           <img v-if="season.banner_url" :src="season.banner_url" alt="" class="size-full object-cover" />
           <div class="absolute inset-0 bg-gradient-to-t from-bg via-bg/80 to-bg/30" />
         </div>
@@ -248,12 +248,12 @@ watch(
                     :season-name="season.name"
                     :size="season.playoff_teams"
                   />
-                  <UiCard accent="red" title="About the season">
+                  <UiCard accent="neutral" striped title="About the season">
                     <p v-for="p in site.seasonAbout" :key="p" class="mt-2 text-muted first:mt-0">{{ p }}</p>
                   </UiCard>
                   <UiCard v-if="dates.length" accent="neutral" title="Key dates">
                     <ul class="grid gap-3 sm:grid-cols-2">
-                      <li v-for="d in dates" :key="d.label" class="rounded-lg bg-surface-2 px-4 py-3">
+                      <li v-for="d in dates" :key="d.label" class="border-l-2 border-line-strong bg-surface-2 px-4 py-3">
                         <p class="eyebrow text-faint">{{ d.label }}</p>
                         <p class="mt-1"><LeagueTime :iso="d.iso" /></p>
                       </li>
@@ -294,14 +294,14 @@ watch(
               <BracketPanel v-else-if="active === 'bracket'" :season-id="season.id" :season-name="season.name" :size="season.playoff_teams" />
               <TeamGrid v-else-if="active === 'teams'" :teams="teams" :loading="teamsLoading" :error="teamsError" :season-id="season.id" />
               <div v-else-if="active === 'rules'">
-                <p class="mb-4 text-muted">The full rulebook, with search and linkable rules, is on the <RouterLink to="/rules" class="text-accent hover:underline">Rules page</RouterLink>.</p>
+                <p class="mb-4 text-muted">The full rulebook, with search and linkable rules, is on the <RouterLink to="/rules" class="link">Rules page</RouterLink>.</p>
                 <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <li v-for="sec in book.sections" :key="sec.number">
                     <RouterLink
                       :to="`/rules#${sec.number}`"
-                      class="flex items-center gap-3 rounded-xl border border-line bg-surface px-4 py-3 hover:border-line-strong"
+                      class="chamfer chamfer-sm ring-focus relative flex items-center gap-3 border border-line bg-surface px-4 py-3 hover:border-line-strong hover:bg-surface-2"
                     >
-                      <span class="tnum font-heading text-2xl text-accent">{{ sec.number }}</span>
+                      <span class="tnum w-8 text-xl font-bold text-faint">{{ sec.number }}</span>
                       <span class="font-heading text-lg">{{ sec.title }}</span>
                     </RouterLink>
                   </li>

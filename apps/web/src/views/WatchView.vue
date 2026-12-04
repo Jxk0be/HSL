@@ -35,10 +35,10 @@ function pick(matchId: string) {
     <UiLoadGate :ready="ready" class="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-10 sm:px-6" label="Loading broadcasts…">
       <template #skeleton>
         <div class="flex flex-col gap-8">
-          <div class="skeleton aspect-video w-full rounded-xl" />
+          <div class="skeleton aspect-video w-full" />
           <div class="skeleton h-6 w-40" />
           <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div v-for="n in 3" :key="n" class="skeleton h-28 rounded-xl" />
+            <div v-for="n in 3" :key="n" class="skeleton h-28" />
           </div>
         </div>
       </template>
@@ -64,8 +64,8 @@ function pick(matchId: string) {
             v-for="b in live"
             :key="b.matchId"
             type="button"
-            class="rounded-md border px-3 py-1.5 text-sm focus-visible:outline-2 focus-visible:outline-accent"
-            :class="b.matchId === current.matchId ? 'border-accent bg-accent-soft text-text' : 'border-line text-muted hover:text-text'"
+            class="chamfer chamfer-sm ring-focus relative border px-3 py-1.5 text-sm"
+            :class="b.matchId === current.matchId ? 'border-accent bg-accent-soft text-text [--chamfer-line:var(--color-accent)]' : 'border-line text-muted hover:text-text'"
             :aria-pressed="b.matchId === current.matchId"
             @click="pick(b.matchId)"
           >
@@ -78,10 +78,10 @@ function pick(matchId: string) {
 
       <!-- Coming up -->
       <section v-if="schedule.upcoming.value.length" aria-labelledby="upcoming-title">
-        <h2 id="upcoming-title" class="eyebrow mb-3 text-accent">Coming up on stream</h2>
+        <h2 id="upcoming-title" class="eyebrow-line mb-3 text-muted">Coming up on stream</h2>
         <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <li v-for="m in schedule.upcoming.value" :key="m.id" class="rounded-lg border border-line bg-surface p-4">
-            <RouterLink :to="`/matches/${m.id}`" class="block truncate font-heading text-lg hover:text-accent">
+          <li v-for="m in schedule.upcoming.value" :key="m.id" class="chamfer relative border border-line bg-surface p-4">
+            <RouterLink :to="`/matches/${m.id}`" class="block truncate font-heading text-lg link-hover">
               {{ m.home.tag }} vs {{ m.away.tag }}
             </RouterLink>
             <p class="mt-1 text-sm text-muted"><LeagueTime :iso="m.scheduledAt" /></p>
@@ -92,13 +92,13 @@ function pick(matchId: string) {
 
       <!-- Replays -->
       <section aria-labelledby="replays-title">
-        <h2 id="replays-title" class="eyebrow mb-3 text-accent">Replays</h2>
+        <h2 id="replays-title" class="eyebrow-line mb-3 text-muted">Replays</h2>
         <p v-if="!schedule.replays.value.length" class="text-sm text-muted">No replays yet. Casters add them after the match.</p>
         <ul v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <li v-for="m in schedule.replays.value" :key="m.id" class="flex flex-col gap-2">
             <StreamPlayer :url="m.vodUrl!" :title="`${m.home.tag} vs ${m.away.tag} replay`" click-to-load />
             <div class="flex items-center justify-between gap-2">
-              <RouterLink :to="`/matches/${m.id}`" class="truncate font-medium hover:text-accent">{{ m.home.name }} vs {{ m.away.name }}</RouterLink>
+              <RouterLink :to="`/matches/${m.id}`" class="truncate font-medium link-hover">{{ m.home.name }} vs {{ m.away.name }}</RouterLink>
               <UiBadge v-if="m.homeSeries != null && m.awaySeries != null" variant="outline">{{ m.homeSeries }}–{{ m.awaySeries }}</UiBadge>
             </div>
             <p class="text-xs text-muted"><LeagueTime :iso="m.scheduledAt" /><template v-if="m.caster"> · {{ m.caster }}</template></p>

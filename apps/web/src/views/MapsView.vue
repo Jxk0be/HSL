@@ -47,7 +47,7 @@ const shown = computed(() => (activeMode.value ? pool.value.filter((x) => x.mode
       <template #skeleton>
         <div class="mb-6 flex gap-2"><div v-for="n in 4" :key="n" class="skeleton h-9 w-28 rounded-full" /></div>
         <div class="grid gap-4 md:grid-cols-2">
-          <div v-for="n in 6" :key="n" class="skeleton aspect-[16/7] min-h-36 rounded-xl" />
+          <div v-for="n in 6" :key="n" class="skeleton aspect-[16/7] min-h-36" />
         </div>
       </template>
 

@@ -94,12 +94,12 @@ const ready = useReady(() => props.loading)
         <div class="flex gap-2"><div v-for="n in 6" :key="n" class="skeleton h-9 w-14 rounded-full" /></div>
         <div class="skeleton h-3 w-40 rounded-sm" />
         <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div v-for="n in 6" :key="n" class="skeleton h-32 rounded-xl" />
+          <div v-for="n in 6" :key="n" class="skeleton h-32" />
         </div>
       </div>
     </template>
     <section v-if="live.length" aria-labelledby="live-title">
-      <h2 id="live-title" class="eyebrow mb-3 text-accent">Live now</h2>
+      <h2 id="live-title" class="eyebrow mb-3 text-live">Live now</h2>
       <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <li v-for="m in live" :key="m.id"><MatchCard :match="m" /></li>
       </ul>
