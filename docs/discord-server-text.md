@@ -81,7 +81,7 @@ bot makes those in step 8.
 |                     | #player-of-the-week 🔒           | 🤖 Mondays at noon ET                                                              | #player-of-the-week   |
 | **COMMUNITY**       | #general                         | everyone                                                                           | —                     |
 |                     | #free-agents 🔒                  | 🤖 free agent cards (posted with the pinned guide's **Post as free agent** button) | #free-agents          |
-|                     | #teams-recruiting                | captains                                                                           | —                     |
+|                     | #teams-recruiting 🔒             | 🤖 team recruiting cards (captains post from My team on the site)                  | #teams-recruiting     |
 |                     | #sub-board 🔒                    | 🤖 teams short for a match, with an **I'm available** button                       | #sub-board            |
 |                     | #clips                           | everyone                                                                           | —                     |
 |                     | #suggestions                     | everyone                                                                           | —                     |
