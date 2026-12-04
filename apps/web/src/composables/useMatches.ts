@@ -261,3 +261,44 @@ export function useMatchDetail(id: MaybeRefOrGetter<string | null | undefined>) 
   watch([filter, () => auth.isSignedIn], load, { immediate: true })
   return { match, maps, screenshots, checkins, dispute, loading, reload: load }
 }
+
+// ---- My next match (phone tab bar) ------------------------------------------------
+/**
+ * The id of the signed-in player's next unsettled match this season (any stage), or null. Feeds the
+ * raised "My match" button in the phone tab bar; live-updated.
+ */
+export function useMyNextMatch() {
+  const auth = useAuthStore()
+  const matchId = ref<string | null>(null)
+  const loading = ref(true)
+
+  async function load() {
+    const teamId = auth.team?.id
+    if (!teamId) {
+      matchId.value = null
+      loading.value = false
+      return
+    }
+    const { data } = await supabase
+      .from('matches')
+      .select('id')
+      .or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`)
+      .not('status', 'in', '(confirmed,forfeit,cancelled)')
+      .order('scheduled_at')
+      .limit(1)
+      .maybeSingle()
+    matchId.value = data?.id ?? null
+    loading.value = false
+  }
+
+  useRealtime('my-next-match', [{ table: 'matches' }], load, 1000)
+  watch(
+    () => auth.team?.id ?? null,
+    () => {
+      loading.value = true
+      void load()
+    },
+    { immediate: true },
+  )
+  return { matchId, loading }
+}

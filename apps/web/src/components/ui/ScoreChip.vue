@@ -20,13 +20,13 @@ const label = computed(() =>
 
 <template>
   <span
-    class="tnum inline-flex items-center overflow-hidden rounded-sm border font-heading text-sm"
+    class="tnum inline-flex items-center overflow-hidden border text-xs"
     :class="isWin ? 'border-win/40' : 'border-loss/40'"
     :aria-label="label"
     role="img"
   >
     <span
-      class="px-1.5 py-0.5 text-xs tracking-wider"
+      class="px-1.5 py-0.5 font-semibold"
       :class="isWin ? 'bg-win-soft text-win' : 'bg-loss-soft text-loss'"
       aria-hidden="true"
       >{{ outcome }}</span

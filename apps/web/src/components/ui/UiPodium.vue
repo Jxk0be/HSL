@@ -25,14 +25,18 @@ const orderClass = (rank: number) =>
       :key="s.entry.key"
       as="li"
       :card="s.entry.card"
-      class="card-accent rounded-xl border border-line p-5"
-      :class="[orderClass(s.rank), s.entry.card ? '' : 'texture-stripes bg-surface']"
-      :style="s.rank === 1 ? undefined : { '--card-accent': 'var(--color-line-strong)' }"
+      class="card-accent chamfer relative border border-line p-5"
+      :class="[orderClass(s.rank), s.entry.card ? '' : 'texture-crack bg-surface']"
+      :style="
+        s.rank === 1
+          ? { '--card-accent': 'var(--color-text)', '--chamfer-line': 'var(--color-text)' }
+          : { '--card-accent': 'var(--color-line-strong)', '--chamfer-line': 'var(--color-line-strong)' }
+      "
     >
       <div class="flex items-start justify-between gap-3">
         <span
-          class="tnum font-heading text-5xl leading-none"
-          :class="s.rank === 1 ? 'text-accent' : 'text-faint'"
+          class="font-heading text-6xl leading-[0.8]"
+          :class="s.rank === 1 ? 'text-text' : 'text-faint'"
           :aria-label="`Rank ${s.rank}`"
           >#{{ s.rank }}</span
         >
@@ -44,8 +48,8 @@ const orderClass = (rank: number) =>
           <component
             :is="s.entry.to ? 'RouterLink' : 'p'"
             :to="s.entry.to"
-            class="block truncate font-heading text-xl text-text"
-            :class="s.entry.to ? 'hover:text-accent' : ''"
+            class="block truncate font-heading text-2xl text-text"
+            :class="s.entry.to ? 'underline-offset-4 hover:underline' : ''"
             >{{ s.entry.name }}</component
           >
           <p v-if="s.entry.meta" class="truncate text-sm text-muted">{{ s.entry.meta }}</p>

@@ -40,7 +40,7 @@ const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' }
     ref="dialog"
     :aria-labelledby="`${id}-title`"
     :aria-describedby="description ? `${id}-desc` : undefined"
-    class="m-auto w-[calc(100%-2rem)] rounded-lg border border-line-strong bg-surface p-0 text-text shadow-pop backdrop:bg-black/70 backdrop:backdrop-blur-[2px]"
+    class="chamfer m-auto w-[calc(100%-2rem)] border border-line-strong bg-surface p-0 text-text shadow-pop [--chamfer-line:var(--color-line-strong)] [--cut:16px] backdrop:bg-black/75 backdrop:backdrop-blur-[2px]"
     :class="widths[size]"
     @close="open = false"
     @click="onBackdrop"
@@ -48,14 +48,14 @@ const widths = { sm: 'max-w-sm', md: 'max-w-lg', lg: 'max-w-2xl' }
     <div class="p-5 sm:p-6">
       <header class="mb-4 flex items-start justify-between gap-4">
         <div>
-          <h2 :id="`${id}-title`" class="font-heading text-xl">{{ title }}</h2>
+          <h2 :id="`${id}-title`" class="font-heading text-2xl leading-tight">{{ title }}</h2>
           <p v-if="description" :id="`${id}-desc`" class="mt-1 text-sm text-muted">
             {{ description }}
           </p>
         </div>
         <button
           type="button"
-          class="-m-1 rounded-md p-1 text-muted hover:bg-surface-2 hover:text-text"
+          class="-m-1 p-1 text-muted hover:bg-surface-2 hover:text-text"
           aria-label="Close dialog"
           @click="open = false"
         >

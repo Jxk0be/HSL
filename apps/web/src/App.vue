@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
-import AppRail from '@/components/layout/AppRail.vue'
-import AppTopBar from '@/components/layout/AppTopBar.vue'
+import AppHeader from '@/components/layout/AppHeader.vue'
+import ResultsStrip from '@/components/layout/ResultsStrip.vue'
 import AppTabBar from '@/components/layout/AppTabBar.vue'
 import MobileMenu from '@/components/layout/MobileMenu.vue'
 import PublicHeader from '@/components/layout/PublicHeader.vue'
@@ -28,7 +28,7 @@ const menuOpen = ref(false)
 <template>
   <a
     href="#main"
-    class="sr-only z-50 rounded-md bg-brand px-4 py-2 font-heading text-on-brand focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
+    class="sr-only z-50 bg-brand px-4 py-2 font-heading text-on-brand focus:not-sr-only focus:fixed focus:top-3 focus:left-3"
   >
     Skip to content
   </a>
@@ -36,8 +36,8 @@ const menuOpen = ref(false)
   <AppSplash v-if="!auth.ready" />
 
   <div v-else-if="isPublic" class="flex min-h-dvh flex-col">
-    <LiveBanner />
     <PublicHeader />
+    <LiveBanner />
     <AccountNotice />
     <main id="main" tabindex="-1" class="flex-1 focus:outline-none">
       <RouterView v-slot="{ Component, route: r }">
@@ -50,10 +50,10 @@ const menuOpen = ref(false)
   </div>
 
   <template v-else>
-    <AppRail />
-    <div class="flex min-h-dvh flex-col pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pb-0 lg:pl-rail">
+    <div class="flex min-h-dvh flex-col pb-[calc(var(--spacing-tabbar)+env(safe-area-inset-bottom))] lg:pb-0">
+      <AppHeader />
       <LiveBanner />
-      <AppTopBar />
+      <ResultsStrip />
       <AccountNotice />
       <main id="main" tabindex="-1" class="flex-1 focus:outline-none">
         <RouterView v-slot="{ Component, route: r }">

@@ -41,12 +41,12 @@ const spoken = computed(() => {
 
 <template>
   <!-- flex-wrap: in a narrow card the units wrap onto a second line instead of overflowing. -->
-  <time :datetime="to" class="tnum inline-flex max-w-full flex-wrap items-baseline font-heading" :class="compact ? 'gap-x-1' : 'gap-x-2 gap-y-0.5'">
+  <time :datetime="to" class="tnum inline-flex max-w-full flex-wrap items-baseline" :class="compact ? 'gap-x-1' : 'gap-x-2 gap-y-0.5'">
     <template v-if="remaining > 0">
       <span class="sr-only">Starts in {{ spoken }}</span>
       <span v-for="p in parts" :key="p.label" class="inline-flex items-baseline" aria-hidden="true">
-        <span class="text-text" :class="compact ? '' : size === 'md' ? 'text-xl' : 'text-2xl'">{{ String(p.value).padStart(2, '0') }}</span>
-        <span class="ml-0.5 text-xs text-muted">{{ p.label }}</span>
+        <span class="text-text" :class="compact ? '' : size === 'md' ? 'text-xl font-semibold' : 'text-2xl font-semibold'">{{ String(p.value).padStart(2, '0') }}</span>
+        <span class="ml-0.5 text-xs text-faint">{{ p.label }}</span>
       </span>
     </template>
     <span v-else class="text-accent">{{ endedLabel }}</span>

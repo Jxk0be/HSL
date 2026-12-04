@@ -41,7 +41,7 @@ async function logout() {
 
 <template>
   <div ref="root" class="relative">
-    <UiButton v-if="!auth.isSignedIn" variant="secondary" size="sm" @click="login">
+    <UiButton v-if="!auth.isSignedIn" size="sm" @click="login">
       <svg viewBox="0 0 24 24" class="size-4" fill="currentColor" aria-hidden="true">
         <path
           d="M20.3 4.4A19.8 19.8 0 0 0 15.4 3l-.6 1.3a18.4 18.4 0 0 0-5.6 0L8.6 3a19.7 19.7 0 0 0-4.9 1.4C.6 9 0 13.6.3 18.1A19.9 19.9 0 0 0 6.3 21l1.3-2a12.8 12.8 0 0 1-2-1l.5-.4a14.2 14.2 0 0 0 12 0l.5.4c-.6.4-1.3.7-2 1l1.3 2a19.8 19.8 0 0 0 6-3c.5-5.2-.8-9.8-3.6-13.7ZM8.5 15.3c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Zm7 0c-1.2 0-2.2-1.1-2.2-2.4s1-2.4 2.2-2.4 2.2 1.1 2.2 2.4-1 2.4-2.2 2.4Z"
@@ -54,7 +54,7 @@ async function logout() {
       <button
         ref="trigger"
         type="button"
-        class="flex items-center gap-2 rounded-full border border-line-strong py-0.5 pr-2.5 pl-0.5 hover:border-accent-dim"
+        class="flex h-10 items-center gap-2 border border-line-strong py-1 pr-2.5 pl-1 hover:border-muted"
         :aria-expanded="open"
         :aria-controls="`${id}-menu`"
         aria-haspopup="true"
@@ -72,27 +72,27 @@ async function logout() {
         v-show="open"
         :id="`${id}-menu`"
         aria-label="Account"
-        class="absolute right-0 z-40 mt-2 w-56 overflow-hidden rounded-md border border-line-strong bg-surface-2 py-1 shadow-pop"
+        class="chamfer absolute right-0 z-40 mt-2 w-60 border border-line-strong bg-surface-2 py-1 shadow-pop [--chamfer-line:var(--color-line-strong)]"
       >
         <CardBackdrop as="p" :card="auth.profile?.calling_card" still class="truncate border-b border-line px-4 py-2.5 text-xs text-muted">
           Signed in as <span class="text-text">{{ auth.displayName }}</span>
-          <span v-if="auth.roleName" class="ml-1 rounded-sm bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-accent uppercase">{{ auth.roleName }}</span>
+          <span v-if="auth.roleName" class="ml-1 border border-line-strong px-1.5 py-0.5 text-[10px] font-bold tracking-[0.12em] text-text uppercase">{{ auth.roleName }}</span>
         </CardBackdrop>
-        <RouterLink class="block px-4 py-2 text-sm hover:bg-surface-3" to="/dashboard" @click="open = false">
+        <RouterLink class="block px-4 py-2 text-sm text-muted hover:bg-surface-3 hover:text-text" to="/dashboard" @click="open = false">
           Dashboard
         </RouterLink>
-        <RouterLink class="block px-4 py-2 text-sm hover:bg-surface-3" to="/profile" @click="open = false">
+        <RouterLink class="block px-4 py-2 text-sm text-muted hover:bg-surface-3 hover:text-text" to="/profile" @click="open = false">
           My Profile
         </RouterLink>
-        <RouterLink class="block px-4 py-2 text-sm hover:bg-surface-3" to="/calling-cards" @click="open = false">
+        <RouterLink class="block px-4 py-2 text-sm text-muted hover:bg-surface-3 hover:text-text" to="/calling-cards" @click="open = false">
           Calling Cards
         </RouterLink>
-        <RouterLink class="block px-4 py-2 text-sm hover:bg-surface-3" to="/my-team" @click="open = false">
+        <RouterLink class="block px-4 py-2 text-sm text-muted hover:bg-surface-3 hover:text-text" to="/my-team" @click="open = false">
           My Team
         </RouterLink>
         <RouterLink
           v-if="auth.isStaff"
-          class="block px-4 py-2 text-sm text-accent hover:bg-surface-3"
+          class="block border-t border-line px-4 py-2 text-sm font-semibold text-text hover:bg-surface-3"
           to="/admin"
           @click="open = false"
         >
@@ -100,7 +100,7 @@ async function logout() {
         </RouterLink>
         <RouterLink
           v-if="auth.isOwner"
-          class="block px-4 py-2 text-sm text-accent hover:bg-surface-3"
+          class="block px-4 py-2 text-sm font-semibold text-text hover:bg-surface-3"
           to="/admin/discord"
           @click="open = false"
         >

@@ -49,7 +49,7 @@ const showSetup = computed(
   <div v-else-if="showSetup" class="border-b border-accent-dim/40 bg-accent-soft print:hidden">
     <p class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm sm:px-6">
       <span>Finish your player profile to join or create a team.</span>
-      <RouterLink to="/onboarding" class="font-heading tracking-wider text-accent hover:text-accent-strong">
+      <RouterLink to="/onboarding" class="eyebrow text-accent hover:text-accent-strong">
         Set it up →
       </RouterLink>
     </p>
@@ -57,7 +57,7 @@ const showSetup = computed(
   <div v-else-if="rankText" role="status" class="border-b border-accent-dim/40 bg-accent-soft print:hidden">
     <p class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm sm:px-6">
       <span>{{ rankText }}</span>
-      <RouterLink to="/profile" class="font-heading tracking-wider text-accent hover:text-accent-strong">My profile →</RouterLink>
+      <RouterLink to="/profile" class="eyebrow text-accent hover:text-accent-strong">My profile →</RouterLink>
     </p>
   </div>
   <div v-else-if="showDiscord" role="status" class="border-b border-discord/40 bg-discord/10 print:hidden">
@@ -67,13 +67,13 @@ const showSetup = computed(
         :href="site.discordInviteUrl"
         target="_blank"
         rel="noopener noreferrer"
-        class="font-heading tracking-wider text-text underline decoration-discord decoration-2 underline-offset-4 hover:text-white"
+        class="eyebrow text-text underline decoration-discord decoration-2 underline-offset-4 hover:text-white"
       >
         Join the Discord<span class="sr-only"> (opens in a new tab)</span>
       </a>
       <button
         type="button"
-        class="font-heading tracking-wider text-muted hover:text-text disabled:opacity-60"
+        class="eyebrow text-muted hover:text-text disabled:opacity-60"
         :disabled="checking"
         @click="recheck"
       >

@@ -46,22 +46,22 @@ function ariaSort(col: TableColumn) {
 </script>
 
 <template>
-  <div class="overflow-x-auto rounded-lg border border-line bg-surface">
+  <div class="overflow-x-auto border border-line bg-surface">
     <table class="w-full border-collapse text-sm">
       <caption
-        class="px-4 pt-4 pb-2 text-left font-heading text-base"
+        class="px-4 pt-4 pb-2 text-left font-heading text-xl"
         :class="showCaption ? '' : 'sr-only'"
       >
         {{ caption }}
       </caption>
       <thead>
-        <tr class="border-b border-line">
+        <tr class="border-b border-line-strong bg-surface-2">
           <th
             v-for="col in columns"
             :key="col.key"
             scope="col"
             :aria-sort="ariaSort(col)"
-            class="eyebrow px-4 py-3 font-semibold text-muted"
+            class="eyebrow px-4 py-3 text-faint"
             :class="[
               col.numeric ? 'text-right' : 'text-left',
               col.hideOnMobile ? 'hidden sm:table-cell' : '',
@@ -72,7 +72,7 @@ function ariaSort(col: TableColumn) {
               v-if="col.sortable"
               type="button"
               class="inline-flex items-center gap-1 tracking-[inherit] uppercase hover:text-text"
-              :class="sort?.key === col.key ? 'text-accent' : ''"
+              :class="sort?.key === col.key ? 'text-text' : ''"
               @click="toggle(col)"
             >
               {{ col.label }}

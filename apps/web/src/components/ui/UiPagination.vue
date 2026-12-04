@@ -7,7 +7,7 @@ const page = defineModel<number>({ required: true })
   <nav v-if="pages > 1" :aria-label="label" class="flex items-center justify-between gap-4 text-sm">
     <button
       type="button"
-      class="rounded-md border border-line-strong px-3 py-2 font-heading tracking-wider hover:border-accent-dim disabled:opacity-40"
+      class="chamfer chamfer-sm ring-focus relative border border-line-strong px-3.5 py-2 font-heading tracking-[0.08em] uppercase hover:border-muted disabled:opacity-40 [--chamfer-line:var(--color-line-strong)]"
       :disabled="page === 0"
       @click="page--"
     >
@@ -16,7 +16,7 @@ const page = defineModel<number>({ required: true })
     <p class="tnum text-muted" aria-live="polite">Page {{ page + 1 }} of {{ pages }} · {{ total }} total</p>
     <button
       type="button"
-      class="rounded-md border border-line-strong px-3 py-2 font-heading tracking-wider hover:border-accent-dim disabled:opacity-40"
+      class="chamfer chamfer-sm ring-focus relative border border-line-strong px-3.5 py-2 font-heading tracking-[0.08em] uppercase hover:border-muted disabled:opacity-40 [--chamfer-line:var(--color-line-strong)]"
       :disabled="page >= pages - 1"
       @click="page++"
     >

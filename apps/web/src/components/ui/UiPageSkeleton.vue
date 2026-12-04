@@ -19,7 +19,7 @@ withDefaults(defineProps<{ variant?: PageSkeletonVariant; count?: number }>(), {
   <div aria-hidden="true">
     <div v-if="variant === 'list'" class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
       <div v-for="n in count ?? 6" :key="n" class="flex items-center gap-3 px-4 py-3.5">
-        <div class="skeleton size-9 shrink-0 rounded-full" />
+        <div class="skeleton size-9 shrink-0 rounded-sm" />
         <div class="flex min-w-0 flex-1 flex-col gap-2">
           <div class="skeleton h-3.5 rounded-sm" :class="n % 3 === 0 ? 'w-1/3' : n % 2 ? 'w-1/2' : 'w-2/5'" />
           <div class="skeleton h-3 w-1/4 rounded-sm opacity-60" />
@@ -85,7 +85,7 @@ withDefaults(defineProps<{ variant?: PageSkeletonVariant; count?: number }>(), {
         <div class="mt-6 grid gap-6 pb-14 lg:grid-cols-[1fr_22rem]">
           <div class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5">
             <div v-for="n in 5" :key="n" class="flex items-center gap-3">
-              <div class="skeleton size-9 shrink-0 rounded-full" />
+              <div class="skeleton size-9 shrink-0 rounded-sm" />
               <div class="skeleton h-4 rounded-sm" :class="n % 2 ? 'w-1/2' : 'w-1/3'" />
             </div>
           </div>

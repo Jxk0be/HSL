@@ -8,8 +8,8 @@ import { site } from '@/config/site'
   <div class="grid min-h-dvh place-items-center bg-bg px-4" role="status" aria-live="polite">
     <div class="flex flex-col items-center gap-6">
       <BrandLogo variant="emblem" :size="72" decorative />
-      <div class="h-0.5 w-40 overflow-hidden rounded-full bg-track">
-        <div class="splash-bar h-full w-1/3 rounded-full bg-brand" />
+      <div class="h-px w-40 overflow-hidden bg-track">
+        <div class="splash-bar h-full w-1/3 bg-brand" />
       </div>
       <span class="sr-only">Loading {{ site.name }}…</span>
     </div>

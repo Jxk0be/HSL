@@ -36,19 +36,19 @@ function srText(m: MatchCardData) {
         <li v-for="m in results" :key="m.id">
           <RouterLink
             :to="`/matches/${m.id}`"
-            class="tnum flex items-center gap-2 rounded-md px-3 py-1.5 font-heading text-sm tracking-wide whitespace-nowrap text-faint hover:bg-surface-2 hover:text-text"
+            class="flex items-center gap-2 border-r border-line px-3.5 py-1 text-xs whitespace-nowrap text-faint hover:bg-surface-2 hover:text-text focus-visible:outline-offset-[-2px]"
             :tabindex="copy === 2 ? -1 : undefined"
           >
             <span class="contents" aria-hidden="true">
-            <span class="text-xs">{{ label(m) }}</span>
-            <span :class="homeWon(m) ? 'text-text' : 'text-muted'">{{ m.home.tag }}</span>
-            <span>
-              <span :class="homeWon(m) ? 'text-accent' : ''">{{ m.homeSeries ?? 0 }}</span>–<span
-                :class="awayWon(m) ? 'text-accent' : ''"
-                >{{ m.awaySeries ?? 0 }}</span
-              >
-            </span>
-            <span :class="awayWon(m) ? 'text-text' : 'text-muted'">{{ m.away.tag }}</span>
+              <span class="eyebrow text-[0.625rem] text-faint">{{ label(m) }}</span>
+              <span class="font-semibold" :class="homeWon(m) ? 'text-text' : 'text-muted'">{{ m.home.tag }}</span>
+              <span class="tnum">
+                <span :class="homeWon(m) ? 'text-text' : 'text-faint'">{{ m.homeSeries ?? 0 }}</span><span class="text-faint">–</span><span
+                  :class="awayWon(m) ? 'text-text' : 'text-faint'"
+                  >{{ m.awaySeries ?? 0 }}</span
+                >
+              </span>
+              <span class="font-semibold" :class="awayWon(m) ? 'text-text' : 'text-muted'">{{ m.away.tag }}</span>
             </span>
             <span class="sr-only">{{ srText(m) }}</span>
           </RouterLink>

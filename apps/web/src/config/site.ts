@@ -20,7 +20,7 @@ export const site = {
   ],
 } as const
 
-/** Navigation. `rail` items sit in the desktop rail; the rest go in the "More" menu. */
+/** Navigation. `header` items sit in the desktop header nav; the rest go in its "More" menu. */
 export type NavIcon =
   | 'home'
   | 'season'
@@ -40,33 +40,33 @@ export type NavIcon =
 
 export interface NavItem {
   label: string
-  /** Shorter label for the 72px rail. */
+  /** Shorter label where space is tight. */
   short?: string
   to: string
   icon: NavIcon
-  rail: boolean
+  header: boolean
   /** Only shown when signed in / to staff. */
   auth?: boolean
   staff?: boolean
 }
 
 export const mainNav: readonly NavItem[] = [
-  { label: 'Home', to: '/', icon: 'home', rail: true },
-  { label: 'Dashboard', short: 'Me', to: '/dashboard', icon: 'dashboard', rail: true, auth: true },
-  { label: 'Season', to: '/season', icon: 'season', rail: true },
-  { label: 'Matches', to: '/matches', icon: 'matches', rail: true },
-  { label: 'Teams', to: '/teams', icon: 'teams', rail: true },
-  { label: 'Leaderboard', short: 'Ranks', to: '/leaderboard', icon: 'leaderboard', rail: true },
-  { label: 'Watch', to: '/watch', icon: 'watch', rail: true },
-  { label: 'Free Agents', short: 'FAs', to: '/free-agents', icon: 'free-agents', rail: true },
-  { label: 'Standings', to: '/standings', icon: 'standings', rail: false },
-  { label: 'Players', to: '/players', icon: 'players', rail: false },
-  { label: '8s', to: '/8s', icon: 'eights', rail: false },
-  { label: 'Maps', to: '/maps', icon: 'maps', rail: false },
-  { label: 'Rules', to: '/rules', icon: 'rules', rail: false },
-  { label: 'Audit Log', to: '/audit-log', icon: 'audit', rail: false },
-  { label: 'Control center', to: '/admin', icon: 'admin', rail: false, staff: true },
+  { label: 'Home', to: '/', icon: 'home', header: true },
+  { label: 'Dashboard', short: 'Me', to: '/dashboard', icon: 'dashboard', header: true, auth: true },
+  { label: 'Season', to: '/season', icon: 'season', header: true },
+  { label: 'Matches', to: '/matches', icon: 'matches', header: true },
+  { label: 'Teams', to: '/teams', icon: 'teams', header: true },
+  { label: 'Leaderboard', short: 'Ranks', to: '/leaderboard', icon: 'leaderboard', header: true },
+  { label: 'Watch', to: '/watch', icon: 'watch', header: true },
+  { label: 'Free Agents', short: 'FAs', to: '/free-agents', icon: 'free-agents', header: false },
+  { label: 'Standings', to: '/standings', icon: 'standings', header: false },
+  { label: 'Players', to: '/players', icon: 'players', header: false },
+  { label: '8s', to: '/8s', icon: 'eights', header: false },
+  { label: 'Maps', to: '/maps', icon: 'maps', header: false },
+  { label: 'Rules', to: '/rules', icon: 'rules', header: false },
+  { label: 'Audit Log', to: '/audit-log', icon: 'audit', header: false },
+  { label: 'Control center', to: '/admin', icon: 'admin', header: false, staff: true },
 ]
 
-/** Phone tab bar: four links plus "More". */
-export const tabBarNav = ['/', '/season', '/matches', '/teams'] as const
+/** Phone tab bar: Home, Matches, (raised "My match"), Teams, then "More". */
+export const tabBarNav = ['/', '/matches', '/teams'] as const

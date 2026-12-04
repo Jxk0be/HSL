@@ -1,76 +1,133 @@
 """
-Builds every logo file the site uses from the master artwork.
+Builds every logo file the site uses from the HSL artwork.
 
-  python scripts/render-brand.py [path/to/new-logo.png]
+  python scripts/render-brand.py [path/to/source-art]
 
-With a path, that image (transparent PNG/WebP) becomes the new master first. Needs Pillow.
+The artwork is a white, cracked-stone face on black. With a path (PNG/WebP/JPG on black, e.g.
+import/logo.webp), the source is converted first: its luminance becomes the alpha channel (the art
+is white on black) and it is saved, tinted bone, as the transparent master logo.png. Without a path
+the existing master is reused. Needs Pillow; the OG card's text uses the Big Shoulders Display font
+from apps/web/node_modules (run `pnpm install` first).
 
 Writes:
-  apps/web/src/assets/brand/logo.png          master (full logo with the league name), lossless
-  apps/web/src/assets/brand/logo-960.webp     full logo for the home hero, login page
-  apps/web/src/assets/brand/logo-480.webp     full logo for the footer and small spots
-  apps/web/src/assets/brand/emblem.png        square crop of the emblem (master for icons)
-  apps/web/src/assets/brand/emblem-192.webp   head crop for the header and menu
-  apps/web/public/favicon-32.png, apple-touch-icon.png, icon-192.png, icon-512.png, og.png
+  apps/web/src/assets/brand/logo.png          master: the art on transparent, trimmed, lossless
+  apps/web/src/assets/brand/logo-960.webp     the art, 960px tall (BrandLogo full, big sizes)
+  apps/web/src/assets/brand/logo-480.webp     the art, 480px tall (BrandLogo full, small sizes)
+  apps/web/src/assets/brand/emblem.png        square crop of the art (icons, large emblem)
+  apps/web/src/assets/brand/emblem-192.webp   192px square (header lockup, menus, emblem)
+  apps/web/public/favicon-32.png, apple-touch-icon.png, icon-192.png, icon-512.png (art on ink)
+  apps/web/public/og.png                      1200x630: emblem left, league name right, gold rule
 """
 import sys
 from pathlib import Path
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parent.parent
 BRAND = ROOT / 'apps/web/src/assets/brand'
 PUBLIC = ROOT / 'apps/web/public'
-BG = (10, 10, 11, 255)  # --color-bg
+FONTS = ROOT / 'apps/web/node_modules/@fontsource/big-shoulders-display/files'
 
-# The emblem inside the master artwork (left, top, right, bottom), as a fraction of its size,
-# so a re-exported master at another resolution still crops the same area.
-HEAD = (346 / 1333, 20 / 1180, 986 / 1333, 660 / 1180)
-
-
-def on_bg(img: Image.Image) -> Image.Image:
-    bg = Image.new('RGBA', img.size, BG)
-    bg.alpha_composite(img)
-    return bg
+INK = (10, 10, 11, 255)  # --color-bg
+BONE = (236, 231, 222)  # --color-text
+ASH = (162, 157, 149)  # --color-muted
+GOLD = (213, 169, 69)  # --color-accent
+NAME = ('HELL SENT', 'LEAGUE')
 
 
-def fit_width(img: Image.Image, width: int) -> Image.Image:
-    return img.resize((width, round(img.height * width / img.width)), Image.LANCZOS)
+def from_source(path: str) -> Image.Image:
+    """White-on-black art -> bone art with luminance as alpha, trimmed to the art."""
+    gray = Image.open(path).convert('L')
+    # Lift the near-black background to fully transparent and keep the white strokes solid.
+    alpha = gray.point(lambda v: 0 if v < 14 else min(255, round((v - 14) * 255 / 226)))
+    art = Image.new('RGBA', gray.size, BONE + (0,))
+    art.putalpha(alpha)
+    return trim(art)
+
+
+def trim(img: Image.Image, pad: float = 0.02) -> Image.Image:
+    box = img.getchannel('A').point(lambda v: 255 if v > 24 else 0).getbbox()
+    if not box:
+        return img
+    p = round(max(img.size) * pad)
+    l, t, r, b = box
+    return img.crop((max(0, l - p), max(0, t - p), min(img.width, r + p), min(img.height, b + p)))
+
+
+def fit_height(img: Image.Image, height: int) -> Image.Image:
+    return img.resize((round(img.width * height / img.height), height), Image.LANCZOS)
+
+
+def square(img: Image.Image) -> Image.Image:
+    side = max(img.size)
+    sq = Image.new('RGBA', (side, side), (0, 0, 0, 0))
+    sq.alpha_composite(img, ((side - img.width) // 2, (side - img.height) // 2))
+    return sq
+
+
+def on_ink(img: Image.Image, size: int, inset: float) -> Image.Image:
+    """The art centered on ink with `inset` padding (fraction of the side)."""
+    canvas = Image.new('RGBA', (size, size), INK)
+    inner = round(size * (1 - 2 * inset))
+    art = img.copy()
+    art.thumbnail((inner, inner), Image.LANCZOS)
+    canvas.alpha_composite(art, ((size - art.width) // 2, (size - art.height) // 2))
+    return canvas.convert('RGB')
+
+
+def og_card(emblem: Image.Image) -> Image.Image:
+    W, H = 1200, 630
+    card = Image.new('RGBA', (W, H), INK)
+    draw = ImageDraw.Draw(card)
+    # Bone hairline frame with one cut corner (top right), like the site's cards.
+    m, cut = 36, 40
+    frame = [(m, m), (W - m - cut, m), (W - m, m + cut), (W - m, H - m), (m, H - m), (m, m)]
+    draw.line(frame, fill=(58, 58, 64, 255), width=2)
+
+    art = emblem.copy()
+    art.thumbnail((430, 430), Image.LANCZOS)
+    card.alpha_composite(art, (120, (H - art.height) // 2))
+
+    x = 610
+    big = ImageFont.truetype(str(FONTS / 'big-shoulders-display-latin-800-normal.woff'), 132)
+    small = ImageFont.truetype(str(FONTS / 'big-shoulders-display-latin-700-normal.woff'), 46)
+    y = 196
+    draw.text((x, y), NAME[0], font=big, fill=BONE + (255,))
+    # Gold rule under the name.
+    rule_y = y + 150
+    draw.rectangle((x, rule_y, x + 96, rule_y + 5), fill=GOLD + (255,))
+    # Tracked second line.
+    tx, ty = x, rule_y + 26
+    for ch in NAME[1]:
+        draw.text((tx, ty), ch, font=small, fill=ASH + (255,))
+        tx += draw.textlength(ch, font=small) + 14
+    return card.convert('RGB')
 
 
 def main():
     master_path = BRAND / 'logo.png'
     if len(sys.argv) > 1:
-        Image.open(sys.argv[1]).convert('RGBA').save(master_path, optimize=True)
-    logo = Image.open(master_path).convert('RGBA')
-    w, h = logo.size
+        art = from_source(sys.argv[1])
+        art.save(master_path, optimize=True)
+    art = trim(Image.open(master_path).convert('RGBA'))
 
-    fit_width(logo, 960).save(BRAND / 'logo-960.webp', quality=90, method=6)
-    fit_width(logo, 480).save(BRAND / 'logo-480.webp', quality=90, method=6)
+    fit_height(art, 960).save(BRAND / 'logo-960.webp', quality=90, method=6)
+    fit_height(art, 480).save(BRAND / 'logo-480.webp', quality=90, method=6)
 
-    l, t, r, b = HEAD
-    head = logo.crop((round(l * w), round(t * h), round(r * w), round(b * h)))
-    side = max(head.size)
-    square = Image.new('RGBA', (side, side), (0, 0, 0, 0))
-    square.alpha_composite(head, ((side - head.width) // 2, (side - head.height) // 2))
-    square.save(BRAND / 'emblem.png', optimize=True)
-    square.resize((192, 192), Image.LANCZOS).save(BRAND / 'emblem-192.webp', quality=92, method=6)
+    emblem = square(art)
+    emblem.save(BRAND / 'emblem.png', optimize=True)
+    emblem.resize((192, 192), Image.LANCZOS).save(BRAND / 'emblem-192.webp', quality=92, method=6)
 
-    # Icons: the head on the site background, edge to edge (it reads best at tiny sizes).
-    icon = on_bg(square)
-    for name, size in (('favicon-32.png', 32), ('apple-touch-icon.png', 180), ('icon-192.png', 192), ('icon-512.png', 512)):
-        icon.resize((size, size), Image.LANCZOS).convert('RGB').save(PUBLIC / name, optimize=True)
+    # Icons: the art on ink. Tiny sizes run nearly edge to edge so the face still reads.
+    for name, size, inset in (
+        ('favicon-32.png', 32, 0.02),
+        ('apple-touch-icon.png', 180, 0.1),
+        ('icon-192.png', 192, 0.1),
+        ('icon-512.png', 512, 0.1),
+    ):
+        on_ink(emblem, size, inset).save(PUBLIC / name, optimize=True)
 
-    # Open Graph card: the full logo centred on the site background with a soft red glow.
-    W, H = 1200, 630
-    card = Image.new('RGBA', (W, H), BG)
-    glow = Image.new('RGBA', (W, H), (0, 0, 0, 0))
-    ImageDraw.Draw(glow).ellipse((W / 2 - 330, H / 2 - 300, W / 2 + 330, H / 2 + 300), fill=(224, 30, 45, 70))
-    card.alpha_composite(glow.filter(ImageFilter.GaussianBlur(90)))
-    art = logo.resize((round(w * 570 / h), 570), Image.LANCZOS)
-    card.alpha_composite(art, ((W - art.width) // 2, (H - art.height) // 2))
-    card.convert('RGB').save(PUBLIC / 'og.png', optimize=True)
-
-    print('brand files written')
+    og_card(emblem).save(PUBLIC / 'og.png', optimize=True)
+    print(f'brand files written (art {art.width}x{art.height})')
 
 
 if __name__ == '__main__':

@@ -4,7 +4,7 @@ import { useToast } from '@/composables/useToast'
 const { toasts, dismiss } = useToast()
 
 const accents = {
-  info: 'border-l-accent',
+  info: 'border-l-text',
   success: 'border-l-win',
   error: 'border-l-loss',
 }
@@ -12,14 +12,14 @@ const accents = {
 
 <template>
   <div
-    class="pointer-events-none fixed inset-x-4 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-50 print:hidden flex flex-col items-end gap-2 sm:inset-x-auto sm:right-6 lg:bottom-6"
+    class="pointer-events-none fixed inset-x-4 bottom-[calc(var(--spacing-tabbar)+1.5rem+env(safe-area-inset-bottom))] z-50 print:hidden flex flex-col items-end gap-2 sm:inset-x-auto sm:right-6 lg:bottom-6"
   >
     <!-- Polite region for info/success; errors are announced assertively. -->
     <div aria-live="polite" class="contents">
       <template v-for="t in toasts" :key="t.id">
         <div
           v-if="t.kind !== 'error'"
-          class="pointer-events-auto flex w-full max-w-sm animate-toast-in items-start gap-3 rounded-md border border-l-4 border-line-strong bg-surface-2 px-4 py-3 text-sm shadow-pop"
+          class="pointer-events-auto flex w-full max-w-sm animate-toast-in items-start gap-3 border border-l-2 border-line-strong bg-surface-2 px-4 py-3 text-sm shadow-pop"
           :class="accents[t.kind]"
         >
           <p class="flex-1">{{ t.message }}</p>
@@ -40,7 +40,7 @@ const accents = {
       <template v-for="t in toasts" :key="t.id">
         <div
           v-if="t.kind === 'error'"
-          class="pointer-events-auto flex w-full max-w-sm animate-toast-in items-start gap-3 rounded-md border border-l-4 border-line-strong bg-surface-2 px-4 py-3 text-sm shadow-pop"
+          class="pointer-events-auto flex w-full max-w-sm animate-toast-in items-start gap-3 border border-l-2 border-line-strong bg-surface-2 px-4 py-3 text-sm shadow-pop"
           :class="accents.error"
         >
           <p class="flex-1">{{ t.message }}</p>

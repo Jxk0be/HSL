@@ -6,11 +6,14 @@ withDefaults(
     title?: string
     padded?: boolean
     as?: string
-    /** 2px top border: red, or neutral gray. */
+    /**
+     * Top hairline: 'red' (the name is kept so pages compile) is the gold accent, for the one card
+     * that needs the viewer's action; 'neutral' is a bone hairline.
+     */
     accent?: 'red' | 'neutral'
-    /** Diagonal stripe texture. */
+    /** Cracked-stone texture (formerly stripes). */
     striped?: boolean
-    /** Hover lift for clickable cards. */
+    /** Hover state for clickable cards. */
     interactive?: boolean
   }>(),
   { padded: true, as: 'section' },
@@ -18,18 +21,23 @@ withDefaults(
 </script>
 
 <template>
+  <!-- One cut corner (top right); the border follows the cut via --chamfer-line. -->
   <component
     :is="as"
-    class="rounded-xl border border-line bg-surface shadow-panel"
+    class="chamfer relative border border-line bg-surface"
     :class="[
       padded ? 'p-5 sm:p-6' : '',
       accent ? 'card-accent' : '',
-      striped ? 'texture-stripes' : '',
-      interactive
-        ? 'transition-[border-color,transform] duration-150 hover:-translate-y-px hover:border-line-strong motion-reduce:hover:translate-y-0'
-        : '',
+      striped ? 'texture-crack' : '',
+      interactive ? 'transition-colors duration-150 hover:border-line-strong hover:bg-surface-2 hover:[--chamfer-line:var(--color-line-strong)]' : '',
     ]"
-    :style="accent === 'neutral' ? { '--card-accent': 'var(--color-line-strong)' } : undefined"
+    :style="
+      accent === 'neutral'
+        ? { '--card-accent': 'rgb(236 231 222 / 0.35)', '--chamfer-line': 'rgb(236 231 222 / 0.35)' }
+        : accent === 'red'
+          ? { '--chamfer-line': 'var(--color-accent)' }
+          : undefined
+    "
   >
     <header
       v-if="title || eyebrow || $slots.actions"
@@ -37,8 +45,8 @@ withDefaults(
       :class="padded ? '' : 'px-5 pt-5 sm:px-6 sm:pt-6'"
     >
       <div>
-        <p v-if="eyebrow" class="eyebrow text-accent">{{ eyebrow }}</p>
-        <h2 v-if="title" class="font-heading text-xl text-text">{{ title }}</h2>
+        <p v-if="eyebrow" class="eyebrow text-muted">{{ eyebrow }}</p>
+        <h2 v-if="title" class="font-heading text-2xl leading-tight text-text" :class="eyebrow ? 'mt-1' : ''">{{ title }}</h2>
       </div>
       <div v-if="$slots.actions" class="shrink-0">
         <slot name="actions" />

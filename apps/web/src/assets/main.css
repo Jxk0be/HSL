@@ -1,67 +1,87 @@
 @import 'tailwindcss';
 
 /*
- * HSL design tokens. Black and gray, one accent (red). Green is for wins and status only.
+ * HSL design tokens: "Bone & Ash". Ink background, ash surfaces, bone text, one gold accent.
  * Use these utilities (bg-surface, text-muted, border-line, text-accent, bg-brand text-on-brand, ...)
  * instead of raw hex values in components.
- *  - accent: red for text, links, borders and tints (lighter, passes AA on every surface).
- *  - brand: solid red fills with white text (buttons, checkboxes). Never white text on bg-accent.
+ *  - accent (gold #D5A945): only for live, the one primary/key action on a screen, and focus
+ *    rings. Gold fills always carry ink text (text-on-accent).
+ *  - brand (bone): the normal filled button (bg-brand text-on-brand = bone fill, ink text).
+ *  - win / loss: results and status only (a cool green and a warm clay, neither is gold).
+ *
+ * WCAG contrast of every text token on every surface (AA = 4.5:1 for body text):
+ *                  bg #0A0A0B  surface #121214  surface-2 #19191C  surface-3 #222226
+ *   text  #ECE7DE    16.07        15.19            14.24              12.87
+ *   muted #A29D95     7.34         6.94             6.51               5.88
+ *   faint #8D8983     5.69         5.38             5.04               4.56
+ *   accent #D5A945    9.04         8.54             8.01               7.24
+ *   accent-strong     12.10        11.44            10.72               9.69
+ *   win   #6FCF97    10.41         9.84             9.23               8.34
+ *   loss  #F08A6C     8.06         7.62             7.15               6.46
+ *   ink on accent fill 9.04, ink on bone fill 16.07.
+ * The palette's faint #6E6A64 measured 3.68 / 3.48 / 3.26 / 2.95 (fails AA), so faint is lifted
+ * to #8D8983, the darkest gray of the same hue that passes AA on surface-3.
  */
 @theme {
-  /* Surfaces */
+  /* Surfaces (ink and ash) */
   --color-bg: #0a0a0b;
-  --color-surface: #111113;
-  --color-surface-2: #17171a;
-  --color-surface-3: #1f1f23;
-  --color-line: #27272c;
-  --color-line-strong: #35353c;
+  --color-surface: #121214;
+  --color-surface-2: #19191c;
+  --color-surface-3: #222226;
+  --color-line: #2a2a2f;
+  --color-line-strong: #3a3a40;
 
-  /* Text (neutral grays) */
-  --color-text: #ededf0;
-  --color-muted: #a1a1aa;
-  --color-faint: #74747d;
+  /* Text: bone, ash, faint */
+  --color-text: #ece7de;
+  --color-muted: #a29d95;
+  --color-faint: #8d8983;
 
-  /* Accent: red, carried over from BIL until the HSL design system (build step 5) */
-  --color-accent: #ff4f5c;
-  --color-accent-strong: #ff7781;
-  --color-accent-dim: #9e1c26;
-  --color-accent-soft: rgb(255 79 92 / 0.1);
+  /* Accent: gold. Live, the primary action, focus rings. */
+  --color-accent: #d5a945;
+  --color-accent-strong: #e7c778;
+  --color-accent-dim: #6b5627;
+  --color-accent-soft: rgb(213 169 69 / 0.1);
   --color-on-accent: #0a0a0b;
 
-  /* Solid red fills (white text) */
-  --color-brand: #d91f2b;
-  --color-brand-strong: #b81823;
-  --color-on-brand: #ffffff;
+  /* Bone fills with ink text (normal filled buttons, checked boxes, active pills) */
+  --color-brand: #ece7de;
+  --color-brand-strong: #d3ccc0;
+  --color-on-brand: #0a0a0b;
 
   /* Status (sparingly) */
-  --color-win: #4fb07c;
-  --color-win-soft: rgb(79 176 124 / 0.12);
-  --color-loss: #f2785c;
-  --color-loss-soft: rgb(242 120 92 / 0.12);
-  --color-live: #ff4f5c;
+  --color-win: #6fcf97;
+  --color-win-soft: rgb(111 207 151 / 0.12);
+  --color-loss: #f08a6c;
+  --color-loss-soft: rgb(240 138 108 / 0.12);
+  --color-live: #d5a945;
 
-  /* App shell (rail, top bar) and tracks */
+  /* App shell (header, tab bar) and tracks */
   --color-rail: #0d0d0f;
-  --color-chip: #1a1a1e;
-  --color-track: #222227;
+  --color-chip: #19191c;
+  --color-track: #26262b;
   /* Discord's brand blurple: only for "Continue with Discord" and the Discord chip. */
   --color-discord: #5865f2;
-  --spacing-rail: 72px;
+  /* Height of the sticky header (sticky page bars sit under it with top-topbar). */
   --spacing-topbar: 60px;
+  /* Phone tab bar height (without the safe-area inset). */
+  --spacing-tabbar: 64px;
 
   /* Type */
-  --font-sans: Barlow, 'Inter Variable', Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI',
-    Roboto, sans-serif;
-  --font-display: 'Chakra Petch', 'Barlow Condensed', 'Arial Narrow', ui-sans-serif, system-ui,
+  --font-sans: 'Manrope Variable', Manrope, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto,
     sans-serif;
-  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-display: 'Big Shoulders Display', 'Arial Narrow', ui-sans-serif, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
-  /* Shape */
-  --radius-sm: 0.25rem;
-  --radius-md: 0.375rem;
-  --radius-lg: 0.625rem;
-  --shadow-panel: 0 1px 0 0 rgb(255 255 255 / 0.03) inset, 0 12px 32px -16px rgb(0 0 0 / 0.6);
-  --shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.8);
+  /* Shape: sharp corners (rounded-full stays round for avatars and dots) */
+  --radius-xs: 1px;
+  --radius-sm: 2px;
+  --radius-md: 2px;
+  --radius-lg: 3px;
+  --radius-xl: 3px;
+  --radius-2xl: 4px;
+  --radius-3xl: 4px;
+  --shadow-panel: 0 1px 0 0 rgb(236 231 222 / 0.03) inset, 0 12px 32px -18px rgb(0 0 0 / 0.7);
+  --shadow-pop: 0 24px 60px -20px rgb(0 0 0 / 0.85);
 
   /* Motion */
   --animate-toast-in: toast-in 180ms ease-out;
@@ -82,87 +102,131 @@
  * outside @theme: they're only referenced through var() at runtime, so Tailwind would drop them.
  */
 :root {
-  --color-profile-red: #ff4f5c;
-  --color-profile-blue: #5b9dff;
-  --color-profile-green: #4fb07c;
-  --color-profile-gold: #e5b84b;
-  --color-profile-purple: #a98bff;
-  --color-profile-teal: #3cc3b8;
+  --color-profile-red: #e8826c;
+  --color-profile-blue: #7ea6e0;
+  --color-profile-green: #6fcf97;
+  --color-profile-gold: #d5a945;
+  --color-profile-purple: #ad97e8;
+  --color-profile-teal: #5cc4b8;
+  /* Cracked-stone texture (tiny inline SVG, tiled). Bone cracks for dark grounds, ink for bone. */
+  --crack-bone: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='none' stroke='%23ECE7DE' stroke-opacity='.055' stroke-width='.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 38l22 6 14-9 19 12 9 21 24 4M64 68l-6 19 9 15-4 22M88 72l17-12 21 3 13-14 21 4 20-9M126 63l5 24 18 10M149 97l-9 18 6 24-12 22M134 139l-24 3-15 17 4 21M95 159l-23-6-18 9-21-5-11 12M54 162l-3-26 13-14M33 158L18 134 0 128M122 0l4 18-8 15M171 120l9 4'/%3E%3C/svg%3E");
+  --crack-ink: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='none' stroke='%230A0A0B' stroke-opacity='.14' stroke-width='.8' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M0 38l22 6 14-9 19 12 9 21 24 4M64 68l-6 19 9 15-4 22M88 72l17-12 21 3 13-14 21 4 20-9M126 63l5 24 18 10M149 97l-9 18 6 24-12 22M134 139l-24 3-15 17 4 21M95 159l-23-6-18 9-21-5-11 12M54 162l-3-26 13-14M33 158L18 134 0 128M122 0l4 18-8 15M171 120l9 4'/%3E%3C/svg%3E");
 }
 
-
-/* Tabular figures for every score and stat. */
+/* Scores and stats: JetBrains Mono with tabular figures. Wins over font-heading / eyebrow. */
 @utility tnum {
+  font-family: var(--font-mono) !important;
   font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
 }
 
 /* Small tracked caps used for labels and eyebrows. */
 @utility eyebrow {
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.75rem;
-  letter-spacing: 0.18em;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
 }
 
-/* Display headings. */
+/* Display headings: Big Shoulders Display, heavy, uppercase. */
 @utility font-heading {
   font-family: var(--font-display);
-  font-weight: 700;
-  letter-spacing: 0.01em;
+  font-weight: 800;
+  letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 
-/* Eyebrow with a short accent bar in front. */
+/* Eyebrow with a short bone hairline in front. */
 @utility eyebrow-line {
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
-  font-family: var(--font-display);
-  font-weight: 600;
-  font-size: 0.75rem;
-  letter-spacing: 0.18em;
+  gap: 0.625rem;
+  font-family: var(--font-sans);
+  font-weight: 700;
+  font-size: 0.6875rem;
+  letter-spacing: 0.16em;
   text-transform: uppercase;
   &::before {
     content: '';
-    width: 20px;
-    height: 2px;
+    width: 24px;
+    height: 1px;
     flex: none;
-    background: var(--color-accent);
+    background: currentColor;
+    opacity: 0.6;
   }
 }
 
-/* Diagonal stripes layered over the element's own background color. */
+/*
+ * Chamfer: one cut corner (top right) on cards, buttons and tiles. The element is clipped and a
+ * hairline is drawn along the cut so the border follows it. Set --cut for the size and
+ * --chamfer-line to the element's border color (default: line). The element must be positioned
+ * (add `relative` unless it is already absolute/fixed). Clipping hides outside focus
+ * outlines, so chamfered controls use the inset `ring-focus` style instead.
+ */
+@utility chamfer {
+  --cut: 12px;
+  clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
+  &::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--cut);
+    height: var(--cut);
+    pointer-events: none;
+    background: linear-gradient(
+      to bottom left,
+      transparent calc(50% - 0.75px),
+      var(--chamfer-line, var(--color-line)) calc(50% - 0.75px),
+      var(--chamfer-line, var(--color-line)) calc(50% + 0.75px),
+      transparent calc(50% + 0.75px)
+    );
+  }
+}
+@utility chamfer-sm {
+  --cut: 8px;
+}
+
+/* Inset focus ring for clipped (chamfered) controls: gold ring with an ink gap inside. */
+@utility ring-focus {
+  &:focus-visible {
+    outline: none;
+    box-shadow:
+      inset 0 0 0 2px var(--color-accent),
+      inset 0 0 0 4px var(--color-bg);
+  }
+}
+
+/* Cracked-stone texture for heroes, empty states and highlighted cards. */
+@utility texture-crack {
+  background-image: var(--crack-bone);
+  background-size: 180px 180px;
+}
+
+/* Legacy names (pages still use them until step 6): both now draw the crack texture, no stripes. */
 @utility texture-stripes {
-  background-image: repeating-linear-gradient(
-    135deg,
-    transparent 0 12px,
-    rgb(255 255 255 / 0.025) 12px 24px
-  );
+  background-image: var(--crack-bone);
+  background-size: 180px 180px;
 }
-
-/* Darker stripes for bg-brand bands. */
 @utility texture-stripes-brand {
-  background-image: repeating-linear-gradient(
-    135deg,
-    transparent 0 12px,
-    rgb(0 0 0 / 0.18) 12px 24px
-  );
+  background-image: var(--crack-ink);
+  background-size: 180px 180px;
 }
 
-/* 2px top border; set --card-accent (e.g. var(--color-line-strong)) for a neutral card. */
+/* 1px top hairline; gold by default (needs the viewer's action), set --card-accent for neutral. */
 @utility card-accent {
-  border-top: 2px solid var(--card-accent, var(--color-accent));
+  border-top: 1px solid var(--card-accent, var(--color-accent));
 }
 
 /* Giant page titles. */
 @utility title-xl {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 800;
   letter-spacing: 0.01em;
   text-transform: uppercase;
-  font-size: clamp(2.25rem, 5vw, 4rem);
-  line-height: 1;
+  font-size: clamp(2.75rem, 7vw, 5.5rem);
+  line-height: 0.9;
   text-wrap: balance;
 }
 
@@ -195,7 +259,7 @@
     position: absolute;
     inset: 0;
     transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.045), transparent);
+    background: linear-gradient(90deg, transparent, rgb(236 231 222 / 0.045), transparent);
     animation: skeleton-shimmer 1.6s ease-in-out infinite;
   }
 }
@@ -332,7 +396,7 @@
   }
 
   ::selection {
-    background: rgb(255 79 92 / 0.35);
+    background: rgb(213 169 69 / 0.32);
   }
 
   a {

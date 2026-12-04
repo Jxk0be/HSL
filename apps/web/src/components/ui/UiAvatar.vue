@@ -30,7 +30,7 @@ const sizes = { xs: 'size-6 text-[0.6rem]', sm: 'size-8 text-xs', md: 'size-10 t
 
 <template>
   <span
-    class="inline-grid shrink-0 place-items-center overflow-hidden rounded-full border border-line-strong bg-surface-3 font-heading text-muted"
+    class="inline-grid shrink-0 place-items-center overflow-hidden rounded-sm border border-line-strong bg-surface-3 font-heading text-muted"
     :class="sizes[size]"
     :role="decorative ? undefined : 'img'"
     :aria-label="decorative ? undefined : name || 'Player'"

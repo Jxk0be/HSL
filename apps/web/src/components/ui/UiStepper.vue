@@ -24,12 +24,12 @@ const current = computed(() => props.steps[currentIndex.value])
         :aria-current="states[i] === 'current' ? 'step' : undefined"
       >
         <div
-          class="relative h-1.5 rounded-full"
-          :class="states[i] === 'upcoming' ? 'bg-track' : 'bg-accent'"
+          class="relative h-1"
+          :class="states[i] === 'upcoming' ? 'bg-track' : states[i] === 'done' ? 'bg-muted' : 'bg-text'"
         >
           <span
             v-if="states[i] === 'current'"
-            class="absolute top-1/2 right-0 size-2.5 -translate-y-1/2 translate-x-1/2 rounded-full bg-accent ring-4 ring-accent-soft motion-safe:animate-pulse"
+            class="absolute top-1/2 right-0 size-2.5 translate-x-1/2 -translate-y-1/2 rotate-45 bg-accent ring-4 ring-accent-soft motion-safe:animate-pulse"
             aria-hidden="true"
           />
         </div>

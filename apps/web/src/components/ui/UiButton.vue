@@ -2,7 +2,8 @@
 import { computed } from 'vue'
 import { RouterLink, type RouteLocationRaw } from 'vue-router'
 
-type Variant = 'primary' | 'secondary' | 'ghost' | 'danger'
+/** primary = bone fill; accent = gold, only for the one key action on a screen. */
+type Variant = 'primary' | 'accent' | 'secondary' | 'ghost' | 'danger'
 type Size = 'sm' | 'md' | 'lg'
 
 const props = withDefaults(
@@ -22,20 +23,24 @@ const props = withDefaults(
 )
 
 const variants: Record<Variant, string> = {
-  primary: 'bg-brand text-on-brand hover:bg-brand-strong border border-brand hover:border-brand-strong',
-  secondary: 'bg-chip text-text border border-line hover:border-line-strong hover:bg-surface-3',
-  ghost: 'bg-transparent text-text border border-transparent hover:bg-surface-2',
-  danger: 'bg-transparent text-loss border border-loss/50 hover:bg-loss-soft hover:border-loss',
+  primary: 'bg-brand text-on-brand hover:bg-brand-strong [--chamfer-line:var(--color-brand)]',
+  accent: 'bg-accent text-on-accent hover:bg-accent-strong [--chamfer-line:var(--color-accent)]',
+  secondary:
+    'bg-surface-2 text-text border border-line-strong hover:border-muted hover:bg-surface-3 [--chamfer-line:var(--color-line-strong)] hover:[--chamfer-line:var(--color-muted)]',
+  ghost: 'bg-transparent text-text hover:bg-surface-2 [--chamfer-line:transparent]',
+  danger:
+    'bg-transparent text-loss border border-loss/50 hover:bg-loss-soft hover:border-loss [--chamfer-line:rgb(240_138_108/0.5)] hover:[--chamfer-line:var(--color-loss)]',
 }
 const sizes: Record<Size, string> = {
-  sm: 'h-8 px-3 text-xs',
-  md: 'h-11 px-4 text-sm',
-  lg: 'h-12 px-6 text-base',
+  sm: 'h-8 px-3.5 text-[0.9375rem] chamfer-sm',
+  md: 'h-11 px-5 text-base',
+  lg: 'h-12 px-7 text-lg',
 }
 
+// One cut corner (chamfer); the clip hides outside outlines, so focus is an inset gold ring.
 const classes = computed(() => [
-  'inline-flex items-center justify-center gap-2 rounded-md font-heading uppercase tracking-wide whitespace-nowrap',
-  'transition-colors duration-150 select-none',
+  'chamfer ring-focus relative inline-flex items-center justify-center gap-2 font-heading uppercase tracking-[0.08em] whitespace-nowrap',
+  'transition-colors duration-150 select-none [--cut:10px]',
   'disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50',
   variants[props.variant],
   sizes[props.size],

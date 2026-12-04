@@ -8,6 +8,7 @@ import { mainNav, site, tabBarNav } from '@/config/site'
 import { useAuthStore } from '@/stores/auth'
 import { isNavActive, navIcons } from './navIcons'
 
+/** The phone "More" sheet: a full-height native <dialog> with every page not in the tab bar. */
 const open = defineModel<boolean>({ required: true })
 const route = useRoute()
 const auth = useAuthStore()
@@ -42,54 +43,77 @@ watch(() => route.fullPath, () => (open.value = false))
   <dialog
     ref="dialog"
     aria-label="Menu"
-    class="ml-auto h-dvh max-h-none w-[min(20rem,85vw)] max-w-none border-l border-line bg-surface p-0 text-text backdrop:bg-black/70"
+    class="sheet m-0 h-dvh max-h-none w-full max-w-none bg-bg p-0 text-text backdrop:bg-black/70 lg:hidden"
     @close="open = false"
     @click="(e) => e.target === dialog && (open = false)"
   >
-    <div class="flex h-full flex-col">
-      <div class="flex h-topbar items-center justify-between border-b border-line px-4">
+    <div class="texture-crack flex h-full flex-col">
+      <div class="flex h-topbar shrink-0 items-center justify-between border-b border-line px-4">
         <BrandLogo :size="36" decorative />
         <button
           type="button"
-          class="grid size-11 place-items-center rounded-md hover:bg-surface-2"
+          class="grid size-11 place-items-center text-muted hover:bg-surface-2 hover:text-text"
           aria-label="Close menu"
           @click="open = false"
         >
           <X class="size-5" aria-hidden="true" />
         </button>
       </div>
-      <nav aria-label="More pages" class="flex-1 overflow-y-auto px-2 py-4">
-        <ul class="flex flex-col">
+      <nav aria-label="More pages" class="flex-1 overflow-y-auto px-4 py-5">
+        <p class="eyebrow mb-3 text-faint">League</p>
+        <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <li v-for="item in items" :key="item.to">
             <RouterLink
               :to="item.to"
-              class="flex items-center gap-3 rounded-md px-3 py-3 font-heading text-lg tracking-wide"
-              :class="isNavActive(item.to, route.path) ? 'bg-accent-soft text-accent' : 'text-muted hover:bg-surface-2 hover:text-text'"
+              class="chamfer chamfer-sm ring-focus relative flex h-full items-center gap-3 border px-3 py-3.5 font-heading text-lg tracking-[0.06em]"
+              :class="
+                isNavActive(item.to, route.path)
+                  ? 'border-text bg-surface-2 text-text [--chamfer-line:var(--color-text)]'
+                  : 'border-line bg-surface text-muted hover:border-line-strong hover:text-text'
+              "
               :aria-current="isNavActive(item.to, route.path) ? 'page' : undefined"
             >
-              <component :is="navIcons[item.icon]" class="size-5" aria-hidden="true" />
-              {{ item.label }}
+              <component :is="navIcons[item.icon]" class="size-5 shrink-0" aria-hidden="true" />
+              <span class="min-w-0 truncate">{{ item.label }}</span>
             </RouterLink>
           </li>
         </ul>
         <template v-if="accountLinks.length">
-          <p class="eyebrow mt-6 mb-2 px-3 text-faint">Account</p>
-          <ul class="flex flex-col">
-            <li v-for="l in accountLinks" :key="l.to">
+          <p class="eyebrow mt-7 mb-2 text-faint">Account</p>
+          <ul class="flex flex-col border-t border-line">
+            <li v-for="l in accountLinks" :key="l.to" class="border-b border-line">
               <RouterLink
                 :to="l.to"
-                class="block rounded-md px-3 py-2.5 text-base"
-                :class="isNavActive(l.to, route.path) ? 'text-accent' : 'text-muted hover:bg-surface-2 hover:text-text'"
+                class="flex items-center justify-between px-1 py-3 text-base focus-visible:outline-offset-[-2px]"
+                :class="isNavActive(l.to, route.path) ? 'text-text' : 'text-muted hover:text-text'"
               >
                 {{ l.label }}
+                <span aria-hidden="true" class="text-faint">→</span>
               </RouterLink>
             </li>
           </ul>
         </template>
       </nav>
-      <div class="border-t border-line p-4">
-        <UiButton :href="site.discordInviteUrl" block>Join Discord</UiButton>
+      <div class="shrink-0 border-t border-line p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
+        <UiButton :href="site.discordInviteUrl" variant="secondary" block>Join Discord</UiButton>
       </div>
     </div>
   </dialog>
 </template>
+
+<style scoped>
+/* Slides up from the bottom; reduced motion gets the global near-zero duration. */
+.sheet[open] {
+  animation: sheet-up 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+@keyframes sheet-up {
+  from {
+    transform: translateY(24px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+</style>

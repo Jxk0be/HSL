@@ -19,6 +19,9 @@ import UiCountdown from '@/components/ui/UiCountdown.vue'
 import UiStepper from '@/components/ui/UiStepper.vue'
 import UiStatTile from '@/components/ui/UiStatTile.vue'
 import UiPodium from '@/components/ui/UiPodium.vue'
+import UiCheckbox from '@/components/ui/UiCheckbox.vue'
+import UiPagination from '@/components/ui/UiPagination.vue'
+import PlatformBadge from '@/components/ui/PlatformBadge.vue'
 import type { TableSort } from '@/components/ui/types'
 import { useToast } from '@/composables/useToast'
 
@@ -64,84 +67,178 @@ const rows = [
   { rank: 4, team: 'Nimbus', tag: 'NMB', wins: 1, losses: 6, mapDiff: -9, last: { s: 0, o: 3 } },
 ]
 
+const agree = ref(true)
+const page = ref(0)
+
 const swatches = [
+  ['bg · ink', 'bg-bg', '#0A0A0B'],
+  ['surface', 'bg-surface', '#121214'],
+  ['surface-2', 'bg-surface-2', '#19191C'],
+  ['surface-3', 'bg-surface-3', '#222226'],
+  ['line', 'bg-line', '#2A2A2F'],
+  ['line-strong', 'bg-line-strong', '#3A3A40'],
+  ['text · bone', 'bg-text', '#ECE7DE'],
+  ['muted · ash', 'bg-muted', '#A29D95'],
+  ['faint', 'bg-faint', '#8D8983'],
+  ['accent · gold', 'bg-accent', '#D5A945'],
+  ['win', 'bg-win', '#6FCF97'],
+  ['loss', 'bg-loss', '#F08A6C'],
+] as const
+/** Contrast of each text token on each surface (also in main.css). */
+const contrast = [
+  ['text', 'text-text', ['16.07', '15.19', '14.24', '12.87']],
+  ['muted', 'text-muted', ['7.34', '6.94', '6.51', '5.88']],
+  ['faint', 'text-faint', ['5.69', '5.38', '5.04', '4.56']],
+  ['accent', 'text-accent', ['9.04', '8.54', '8.01', '7.24']],
+  ['win', 'text-win', ['10.41', '9.84', '9.23', '8.34']],
+  ['loss', 'text-loss', ['8.06', '7.62', '7.15', '6.46']],
+] as const
+const surfaces = [
   ['bg', 'bg-bg'],
   ['surface', 'bg-surface'],
   ['surface-2', 'bg-surface-2'],
   ['surface-3', 'bg-surface-3'],
-  ['line', 'bg-line'],
-  ['accent', 'bg-accent'],
-  ['accent-dim', 'bg-accent-dim'],
-  ['win', 'bg-win'],
-  ['loss', 'bg-loss'],
 ] as const
 </script>
 
 <template>
   <div>
-    <PageHeader title="Style guide" eyebrow="Dev only" description="Every UI primitive in one place. Not included in production builds." />
+    <PageHeader title="Style guide" eyebrow="Dev only" description="Bone & Ash: every UI primitive in one place. Not included in production builds." />
 
-    <div class="mx-auto flex max-w-7xl flex-col gap-12 px-4 py-10 sm:px-6">
+    <div class="mx-auto flex max-w-7xl flex-col gap-14 px-4 py-10 sm:px-6">
       <section aria-labelledby="sg-brand">
-        <h2 id="sg-brand" class="eyebrow mb-4 text-accent">Brand</h2>
-        <div class="flex flex-wrap items-center gap-10 rounded-lg border border-line bg-surface p-6">
-          <BrandLogo :size="240" variant="full" />
-          <BrandLogo :size="52" variant="emblem" />
-          <BrandLogo :size="46" />
+        <h2 id="sg-brand" class="eyebrow-line mb-4 text-muted">Brand</h2>
+        <div class="chamfer texture-crack relative flex flex-wrap items-end gap-10 border border-line bg-surface p-6">
+          <BrandLogo :size="200" variant="full" />
+          <BrandLogo :size="56" variant="emblem" />
+          <BrandLogo :size="44" />
         </div>
+      </section>
+
+      <section aria-labelledby="sg-color">
+        <h2 id="sg-color" class="eyebrow-line mb-4 text-muted">Color</h2>
+        <div class="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-6">
+          <div v-for="[name, cls, hex] in swatches" :key="name" class="border border-line">
+            <div class="h-14" :class="cls" />
+            <div class="bg-surface px-2.5 py-2">
+              <p class="text-xs font-semibold">{{ name }}</p>
+              <p class="tnum text-xs text-faint">{{ hex }}</p>
+            </div>
+          </div>
+        </div>
+        <div class="mt-6 overflow-x-auto border border-line">
+          <table class="w-full min-w-[34rem] text-sm">
+            <caption class="sr-only">Contrast ratio of each text token on each surface</caption>
+            <thead>
+              <tr class="border-b border-line-strong bg-surface-2">
+                <th scope="col" class="eyebrow px-4 py-3 text-left text-faint">Token</th>
+                <th v-for="[name] in surfaces" :key="name" scope="col" class="eyebrow px-4 py-3 text-left text-faint">{{ name }}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr v-for="[name, cls, ratios] in contrast" :key="name" class="border-b border-line last:border-b-0">
+                <th scope="row" class="bg-surface px-4 py-3 text-left font-semibold">{{ name }}</th>
+                <td v-for="([sname, scls], i) in surfaces" :key="sname" class="px-4 py-3" :class="scls">
+                  <span :class="cls">Aa</span> <span class="tnum ml-2 text-xs text-muted">{{ ratios[i] }}:1</span>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="mt-3 max-w-3xl text-sm text-muted">
+          Gold is only for live, the one primary action on a screen and focus rings; gold and bone fills carry ink text.
+          Win and loss are for results only.
+        </p>
       </section>
 
       <section aria-labelledby="sg-type">
-        <h2 id="sg-type" class="eyebrow mb-4 text-accent">Color & type</h2>
-        <div class="grid grid-cols-3 gap-3 sm:grid-cols-5 lg:grid-cols-9">
-          <div v-for="[name, cls] in swatches" :key="name" class="overflow-hidden rounded-md border border-line">
-            <div class="h-14" :class="cls" />
-            <p class="bg-surface px-2 py-1.5 text-xs text-muted">{{ name }}</p>
+        <h2 id="sg-type" class="eyebrow-line mb-4 text-muted">Type</h2>
+        <div class="grid gap-4 lg:grid-cols-3">
+          <div class="chamfer relative border border-line bg-surface p-6 lg:col-span-2">
+            <p class="eyebrow text-faint">Display · Big Shoulders Display 800</p>
+            <p class="title-xl mt-3">Hell sent</p>
+            <p class="mt-4 font-heading text-3xl">Section heading</p>
+            <p class="eyebrow-line mt-6 text-muted">Eyebrow with hairline</p>
           </div>
-        </div>
-        <div class="mt-6 space-y-3 rounded-lg border border-line bg-surface p-6">
-          <p class="font-heading text-5xl">Display heading</p>
-          <p class="font-heading text-2xl">Section heading</p>
-          <p class="eyebrow text-accent">Eyebrow label</p>
-          <p>Body text in Barlow. The quick brown fox jumps over the lazy dog.</p>
-          <p class="text-muted">Muted supporting text.</p>
-          <p class="tnum font-heading text-3xl">250 – 187 · 1.42 K/D · +38</p>
+          <div class="chamfer relative flex flex-col gap-4 border border-line bg-surface p-6">
+            <div>
+              <p class="eyebrow text-faint">Body · Manrope</p>
+              <p class="mt-2">Teams of four starters play two best-of-five series a week.</p>
+              <p class="mt-1 text-sm text-muted">Muted supporting text for details.</p>
+            </div>
+            <div>
+              <p class="eyebrow text-faint">Numbers · JetBrains Mono (tnum)</p>
+              <p class="tnum mt-2 text-3xl font-semibold">250–187</p>
+              <p class="tnum text-sm text-muted">1.42 K/D · +38 · 61.5%</p>
+            </div>
+          </div>
         </div>
       </section>
 
-      <section aria-labelledby="sg-textures">
-        <h2 id="sg-textures" class="eyebrow mb-4 text-accent">Tokens & textures</h2>
+      <section aria-labelledby="sg-shape">
+        <h2 id="sg-shape" class="eyebrow-line mb-4 text-muted">Shape &amp; texture</h2>
         <div class="grid gap-4 md:grid-cols-3">
-          <div class="rounded-xl border border-line bg-surface p-5">
-            <p class="eyebrow-line text-faint">eyebrow-line</p>
-            <p class="title-xl mt-3">Title XL</p>
+          <div class="chamfer relative border border-line bg-surface p-5">
+            <p class="eyebrow text-faint">chamfer</p>
+            <p class="mt-2 font-heading text-2xl">One cut corner</p>
+            <p class="mt-1 text-sm text-muted">The border follows the cut (--chamfer-line).</p>
           </div>
-          <div class="texture-stripes card-accent rounded-xl border border-line bg-surface p-5">
-            <p class="eyebrow text-faint">texture-stripes + card-accent</p>
-            <p class="mt-2 font-heading text-2xl">Red top border</p>
+          <div class="chamfer texture-crack relative border border-line bg-surface p-5">
+            <p class="eyebrow text-faint">texture-crack</p>
+            <p class="mt-2 font-heading text-2xl">Cracked stone</p>
+            <p class="mt-1 text-sm text-muted">For heroes and empty states.</p>
           </div>
-          <div class="texture-stripes card-accent rounded-xl border border-line bg-surface p-5" style="--card-accent: var(--color-line-strong)">
-            <p class="eyebrow text-faint">neutral card-accent</p>
-            <p class="mt-2 font-heading text-2xl">Neutral top border</p>
+          <div class="chamfer card-accent relative border border-line bg-surface p-5 [--chamfer-line:var(--color-accent)]">
+            <p class="eyebrow text-faint">card-accent</p>
+            <p class="mt-2 font-heading text-2xl">Gold hairline</p>
+            <p class="mt-1 text-sm text-muted">Only on the card that needs your action.</p>
           </div>
-          <div class="texture-stripes-brand rounded-xl bg-brand p-5 text-on-brand md:col-span-2">
-            <p class="eyebrow">texture-stripes-brand</p>
-            <p class="mt-2 font-heading text-2xl">Gold to Crimson. Prove it.</p>
+          <div class="texture-stripes-brand bg-brand p-5 text-on-brand md:col-span-2">
+            <p class="eyebrow">Bone band (ink cracks)</p>
+            <p class="mt-2 font-heading text-3xl">Gold to Crimson. Prove it.</p>
           </div>
-          <div class="flex flex-col gap-2 rounded-xl border border-line bg-rail p-5">
+          <div class="flex flex-col gap-3 border border-line bg-rail p-5">
             <p class="eyebrow text-faint">rail · chip · track</p>
-            <span class="w-fit rounded-full bg-chip px-3 py-1 text-sm text-muted">Chip</span>
-            <div class="h-2 rounded-full bg-track"><div class="h-full w-2/3 rounded-full bg-accent" /></div>
+            <span class="w-fit border border-line bg-chip px-3 py-1 text-sm text-muted">Chip</span>
+            <div class="h-1 bg-track"><div class="h-full w-2/3 bg-text" /></div>
           </div>
+        </div>
+      </section>
+
+      <section aria-labelledby="sg-buttons">
+        <h2 id="sg-buttons" class="eyebrow-line mb-4 text-muted">Buttons &amp; badges</h2>
+        <div class="flex flex-wrap items-center gap-3">
+          <UiButton variant="accent">Check in</UiButton>
+          <UiButton>Primary</UiButton>
+          <UiButton variant="secondary">Secondary</UiButton>
+          <UiButton variant="ghost">Ghost</UiButton>
+          <UiButton variant="danger">Danger</UiButton>
+          <UiButton loading>Saving</UiButton>
+          <UiButton disabled>Disabled</UiButton>
+          <UiButton size="sm">Small</UiButton>
+          <UiButton size="lg">Large</UiButton>
+        </div>
+        <div class="mt-5 flex flex-wrap items-center gap-2">
+          <UiBadge>Neutral</UiBadge>
+          <UiBadge variant="accent">Captain</UiBadge>
+          <UiBadge variant="win">Confirmed</UiBadge>
+          <UiBadge variant="loss">Disputed</UiBadge>
+          <UiBadge variant="outline">Sub</UiBadge>
+          <UiBadge variant="live">Live</UiBadge>
+          <PlatformBadge platform="playstation" />
+          <PlatformBadge platform="pc" />
+          <ScoreChip :score="3" :opponent="1" />
+          <ScoreChip :score="2" :opponent="3" />
+          <ScoreChip :score="0" :opponent="3" result="FF" />
         </div>
       </section>
 
       <section aria-labelledby="sg-kit">
-        <h2 id="sg-kit" class="eyebrow mb-4 text-accent">Cards, tabs, stepper, tiles, podium</h2>
+        <h2 id="sg-kit" class="eyebrow-line mb-4 text-muted">Cards, tabs, stepper, tiles, podium</h2>
         <div class="grid gap-4 md:grid-cols-3">
-          <UiCard accent="red" title="Accent red">Needs your action.</UiCard>
-          <UiCard accent="neutral" striped title="Neutral + striped">Information only.</UiCard>
-          <UiCard accent="neutral" interactive title="Interactive">Lifts on hover.</UiCard>
+          <UiCard accent="red" eyebrow="Needs you" title="Accent card">Gold hairline: the one card that needs your action.</UiCard>
+          <UiCard accent="neutral" striped title="Neutral + texture">Information only.</UiCard>
+          <UiCard interactive title="Interactive">Brightens on hover.</UiCard>
         </div>
         <div class="mt-6">
           <UiTabs
@@ -157,14 +254,14 @@ const swatches = [
             <p class="text-sm text-muted">Pill tab: {{ pill }}</p>
           </UiTabs>
         </div>
-        <div class="mt-6 rounded-xl border border-line bg-surface p-5">
+        <div class="mt-6 border border-line bg-surface p-5">
           <UiStepper :steps="steps" current-key="w2" label="Season progress" />
         </div>
         <div class="mt-6 grid grid-cols-2 gap-3 md:grid-cols-4">
           <UiStatTile label="Record" value="6–1" hint="Series W–L" />
           <UiStatTile label="Map diff" value="+11" accent="neutral" />
           <UiStatTile label="Standing" value="#1" accent="neutral" />
-          <UiStatTile label="Forfeits" value="0" accent="neutral" />
+          <UiStatTile label="To report" value="1" accent="red" to="/dev/ui" />
         </div>
         <div class="mt-8">
           <UiPodium :entries="podium" label="Top K/D">
@@ -173,31 +270,9 @@ const swatches = [
         </div>
       </section>
 
-      <section aria-labelledby="sg-buttons">
-        <h2 id="sg-buttons" class="eyebrow mb-4 text-accent">Buttons & badges</h2>
-        <div class="flex flex-wrap items-center gap-3">
-          <UiButton>Primary</UiButton>
-          <UiButton variant="secondary">Secondary</UiButton>
-          <UiButton variant="ghost">Ghost</UiButton>
-          <UiButton variant="danger">Danger</UiButton>
-          <UiButton loading>Saving</UiButton>
-          <UiButton disabled>Disabled</UiButton>
-          <UiButton size="sm">Small</UiButton>
-          <UiButton size="lg">Large</UiButton>
-        </div>
-        <div class="mt-4 flex flex-wrap items-center gap-2">
-          <UiBadge>Neutral</UiBadge>
-          <UiBadge variant="accent">Captain</UiBadge>
-          <UiBadge variant="win">Confirmed</UiBadge>
-          <UiBadge variant="loss">Disputed</UiBadge>
-          <UiBadge variant="outline">Sub</UiBadge>
-          <UiBadge variant="live">Live</UiBadge>
-        </div>
-      </section>
-
       <section aria-labelledby="sg-forms">
-        <h2 id="sg-forms" class="eyebrow mb-4 text-accent">Forms</h2>
-        <div class="grid gap-4 rounded-lg border border-line bg-surface p-6 sm:grid-cols-3">
+        <h2 id="sg-forms" class="eyebrow-line mb-4 text-muted">Forms</h2>
+        <div class="grid gap-5 border border-line bg-surface p-6 sm:grid-cols-3">
           <UiInput v-model="activision" label="Activision ID" placeholder="Name#1234567" required hint="Shown on your public profile." />
           <UiSelect
             v-model="platform"
@@ -217,11 +292,14 @@ const swatches = [
               </svg>
             </template>
           </UiInput>
+          <div class="sm:col-span-3">
+            <UiCheckbox v-model="agree" label="I'm 18 or older" description="Required to play in the league." required />
+          </div>
         </div>
       </section>
 
       <section aria-labelledby="sg-data">
-        <h2 id="sg-data" class="eyebrow mb-4 text-accent">Tabs, table, scores</h2>
+        <h2 id="sg-data" class="eyebrow-line mb-4 text-muted">Tabs, table, scores</h2>
         <UiTabs
           v-model="tab"
           label="Leaderboards"
@@ -244,7 +322,7 @@ const swatches = [
               <template #cell-team="{ row }">
                 <span class="flex items-center gap-3">
                   <TeamLogo :tag="row.tag" :name="row.team" size="sm" decorative />
-                  <span class="font-medium">{{ row.team }}</span>
+                  <span class="font-semibold">{{ row.team }}</span>
                 </span>
               </template>
               <template #cell-mapDiff="{ value }">
@@ -259,15 +337,18 @@ const swatches = [
             <UiEmptyState v-else title="No stats yet" description="Leaderboards fill in once the first matches are confirmed." />
           </template>
         </UiTabs>
+        <div class="mt-6">
+          <UiPagination v-model="page" :pages="5" :total="142" label="Example pages" />
+        </div>
       </section>
 
       <section aria-labelledby="sg-misc">
-        <h2 id="sg-misc" class="eyebrow mb-4 text-accent">Cards, people, feedback</h2>
+        <h2 id="sg-misc" class="eyebrow-line mb-4 text-muted">Cards, people, feedback</h2>
         <div class="grid gap-4 md:grid-cols-3">
           <UiCard eyebrow="Week 3 · Tue" title="Next match">
             <div class="flex items-center justify-between gap-3">
               <TeamLogo tag="SRPH" name="Seraphim" />
-              <span class="eyebrow text-muted">vs</span>
+              <span class="eyebrow text-faint">vs</span>
               <TeamLogo tag="GATE" name="Gatekeepers" />
             </div>
             <div class="mt-5"><UiCountdown :to="countdownTo" /></div>
@@ -293,8 +374,17 @@ const swatches = [
       </section>
 
       <section aria-labelledby="sg-banner">
-        <h2 id="sg-banner" class="eyebrow mb-4 text-accent">Live banner</h2>
-        <p class="text-sm text-muted">The banner shows at the top of every page while a caster is live (see /admin/casting). It reads real data, so it isn't previewed here.</p>
+        <h2 id="sg-banner" class="eyebrow-line mb-4 text-muted">Live bar</h2>
+        <p class="mb-3 text-sm text-muted">
+          While a caster is live (see /admin/casting) a slim gold bar sits under the header. It reads real data; this is a static copy.
+        </p>
+        <div class="bg-accent text-on-accent" aria-hidden="true">
+          <div class="flex h-8 items-center gap-3 px-4 text-sm">
+            <span class="eyebrow flex items-center gap-1.5"><span class="size-1.5 rounded-full bg-on-accent" />Live</span>
+            <span class="min-w-0 flex-1 truncate font-heading tracking-[0.06em]">SRPH <span class="opacity-60">vs</span> GATE</span>
+            <span class="eyebrow border border-on-accent/60 px-2.5 py-0.5">Watch</span>
+          </div>
+        </div>
       </section>
     </div>
 

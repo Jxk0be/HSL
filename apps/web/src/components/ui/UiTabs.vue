@@ -78,16 +78,18 @@ const tabId = (v: string) => `${id}-tab-${v}`
         :aria-selected="model === tab.value"
         :aria-controls="`${id}-panel`"
         :tabindex="model === tab.value ? 0 : -1"
-        class="flex shrink-0 items-center gap-2 font-heading text-sm tracking-wider whitespace-nowrap uppercase transition-colors"
+        class="flex shrink-0 items-center gap-2 font-heading text-base tracking-[0.08em] whitespace-nowrap uppercase transition-colors"
         :class="
           variant === 'pill'
             ? [
-                'h-9 rounded-full px-4',
-                model === tab.value ? 'bg-brand text-on-brand' : 'bg-chip text-muted hover:text-text',
+                'h-9 border px-4 focus-visible:outline-offset-2',
+                model === tab.value
+                  ? 'border-brand bg-brand text-on-brand'
+                  : 'border-line bg-chip text-muted hover:border-line-strong hover:text-text',
               ]
             : [
-                '-mb-px border-b-2 px-3 py-2.5',
-                model === tab.value ? 'border-accent text-text' : 'border-transparent text-muted hover:text-text',
+                '-mb-px border-b-2 px-3 py-2.5 focus-visible:outline-offset-[-2px]',
+                model === tab.value ? 'border-text text-text' : 'border-transparent text-muted hover:text-text',
               ]
         "
         @click="select(i)"
@@ -97,7 +99,7 @@ const tabId = (v: string) => `${id}-tab-${v}`
         <span
           v-if="tab.count !== undefined"
           class="tnum text-xs"
-          :class="variant === 'pill' && model === tab.value ? 'text-on-brand/80' : 'text-muted'"
+          :class="variant === 'pill' && model === tab.value ? 'text-on-brand/70' : 'text-faint'"
           >{{ tab.count }}</span
         >
       </button>

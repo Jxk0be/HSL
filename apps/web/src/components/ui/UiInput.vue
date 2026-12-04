@@ -26,7 +26,7 @@ const id = useId()
 <template>
   <div class="flex flex-col gap-1.5">
     <label :for="id" class="eyebrow text-muted" :class="hideLabel ? 'sr-only' : ''">
-      {{ label }}<span v-if="required" class="text-accent" aria-hidden="true"> *</span>
+      {{ label }}<span v-if="required" class="text-text" aria-hidden="true"> *</span>
     </label>
     <div class="relative">
       <span
@@ -46,7 +46,7 @@ const id = useId()
         :list="list"
         :aria-invalid="error ? true : undefined"
         :aria-describedby="error || hint ? `${id}-desc` : undefined"
-        class="h-10 w-full rounded-md border bg-surface-2 px-3 text-sm text-text placeholder:text-faint transition-colors focus:border-accent-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0 disabled:opacity-50"
+        class="h-11 w-full border bg-surface-2 px-3 text-sm text-text placeholder:text-faint transition-colors hover:border-muted focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 disabled:opacity-50"
         :class="[error ? 'border-loss' : 'border-line-strong', $slots.prefix ? 'pl-9' : '']"
       />
     </div>

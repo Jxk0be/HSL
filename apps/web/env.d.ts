@@ -18,3 +18,9 @@ declare const __RULEBOOK_COMMIT__: { date: string } | null
 
 /** Short commit hash of this build (Netlify COMMIT_REF or git), or "dev". */
 declare const __APP_RELEASE__: string
+
+/**
+ * Fontsource weight entry points without the .css suffix (this package's exports map "./*" to
+ * "./*.css", so "…/800.css" would resolve to "800.css.css").
+ */
+declare module '@fontsource/big-shoulders-display/*'
