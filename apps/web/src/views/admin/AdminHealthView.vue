@@ -35,7 +35,7 @@ const tiles = computed(() => {
       <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="tiles" :count="4" /></div>
       <template v-else-if="health">
         <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <li v-for="t in tiles" :key="t.label" class="rounded-lg border bg-surface p-5" :class="t.bad ? 'border-loss/50' : 'border-line'">
+          <li v-for="t in tiles" :key="t.label" class="chamfer relative border bg-surface p-5" :class="t.bad ? 'border-loss/50' : 'border-line'">
             <span class="eyebrow text-muted">{{ t.label }}</span>
             <span class="tnum mt-2 block font-heading text-4xl" :class="t.bad ? 'text-loss' : ''">{{ t.value }}</span>
           </li>
@@ -78,7 +78,7 @@ const tiles = computed(() => {
             <p v-if="!health.bot_errors.length" class="text-sm text-muted">No bot errors.</p>
             <ul v-else class="flex flex-col divide-y divide-line text-sm">
               <li v-for="e in health.bot_errors" :key="e.id" class="py-3">
-                <p class="flex flex-wrap gap-x-3 text-xs"><span class="font-mono text-accent">{{ e.action }}</span><span class="text-muted">{{ when(e.at) }}</span></p>
+                <p class="flex flex-wrap gap-x-3 text-xs"><span class="font-mono text-muted">{{ e.action }}</span><span class="text-muted">{{ when(e.at) }}</span></p>
                 <p class="mt-1 break-words text-muted">{{ e.error }}</p>
               </li>
             </ul>

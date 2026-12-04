@@ -72,12 +72,12 @@ const flat = computed(() => groups.value.flatMap((g) => g.links))
           <li v-for="l in g.links" :key="l.to">
             <RouterLink
               :to="l.to"
-              class="flex items-center justify-between gap-2 rounded-md px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
-              :active-class="l.exact ? '' : 'bg-accent-soft text-accent'"
-              exact-active-class="bg-accent-soft text-accent"
+              class="flex items-center justify-between gap-2 px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
+              :active-class="l.exact ? '' : 'bg-surface-2 !text-text shadow-[inset_2px_0_0_var(--color-text)]'"
+              exact-active-class="bg-surface-2 !text-text shadow-[inset_2px_0_0_var(--color-text)]"
             >
               <span class="truncate">{{ l.label }}</span>
-              <span v-if="l.count" class="tnum rounded-full bg-brand px-1.5 text-[11px] font-semibold text-on-brand">{{ l.count }}</span>
+              <span v-if="l.count" class="tnum bg-brand px-1.5 text-[11px] font-semibold text-on-brand">{{ l.count }}</span>
             </RouterLink>
           </li>
         </ul>
@@ -89,12 +89,12 @@ const flat = computed(() => groups.value.flatMap((g) => g.links))
         <li v-for="l in flat" :key="l.to" class="shrink-0">
           <RouterLink
             :to="l.to"
-            class="flex items-center gap-1.5 rounded-md px-3 py-2 text-sm whitespace-nowrap text-muted transition-colors hover:bg-surface-2 hover:text-text"
-            :active-class="l.exact ? '' : 'bg-accent-soft text-accent'"
-            exact-active-class="bg-accent-soft text-accent"
+            class="flex items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap text-muted transition-colors hover:bg-surface-2 hover:text-text"
+            :active-class="l.exact ? '' : 'bg-surface-2 !text-text shadow-[inset_0_-2px_0_var(--color-text)]'"
+            exact-active-class="bg-surface-2 !text-text shadow-[inset_0_-2px_0_var(--color-text)]"
           >
             {{ l.label }}
-            <span v-if="l.count" class="tnum rounded-full bg-brand px-1.5 text-[11px] font-semibold text-on-brand">{{ l.count }}</span>
+            <span v-if="l.count" class="tnum bg-brand px-1.5 text-[11px] font-semibold text-on-brand">{{ l.count }}</span>
           </RouterLink>
         </li>
       </ul>

@@ -90,7 +90,7 @@ async function toggle(r: AnnouncementRow) {
     />
     <div class="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8 sm:px-6">
       <!-- Custom announcement -->
-      <article class="rounded-lg border border-line bg-surface">
+      <article class="chamfer relative border border-line bg-surface">
         <header class="border-b border-line px-4 py-3">
           <h2 class="font-heading text-lg">Custom announcement</h2>
           <p class="text-xs text-muted">
@@ -107,7 +107,7 @@ async function toggle(r: AnnouncementRow) {
               rows="12"
               :maxlength="CUSTOM_BODY_MAX + 300"
               placeholder="**Preseason matches are coming**&#10;&#10;Before the regular season we'll run optional preseason matches…"
-              class="w-full rounded-md border border-line-strong bg-surface-2 px-3 py-2 font-mono text-sm text-text placeholder:text-faint focus:border-accent-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0"
+              class="w-full border border-line-strong bg-surface-2 px-3 py-2 font-mono text-sm text-text placeholder:text-faint focus:border-accent-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0"
               :aria-describedby="`${customId}-problem`"
             />
             <p :id="`${customId}-problem`" class="text-xs" :class="customProblem ? 'text-loss' : 'text-muted'" aria-live="polite">
@@ -116,7 +116,7 @@ async function toggle(r: AnnouncementRow) {
           </div>
           <div class="flex flex-col gap-1.5">
             <p class="eyebrow text-muted">Preview</p>
-            <div class="min-h-40 rounded-md border-l-4 border-brand bg-surface-2 px-4 py-3 text-sm" aria-live="polite">
+            <div class="min-h-40 border-l-4 border-brand bg-surface-2 px-4 py-3 text-sm" aria-live="polite">
               <p v-if="!customText.trim()" class="text-faint">Your announcement shows here.</p>
               <template v-else>
                 <p v-if="parsed.title" class="font-heading text-base text-text">{{ parsed.title }}</p>
@@ -138,15 +138,15 @@ async function toggle(r: AnnouncementRow) {
         </div>
       </article>
 
-      <h2 class="eyebrow mt-4 text-accent">Season announcements</h2>
+      <h2 class="eyebrow-line mt-4 text-muted">Season announcements</h2>
       <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="cards" :count="4" /></div>
       <p v-else-if="error" class="text-sm text-loss" role="alert">{{ error }}</p>
       <UiEmptyState v-else-if="!season" title="No season running" description="Announcements use the season in signups, regular season or playoffs." />
       <template v-else>
-        <p v-if="!channelSet" class="rounded-md border border-accent-dim bg-accent-soft px-4 py-3 text-sm">
+        <p v-if="!channelSet" class="card-accent border border-line bg-surface px-4 py-3 text-sm">
           Set the <strong>#announcements</strong> channel ID on Admin → Discord before posting.
         </p>
-        <article v-for="r in rows" :key="r.key" class="rounded-lg border border-line bg-surface">
+        <article v-for="r in rows" :key="r.key" class="chamfer relative border border-line bg-surface">
           <header class="flex flex-wrap items-start justify-between gap-3 border-b border-line px-4 py-3">
             <div>
               <h2 class="font-heading text-lg">{{ r.label }}</h2>
@@ -166,7 +166,7 @@ async function toggle(r: AnnouncementRow) {
               >
                 <input
                   type="checkbox"
-                  class="size-4 accent-[var(--color-accent)]"
+                  class="size-4 accent-[var(--color-text)]"
                   :checked="r.auto"
                   :disabled="busyKey === r.key || !auth.isOwner"
                   @change="toggle(r)"
@@ -181,7 +181,7 @@ async function toggle(r: AnnouncementRow) {
           <div class="px-4 py-3">
             <p v-if="r.unavailable" class="text-sm text-muted">{{ r.unavailable }}</p>
             <template v-else>
-              <p class="font-heading text-base text-accent">{{ r.title }}</p>
+              <p class="font-heading text-base text-text">{{ r.title }}</p>
               <p class="mt-1 text-sm whitespace-pre-line text-muted">{{ previewText(r.description) }}</p>
             </template>
           </div>
@@ -196,7 +196,7 @@ async function toggle(r: AnnouncementRow) {
     <UiModal v-model="open" :title="confirming ? `Post “${confirming.label}”?` : 'Post announcement?'" size="sm">
       <p class="text-sm text-muted">It goes to #announcements as shown in the preview, with today's countdown.</p>
       <label class="mt-4 flex items-center gap-2 text-sm">
-        <input v-model="everyone" type="checkbox" class="size-4 accent-[var(--color-accent)]" />
+        <input v-model="everyone" type="checkbox" class="size-4 accent-[var(--color-text)]" />
         Ping @everyone
       </label>
       <template #footer>
@@ -208,7 +208,7 @@ async function toggle(r: AnnouncementRow) {
     <UiModal v-model="customOpen" :title="parsed.title ? `Post “${parsed.title}”?` : 'Post this announcement?'" size="sm">
       <p class="text-sm text-muted">It goes to #announcements exactly as the preview shows.</p>
       <label class="mt-4 flex items-center gap-2 text-sm">
-        <input v-model="customEveryone" type="checkbox" class="size-4 accent-[var(--color-accent)]" />
+        <input v-model="customEveryone" type="checkbox" class="size-4 accent-[var(--color-text)]" />
         Ping @everyone
       </label>
       <template #footer>

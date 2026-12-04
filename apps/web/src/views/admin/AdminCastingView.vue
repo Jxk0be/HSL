@@ -80,11 +80,11 @@ async function goLive() {
       <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="list" :count="5" /></div>
       <UiEmptyState v-else-if="!groups.length" title="Nothing to cast this week" description="Matches for today and the next 7 days appear here." />
       <section v-for="g in groups" :key="g.title" :aria-labelledby="`cast-${g.title}`">
-        <h2 :id="`cast-${g.title}`" class="eyebrow mb-3 text-accent">{{ g.title }}</h2>
-        <ul class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+        <h2 :id="`cast-${g.title}`" class="eyebrow-line mb-3 text-muted">{{ g.title }}</h2>
+        <ul class="flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
           <li v-for="m in g.items" :key="m.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm" :class="isRecused(m.home.id, m.away.id) ? 'opacity-70' : ''">
             <span class="min-w-48 flex-1">
-              <RouterLink :to="`/matches/${m.id}`" class="font-heading text-lg hover:text-accent">{{ m.home.tag }} vs {{ m.away.tag }}</RouterLink>
+              <RouterLink :to="`/matches/${m.id}`" class="font-heading text-lg link-hover">{{ m.home.tag }} vs {{ m.away.tag }}</RouterLink>
               <span class="block text-xs text-muted">{{ weekLabel(m.week) }} · <LeagueTime :iso="m.scheduledAt" /></span>
             </span>
             <UiBadge v-if="m.live" variant="live">Live</UiBadge>

@@ -102,7 +102,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
         <ul v-else class="flex flex-col divide-y divide-line">
           <li v-for="e in errors" :key="e.id" class="py-3 text-sm">
             <p class="flex flex-wrap items-center gap-x-3 gap-y-1">
-              <span class="font-mono text-xs text-accent">{{ e.action }}</span>
+              <span class="font-mono text-xs text-muted">{{ e.action }}</span>
               <time class="text-xs text-muted" :datetime="e.createdAt">{{ when(e.createdAt) }}</time>
             </p>
             <p class="mt-1 break-words text-muted">{{ e.error }}</p>

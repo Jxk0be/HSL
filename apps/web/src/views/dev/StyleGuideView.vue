@@ -242,8 +242,8 @@ const sgTeamCard: TeamSummary = {
             <p class="mt-2 font-heading text-2xl">Gold hairline</p>
             <p class="mt-1 text-sm text-muted">Only on the card that needs your action.</p>
           </div>
-          <div class="texture-stripes-brand bg-brand p-5 text-on-brand md:col-span-2">
-            <p class="eyebrow">Bone band (ink cracks)</p>
+          <div class="texture-crack-ink chamfer relative bg-brand p-5 text-on-brand [--chamfer-line:var(--color-brand)] md:col-span-2">
+            <p class="eyebrow">texture-crack-ink · bone band</p>
             <p class="mt-2 font-heading text-3xl">Gold to Crimson. Prove it.</p>
           </div>
           <div class="flex flex-col gap-3 border border-line bg-rail p-5">
@@ -442,6 +442,14 @@ const sgTeamCard: TeamSummary = {
         <div class="mt-6 grid gap-3 sm:grid-cols-2">
           <CallingCard v-for="c in callingCards" :key="c.id" :card="c.id" name="Kairo" tag="SRPH" :label="c.name" />
         </div>
+      </section>
+
+      <section aria-labelledby="sg-links">
+        <h2 id="sg-links" class="eyebrow-line mb-4 text-muted">Links</h2>
+        <p class="text-sm text-muted">
+          Inline links use <a href="#sg-links" class="link">link</a> (bone with a hairline underline, never gold); names and rows that are
+          already styled use <a href="#sg-links" class="link-hover text-text">link-hover</a>.
+        </p>
       </section>
 
       <section aria-labelledby="sg-banner">

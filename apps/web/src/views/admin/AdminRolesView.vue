@@ -57,16 +57,16 @@ async function togglePlaying(u: UserWithRoles) {
     <PageHeader compact eyebrow="Admins only" title="User roles" description="Grant and revoke Admin, Staff and Caster. Roles sync to Discord automatically." />
     <div class="flex flex-col gap-8 px-4 py-8 sm:px-6">
       <ul class="grid gap-3 text-sm sm:grid-cols-3">
-        <li v-for="g in GRANTABLE" :key="g.role" class="rounded-lg border border-line bg-surface p-4">
-          <span class="font-heading text-lg text-accent">{{ g.label }}</span>
+        <li v-for="g in GRANTABLE" :key="g.role" class="chamfer relative border border-line bg-surface p-4">
+          <span class="font-heading text-lg text-text">{{ g.label }}</span>
           <p class="mt-1 text-muted">{{ g.help }}</p>
         </li>
       </ul>
 
       <section aria-labelledby="find-title" class="flex flex-col gap-3">
-        <h2 id="find-title" class="eyebrow text-accent">Find someone</h2>
+        <h2 id="find-title" class="eyebrow-line text-muted">Find someone</h2>
         <div class="max-w-sm"><UiInput v-model="query" label="Search by Discord name" placeholder="At least 2 characters" autocomplete="off" /></div>
-        <ul v-if="results.length" class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+        <ul v-if="results.length" class="flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
           <li v-for="u in results" :key="u.id" class="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
             <UiAvatar :src="u.avatarUrl" :name="u.name" size="sm" decorative />
             <span class="min-w-40 flex-1">
@@ -89,9 +89,9 @@ async function togglePlaying(u: UserWithRoles) {
       </section>
 
       <section aria-labelledby="staff-title" class="flex flex-col gap-3">
-        <h2 id="staff-title" class="eyebrow text-accent">Current staff</h2>
+        <h2 id="staff-title" class="eyebrow-line text-muted">Current staff</h2>
         <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="list" :count="3" /></div>
-        <ul v-else class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+        <ul v-else class="flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
           <li v-for="u in staff" :key="u.id" class="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
             <UiAvatar :src="u.avatarUrl" :name="u.name" size="sm" decorative />
             <span class="min-w-40 flex-1 font-medium">{{ u.name }}</span>

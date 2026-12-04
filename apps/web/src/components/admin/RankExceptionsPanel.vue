@@ -33,13 +33,13 @@ const approvedOn = (iso: string) => new Date(iso).toLocaleDateString(undefined, 
       </p>
     </div>
     <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="list" :count="3" /></div>
-    <p v-else-if="!rows.length" class="rounded-lg border border-dashed border-line-strong px-4 py-6 text-center text-sm text-muted">
+    <p v-else-if="!rows.length" class="chamfer relative border border-dashed border-line-strong px-4 py-6 text-center text-sm text-muted">
       No Iridescent players right now.
     </p>
     <ul v-else class="flex flex-col gap-2">
-      <li v-for="p in rows" :key="p.id" class="flex flex-wrap items-center gap-3 rounded-lg border border-line bg-surface p-4">
+      <li v-for="p in rows" :key="p.id" class="flex flex-wrap items-center gap-3 chamfer relative border border-line bg-surface p-4">
         <div class="min-w-0 flex-1">
-          <RouterLink :to="`/players/${p.id}`" class="font-medium hover:text-accent">{{ p.name }}</RouterLink>
+          <RouterLink :to="`/players/${p.id}`" class="font-medium link-hover">{{ p.name }}</RouterLink>
           <p v-if="p.discordUsername" class="text-sm text-muted">{{ p.discordUsername }}</p>
         </div>
         <UiBadge v-if="p.approvedAt" variant="win">Approved {{ approvedOn(p.approvedAt) }}</UiBadge>

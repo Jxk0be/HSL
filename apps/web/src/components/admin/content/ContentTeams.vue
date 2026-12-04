@@ -78,12 +78,12 @@ async function confirmDelete() {
     <div class="max-w-sm"><UiInput v-model="search" label="Search teams" placeholder="Name or tag" /></div>
     <PublicLogNotice />
     <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="table" :count="6" /></div>
-    <ul v-else class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+    <ul v-else class="flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
       <li v-if="!filtered.length" class="px-4 py-3 text-sm text-muted">No teams.</li>
       <li v-for="t in filtered" :key="t.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm" :class="isRecused(t.id) ? 'opacity-70' : ''">
         <TeamLogo :tag="t.tag" :name="t.name" :logo-url="t.logoUrl" size="sm" decorative />
         <span class="min-w-48 flex-1">
-          <RouterLink :to="`/teams/${t.id}`" class="font-medium hover:text-accent">{{ t.name }} [{{ t.tag }}]</RouterLink>
+          <RouterLink :to="`/teams/${t.id}`" class="font-medium link-hover">{{ t.name }} [{{ t.tag }}]</RouterLink>
           <span class="block text-xs text-muted">{{ t.rosterSize }} {{ t.rosterSize === 1 ? 'player' : 'players' }} · {{ t.forfeits }} {{ t.forfeits === 1 ? 'forfeit' : 'forfeits' }}</span>
         </span>
         <UiBadge :variant="t.status === 'approved' ? 'win' : t.status === 'removed' ? 'loss' : 'accent'">{{ t.status }}</UiBadge>
@@ -91,7 +91,7 @@ async function confirmDelete() {
         <span v-else class="flex flex-wrap items-center gap-1.5">
           <select
             :value="t.divisionId ?? ''"
-            class="h-8 rounded-md border border-line-strong bg-surface-2 px-2 text-xs"
+            class="h-8 border border-line-strong bg-surface-2 px-2 text-xs"
             :aria-label="`Division for ${t.name}`"
             :disabled="busy"
             @change="apply(t, { division_id: ($event.target as HTMLSelectElement).value || null }, 'Division updated.')"

@@ -65,7 +65,7 @@ const { isRecused } = useRecusal()
         <UiInput v-model="newName" label="New division" placeholder="Premier" />
         <UiButton type="submit" size="sm" :disabled="busy || !newName.trim()">Add</UiButton>
       </form>
-      <div v-if="canEdit && needsSplit" class="mt-6 rounded-md border border-accent-dim/40 bg-accent-soft p-4 text-sm">
+      <div v-if="canEdit && needsSplit" class="mt-6 card-accent border border-line bg-surface p-4 text-sm">
         <p>{{ teams.length }} approved teams: more than 16, so the rules call for two divisions.</p>
         <UiButton size="sm" class="mt-3" :disabled="busy" @click="emit('split')">Create Premier and Contender</UiButton>
       </div>
@@ -74,7 +74,7 @@ const { isRecused } = useRecusal()
     <section aria-labelledby="div-teams">
       <h3 id="div-teams" class="eyebrow mb-3 text-muted">Place teams</h3>
       <UiEmptyState v-if="teams.length === 0" title="No approved teams" description="Approve teams first, then place them here." />
-      <ul v-else class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+      <ul v-else class="flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
         <li v-for="t in teams" :key="t.id" class="flex flex-wrap items-center gap-3 px-4 py-2.5">
           <TeamLogo :tag="t.tag" :name="t.name" :logo-url="t.logoUrl" size="sm" decorative />
           <span class="min-w-0 flex-1 truncate text-sm">{{ t.name }}</span>

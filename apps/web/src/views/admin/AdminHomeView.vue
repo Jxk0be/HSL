@@ -49,7 +49,7 @@ const tiles = computed(() => {
   <div>
     <PageHeader compact eyebrow="Control center" title="Overview" description="What needs attention. Staff never act on matches or teams they play on; the database enforces it." />
     <div class="px-4 py-8 sm:px-6">
-      <p v-if="!auth.isAdmin" class="text-sm text-muted">Casters: claim matches and go live from the <RouterLink to="/admin/casting" class="text-accent hover:text-accent-strong">casting desk</RouterLink>.</p>
+      <p v-if="!auth.isAdmin" class="text-sm text-muted">Casters: claim matches and go live from the <RouterLink to="/admin/casting" class="link">casting desk</RouterLink>.</p>
       <div v-else-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="tiles" :count="3" /></div>
       <template v-else>
         <ul class="grid grid-cols-2 gap-3 xl:grid-cols-3">
@@ -61,7 +61,7 @@ const tiles = computed(() => {
           <p v-if="!next24.length" class="text-sm text-muted">No matches in the next 24 hours.</p>
           <ul v-else class="flex flex-col divide-y divide-line text-sm">
             <li v-for="m in next24" :key="m.id" class="flex flex-wrap items-center justify-between gap-2 py-2.5">
-              <RouterLink :to="`/matches/${m.id}`" class="font-heading text-base hover:text-accent">{{ m.home.tag }} vs {{ m.away.tag }}</RouterLink>
+              <RouterLink :to="`/matches/${m.id}`" class="font-heading text-base link-hover">{{ m.home.tag }} vs {{ m.away.tag }}</RouterLink>
               <span class="text-muted"><LeagueTime :iso="m.scheduledAt" /></span>
               <span :class="m.status === 'checkin_open' || m.status === 'live' ? 'text-win' : 'text-muted'">{{ checkinLabel[m.status] ?? m.status }}</span>
             </li>

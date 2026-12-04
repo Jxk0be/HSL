@@ -87,7 +87,7 @@ const review = (teamId: string, approve: boolean, note: string | null) =>
 
       <form
         v-if="ready && season?.status === 'complete' && auth.isOwner"
-        class="mb-6 flex flex-col gap-3 rounded-lg border border-line bg-surface p-4 sm:flex-row sm:items-end"
+        class="mb-6 flex flex-col gap-3 chamfer relative border border-line bg-surface p-4 sm:flex-row sm:items-end"
         @submit.prevent="createSeason"
       >
         <p class="text-sm text-muted sm:flex-1">{{ season.name }} is complete. Start the next one: it begins as a draft.</p>

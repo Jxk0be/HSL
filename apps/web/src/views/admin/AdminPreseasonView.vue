@@ -102,7 +102,7 @@ const answerOf = (t: (typeof teams.value)[number]) => (!t.invited ? ANSWER.none 
               </p>
               <div v-for="t in teams" :key="t.team.id" class="flex items-center gap-3 border-b border-line py-2">
                 <TeamLogo :tag="t.team.tag" :name="t.team.name" :logo-url="t.team.logoUrl" size="sm" decorative />
-                <RouterLink :to="`/teams/${t.team.id}`" class="min-w-0 flex-1 truncate hover:text-accent">{{ t.team.name }}</RouterLink>
+                <RouterLink :to="`/teams/${t.team.id}`" class="min-w-0 flex-1 truncate link-hover">{{ t.team.name }}</RouterLink>
                 <UiBadge :variant="answerOf(t).variant">{{ answerOf(t).label }}</UiBadge>
               </div>
             </div>
@@ -143,7 +143,7 @@ const answerOf = (t: (typeof teams.value)[number]) => (!t.invited ? ANSWER.none 
               reminders, check-in and full reporting, and show on the Casting desk. They never count toward standings or stats.
             </p>
             <p v-if="!pairings.length" class="text-muted">No pairings yet.</p>
-            <ul v-else class="flex flex-col divide-y divide-line rounded-lg border border-line">
+            <ul v-else class="flex flex-col divide-y divide-line chamfer relative border border-line">
               <li v-for="p in pairings" :key="p.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" :class="p.status === 'cancelled' ? 'opacity-60' : ''">
                 <span class="min-w-48 flex-1">
                   <span class="font-heading text-lg">{{ p.home.tag }} vs {{ p.away.tag }}</span>
@@ -152,7 +152,7 @@ const answerOf = (t: (typeof teams.value)[number]) => (!t.invited ? ANSWER.none 
                   </span>
                 </span>
                 <UiBadge v-if="p.status === 'cancelled'" variant="loss">Canceled</UiBadge>
-                <RouterLink v-else-if="p.match" :to="`/matches/${p.match.id}`" class="hover:text-accent">
+                <RouterLink v-else-if="p.match" :to="`/matches/${p.match.id}`" class="link-hover">
                   <LeagueTime :iso="p.match.scheduledAt" />
                 </RouterLink>
                 <UiBadge v-else-if="p.pending" variant="accent">Time proposed</UiBadge>

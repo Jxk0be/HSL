@@ -133,7 +133,7 @@ async function saveEdit(id: string, patch: Parameters<typeof sm.updateMatch>[1])
         <div class="flex flex-wrap items-center justify-between gap-2">
           <h3 id="saved-title" class="font-heading text-xl">Saved schedule <UiBadge variant="win">{{ existing.length }} matches</UiBadge></h3>
         </div>
-        <div class="max-h-[28rem] overflow-auto rounded-lg border border-line bg-surface">
+        <div class="max-h-[28rem] overflow-auto chamfer relative border border-line bg-surface">
           <table class="w-full text-sm">
             <caption class="sr-only">Saved regular-season matches</caption>
             <thead class="sticky top-0 bg-surface">
@@ -177,7 +177,7 @@ async function saveEdit(id: string, patch: Parameters<typeof sm.updateMatch>[1])
             </UiButton>
           </div>
         </div>
-        <div class="overflow-x-auto rounded-lg border border-line bg-surface">
+        <div class="overflow-x-auto chamfer relative border border-line bg-surface">
           <table class="w-full text-xs">
             <caption class="sr-only">Schedule preview: each team's opponents per week (vs = home, @ = away)</caption>
             <thead>

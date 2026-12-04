@@ -148,19 +148,19 @@ function shots(n: number) {
           <!-- Open fields -->
           <section aria-labelledby="open-title">
             <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
-              <h2 id="open-title" class="eyebrow text-accent">To settle ({{ open.length }})</h2>
+              <h2 id="open-title" class="eyebrow-line text-muted">To settle ({{ open.length }})</h2>
               <p class="text-xs text-muted">
                 Keys: <kbd class="kbd">1</kbd> {{ match.home.tag }} value · <kbd class="kbd">2</kbd> {{ match.away.tag }} value ·
                 <kbd class="kbd">E</kbd> enter a value · <kbd class="kbd">N</kbd> next
               </p>
             </div>
-            <p v-if="!open.length" class="rounded-lg border border-line bg-surface px-4 py-3 text-sm text-muted">Everything on this match is settled.</p>
+            <p v-if="!open.length" class="chamfer relative border border-line bg-surface px-4 py-3 text-sm text-muted">Everything on this match is settled.</p>
             <ul v-else class="flex flex-col gap-2">
               <li
                 v-for="(r, i) in open"
                 :id="`mm-${r.id}`"
                 :key="r.id"
-                class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border bg-surface px-4 py-3"
+                class="flex flex-wrap items-center gap-x-4 gap-y-2 chamfer relative border bg-surface px-4 py-3"
                 :class="i === active ? 'border-accent' : 'border-line'"
                 @click="active = i"
               >
@@ -180,24 +180,24 @@ function shots(n: number) {
                 <form v-else class="flex flex-wrap items-end gap-2" @submit.prevent="settle(r, 'custom', custom)">
                   <label class="flex flex-col gap-1 text-xs">
                     <span class="text-muted">{{ FIELD[r.field] ?? r.field }}</span>
-                    <select v-if="r.field === 'mode'" :id="`mm-input-${r.id}`" v-model="custom" class="h-9 rounded-md border border-line-strong bg-surface-2 px-2 text-sm">
+                    <select v-if="r.field === 'mode'" :id="`mm-input-${r.id}`" v-model="custom" class="h-9 border border-line-strong bg-surface-2 px-2 text-sm">
                       <option value="">Choose…</option>
                       <option v-for="m in modes" :key="m.id" :value="m.name">{{ m.name }}</option>
                     </select>
-                    <select v-else-if="r.field === 'map'" :id="`mm-input-${r.id}`" v-model="custom" class="h-9 rounded-md border border-line-strong bg-surface-2 px-2 text-sm">
+                    <select v-else-if="r.field === 'map'" :id="`mm-input-${r.id}`" v-model="custom" class="h-9 border border-line-strong bg-surface-2 px-2 text-sm">
                       <option value="">Choose…</option>
                       <option v-for="m in maps" :key="m.id" :value="m.name">{{ m.name }}</option>
                     </select>
-                    <select v-else-if="r.field === 'played'" :id="`mm-input-${r.id}`" v-model="custom" class="h-9 rounded-md border border-line-strong bg-surface-2 px-2 text-sm">
+                    <select v-else-if="r.field === 'played'" :id="`mm-input-${r.id}`" v-model="custom" class="h-9 border border-line-strong bg-surface-2 px-2 text-sm">
                       <option value="">Choose…</option>
                       <template v-if="r.kind === 'map_score'"><option value="played">Played</option><option value="not reported">Not played</option></template>
                       <template v-else><option value="listed">Played</option><option value="not listed">Didn’t play</option></template>
                     </select>
-                    <select v-else-if="r.field === 'team'" :id="`mm-input-${r.id}`" v-model="custom" class="h-9 rounded-md border border-line-strong bg-surface-2 px-2 text-sm">
+                    <select v-else-if="r.field === 'team'" :id="`mm-input-${r.id}`" v-model="custom" class="h-9 border border-line-strong bg-surface-2 px-2 text-sm">
                       <option :value="match.home.id">{{ match.home.tag }}</option>
                       <option :value="match.away.id">{{ match.away.tag }}</option>
                     </select>
-                    <input v-else :id="`mm-input-${r.id}`" v-model="custom" inputmode="numeric" class="tnum h-9 w-28 rounded-md border border-line-strong bg-surface-2 px-2 text-sm" />
+                    <input v-else :id="`mm-input-${r.id}`" v-model="custom" inputmode="numeric" class="tnum h-9 w-28 border border-line-strong bg-surface-2 px-2 text-sm" />
                   </label>
                   <UiButton type="submit" size="sm" :disabled="busy || !custom">Save</UiButton>
                   <UiButton size="sm" variant="ghost" @click="editing = null">Cancel</UiButton>
@@ -209,8 +209,8 @@ function shots(n: number) {
 
           <!-- Both reports, side by side, per map -->
           <section aria-labelledby="reports-title" class="flex flex-col gap-6">
-            <h2 id="reports-title" class="eyebrow text-accent">Both reports</h2>
-            <article v-for="n in mapNumbers" :key="n" class="rounded-lg border border-line bg-surface p-4" :aria-labelledby="`rep-map-${n}`">
+            <h2 id="reports-title" class="eyebrow-line text-muted">Both reports</h2>
+            <article v-for="n in mapNumbers" :key="n" class="chamfer relative border border-line bg-surface p-4" :aria-labelledby="`rep-map-${n}`">
               <h3 :id="`rep-map-${n}`" class="font-heading text-lg">Map {{ n }}</h3>
               <div class="mt-3 grid gap-4 md:grid-cols-2">
                 <div v-for="side in (['home', 'away'] as const)" :key="side">

@@ -210,17 +210,6 @@
   background-size: 180px 180px;
 }
 
-/* LEGACY-STRIPES (removed once every page group is restyled) */
-@utility texture-stripes {
-  background-image: var(--crack-bone);
-  background-size: 180px 180px;
-}
-@utility texture-stripes-brand {
-  background-image: var(--crack-ink);
-  background-size: 180px 180px;
-}
-/* END-LEGACY */
-
 /* Inline text links: bone with a quiet hairline underline that brightens on hover (never gold). */
 @utility link {
   color: var(--color-text);

@@ -113,10 +113,10 @@ async function cancel(m: AdminMatch) {
     <PublicLogNotice />
     <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="table" :count="6" /></div>
     <UiEmptyState v-else-if="!filtered.length" title="No matches" description="Nothing matches those filters." />
-    <ul v-else class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+    <ul v-else class="flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
       <li v-for="m in filtered" :key="m.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm" :class="isRecused(m.homeTeamId, m.awayTeamId) ? 'opacity-70' : ''">
         <span class="min-w-48 flex-1">
-          <RouterLink :to="`/matches/${m.id}`" class="font-medium hover:text-accent">{{ team(m.homeTeamId).tag }} vs {{ team(m.awayTeamId).tag }}</RouterLink>
+          <RouterLink :to="`/matches/${m.id}`" class="font-medium link-hover">{{ team(m.homeTeamId).tag }} vs {{ team(m.awayTeamId).tag }}</RouterLink>
           <span class="block text-xs text-muted">{{ weekLabel(m.week) }}<template v-if="m.stage === 'playoff'"> · playoffs</template> · <LeagueTime :iso="m.scheduledAt" /></span>
         </span>
         <UiBadge :variant="m.status === 'confirmed' ? 'win' : ['disputed', 'forfeit', 'cancelled'].includes(m.status) ? 'loss' : 'neutral'">{{ m.status.replace('_', ' ') }}</UiBadge>
@@ -126,7 +126,7 @@ async function cancel(m: AdminMatch) {
           <UiButton size="sm" variant="ghost" @click="editResult(m)">Result</UiButton>
           <UiButton v-if="m.status !== 'scheduled'" size="sm" variant="ghost" @click="clearResult(m)">Clear</UiButton>
           <select
-            class="h-8 rounded-md border border-line-strong bg-surface-2 px-2 text-xs"
+            class="h-8 border border-line-strong bg-surface-2 px-2 text-xs"
             :aria-label="`Record a forfeit for ${team(m.homeTeamId).tag} vs ${team(m.awayTeamId).tag}`"
             @change="forfeit(m, ($event.target as HTMLSelectElement).value); ($event.target as HTMLSelectElement).value = ''"
           >

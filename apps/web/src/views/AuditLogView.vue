@@ -55,7 +55,7 @@ const when = (iso: string | null) =>
       </div>
       <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="list" :count="10" /></div>
       <UiEmptyState v-else-if="rows.length === 0" title="Nothing logged yet" description="Staff actions appear here as they happen." />
-      <ol v-else class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+      <ol v-else class="flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
         <li v-for="r in rows" :key="r.id ?? 0" class="flex flex-col gap-1 px-4 py-3 sm:flex-row sm:items-start sm:gap-4">
           <time :datetime="r.created_at ?? undefined" class="tnum shrink-0 text-xs text-muted sm:w-40 sm:pt-0.5">{{ when(r.created_at) }}</time>
           <p class="min-w-0 flex-1 text-sm break-words">{{ r.summary }}</p>

@@ -115,10 +115,10 @@ async function issuePenalty() {
       <UiTabs v-else v-model="tab" label="Dispute status" :tabs="tabs">
         <UiEmptyState v-if="!shown.length" :title="tab === 'open' ? 'No open disputes' : 'No resolved disputes yet'" />
         <ul v-else class="flex flex-col gap-4">
-          <li v-for="r in shown" :key="r.id" class="rounded-lg border border-line bg-surface p-4 sm:p-5" :class="recused(r) ? 'opacity-70' : ''">
+          <li v-for="r in shown" :key="r.id" class="chamfer relative border border-line bg-surface p-4 sm:p-5" :class="recused(r) ? 'opacity-70' : ''">
             <div class="flex flex-wrap items-start justify-between gap-3">
               <div>
-                <RouterLink :to="`/matches/${r.matchId}`" class="font-heading text-xl hover:text-accent">{{ r.match.home.tag }} vs {{ r.match.away.tag }}</RouterLink>
+                <RouterLink :to="`/matches/${r.matchId}`" class="font-heading text-xl link-hover">{{ r.match.home.tag }} vs {{ r.match.away.tag }}</RouterLink>
                 <p class="text-xs text-muted">
                   {{ weekLabel(r.match.week) }} · <LeagueTime :iso="r.match.scheduledAt" /> · opened by {{ r.openedBy }} ({{ teamOf(r, r.teamId).tag }}) <LeagueTime :iso="r.createdAt" />
                 </p>
@@ -131,7 +131,7 @@ async function issuePenalty() {
             </div>
 
             <p class="mt-3 text-sm whitespace-pre-line">{{ r.reason }}</p>
-            <p class="mt-1 text-xs text-muted">Discuss it with both captains on the <RouterLink :to="`/matches/${r.matchId}`" class="text-accent hover:text-accent-strong">match page</RouterLink>.</p>
+            <p class="mt-1 text-xs text-muted">Discuss it with both captains on the <RouterLink :to="`/matches/${r.matchId}`" class="link">match page</RouterLink>.</p>
 
             <div v-if="r.evidence.length" class="mt-3 flex flex-col gap-2">
               <p class="eyebrow text-muted">Evidence</p>
@@ -141,19 +141,19 @@ async function issuePenalty() {
               />
               <ul class="flex flex-col gap-1 text-sm">
                 <li v-for="e in r.evidence.filter((x) => x.url)" :key="e.id">
-                  <a :href="e.url!" target="_blank" rel="noopener noreferrer" class="text-accent hover:text-accent-strong">{{ e.note || e.url }}</a>
+                  <a :href="e.url!" target="_blank" rel="noopener noreferrer" class="link">{{ e.note || e.url }}</a>
                 </li>
               </ul>
             </div>
 
-            <p v-if="r.resolution" class="mt-3 rounded-md border border-line bg-surface-2 px-3 py-2 text-sm"><strong class="text-accent">Decision:</strong> {{ r.resolution }}</p>
+            <p v-if="r.resolution" class="mt-3 border border-line bg-surface-2 px-3 py-2 text-sm"><strong class="text-text">Decision:</strong> {{ r.resolution }}</p>
 
             <div class="mt-4 border-t border-line pt-4">
               <RecusedNotice v-if="recused(r)" />
               <template v-else-if="r.status === 'open'">
                 <label class="flex flex-col gap-1.5 text-sm">
                   <span class="font-medium">Decision (shown publicly)</span>
-                  <textarea v-model="resolution[r.id]" rows="3" class="rounded-md border border-line-strong bg-surface-2 px-3 py-2 text-sm focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent" />
+                  <textarea v-model="resolution[r.id]" rows="3" class="border border-line-strong bg-surface-2 px-3 py-2 text-sm focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent" />
                 </label>
                 <div class="mt-3 flex flex-wrap gap-2">
                   <UiButton :disabled="busy" @click="resolve(r)">Resolve</UiButton>
@@ -177,20 +177,20 @@ async function issuePenalty() {
       <form v-if="penaltyFor" class="flex flex-col gap-4" @submit.prevent="issuePenalty">
         <label class="flex flex-col gap-1.5 text-sm">
           <span class="font-medium">Team</span>
-          <select v-model="penalty.teamId" class="h-10 rounded-md border border-line-strong bg-surface-2 px-3">
+          <select v-model="penalty.teamId" class="h-10 border border-line-strong bg-surface-2 px-3">
             <option :value="penaltyFor.match.home.id">{{ penaltyFor.match.home.name }}</option>
             <option :value="penaltyFor.match.away.id">{{ penaltyFor.match.away.name }}</option>
           </select>
         </label>
         <label class="flex flex-col gap-1.5 text-sm">
           <span class="font-medium">Penalty</span>
-          <select v-model="penalty.type" class="h-10 rounded-md border border-line-strong bg-surface-2 px-3">
+          <select v-model="penalty.type" class="h-10 border border-line-strong bg-surface-2 px-3">
             <option v-for="p in PENALTIES" :key="p.value" :value="p.value">{{ p.label }}</option>
           </select>
         </label>
         <label class="flex flex-col gap-1.5 text-sm">
           <span class="font-medium">Note (rule number and reason)</span>
-          <textarea v-model="penalty.note" rows="3" class="rounded-md border border-line-strong bg-surface-2 px-3 py-2" />
+          <textarea v-model="penalty.note" rows="3" class="border border-line-strong bg-surface-2 px-3 py-2" />
         </label>
         <p class="text-xs text-muted">A forfeit penalty is a record only; use the Forfeit buttons to change the result.</p>
         <PublicLogNotice />

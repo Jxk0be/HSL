@@ -110,11 +110,11 @@ async function clearFlag(p: ContentPlayer) {
     <div class="max-w-sm"><UiInput v-model="query" label="Search players" placeholder="Discord name or Activision ID" hint="Empty shows banned players and players marked as having incomplete stats." /></div>
     <PublicLogNotice />
     <UiSkeleton v-if="loading" :lines="5" />
-    <ul v-else class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+    <ul v-else class="flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
       <li v-if="!players.length" class="px-4 py-3 text-sm text-muted">{{ query ? 'No players found.' : 'Nobody is banned or flagged.' }}</li>
       <li v-for="p in players" :key="p.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
         <span class="min-w-48 flex-1">
-          <RouterLink :to="`/players/${p.id}`" class="font-medium hover:text-accent">{{ p.name }}</RouterLink>
+          <RouterLink :to="`/players/${p.id}`" class="font-medium link-hover">{{ p.name }}</RouterLink>
           <span class="block text-xs text-muted">{{ p.activisionId ?? 'No Activision ID' }}<template v-if="p.team"> · {{ p.team.tag }}</template></span>
         </span>
         <UiBadge v-if="banned(p)" variant="loss">Banned until <LeagueTime :iso="p.bannedUntil!" /></UiBadge>
@@ -135,11 +135,11 @@ async function clearFlag(p: ContentPlayer) {
       <form class="flex flex-col gap-4" @submit.prevent="save">
         <label v-if="!form.lift" class="flex flex-col gap-1.5 text-sm">
           <span class="font-medium">Banned through (Eastern)</span>
-          <input v-model="form.until" type="date" class="h-10 rounded-md border border-line-strong bg-surface-2 px-3 focus-visible:outline-2 focus-visible:outline-accent" />
+          <input v-model="form.until" type="date" class="h-10 border border-line-strong bg-surface-2 px-3 focus-visible:outline-2 focus-visible:outline-accent" />
         </label>
         <label class="flex flex-col gap-1.5 text-sm">
           <span class="font-medium">Reason (rule number and what happened)</span>
-          <textarea v-model="form.reason" rows="3" class="rounded-md border border-line-strong bg-surface-2 px-3 py-2 focus-visible:outline-2 focus-visible:outline-accent" />
+          <textarea v-model="form.reason" rows="3" class="border border-line-strong bg-surface-2 px-3 py-2 focus-visible:outline-2 focus-visible:outline-accent" />
         </label>
         <p class="text-xs text-muted">A banned player can’t join or play for a team. The reason is recorded as a public penalty.</p>
         <PublicLogNotice />
@@ -161,7 +161,7 @@ async function clearFlag(p: ContentPlayer) {
             Permanently deletes their site account: profile, roster spot, free agent post and invites. They can sign up again
             with Discord later, as a new account. This can't be undone.
           </p>
-          <p class="rounded-md border border-line bg-surface-2 px-3 py-2 text-xs text-muted">
+          <p class="border border-line bg-surface-2 px-3 py-2 text-xs text-muted">
             Not possible for staff, current captains, your own teammates, or anyone with league history (stats, reports, check-ins,
             disputes, 8s, a team they captained). Ban those players instead so the records stay intact.
           </p>
@@ -188,7 +188,7 @@ async function clearFlag(p: ContentPlayer) {
     <UiModal v-model="flagOpen" :title="flagTarget ? `Mark ${flagTarget.name}'s stats incomplete` : 'Mark stats incomplete'" size="sm">
       <form class="flex flex-col gap-4" @submit.prevent="saveFlag">
         <p class="text-sm text-muted">
-          Shows an <span class="text-accent">Incomplete data</span> mark on their row of this season's leaderboard. Their stats stay
+          Shows an <span class="font-semibold text-text">Incomplete data</span> mark on their row of this season's leaderboard. Their stats stay
           listed. Use it when we couldn't get their numbers for a match.
         </p>
         <UiInput v-model="flagNote" label="Note (shown publicly when hovering the mark)" placeholder="e.g. Week 3 vs ELO: scoreboard lost" hint="Optional, up to 200 characters." />

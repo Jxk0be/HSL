@@ -107,14 +107,14 @@ const ready = useReady(() => g.loading.value)
       <section aria-labelledby="modes-title">
         <h3 id="modes-title" class="eyebrow mb-3 text-muted">1. Modes</h3>
         <ul class="flex flex-col gap-1" role="list">
-          <li v-if="g.modes.value.length === 0" class="rounded-md border border-dashed border-line-strong px-3 py-3 text-sm text-muted">
+          <li v-if="g.modes.value.length === 0" class="border border-dashed border-line-strong px-3 py-3 text-sm text-muted">
             No modes yet. Add Hardpoint, Search and Destroy, Control…
           </li>
           <li v-for="(m, i) in g.modes.value" :key="m.id" class="group flex items-center gap-1">
             <button
               type="button"
-              class="flex min-w-0 flex-1 items-center gap-2 rounded-md border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-accent"
-              :class="m.id === selectedId ? 'border-accent-dim bg-accent-soft text-text' : 'border-line bg-surface hover:border-line-strong'"
+              class="flex min-w-0 flex-1 items-center gap-2 border px-3 py-2 text-left text-sm transition-colors focus-visible:outline-2 focus-visible:outline-accent"
+              :class="m.id === selectedId ? 'border-text bg-surface-2 text-text' : 'border-line bg-surface hover:border-line-strong'"
               :aria-pressed="m.id === selectedId"
               @click="selectedId = m.id"
             >
@@ -124,14 +124,14 @@ const ready = useReady(() => g.loading.value)
             <span class="flex flex-col">
               <button
                 type="button"
-                class="grid h-4 w-6 place-items-center text-xs text-muted hover:text-accent disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-accent"
+                class="grid h-4 w-6 place-items-center text-xs text-muted link-hover disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-accent"
                 :disabled="i === 0 || g.busy.value"
                 :aria-label="`Move ${m.name} up`"
                 @click="moveMode(i, -1)"
               ><span aria-hidden="true">▲</span></button>
               <button
                 type="button"
-                class="grid h-4 w-6 place-items-center text-xs text-muted hover:text-accent disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-accent"
+                class="grid h-4 w-6 place-items-center text-xs text-muted link-hover disabled:opacity-30 focus-visible:outline-2 focus-visible:outline-accent"
                 :disabled="i === g.modes.value.length - 1 || g.busy.value"
                 :aria-label="`Move ${m.name} down`"
                 @click="moveMode(i, 1)"
@@ -146,7 +146,7 @@ const ready = useReady(() => g.loading.value)
       </section>
 
       <!-- Maps in the selected mode -->
-      <section aria-labelledby="pool-title" class="rounded-lg border border-line bg-surface p-4 sm:p-5">
+      <section aria-labelledby="pool-title" class="chamfer relative border border-line bg-surface p-4 sm:p-5">
         <template v-if="selected">
           <div class="flex flex-wrap items-center gap-3">
             <h3 id="pool-title" class="flex-1 font-heading text-xl">
@@ -164,7 +164,7 @@ const ready = useReady(() => g.loading.value)
             </UiButton>
           </div>
 
-          <ul class="mt-4 flex flex-col divide-y divide-line rounded-md border border-line">
+          <ul class="mt-4 flex flex-col divide-y divide-line border border-line">
             <li v-if="poolMaps.length === 0" class="px-4 py-3 text-sm text-muted">No maps in {{ selected.name }} yet. Add the first one below.</li>
             <li v-for="m in poolMaps" :key="m.id" class="flex items-center gap-3 px-4 py-2.5 text-sm">
               <span class="flex-1">{{ m.name }}</span>
@@ -192,23 +192,23 @@ const ready = useReady(() => g.loading.value)
     </div>
 
     <!-- Artwork -->
-    <section v-if="ready && activeMaps.length" aria-labelledby="art-title" class="rounded-lg border border-line bg-surface p-4 sm:p-5">
+    <section v-if="ready && activeMaps.length" aria-labelledby="art-title" class="chamfer relative border border-line bg-surface p-4 sm:p-5">
       <h3 id="art-title" class="font-heading text-xl"><span class="eyebrow block text-muted">3. Artwork</span>Map pool cards</h3>
       <p class="mt-1 text-sm text-muted">
-        The background on each map's card on the public <RouterLink to="/maps" class="text-accent hover:text-accent-strong">Map pool</RouterLink> page.
+        The background on each map's card on the public <RouterLink to="/maps" class="link">Map pool</RouterLink> page.
         Use a wide screenshot (16:9); it's compressed to WebP. Maps without an upload use the art bundled with the site, if any.
       </p>
       <ul class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="list">
-        <li v-for="m in activeMaps" :key="m.id" class="flex items-center gap-3 rounded-md border border-line bg-surface-2 p-2">
-          <div class="relative aspect-[16/7] w-28 shrink-0 overflow-hidden rounded-sm bg-surface-3">
+        <li v-for="m in activeMaps" :key="m.id" class="flex items-center gap-3 border border-line bg-surface-2 p-2">
+          <div class="relative aspect-[16/7] w-28 shrink-0 overflow-hidden bg-surface-3">
             <img v-if="mapArt(m)" :src="mapArt(m)!.srcSm ?? mapArt(m)!.src" alt="" class="size-full object-cover" loading="lazy" />
-            <span v-else class="texture-stripes absolute inset-0" aria-hidden="true" />
+            <span v-else class="texture-crack absolute inset-0" aria-hidden="true" />
           </div>
           <div class="min-w-0 flex-1">
             <p class="truncate font-medium">{{ m.name }}</p>
             <p class="text-xs text-muted">{{ mapArt(m) ? (mapArt(m)!.custom ? 'Uploaded' : 'Default art') : 'No art yet' }}</p>
             <div class="mt-1.5 flex flex-wrap gap-x-3 gap-y-1 text-xs">
-              <label class="cursor-pointer font-semibold text-accent hover:text-accent-strong focus-within:outline-2 focus-within:outline-accent">
+              <label class="cursor-pointer font-semibold link focus-within:outline-2 focus-within:outline-accent">
                 {{ uploadingId === m.id ? 'Uploading…' : 'Upload' }}
                 <input
                   type="file"

@@ -149,9 +149,9 @@ async function create() {
           From the standings: series wins, map differential, head-to-head, deciding-map rounds. Teams flagged
           as tied after every tiebreak need an admin decision; use the arrows to set their order.
         </p>
-        <ol class="mt-3 flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+        <ol class="mt-3 flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
           <li v-for="(id, i) in seeds" :key="id" class="flex items-center gap-3 px-4 py-2 text-sm">
-            <span class="tnum w-6 font-mono text-accent">{{ i + 1 }}</span>
+            <span class="tnum w-6 font-mono text-muted">{{ i + 1 }}</span>
             <span class="flex-1">{{ name(id) }}</span>
             <UiBadge v-if="needsDecision.includes(id)" variant="accent">Tied: admin decides</UiBadge>
             <span v-if="canEdit" class="flex gap-1">
@@ -166,7 +166,7 @@ async function create() {
       <section v-for="r in rounds" :key="r" :aria-labelledby="`round-${r}`">
         <h3 :id="`round-${r}`" class="font-heading text-xl">{{ roundName(r) }}</h3>
         <ul class="mt-2 flex flex-col gap-2">
-          <li v-for="m in playoffMatches.filter((x) => x.playoffRound === r)" :key="m.id" class="flex flex-wrap items-center gap-3 rounded-md border border-line bg-surface px-4 py-2.5 text-sm">
+          <li v-for="m in playoffMatches.filter((x) => x.playoffRound === r)" :key="m.id" class="flex flex-wrap items-center gap-3 border border-line bg-surface px-4 py-2.5 text-sm">
             <span class="flex-1">{{ name(m.homeTeamId) }} <span class="text-muted">vs</span> {{ name(m.awayTeamId) }}</span>
             <span class="text-xs text-muted">
               <template v-if="m.timeTbd">Time TBD · by {{ formatLeagueTime(m.scheduledAt, season.timezone) }}</template>
@@ -179,7 +179,7 @@ async function create() {
       </section>
 
       <!-- Create the next round -->
-      <section v-if="canEdit && !finished && (lastRound === 0 || lastRoundDone)" aria-labelledby="next-title" class="rounded-lg border border-line bg-surface p-5">
+      <section v-if="canEdit && !finished && (lastRound === 0 || lastRoundDone)" aria-labelledby="next-title" class="chamfer relative border border-line bg-surface p-5">
         <h3 id="next-title" class="font-heading text-xl">Create {{ roundName(nextRound) }}</h3>
         <ul class="mt-3 flex flex-col gap-3">
           <li v-for="(p, i) in pairs" :key="i" class="grid gap-2 sm:grid-cols-2">

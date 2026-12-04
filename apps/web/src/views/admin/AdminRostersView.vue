@@ -40,14 +40,14 @@ async function review(q: RosterRequestRow, approve: boolean) {
       <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="list" :count="4" /></div>
       <UiEmptyState v-else-if="!rows.length" title="No pending requests" description="Captains request emergency subs from the match page." />
       <ul v-else class="flex flex-col gap-3">
-        <li v-for="q in rows" :key="q.id" class="rounded-lg border border-line bg-surface p-4" :class="recused(q) ? 'opacity-70' : ''">
+        <li v-for="q in rows" :key="q.id" class="chamfer relative border border-line bg-surface p-4" :class="recused(q) ? 'opacity-70' : ''">
           <div class="flex flex-wrap items-start justify-between gap-3">
             <div>
               <p class="font-heading text-lg">{{ TYPE[q.type] }}: {{ q.player }}</p>
               <p class="text-sm text-muted">
-                <RouterLink :to="`/teams/${q.team.id}`" class="hover:text-accent">{{ q.team.name }} [{{ q.team.tag }}]</RouterLink>
+                <RouterLink :to="`/teams/${q.team.id}`" class="link-hover">{{ q.team.name }} [{{ q.team.tag }}]</RouterLink>
                 <template v-if="q.match">
-                  · for <RouterLink :to="`/matches/${q.match.id}`" class="hover:text-accent">{{ q.match.home.tag }} vs {{ q.match.away.tag }}</RouterLink>,
+                  · for <RouterLink :to="`/matches/${q.match.id}`" class="link-hover">{{ q.match.home.tag }} vs {{ q.match.away.tag }}</RouterLink>,
                   {{ weekLabel(q.match.week).toLowerCase() }}, <LeagueTime :iso="q.match.scheduledAt" />
                 </template>
               </p>
@@ -73,7 +73,7 @@ async function review(q: RosterRequestRow, approve: boolean) {
             <div v-else class="flex flex-wrap items-end gap-2">
               <label class="flex min-w-56 flex-1 flex-col gap-1 text-xs">
                 <span class="text-muted">Note for the captain (optional)</span>
-                <input v-model="notes[q.id]" class="h-9 rounded-md border border-line-strong bg-surface-2 px-2 text-sm focus-visible:outline-2 focus-visible:outline-accent" />
+                <input v-model="notes[q.id]" class="h-9 border border-line-strong bg-surface-2 px-2 text-sm focus-visible:outline-2 focus-visible:outline-accent" />
               </label>
               <UiButton size="sm" :disabled="busy || !q.playerAccepted" :title="q.playerAccepted ? undefined : 'The player has to accept first'" @click="review(q, true)">Approve</UiButton>
               <UiButton size="sm" variant="danger" :disabled="busy" @click="review(q, false)">Deny</UiButton>

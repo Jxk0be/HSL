@@ -36,11 +36,11 @@ async function remove(p: ContentPost) {
     <UiCheckbox v-model="activeOnly" label="Active posts only" />
     <PublicLogNotice />
     <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="list" :count="5" /></div>
-    <ul v-else class="flex flex-col divide-y divide-line rounded-lg border border-line bg-surface">
+    <ul v-else class="flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
       <li v-if="!shown.length" class="px-4 py-3 text-sm text-muted">No posts.</li>
       <li v-for="p in shown" :key="p.id" class="flex flex-wrap items-start gap-x-4 gap-y-2 px-4 py-3 text-sm">
         <span class="min-w-48 flex-1">
-          <RouterLink :to="`/players/${p.userId}`" class="font-medium hover:text-accent">{{ p.player }}</RouterLink>
+          <RouterLink :to="`/players/${p.userId}`" class="font-medium link-hover">{{ p.player }}</RouterLink>
           <span class="block text-xs text-muted">{{ p.platform }}<template v-if="p.role"> · {{ p.role }}</template> · <LeagueTime :iso="p.createdAt" /></span>
           <span v-if="p.note" class="mt-1 block text-muted">{{ p.note }}</span>
         </span>

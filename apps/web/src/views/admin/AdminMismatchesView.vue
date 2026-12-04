@@ -25,8 +25,8 @@ const ready = useReady(() => loading.value)
           <component
             :is="q.recused ? 'div' : 'RouterLink'"
             :to="q.recused ? undefined : `/admin/mismatches/${q.match_id}`"
-            class="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-lg border border-line bg-surface p-4"
-            :class="q.recused ? 'opacity-60' : 'transition-colors hover:border-accent-dim focus-visible:outline-2 focus-visible:outline-accent'"
+            class="flex flex-wrap items-center gap-x-4 gap-y-2 chamfer relative border border-line bg-surface p-4"
+            :class="q.recused ? 'opacity-60' : 'transition-colors hover:border-line-strong focus-visible:outline-2 focus-visible:outline-accent'"
           >
             <span class="min-w-0 flex-1">
               <span class="block font-heading text-lg">{{ q.home.tag }} vs {{ q.away.tag }}</span>
@@ -35,7 +35,7 @@ const ready = useReady(() => loading.value)
             <UiBadge v-if="q.map_fields" variant="loss">{{ q.map_fields }} map {{ q.map_fields === 1 ? 'field' : 'fields' }}</UiBadge>
             <UiBadge v-if="q.player_fields" variant="accent">{{ q.player_fields }} player {{ q.player_fields === 1 ? 'stat' : 'stats' }}</UiBadge>
             <RecusedNotice v-if="q.recused" />
-            <span v-else class="text-sm text-accent">Settle <span aria-hidden="true">→</span></span>
+            <span v-else class="text-sm font-semibold text-text">Settle <span aria-hidden="true">→</span></span>
           </component>
         </li>
       </ul>

@@ -93,7 +93,7 @@ function submit() {
 
 <template>
   <form class="flex flex-col gap-6" @submit.prevent="submit">
-    <p v-if="readonly" class="rounded-md border border-line-strong bg-surface-2 px-4 py-3 text-sm text-muted">
+    <p v-if="readonly" class="border border-line-strong bg-surface-2 px-4 py-3 text-sm text-muted">
       Only Admins can change season settings. You can view them here.
     </p>
     <fieldset :disabled="readonly" class="contents">
@@ -119,13 +119,13 @@ function submit() {
       <div>
         <p class="eyebrow mb-2 text-muted">Season banner</p>
         <div class="flex flex-col gap-3 sm:flex-row sm:items-start">
-          <div class="aspect-video w-full max-w-sm overflow-hidden rounded-lg border border-line bg-surface-2 texture-stripes">
+          <div class="chamfer texture-crack relative aspect-video w-full max-w-sm overflow-hidden border border-line bg-surface-2">
             <img v-if="season.banner_url" :src="season.banner_url" alt="Current season banner" class="size-full object-cover" />
           </div>
           <div class="flex flex-col gap-2 text-sm text-muted">
             <p>Shown at the top of the season page. Use a wide 16:9 image; it's converted to WebP (1920px max).</p>
             <div v-if="!readonly" class="flex flex-wrap gap-2">
-              <label class="inline-flex h-11 cursor-pointer items-center rounded-md border border-line bg-chip px-4 font-heading text-sm tracking-wide text-text uppercase hover:border-line-strong focus-within:outline-2 focus-within:outline-accent">
+              <label class="inline-flex h-11 cursor-pointer items-center border border-line bg-chip px-4 font-heading text-sm tracking-wide text-text uppercase hover:border-line-strong focus-within:outline-2 focus-within:outline-accent">
                 {{ season.banner_url ? 'Replace banner' : 'Upload banner' }}
                 <input type="file" accept="image/png,image/jpeg,image/webp" class="sr-only" :disabled="busy" @change="onBanner" />
               </label>
