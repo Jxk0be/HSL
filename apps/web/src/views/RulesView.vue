@@ -156,7 +156,7 @@ function mobileJump(number: string) {
     <header class="border-b border-line">
       <div class="mx-auto max-w-7xl px-4 pt-10 pb-8 sm:px-6 sm:pt-14">
         <div v-if="seasonLoading" class="skeleton h-4 w-32 rounded-sm" aria-hidden="true" />
-        <p v-else class="eyebrow-line text-muted">{{ season?.name ?? site.name }}</p>
+        <p v-else class="eyebrow-line text-accent">{{ season?.name ?? site.name }}</p>
         <h1 class="mt-2 font-heading text-4xl sm:text-6xl">Official Rulebook</h1>
         <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
           <span v-if="book.effective">Effective {{ book.effective }}</span>
@@ -191,7 +191,7 @@ function mobileJump(number: string) {
           <ol class="mt-3 flex flex-col divide-y divide-line" @click="onChangeClick">
             <li v-for="(c, i) in changes" :key="i" class="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:gap-4">
               <span class="flex shrink-0 items-center gap-2 sm:w-44">
-                <time v-if="c.date" class="tnum font-heading text-sm whitespace-nowrap text-text">{{ c.date }}</time>
+                <time v-if="c.date" class="tnum font-heading text-sm whitespace-nowrap text-accent">{{ c.date }}</time>
                 <UiBadge v-if="isNew(c.date)" variant="accent">New</UiBadge>
               </span>
               <!-- eslint-disable-next-line vue/no-v-html -- sanitized inline fragment; rule numbers are links -->
@@ -212,11 +212,11 @@ function mobileJump(number: string) {
               <a
                 :href="`#${s.number}`"
                 class="-ml-px flex gap-3 border-l-2 py-1.5 pl-4 text-sm transition-colors"
-                :class="active === s.number && !searching ? 'border-text text-text' : 'border-transparent text-muted hover:text-text'"
+                :class="active === s.number && !searching ? 'border-accent text-text' : 'border-transparent text-muted hover:text-text'"
                 :aria-current="active === s.number && !searching ? 'location' : undefined"
                 @click.prevent="jump(s.number)"
               >
-                <span class="tnum w-5 text-faint">{{ s.number }}</span>
+                <span class="tnum w-5" :class="active === s.number && !searching ? 'text-accent' : 'text-faint'">{{ s.number }}</span>
                 <span>{{ s.title }}</span>
               </a>
             </li>
@@ -254,7 +254,7 @@ function mobileJump(number: string) {
                   class="flex gap-3 px-4 py-2.5 text-sm text-muted hover:bg-surface-2 hover:text-text"
                   @click.prevent="mobileJump(s.number)"
                 >
-                  <span class="tnum w-5 text-faint">{{ s.number }}</span>{{ s.title }}
+                  <span class="tnum w-5 text-accent">{{ s.number }}</span>{{ s.title }}
                 </a>
               </li>
             </ol>
@@ -268,7 +268,7 @@ function mobileJump(number: string) {
           </p>
           <section v-for="g in resultSections" :key="g.number" class="chamfer relative mb-6 border border-line bg-surface p-4 sm:p-6 print:[clip-path:none]">
             <h2 class="mb-2 flex items-baseline gap-3 font-heading text-lg">
-              <span class="tnum text-faint">{{ g.number }}</span>{{ g.title }}
+              <span class="tnum text-accent">{{ g.number }}</span>{{ g.title }}
             </h2>
             <RuleRow v-for="r in g.rules" :key="r.number" :rule="r" :term="term" @copy="jump" />
           </section>
@@ -284,7 +284,7 @@ function mobileJump(number: string) {
             class="chamfer relative scroll-mt-24 border border-line bg-surface p-4 sm:p-8 print:border-0 print:p-0 print:[clip-path:none] print:before:hidden"
           >
             <header class="mb-4 flex items-baseline gap-4 border-b border-line pb-4">
-              <span class="tnum text-4xl leading-none font-bold text-faint sm:text-5xl print:text-black" aria-hidden="true">
+              <span class="tnum text-4xl leading-none font-bold text-accent sm:text-5xl print:text-black" aria-hidden="true">
                 {{ s.number.padStart(2, '0') }}
               </span>
               <h2 :id="`section-${s.number}-title`" class="font-heading text-2xl sm:text-3xl">

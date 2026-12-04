@@ -21,7 +21,7 @@ const parts = (text: string) => highlightParts(text, props.term ?? '')
   >
     <a
       :href="`#${rule.number}`"
-      class="tnum pt-px font-mono text-sm font-semibold link print:text-black"
+      class="tnum pt-px font-mono text-sm font-semibold text-accent link-hover print:text-black"
       :aria-label="`Rule ${rule.number}`"
       @click.prevent="emit('copy', rule.number)"
     >
@@ -43,7 +43,7 @@ const parts = (text: string) => highlightParts(text, props.term ?? '')
         :is="rule.list.ordered ? 'ol' : 'ul'"
         v-if="rule.list"
         class="mt-2 flex flex-col gap-1 pl-5 text-muted print:text-black"
-        :class="rule.list.ordered ? 'list-decimal marker:text-faint' : 'list-disc marker:text-faint'"
+        :class="rule.list.ordered ? 'list-decimal marker:text-accent' : 'list-disc marker:text-accent'"
       >
         <li v-for="(item, i) in rule.list.items" :key="i">
           <template v-if="term">
