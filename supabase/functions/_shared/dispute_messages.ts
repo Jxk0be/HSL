@@ -43,7 +43,7 @@ export function disputeOpeningMessage(d: OpeningInput, siteUrl: string): Message
   return {
     content: [
       d.captainIds.length ? `Captains: ${d.captainIds.map((id) => `<@${id}>`).join(' ')}` : null,
-      d.adminIds.length ? `HSL Admin: ${d.adminIds.map((id) => `<@${id}>`).join(' ')}` : 'HSL Admin: no admins available (all recused). The owner will step in.',
+      d.adminIds.length ? `Staff: ${d.adminIds.map((id) => `<@${id}>`).join(' ')}` : 'Staff: none available (all recused).',
     ]
       .filter(Boolean)
       .join('\n'),

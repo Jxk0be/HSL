@@ -76,6 +76,7 @@ async function logout() {
       >
         <CardBackdrop as="p" :card="auth.profile?.calling_card" still class="truncate border-b border-line px-4 py-2.5 text-xs text-muted">
           Signed in as <span class="text-text">{{ auth.displayName }}</span>
+          <span v-if="auth.roleName" class="ml-1 rounded-sm bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold tracking-wide text-accent uppercase">{{ auth.roleName }}</span>
         </CardBackdrop>
         <RouterLink class="block px-4 py-2 text-sm hover:bg-surface-3" to="/dashboard" @click="open = false">
           Dashboard
@@ -95,7 +96,7 @@ async function logout() {
           to="/admin"
           @click="open = false"
         >
-          Admin
+          Control center
         </RouterLink>
         <RouterLink
           v-if="auth.isOwner"

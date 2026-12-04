@@ -171,7 +171,7 @@ watch(
     <div v-else-if="!season" class="mx-auto max-w-7xl px-4 py-16 sm:px-6">
       <UiEmptyState
         :title="hub.notFound.value ? 'Season not found' : 'No season yet'"
-        description="The season page goes up once the owner publishes a season."
+        description="The season page goes up once an Admin publishes a season."
       >
         <UiButton :href="site.discordInviteUrl">Join the Discord</UiButton>
       </UiEmptyState>

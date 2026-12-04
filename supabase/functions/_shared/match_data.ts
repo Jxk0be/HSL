@@ -104,11 +104,14 @@ export async function loadRosterDiscordIds(db: SupabaseClient, teamId: string): 
   return (data ?? []).map((r: any) => r.profile?.discord_id as string | null).filter((x): x is string => Boolean(x))
 }
 
-/** The HSL Admin role id (stored by discord-sync in app_settings.discord), for admin pings. */
-export async function loadAdminRoleId(db: SupabaseClient): Promise<string | null> {
+/**
+ * The HSL Staff role id (stored by discord-sync in app_settings.discord.roles.staff), for staff pings.
+ * Every Admin (owner) and Staff (admin) member has it; roles.admin is the Admin-only role.
+ */
+export async function loadStaffRoleId(db: SupabaseClient): Promise<string | null> {
   const { data } = await db.from('app_settings').select('value').eq('key', 'discord').maybeSingle()
   // deno-lint-ignore no-explicit-any
-  return ((data?.value as any)?.roles?.admin as string | undefined) ?? null
+  return ((data?.value as any)?.roles?.staff as string | undefined) ?? null
 }
 
 export async function loadChannels(db: SupabaseClient): Promise<ChannelSettings> {

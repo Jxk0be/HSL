@@ -294,7 +294,7 @@ export async function syncTeam(
   const overwrites = teamChannelOverwrites({
     guildId,
     teamRoleId: roleId,
-    adminRoleId: settings.roles.admin,
+    staffRoleId: settings.roles.staff,
     botUserId: env.botUserId,
   })
   const name = teamChannelName(team.tag, team.name)
@@ -329,7 +329,7 @@ export async function syncTeam(
     const voiceOverwrites = teamVoiceOverwrites({
       guildId,
       teamRoleId: roleId,
-      adminRoleId: settings.roles.admin,
+      staffRoleId: settings.roles.staff,
       botUserId: env.botUserId,
     })
     const voiceName = teamVoiceChannelName(team.tag, team.name)

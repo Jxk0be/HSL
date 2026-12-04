@@ -8,7 +8,7 @@ import { discordErrorCode, editMessage, moveMember, NOT_IN_VOICE, sendMessage } 
 import { disputeAlert, matchPost, queueBoard, type EightsMatch, type EightsPlayer, type LeaderboardRow, type Team } from './eights.ts'
 import { reconcile } from './board_sync.ts'
 import { withAdminPing } from './admin_alerts.ts'
-import { loadAdminRoleId, type ChannelSettings } from './match_data.ts'
+import { loadStaffRoleId, type ChannelSettings } from './match_data.ts'
 
 // deno-lint-ignore no-explicit-any
 const toPlayer = (userId: string, p: any): EightsPlayer => ({
@@ -153,9 +153,9 @@ export async function startMatch(db: SupabaseClient, matchId: string, channels: 
   return { match: m, moved, notInVoice }
 }
 
-/** Pings HSL Admin in #admin-only with buttons to settle the match. */
+/** Pings HSL Staff in #admin-only with buttons to settle the match. */
 export async function alertAdmins(db: SupabaseClient, m: EightsMatch, channels: ChannelSettings): Promise<boolean> {
   if (!channels.admin) return false
-  await sendMessage(channels.admin, withAdminPing(disputeAlert(m), await loadAdminRoleId(db)))
+  await sendMessage(channels.admin, withAdminPing(disputeAlert(m), await loadStaffRoleId(db)))
   return true
 }

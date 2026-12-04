@@ -4,6 +4,7 @@ import type { Session } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { Database } from '@/types/database'
 import { hasFinishedSetup, isProfileComplete, rankStatus as toRankStatus } from '@/lib/validation/profile'
+import { topRoleLabel } from '@/lib/roles'
 
 type StaffRole = Database['public']['Enums']['staff_role']
 type ProfileRow = Database['public']['Tables']['profiles']['Row']
@@ -59,12 +60,19 @@ export const useAuthStore = defineStore('auth', () => {
     return typeof url === 'string' ? url : null
   })
 
+  // Stored roles keep the BIL names; labels come from roleLabel() in lib/roles.ts.
+  /** Admin (staff_roles 'owner'): everything, including seasons, divisions, user roles and Discord settings. */
   const isOwner = computed(() => roles.value.includes('owner'))
+  /** Admin or Staff (staff_roles 'owner' or 'admin'): every league staff action (queues, content, schedules). */
   const isAdmin = computed(() => isOwner.value || roles.value.includes('admin'))
+  /** Caster (staff_roles 'caster'). */
   const isCaster = computed(() => roles.value.includes('caster'))
+  /** Any staff role: Admin, Staff or Caster. */
   const isStaff = computed(() => roles.value.length > 0)
+  /** Label of the highest role ("Admin", "Staff", "Caster"), or null for players. */
+  const roleName = computed(() => topRoleLabel(roles.value))
 
-  /** False for staff-only accounts (league staff who don't play; only the owner can switch it). */
+  /** False for non-playing accounts (league staff who don't play; only an Admin can switch it). */
   const isPlayer = computed(() => profile.value?.is_player !== false)
   // Staff-only accounts skip the player setup (Activision ID, 18+ and controller confirmations).
   // A player who has set everything up (rank included) is onboarded even if their rank can't play
@@ -218,6 +226,7 @@ export const useAuthStore = defineStore('auth', () => {
     isAdmin,
     isCaster,
     isStaff,
+    roleName,
     isPlayer,
     isOnboarded,
     canPlay,

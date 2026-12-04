@@ -94,7 +94,7 @@ function submit() {
 <template>
   <form class="flex flex-col gap-6" @submit.prevent="submit">
     <p v-if="readonly" class="rounded-md border border-line-strong bg-surface-2 px-4 py-3 text-sm text-muted">
-      Only the owner can change season settings. You can view them here.
+      Only Admins can change season settings. You can view them here.
     </p>
     <fieldset :disabled="readonly" class="contents">
       <div class="grid gap-5 sm:grid-cols-2">

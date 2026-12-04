@@ -222,7 +222,7 @@ export async function runDeadlineReminders(
 // ---- Deadline passed ------------------------------------------------------------------------
 
 /** Tells both teams (and #admin-only) how an unplayed match was settled. */
-export async function announceUnplayed(db: SupabaseClient, matchId: string, siteUrl: string, adminChannel: string | null, adminRole: string | null) {
+export async function announceUnplayed(db: SupabaseClient, matchId: string, siteUrl: string, adminChannel: string | null, staffRole: string | null) {
   const m = await loadMuMatch(db, matchId)
   if (!m || m.status !== 'forfeit') return // an admin changed it since
   const [loser, winner] = m.forfeitTeamId === m.home.id ? [m.home, m.away] : [m.away, m.home]
@@ -245,7 +245,7 @@ export async function announceUnplayed(db: SupabaseClient, matchId: string, site
   const counts = [m.home, m.away].map((t) => ({ team: t, count: t.forfeitCount }))
   const payload = unplayedAdminNotice(m, outcome, counts, siteUrl)
   // Ping admins only when a team reached the removal limit; otherwise it's just a record.
-  await postClaimed(db, m.id, null, 'unplayed_admin', adminChannel, counts.some((c) => c.count >= 2) ? withAdminPing(payload, adminRole) : payload)
+  await postClaimed(db, m.id, null, 'unplayed_admin', adminChannel, counts.some((c) => c.count >= 2) ? withAdminPing(payload, staffRole) : payload)
 }
 
 /** Claim in bot_events, post, record; a refused post releases the claim so a retry can post it. */

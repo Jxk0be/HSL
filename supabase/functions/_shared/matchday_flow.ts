@@ -37,7 +37,7 @@ const REASON = 'HSL match-day channel'
 interface Env {
   guildId: string
   botUserId: string
-  adminRoleId: string | null
+  staffRoleId: string | null
   casterRoleId: string | null
 }
 
@@ -46,8 +46,8 @@ async function loadEnv(db: SupabaseClient): Promise<Env | null> {
   const botUserId = Deno.env.get('DISCORD_APP_ID')
   if (!guildId || !botUserId) return null
   const { data } = await db.from('app_settings').select('value').eq('key', 'discord').maybeSingle()
-  const roles = (data?.value as { roles?: { admin?: string; caster?: string } } | null)?.roles ?? {}
-  return { guildId, botUserId, adminRoleId: roles.admin ?? null, casterRoleId: roles.caster ?? null }
+  const roles = (data?.value as { roles?: { staff?: string; caster?: string } } | null)?.roles ?? {}
+  return { guildId, botUserId, staffRoleId: roles.staff ?? null, casterRoleId: roles.caster ?? null }
 }
 
 async function categoryFor(env: Env, base: string, channels: GuildChannel[]): Promise<string> {
@@ -139,7 +139,7 @@ export async function syncMatchdayChannels(
           permission_overwrites: openOverwrites({
             guildId: env.guildId,
             teamRoleIds: [m.home.discord_role_id, m.away.discord_role_id],
-            adminRoleId: env.adminRoleId,
+            staffRoleId: env.staffRoleId,
             casterRoleId: env.casterRoleId,
             botUserId: env.botUserId,
           }),
@@ -172,7 +172,7 @@ export async function syncMatchdayChannels(
         const parent = await categoryFor(env, ARCHIVE_CATEGORY, channels)
         await editChannel(
           channelId,
-          { parent_id: parent, permission_overwrites: archivedOverwrites({ guildId: env.guildId, adminRoleId: env.adminRoleId, botUserId: env.botUserId }) },
+          { parent_id: parent, permission_overwrites: archivedOverwrites({ guildId: env.guildId, staffRoleId: env.staffRoleId, botUserId: env.botUserId }) },
           REASON,
         )
         const known = channels.find((c) => c.id === channelId)

@@ -42,7 +42,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
   <div>
     <PageHeader
       compact
-      eyebrow="Owner"
+      eyebrow="Admins only"
       title="Discord sync"
       description="Team roles, private team channels and the Captain, Player, Free Agent, HSL Admin and HSL Caster roles follow the database automatically."
     >

@@ -188,13 +188,13 @@ Info: #start-here, #rules, #announcements · League boards: #team-rosters, #stan
 | `/8s join|leave|leaderboard` | Casual pick-up queue |
 
 ### Automated features
-- **Role sync:** Captain, Player, Free Agent, HSL Admin, HSL Caster and a role per team; only bot-managed roles are ever removed. Each approved team gets a private text channel (`【tag】Name` in bold Unicode so case survives) and voice channel. Players not in the server are skipped and caught up when they log in.
+- **Role sync:** Captain, Player, Free Agent, HSL Admin, HSL Staff, HSL Caster and a role per team; only bot-managed roles are ever removed. Each approved team gets a private text channel (`【tag】Name` in bold Unicode so case survives) and voice channel. Players not in the server are skipped and caught up when they log in.
 - **Match flow:** 24h and 1h reminders in team channels; check-in post with a button → pick 4 players; missing check-in warning (pings captains + #admin-only); a shared match-day channel opens 15 min before (both rosters pinged) and is archived read-only after settlement; results posted to #results (edited if the result changes).
 - **Live boards:** one message per team (#team-rosters), per division (#standings), per week (#match-schedule), per short team per match (#sub-board, with "I'm available" / "Withdraw" volunteer buttons), and a Monday-noon Player of the Week (2+ maps, best average score). Content-hashed so they only edit when changed; reposted if deleted.
 - **Invites & emergency subs:** DMs with Accept/Decline; team channel told of the outcome; emergency-sub DMs and admin posts.
 - **Recruiting:** cards in #teams-recruiting with "Interested", which pings the captains.
 - **Reschedules & disputes:** site actions mirrored via the outbox; dispute threads get site comments, the decision, then archive/lock.
-- **Admin alerts** in #admin-only pinging HSL Admin: team ready for approval, report mismatches, disputes, missing check-ins, emergency sub ready, unreported matches after 24h, rank exceptions.
+- **Admin alerts** in #admin-only pinging HSL Staff: team ready for approval, report mismatches, disputes, missing check-ins, emergency sub ready, unreported matches after 24h, rank exceptions.
 - **Announcements:** signups open, season countdown, roster changes, roster lock, playoffs; built from season settings, posted manually or automatically at 7 days / 1 day / day-of.
 - **Channel guides:** pinned explainer posts (with buttons where relevant) in every bot channel and team channel.
 - **Preseason:** invite with In/Out buttons in team channels, private shared channel per pairing, propose/accept times (no two preseason matches within 2 hours, so one cast at a time).

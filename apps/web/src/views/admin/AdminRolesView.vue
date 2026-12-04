@@ -10,6 +10,8 @@ import UiInput from '@/components/ui/UiInput.vue'
 import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
 import { useReady } from '@/composables/useReady'
 import { useStaffRoles, type StaffRole, type UserWithRoles } from '@/composables/useAdmin'
+import { ROLE_HELP, roleLabel, sortRoles, STAFF_ROLE_ORDER } from '@/lib/roles'
+import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 
 const toast = useToast()
@@ -20,33 +22,41 @@ const ready = useReady(() => loading.value)
 const query = ref('')
 watchDebounced(query, (q) => void s.search(q), { debounce: 300 })
 
-const GRANTABLE: { role: StaffRole; label: string; help: string }[] = [
-  { role: 'admin', label: 'Admin', help: 'Settles mismatches and disputes, edits content, approves teams and rosters.' },
-  { role: 'caster', label: 'Caster', help: 'Marks matches live and adds their stream link.' },
-]
+const auth = useAuthStore()
+// Every role can be granted, Admin included (several Admins are allowed; the last one can't be removed).
+const GRANTABLE: { role: StaffRole; label: string; help: string }[] = STAFF_ROLE_ORDER.map((role) => ({
+  role,
+  label: roleLabel(role),
+  help: ROLE_HELP[role],
+}))
 
 async function toggle(u: UserWithRoles, role: StaffRole) {
   const on = !u.roles.includes(role)
-  if (!on && !window.confirm(`Remove ${role} from ${u.name}?`)) return
+  const label = roleLabel(role)
+  if (!on && !window.confirm(`Remove ${label} from ${u.name}?`)) return
+  if (on && role === 'owner' && !window.confirm(`Make ${u.name} an Admin? Admins can do everything, including changing roles.`)) return
   const r = await s.setRole(u.id, role, on)
-  if (r.ok) toast.success(on ? `${u.name} is now ${role === 'admin' ? 'an admin' : 'a caster'}. Their Discord role updates shortly.` : `${role} removed from ${u.name}.`)
-  else toast.error(r.message)
+  if (r.ok) {
+    toast.success(on ? `${u.name} is now ${role === 'owner' ? 'an' : 'a'} ${label}. Their Discord role updates shortly.` : `${label} removed from ${u.name}.`)
+    // Removing your own Admin role takes you off this page.
+    if (!on && u.id === auth.user?.id) await auth.refresh()
+  } else toast.error(r.message)
 }
 
 async function togglePlaying(u: UserWithRoles) {
   const next = !u.isPlayer
-  if (!next && !window.confirm(`Make ${u.name} staff-only? They come off every player list and can't be on a team.`)) return
+  if (!next && !window.confirm(`Make ${u.name} non-playing? They come off every player list and can't be on a team.`)) return
   const r = await s.setPlaying(u.id, next)
-  if (r.ok) toast.success(next ? `${u.name} can play again.` : `${u.name} is now staff-only.`)
+  if (r.ok) toast.success(next ? `${u.name} can play again.` : `${u.name} no longer plays.`)
   else toast.error(r.message)
 }
 </script>
 
 <template>
   <div>
-    <PageHeader compact eyebrow="Owner" title="User roles" description="Grant and revoke Admin and Caster. Staff roles sync to Discord automatically." />
+    <PageHeader compact eyebrow="Admins only" title="User roles" description="Grant and revoke Admin, Staff and Caster. Roles sync to Discord automatically." />
     <div class="flex flex-col gap-8 px-4 py-8 sm:px-6">
-      <ul class="grid gap-3 text-sm sm:grid-cols-2">
+      <ul class="grid gap-3 text-sm sm:grid-cols-3">
         <li v-for="g in GRANTABLE" :key="g.role" class="rounded-lg border border-line bg-surface p-4">
           <span class="font-heading text-lg text-accent">{{ g.label }}</span>
           <p class="mt-1 text-muted">{{ g.help }}</p>
@@ -63,7 +73,6 @@ async function togglePlaying(u: UserWithRoles) {
               <span class="block font-medium">{{ u.name }}</span>
               <span class="text-xs text-muted">{{ u.activisionId ?? 'No Activision ID' }}</span>
             </span>
-            <UiBadge v-if="u.roles.includes('owner')" variant="accent">Owner</UiBadge>
             <UiButton
               v-for="g in GRANTABLE"
               :key="g.role"
@@ -86,10 +95,10 @@ async function togglePlaying(u: UserWithRoles) {
           <li v-for="u in staff" :key="u.id" class="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
             <UiAvatar :src="u.avatarUrl" :name="u.name" size="sm" decorative />
             <span class="min-w-40 flex-1 font-medium">{{ u.name }}</span>
-            <UiBadge v-for="r in u.roles" :key="r" :variant="r === 'owner' ? 'accent' : 'neutral'">{{ r }}</UiBadge>
-            <UiBadge v-if="!u.isPlayer" variant="outline">Staff only</UiBadge>
+            <UiBadge v-for="r in sortRoles(u.roles)" :key="r" :variant="r === 'owner' ? 'accent' : 'neutral'">{{ roleLabel(r) }}</UiBadge>
+            <UiBadge v-if="!u.isPlayer" variant="outline">Doesn't play</UiBadge>
             <UiButton size="sm" variant="ghost" :disabled="busy" @click="togglePlaying(u)">
-              {{ u.isPlayer ? 'Make staff-only' : 'Let them play' }}<span class="sr-only">: {{ u.name }}</span>
+              {{ u.isPlayer ? 'Make non-playing' : 'Let them play' }}<span class="sr-only">: {{ u.name }}</span>
             </UiButton>
             <UiButton v-for="g in GRANTABLE.filter((x) => u.roles.includes(x.role))" :key="g.role" size="sm" variant="ghost" :disabled="busy" @click="toggle(u, g.role)">
               Remove {{ g.label }}<span class="sr-only"> from {{ u.name }}</span>
@@ -97,8 +106,8 @@ async function togglePlaying(u: UserWithRoles) {
           </li>
         </ul>
         <p class="text-xs text-muted">
-          The owner role can’t be removed from the last owner. Staff-only accounts run the league but don’t play: they’re off the player,
-          free agent and invite lists and can’t be on a team.
+          Several people can be Admin, but the last Admin can’t be removed. Non-playing accounts run the league but don’t play: they’re off
+          the player, free agent and invite lists and can’t be on a team.
         </p>
         <PublicLogNotice />
       </section>

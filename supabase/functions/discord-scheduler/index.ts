@@ -24,7 +24,7 @@ import { describeDiscordError, editMessage, sendMessage, type MessagePayload } f
 import {
   claimEvent,
   findEvent,
-  loadAdminRoleId,
+  loadStaffRoleId,
   loadChannels,
   loadMatch,
   MATCH_COLUMNS,
@@ -105,8 +105,8 @@ interface Ctx {
   db: SupabaseClient
   siteUrl: string
   channels: ChannelSettings
-  /** HSL Admin role id: every admin alert pings it. */
-  adminRole: string | null
+  /** HSL Staff role id: every admin alert pings it. */
+  staffRole: string | null
   stats: Record<string, number>
 }
 
@@ -178,7 +178,7 @@ async function matchPosts(ctx: Ctx, now: number) {
     }
     if (missing.length && ctx.channels.admin) {
       try {
-        await postOnce(ctx, m.id, null, 'checkin_missing_admin', ctx.channels.admin, withAdminPing(adminMissingCheckinMessage(m, missing, ctx.siteUrl), ctx.adminRole))
+        await postOnce(ctx, m.id, null, 'checkin_missing_admin', ctx.channels.admin, withAdminPing(adminMissingCheckinMessage(m, missing, ctx.siteUrl), ctx.staffRole))
       } catch (err) {
         await logError(ctx, 'checkin_missing_admin', { match_id: m.id }, err)
       }
@@ -199,7 +199,7 @@ async function unreportedAlerts(ctx: Ctx, now: number) {
   if (error) throw error
   for (const m of (data ?? []).map(toBotMatch)) {
     try {
-      await postOnce(ctx, m.id, null, 'unreported_admin', ctx.channels.admin, withAdminPing(unreportedAlert(m, ctx.siteUrl), ctx.adminRole))
+      await postOnce(ctx, m.id, null, 'unreported_admin', ctx.channels.admin, withAdminPing(unreportedAlert(m, ctx.siteUrl), ctx.staffRole))
     } catch (err) {
       await logError(ctx, 'unreported_admin', { match_id: m.id }, err)
     }
@@ -339,7 +339,7 @@ async function handleOutbox(ctx: Ctx, row: { id: number; type: string; payload: 
       const m = await loadMatch(ctx.db, matchId)
       if (!m) return
       await postOnce(ctx, m.id, null, `dispute_admin:${String(p.dispute_id)}`, ctx.channels.admin,
-        withAdminPing(disputeAlert(m, String(p.category), ctx.siteUrl, threadId), ctx.adminRole))
+        withAdminPing(disputeAlert(m, String(p.category), ctx.siteUrl, threadId), ctx.staffRole))
       return
     }
     case 'team_invite_sent':
@@ -362,7 +362,7 @@ async function handleOutbox(ctx: Ctx, row: { id: number; type: string; payload: 
       const cap = (t as any).captain
       await sendMessage(ctx.channels.admin, withAdminPing(
         teamPendingAlert({ name: t.name, tag: t.tag, captain: cap?.discord_username ?? cap?.activision_id ?? 'a player', players }, ctx.siteUrl),
-        ctx.adminRole,
+        ctx.staffRole,
       ))
       bump(ctx, 'admin_alert')
       return
@@ -377,7 +377,7 @@ async function handleOutbox(ctx: Ctx, row: { id: number; type: string; payload: 
       if (!pr || pr.cod_rank !== 'iridescent' || pr.rank_exception_at) return // changed or approved since
       await sendMessage(ctx.channels.admin, withAdminPing(
         rankExceptionAlert({ id: pr.id, name: pr.activision_id ?? pr.discord_username ?? 'A player' }, ctx.siteUrl),
-        ctx.adminRole,
+        ctx.staffRole,
       ))
       bump(ctx, 'admin_alert')
       return
@@ -407,7 +407,7 @@ async function handleOutbox(ctx: Ctx, row: { id: number; type: string; payload: 
       bump(ctx, 'match_time')
       return
     case 'match_unplayed':
-      await announceUnplayed(ctx.db, matchId, ctx.siteUrl, ctx.channels.admin, ctx.adminRole)
+      await announceUnplayed(ctx.db, matchId, ctx.siteUrl, ctx.channels.admin, ctx.staffRole)
       bump(ctx, 'unplayed')
       return
     case 'mismatch_opened': {
@@ -416,7 +416,7 @@ async function handleOutbox(ctx: Ctx, row: { id: number; type: string; payload: 
       if (!m) return
       // One alert per match (reports can add mismatches in several batches).
       await postOnce(ctx, m.id, null, 'mismatch_admin', ctx.channels.admin,
-        withAdminPing(mismatchAlert(m, Number(p.fields ?? 1), ctx.siteUrl), ctx.adminRole))
+        withAdminPing(mismatchAlert(m, Number(p.fields ?? 1), ctx.siteUrl), ctx.staffRole))
       return
     }
   }
@@ -474,7 +474,7 @@ Deno.serve(async (req) => {
     db,
     siteUrl: (Deno.env.get('SITE_URL') ?? 'http://localhost:5174').replace(/\/+$/, ''),
     channels: await loadChannels(db),
-    adminRole: await loadAdminRoleId(db),
+    staffRole: await loadStaffRoleId(db),
     stats: {},
   }
   try {

@@ -170,7 +170,7 @@ const lockDate = computed(() =>
         <UiEmptyState
           v-if="!auth.isPlayer"
           title="Staff-only account"
-          description="You run the league but don't play, so you can't create or join a team. The owner can change this under Admin → Roles."
+          description="You run the league but don't play, so you can't create or join a team. An Admin can change this under Admin → User roles."
         >
           <UiButton to="/admin" variant="secondary">Admin</UiButton>
         </UiEmptyState>

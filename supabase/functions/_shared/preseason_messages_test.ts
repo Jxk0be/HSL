@@ -24,12 +24,12 @@ Deno.test('preseason channel name keeps capitals with bold letters', () => {
 })
 
 Deno.test('preseason channel: hidden from everyone, open to both teams, admins, casters and the bot', () => {
-  const o = preseasonOverwrites({ guildId: 'g', teamRoleIds: ['r1', 'r2'], adminRoleId: 'a', casterRoleId: 'c', botUserId: 'b' })
+  const o = preseasonOverwrites({ guildId: 'g', teamRoleIds: ['r1', 'r2'], staffRoleId: 'a', casterRoleId: 'c', botUserId: 'b' })
   assertEquals(o[0], { id: 'g', type: 0, deny: '1024' })
   assertEquals(o.map((x) => x.id), ['g', 'r1', 'r2', 'a', 'c', 'b'])
   assertEquals(o.at(-1)?.type, 1)
   // No caster role set up yet: just skipped.
-  assertEquals(preseasonOverwrites({ guildId: 'g', teamRoleIds: ['r1', 'r2'], adminRoleId: 'a', casterRoleId: null, botUserId: 'b' }).length, 5)
+  assertEquals(preseasonOverwrites({ guildId: 'g', teamRoleIds: ['r1', 'r2'], staffRoleId: 'a', casterRoleId: null, botUserId: 'b' }).length, 5)
 })
 
 Deno.test('invite: buttons while open, link only once closed', () => {

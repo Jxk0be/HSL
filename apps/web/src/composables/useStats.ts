@@ -232,10 +232,13 @@ export function useAuditLog(pageSize = 30) {
   const table = ref<string>('')
   /** Actor name search; 'bot' matches the bot (system) entries. */
   const actor = ref('')
+  /** Stored actor_role ('owner' = Admin, 'admin' = Staff, 'caster', 'system' = bot); '' = everyone. */
+  const role = ref('')
   async function load() {
     loading.value = true
     let q = supabase.from('audit_log_public').select('*', { count: 'exact' })
     if (table.value) q = q.eq('table_name', table.value)
+    if (role.value) q = q.eq('actor_role', role.value)
     const who = actor.value.trim().replace(/[%_,()]/g, '')
     if (/^(hal )?bot$|^system$/i.test(who)) q = q.eq('actor_role', 'system')
     else if (who.length >= 2) q = q.ilike('actor_name', `%${who}%`)
@@ -244,7 +247,7 @@ export function useAuditLog(pageSize = 30) {
     total.value = count ?? 0
     loading.value = false
   }
-  watch(table, () => {
+  watch([table, role], () => {
     page.value = 0
     void load()
   })
@@ -253,7 +256,7 @@ export function useAuditLog(pageSize = 30) {
     void load()
   }, { debounce: 300 })
   watch(page, load, { immediate: true })
-  return { rows, page, total, table, actor, loading, pages: () => Math.max(1, Math.ceil(total.value / pageSize)) }
+  return { rows, page, total, table, actor, role, loading, pages: () => Math.max(1, Math.ceil(total.value / pageSize)) }
 }
 
 /** The player page breakdown (career, weeks, modes, maps, best match). Null season = career. */

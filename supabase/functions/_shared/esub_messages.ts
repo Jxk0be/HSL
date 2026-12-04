@@ -73,7 +73,7 @@ const outLine = (r: EsubRequest) =>
 
 /**
  * #admin-only. "requested": heads-up when the captain asks (nothing to do yet). "accepted": the
- * player said yes and an admin needs to approve; pings the HSL Admin role (pingRoleId).
+ * player said yes and an admin needs to approve; pings the HSL Staff role (pingRoleId).
  */
 export function esubAdminMessage(
   r: EsubRequest,

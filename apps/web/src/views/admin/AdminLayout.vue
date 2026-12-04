@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useAdminOverview } from '@/composables/useAdmin'
+import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 
 /** Admin shell: a grouped section nav (a scrolling tab row on phones) next to the current admin page. */
 const auth = useAuthStore()
@@ -101,7 +102,13 @@ const flat = computed(() => groups.value.flatMap((g) => g.links))
     <div class="min-w-0 flex-1">
       <RouterView v-slot="{ Component, route: r }">
         <Transition name="page" mode="out-in">
-          <component :is="Component" :key="r.path" />
+          <div v-if="r.meta.staff === 'owner' && !auth.isOwner" :key="`${r.path}:admins-only`" class="px-4 py-12 sm:px-6">
+            <UiEmptyState
+              title="Admins only"
+              :description="`${r.meta.title ?? 'This page'} is for Admins. Staff can handle everything else in the control center.`"
+            />
+          </div>
+          <component :is="Component" v-else :key="r.path" />
         </Transition>
       </RouterView>
     </div>

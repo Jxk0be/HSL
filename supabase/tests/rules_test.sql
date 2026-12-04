@@ -525,7 +525,7 @@ begin
   if not exists (
     select 1 from public.audit_log_public
      where row_id = v_match::text and actor_role = 'admin'
-       and summary like 'Admin user % changed match ALP vs BRV (week 2): week 1 → 2'
+       and summary like 'Staff user % changed match ALP vs BRV (week 2): week 1 → 2'
   ) then
     raise exception 'FAIL: public audit feed missing a readable summary';
   end if;

@@ -64,7 +64,7 @@ From the repo root: `pnpm commands:register`. It should list `/ping, /link, /hel
 ### Step 6: Create the categories and channels
 
 Make them as listed below (create a category, then its channels inside it). **Don't** create the
-Captain, Player, Free Agent, HSL Admin, HSL Caster or team roles, or the Team Channels category: the
+Captain, Player, Free Agent, HSL Admin, HSL Staff, HSL Caster or team roles, or the Team Channels category: the
 bot makes those in step 8.
 
 ✍️ = you post the text from part 2 · 🤖 = the bot posts and keeps it up to date · 🔒 = read-only for @everyone
@@ -86,7 +86,7 @@ bot makes those in step 8.
 |                     | #clips                           | everyone                                                                           | —                     |
 |                     | #suggestions                     | everyone                                                                           | —                     |
 | **SUPPORT**         | #disputes 🔒                     | 🤖 private threads from `/dispute`                                                 | #disputes             |
-| **STAFF** (private) | #admin-only                      | 🤖 alerts that ping HSL Admin                                                      | #admin-only           |
+| **STAFF** (private) | #admin-only                      | 🤖 alerts that ping HSL Staff                                                       | #admin-only           |
 |                     | #audit-log                       | staff notes (the full log is public on the site)                                   | —                     |
 | **VOICE**           | 🔊 Lobby                         | everyone                                                                           | —                     |
 |                     | 🔊 Waiting Room                  | players waiting on staff (check-in or dispute help)                                | —                     |
@@ -108,9 +108,9 @@ bot makes those in step 8.
 
 ### Step 8: Let the bot build its roles
 
-On the same page press **Resync Discord**. The bot creates the roles **HSL Admin, HSL Caster,
-Captain, Player, Free Agent** and the **Team Channels** category, and gives you HSL Admin (you're the
-league owner). It's safe to run again any time something looks out of sync.
+On the same page press **Resync Discord**. The bot creates the roles **HSL Admin, HSL Staff, HSL Caster,
+Captain, Player, Free Agent** and the **Team Channels** category, and gives you HSL Admin and HSL Staff
+(you're an Admin). Staff get HSL Staff only. It's safe to run again any time something looks out of sync.
 
 ### Step 9: Order the roles
 
@@ -119,20 +119,21 @@ roles **below** its own, so its role must sit above everything it hands out:
 
 1. **HSL Bot** (the bot's own role, created when it joined)
 2. **HSL Admin**: tick _Display role members separately_
-3. **HSL Caster**
-4. **Captain**: tick _Display role members separately_
-5. _team roles_ (one per approved team; the bot places them here automatically)
-6. **Player**
-7. **Free Agent**
-8. @everyone
+3. **HSL Staff**: tick _Display role members separately_
+4. **HSL Caster**
+5. **Captain**: tick _Display role members separately_
+6. _team roles_ (one per approved team; the bot places them here automatically)
+7. **Player**
+8. **Free Agent**
+9. @everyone
 
 Role permissions (Server Settings → Roles → the role → Permissions). The bot uses roles for access
 and labels, so they need very little:
 
-- **HSL Admin:** Manage Messages, Manage Threads, Timeout Members, Kick Members, Mute Members, Move
+- **HSL Staff** (every Admin has it too)**:** Manage Messages, Manage Threads, Timeout Members, Kick Members, Mute Members, Move
   Members, Manage Nicknames, View Audit Log. Not Administrator: admins don't need to edit roles or
   channels, the bot does that.
-- **HSL Caster, Captain, Player, Free Agent, team roles:** nothing beyond @everyone.
+- **HSL Admin, HSL Caster, Captain, Player, Free Agent, team roles:** nothing beyond @everyone.
 - **@everyone:** keep Discord's defaults (View Channels, Send Messages, Use Application Commands,
   Connect, Speak...). Turn **off** Mention @everyone.
 
@@ -171,11 +172,11 @@ Then the restrictions:
   15 minutes before). Once the result is confirmed or the
   match is forfeited the teams lose access and it moves to Match Archive (admins can still read it).
   Delete old Match Archive categories between seasons if the server gets near Discord's 500-channel limit.
-- **STAFF category and 🔊 Admin:** @everyone → **View Channel ✗**; HSL Admin → **View Channel ✓**.
+- **STAFF category and 🔊 Admin:** @everyone → **View Channel ✗**; HSL Staff → **View Channel ✓**.
   Sync the channels inside to the category.
-- **🔊 Casting Stage:** a Stage channel; add HSL Caster (and HSL Admin) as **Stage Moderators**.
+- **🔊 Casting Stage:** a Stage channel; add HSL Caster (and HSL Staff) as **Stage Moderators**.
 - **Team Channels category:** leave it alone. The bot sets each team channel so only that team,
-  HSL Admin and the bot can see it.
+  HSL Staff and the bot can see it.
 
 ### Step 11: Post the text and the guides
 

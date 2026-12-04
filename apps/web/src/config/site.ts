@@ -65,7 +65,7 @@ export const mainNav: readonly NavItem[] = [
   { label: 'Maps', to: '/maps', icon: 'maps', rail: false },
   { label: 'Rules', to: '/rules', icon: 'rules', rail: false },
   { label: 'Audit Log', to: '/audit-log', icon: 'audit', rail: false },
-  { label: 'Admin', to: '/admin', icon: 'admin', rail: false, staff: true },
+  { label: 'Control center', to: '/admin', icon: 'admin', rail: false, staff: true },
 ]
 
 /** Phone tab bar: four links plus "More". */

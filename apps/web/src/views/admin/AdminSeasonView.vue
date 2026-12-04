@@ -76,7 +76,7 @@ const review = (teamId: string, approve: boolean, note: string | null) =>
         :description="
           auth.isOwner
             ? 'Name your first season. It starts as a draft only staff can see; fill in the dates and settings, then open signups.'
-            : 'The league owner creates seasons. Ask them to set one up.'
+            : 'Admins create seasons. Ask one to set it up.'
         "
       >
         <form v-if="auth.isOwner" class="flex w-full max-w-md flex-col items-stretch gap-2 text-left sm:flex-row sm:items-end" @submit.prevent="createSeason">

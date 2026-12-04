@@ -52,15 +52,15 @@ export function matchChannelName(week: number, stage: string, playoffRound: numb
 const member = () =>
   perms(PERMISSIONS.VIEW_CHANNEL, PERMISSIONS.SEND_MESSAGES, PERMISSIONS.READ_MESSAGE_HISTORY, PERMISSIONS.ATTACH_FILES, PERMISSIONS.EMBED_LINKS)
 
-/** Open: both teams, HSL Admin, HSL Caster and the bot. */
+/** Open: both teams, HSL Staff, HSL Caster and the bot. */
 export function openOverwrites(o: {
   guildId: string
   teamRoleIds: string[]
-  adminRoleId: string | null
+  staffRoleId: string | null
   casterRoleId: string | null
   botUserId: string
 }): PermissionOverwrite[] {
-  const roles = [...o.teamRoleIds, o.adminRoleId, o.casterRoleId].filter((x): x is string => Boolean(x))
+  const roles = [...o.teamRoleIds, o.staffRoleId, o.casterRoleId].filter((x): x is string => Boolean(x))
   return [
     { id: o.guildId, type: 0, deny: perms(PERMISSIONS.VIEW_CHANNEL) },
     ...[...new Set(roles)].map((id) => ({ id, type: 0 as const, allow: member() })),
@@ -69,11 +69,11 @@ export function openOverwrites(o: {
 }
 
 /** Archived: admins can read the history; nobody else sees it. Only the bot can still post. */
-export function archivedOverwrites(o: { guildId: string; adminRoleId: string | null; botUserId: string }): PermissionOverwrite[] {
+export function archivedOverwrites(o: { guildId: string; staffRoleId: string | null; botUserId: string }): PermissionOverwrite[] {
   const read = perms(PERMISSIONS.VIEW_CHANNEL, PERMISSIONS.READ_MESSAGE_HISTORY)
   return [
     { id: o.guildId, type: 0, deny: perms(PERMISSIONS.VIEW_CHANNEL) },
-    ...(o.adminRoleId ? [{ id: o.adminRoleId, type: 0 as const, allow: read, deny: perms(PERMISSIONS.SEND_MESSAGES) }] : []),
+    ...(o.staffRoleId ? [{ id: o.staffRoleId, type: 0 as const, allow: read, deny: perms(PERMISSIONS.SEND_MESSAGES) }] : []),
     { id: o.botUserId, type: 1, allow: member() },
   ]
 }

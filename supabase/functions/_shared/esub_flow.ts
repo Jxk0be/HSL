@@ -3,13 +3,13 @@
  * bot_events (keyed on the match and the requesting team) makes each post happen once:
  *   esub:<id>       the DM to the player (its message id is kept so answers can edit it)
  *   esub_new:<id>   the #admin-only heads-up when the captain asks
- *   esub_admin:<id> the #admin-only post once the player accepted (pings HSL Admin)
+ *   esub_admin:<id> the #admin-only post once the player accepted (pings HSL Staff)
  *   esub_done:<id>  the outcome in the team's channel (declined / approved / denied)
  *   esub_dm2:<id>   the decision DM to the player
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { CANNOT_DM, createDmChannel, discordErrorCode, editMessage, sendMessage, type MessagePayload } from './discord.ts'
-import { claimEvent, findEvent, loadAdminRoleId, loadChannels, loadMatch, recordEvent, releaseEvent } from './match_data.ts'
+import { claimEvent, findEvent, loadStaffRoleId, loadChannels, loadMatch, recordEvent, releaseEvent } from './match_data.ts'
 import {
   esubAdminMessage,
   esubAnsweredDm,
@@ -134,8 +134,8 @@ export async function handleEsubEvent(
     await closeInviteDm(db, r, siteUrl)
     const admin = (await loadChannels(db)).admin
     if (!admin) return
-    // Ready to approve: always ping HSL Admin.
-    const role = await loadAdminRoleId(db)
+    // Ready to approve: always ping HSL Staff.
+    const role = await loadStaffRoleId(db)
     await postOnce(db, r, 'esub_admin', async () => {
       const msg = await sendMessage(admin, esubAdminMessage(r, siteUrl, 'accepted', role))
       return { channelId: admin, messageId: msg.id }

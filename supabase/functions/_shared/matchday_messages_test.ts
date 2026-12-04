@@ -20,9 +20,9 @@ Deno.test('channel names carry the week or playoff round', () => {
 })
 
 Deno.test('open lets both teams in; archived keeps admins read-only and drops the teams', () => {
-  const open = openOverwrites({ guildId: 'g', teamRoleIds: ['t1', 't2'], adminRoleId: 'adm', casterRoleId: null, botUserId: 'bot' })
+  const open = openOverwrites({ guildId: 'g', teamRoleIds: ['t1', 't2'], staffRoleId: 'adm', casterRoleId: null, botUserId: 'bot' })
   assertEquals(open.map((o) => o.id), ['g', 't1', 't2', 'adm', 'bot'])
-  const closed = archivedOverwrites({ guildId: 'g', adminRoleId: 'adm', botUserId: 'bot' })
+  const closed = archivedOverwrites({ guildId: 'g', staffRoleId: 'adm', botUserId: 'bot' })
   assertEquals(closed.map((o) => o.id), ['g', 'adm', 'bot'])
   assertEquals(closed[1]!.deny, perms(PERMISSIONS.SEND_MESSAGES))
 })

@@ -174,7 +174,7 @@ export async function setupPairing(db: SupabaseClient, pairingId: string, siteUr
   }
 
   const { data: s } = await db.from('app_settings').select('value').eq('key', 'discord').maybeSingle()
-  const roles = (s?.value as { roles?: { admin?: string; caster?: string } } | null)?.roles ?? {}
+  const roles = (s?.value as { roles?: { staff?: string; caster?: string } } | null)?.roles ?? {}
   const categoryId = await ensureCategory(db, guildId, channels)
   const channelId = (
     await createChannel(
@@ -186,7 +186,7 @@ export async function setupPairing(db: SupabaseClient, pairingId: string, siteUr
         permission_overwrites: preseasonOverwrites({
           guildId,
           teamRoleIds: [p.home.discord_role_id, p.away.discord_role_id],
-          adminRoleId: roles.admin ?? null,
+          staffRoleId: roles.staff ?? null,
           casterRoleId: roles.caster ?? null,
           botUserId,
         }),

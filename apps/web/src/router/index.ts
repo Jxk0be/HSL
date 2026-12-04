@@ -238,8 +238,10 @@ router.beforeEach(async (to) => {
   if (!auth.isSignedIn) {
     return { name: 'login', query: { redirect: to.fullPath } }
   }
+  // 'owner' pages (Admins only): Staff get in, but AdminLayout shows them an "Admins only" notice
+  // instead of the page. Everyone else is turned away.
   const allowed =
-    to.meta.staff === 'owner' ? auth.isOwner
+    to.meta.staff === 'owner' ? auth.isAdmin
     : to.meta.staff === 'admin' ? auth.isAdmin
     : to.meta.staff === 'any' ? auth.isStaff
     : true

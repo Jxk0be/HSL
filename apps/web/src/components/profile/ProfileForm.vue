@@ -142,7 +142,7 @@ async function submit() {
 
     <p v-if="profile.is_player === false" class="rounded-md border border-line bg-surface-2/50 px-4 py-3 text-sm text-muted">
       This is a <strong class="text-text">staff-only account</strong>: you run the league but don't play, so you're not on the
-      free agent list and can't join a team. Only the owner can change this.
+      free agent list and can't join a team. Only an Admin can change this.
     </p>
     <UiCheckbox
       v-else

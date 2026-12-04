@@ -1,0 +1,60 @@
+# Staff permission audit (build step 4, Dec 3, 2026)
+
+Labels: stored `owner` = **Admin**, stored `admin` = **Staff**, `caster` = **Caster**.
+`is_owner()` = Admin only. `is_admin()` = Admin or Staff. `can_staff_match` / `can_staff_team` = `is_admin()` plus recusal.
+Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body and RLS policy that calls
+`is_owner`, `is_admin`, `is_staff`, `has_role` or `can_staff_*`, plus the Edge Function gates.
+
+"Today" = before migration `20261203230000_hsl_roles`. Only one row changed.
+
+## Admin only (`is_owner`)
+
+| What | Gate | Today | Should | Change |
+| --- | --- | --- | --- | --- |
+| `seasons` insert/update/delete (incl. every season setting) | RLS `owner manages seasons` | Admin | Admin | — |
+| `divisions` insert/update/delete | RLS `owner manages divisions` | Admin | Admin | — |
+| `staff_roles` insert/delete (user roles) | RLS `owner grants/revokes roles` (no update policy) | Admin | Admin | — |
+| `profiles.is_player` (non-playing accounts) | `profiles_guard` | Admin | Admin | — |
+| `app_settings` insert/update/delete (Discord channels, guides) | RLS `owner manages settings` | Admin | Admin | — |
+| `announcement_settings` update (automatic posts toggle) | RLS | **Admin + Staff** | Admin | **Fixed**: policy now `is_owner()` |
+| `season-media` bucket (season banners) | storage RLS | Admin | Admin | — |
+| `discord_sync_errors` read | RLS | Admin | Admin | — (Staff see bot errors through `admin_health`) |
+| discord-sync `full_resync`, `post_guides` | Edge Function `has_role_for(owner)` | Admin | Admin | — |
+| Last Admin can't be removed | `staff_roles_guard` | — | — | message now says "at least one Admin" |
+
+## Admin and Staff (`is_admin` / `can_staff_*`)
+
+| What | Gate | Today | Should |
+| --- | --- | --- | --- |
+| Disputes: resolve/delete, evidence, comments | `can_staff_match` RLS, `add_dispute_comment` | Admin + Staff | Admin + Staff |
+| Mismatches: queue, resolve | `admin_mismatch_queue`, `resolve_mismatch`, `stat_mismatches` RLS | Admin + Staff | Admin + Staff |
+| Roster approvals: teams (approve/deny), team_members, roster_requests, emergency subs | `can_staff_team` / `can_staff_match` RLS, `teams_guard` | Admin + Staff | Admin + Staff |
+| Rank exceptions | `set_rank_exception` | Admin + Staff | Admin + Staff |
+| Content: matches (insert/update/delete), match_maps, player_map_stats, report_submissions, checkins, penalties, free agent posts, recruit posts (`recruit_remove`), team logos | RLS + functions | Admin + Staff | Admin + Staff |
+| Results and forfeits: `admin_set_result`, `admin_clear_result`, `admin_forfeit` | `can_staff_match` | Admin + Staff | Admin + Staff |
+| Players and bans: `ban_player`, `admin_remove_account`, `admin_kick_from_discord`, stat flags | `is_admin` + `account_action_block` | Admin + Staff | Admin + Staff |
+| Team delete | `admin_delete_team` | Admin + Staff | Admin + Staff |
+| Schedule and playoff generation | `create_matches` | Admin + Staff | Admin + Staff |
+| Preseason: invites, generate, cancel pairing | `preseason_*` (they stamp `seasons.preseason_generated_at` as SECURITY DEFINER) | Admin + Staff | Admin + Staff |
+| Map pool: game_modes, maps, map_modes, GAs, `map-media` bucket | RLS `is_admin` | Admin + Staff | Admin + Staff (league content, not a season setting) |
+| Announcements: preview / post now / custom | discord-sync `is_admin_for` | Admin + Staff | Admin + Staff |
+| 8s: settle disputed match | `eights_resolve` (`is_admin_for`) | Admin + Staff | Admin + Staff |
+| Health, overview | `admin_health`, `admin_overview`, `client_errors` read | Admin + Staff | Admin + Staff |
+| Read: app_settings, draft seasons, check-ins, invites, report drafts, screenshots | RLS | Admin + Staff | Admin + Staff |
+| Casting desk: claim / go live / VOD for any match, take over another caster | `claim_broadcast`, `set_broadcast`, `set_vod` | Admin + Staff (+ own matches for Casters) | same |
+
+## Any staff role (`is_staff`)
+
+| What | Today | Should |
+| --- | --- | --- |
+| Raw `audit_log` read | Admin + Staff + Caster | same (private keys are stripped anyway) |
+
+## Not built yet (nothing blocks them)
+
+- Scheduling desk (step 10): will use `can_staff_match` like the other match functions.
+- Caster section (step 8): will use `is_caster() or is_admin()` like the casting desk.
+
+## Audit log labels
+
+`actor_role` values stay `owner` / `admin` / `caster` / `system`. `audit_summary` and `audit_row_label` now use
+`public.role_label()`: "Admin jake …", "Staff jake …", "HSL bot …", "Staff role for jake".

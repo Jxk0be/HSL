@@ -234,6 +234,21 @@ begin
   end if;
   v_checks := v_checks + 1;
 
+  -- HSL labels: the public feed calls an admin-role (Staff) actor "Staff …", never "Admin …"; actor_role stays 'admin'.
+  if exists (select 1 from public.audit_log_public where actor_id = v_admin and (summary not like 'Staff %' or actor_role <> 'admin'))
+     or not exists (select 1 from public.audit_log_public where actor_id = v_admin) then
+    raise exception 'FAIL: Staff actions are not labeled "Staff" in the audit feed';
+  end if;
+  v_checks := v_checks + 1;
+
+  -- Staff can't toggle automatic announcements (an Admin-only setting).
+  perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  update public.announcement_settings set auto = not auto where key = 'playoffs';
+  if found then raise exception 'FAIL: Staff toggled an automatic announcement'; end if;
+  reset role;
+  v_checks := v_checks + 1;
+
   -- The last owner can't be removed.
   -- A fresh database has no owner yet, so give it one (rolled back like everything else).
   if not exists (select 1 from public.staff_roles where role = 'owner') then
@@ -245,7 +260,7 @@ begin
       raise exception 'FAIL: removed the last owner';
     end if;
   exception when sqlstate 'P0001' then
-    if sqlerrm not like '%at least one owner%' then raise; end if;
+    if sqlerrm not like '%at least one Admin%' then raise; end if;
   end;
   v_checks := v_checks + 1;
 

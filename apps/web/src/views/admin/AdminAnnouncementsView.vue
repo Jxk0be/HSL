@@ -10,9 +10,12 @@ import { useReady } from '@/composables/useReady'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import { useAnnouncements, type AnnouncementRow } from '@/composables/useAnnouncements'
 import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 import { CUSTOM_BODY_MAX, customAnnouncementProblem, parseCustomAnnouncement, previewLine } from '@/lib/announcements'
 
 const toast = useToast()
+// Only Admins switch automatic posts on or off (enforced by RLS); Staff can still post now.
+const auth = useAuthStore()
 const { rows, season, channelSet, loading, error, busyKey, post, postCustom, setAuto } = useAnnouncements()
 // Latched: later reloads (after an action, realtime) keep the content instead of re-showing the skeleton.
 const ready = useReady(() => loading.value)
@@ -156,12 +159,16 @@ async function toggle(r: AnnouncementRow) {
               <UiBadge v-if="r.lastPostedAt" variant="outline">
                 Last posted <LeagueTime :iso="r.lastPostedAt" />{{ r.lastPostedAuto ? ' (auto)' : '' }}
               </UiBadge>
-              <label class="flex cursor-pointer items-center gap-2 text-sm">
+              <label
+                class="flex items-center gap-2 text-sm"
+                :class="auth.isOwner ? 'cursor-pointer' : 'text-muted'"
+                :title="auth.isOwner ? undefined : 'Only Admins can change automatic posts'"
+              >
                 <input
                   type="checkbox"
                   class="size-4 accent-[var(--color-accent)]"
                   :checked="r.auto"
-                  :disabled="busyKey === r.key"
+                  :disabled="busyKey === r.key || !auth.isOwner"
                   @change="toggle(r)"
                 />
                 Automatic

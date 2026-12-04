@@ -5,7 +5,7 @@
  *   eights:vote:<matchId>:<modeId>              a player votes for the mode (2 minutes)
  *   eights:cancel:<matchId>                     a player requests (or withdraws) a cancel; 5 of 8 cancels
  *   eights:won:<matchId>:<a|b>                  a player in the match reports the winner
- *   eights:fix:<matchId>:<a|b|cancel>           HSL Admin settles a disputed match
+ *   eights:fix:<matchId>:<a|b|cancel>           HSL Staff settles a disputed match
  */
 import type { MessagePayload } from './discord.ts'
 import { halEmbed, HAL_LOSS, HAL_WIN } from './embeds.ts'

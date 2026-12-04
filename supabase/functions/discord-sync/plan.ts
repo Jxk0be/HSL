@@ -7,7 +7,10 @@ import { perms, PERMISSIONS, type PermissionOverwrite } from '../_shared/discord
 export interface FixedRoles {
   captain: string
   free_agent: string
+  /** "HSL Admin": owner rows only. */
   admin: string
+  /** "HSL Staff": owner and admin rows; used for staff channel access and staff pings. */
+  staff: string
   caster: string
   player: string
 }
@@ -37,7 +40,10 @@ export function desiredRoles(state: UserState, fixed: FixedRoles): Set<string> {
   } else if (state.isFreeAgent && state.profileComplete && !state.banned) {
     want.add(fixed.free_agent)
   }
-  if (state.staffRoles.includes('owner') || state.staffRoles.includes('admin')) want.add(fixed.admin)
+  // Labels: owner = Admin, admin = Staff. Admins also get the Staff role, which is the one that
+  // opens staff channels and gets pinged.
+  if (state.staffRoles.includes('owner')) want.add(fixed.admin)
+  if (state.staffRoles.includes('owner') || state.staffRoles.includes('admin')) want.add(fixed.staff)
   if (state.staffRoles.includes('caster')) want.add(fixed.caster)
   return want
 }
@@ -94,7 +100,7 @@ export function teamChannelName(tag: string, name: string): string {
 }
 
 /**
- * Private team channel: hidden from everyone except the team, HSL Admin and the bot.
+ * Private team channel: hidden from everyone except the team, HSL Staff and the bot.
  * The bot's overwrite only lets it see and post: its server-wide Manage Channels already covers
  * editing and deleting. Discord rejects overwrites that grant Manage Channels/Manage Permissions
  * unless the bot is an Administrator, so they must not be included.
@@ -102,7 +108,7 @@ export function teamChannelName(tag: string, name: string): string {
 export function teamChannelOverwrites(opts: {
   guildId: string
   teamRoleId: string
-  adminRoleId: string
+  staffRoleId: string
   botUserId: string
 }): PermissionOverwrite[] {
   const member = perms(
@@ -115,7 +121,7 @@ export function teamChannelOverwrites(opts: {
   return [
     { id: opts.guildId, type: 0, deny: perms(PERMISSIONS.VIEW_CHANNEL) }, // @everyone
     { id: opts.teamRoleId, type: 0, allow: member },
-    { id: opts.adminRoleId, type: 0, allow: member },
+    { id: opts.staffRoleId, type: 0, allow: member },
     { id: opts.botUserId, type: 1, allow: member },
   ]
 }
@@ -131,7 +137,7 @@ export function teamVoiceChannelName(tag: string, name: string): string {
 }
 
 /**
- * Private team voice channel: same people as the text channel. The team and admins can join,
+ * Private team voice channel: same people as the text channel. The team and staff can join,
  * talk, stream and use voice activity. These are all default @everyone permissions, so the bot
  * already holds them and Discord accepts the overwrite. The bot needs View Channel and Connect:
  * Discord answers Missing Access (50001) to any edit of a voice channel the bot can see but not
@@ -140,14 +146,14 @@ export function teamVoiceChannelName(tag: string, name: string): string {
 export function teamVoiceOverwrites(opts: {
   guildId: string
   teamRoleId: string
-  adminRoleId: string
+  staffRoleId: string
   botUserId: string
 }): PermissionOverwrite[] {
   const member = perms(PERMISSIONS.VIEW_CHANNEL, PERMISSIONS.CONNECT, PERMISSIONS.SPEAK, PERMISSIONS.STREAM, PERMISSIONS.USE_VAD)
   return [
     { id: opts.guildId, type: 0, deny: perms(PERMISSIONS.VIEW_CHANNEL, PERMISSIONS.CONNECT) }, // @everyone
     { id: opts.teamRoleId, type: 0, allow: member },
-    { id: opts.adminRoleId, type: 0, allow: member },
+    { id: opts.staffRoleId, type: 0, allow: member },
     { id: opts.botUserId, type: 1, allow: perms(PERMISSIONS.VIEW_CHANNEL, PERMISSIONS.CONNECT) },
   ]
 }
@@ -183,7 +189,8 @@ export function teamRolePlacement(roles: RolePosition[], roleId: string, playerI
 
 /** Fixed role names and colors (created on first full_resync if missing). */
 export const FIXED_ROLE_SPECS: Record<keyof FixedRoles, { name: string; color: number }> = {
-  admin: { name: 'HSL Admin', color: 0xd91f2b },
+  admin: { name: 'HSL Admin', color: 0xd5a945 },
+  staff: { name: 'HSL Staff', color: 0xd91f2b },
   caster: { name: 'HSL Caster', color: 0x8fb8ff },
   captain: { name: 'Captain', color: 0xffd23f },
   player: { name: 'Player', color: 0x9b978d },

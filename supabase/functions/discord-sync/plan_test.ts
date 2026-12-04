@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { desiredRoles, roleDiff, teamChannelName, teamChannelOverwrites, teamRolePlacement, teamVoiceChannelName, teamVoiceOverwrites, type FixedRoles } from './plan.ts'
+import { desiredRoles, FIXED_ROLE_SPECS, roleDiff, teamChannelName, teamChannelOverwrites, teamRolePlacement, teamVoiceChannelName, teamVoiceOverwrites, type FixedRoles } from './plan.ts'
 
 // Matches the real server: bot 7, admin 6, caster 5, captain 4, player 3, free agent 2, new team role 1.
 const guildRoles = [
@@ -32,7 +32,7 @@ Deno.test('a team role above Captain is moved down', () => {
   assertEquals(teamRolePlacement(high, '101', '103', '104'), [{ id: '101', position: 4 }, { id: '104', position: 5 }])
 })
 
-const fixed: FixedRoles = { captain: 'cap', free_agent: 'fa', admin: 'adm', caster: 'cst', player: 'ply' }
+const fixed: FixedRoles = { captain: 'cap', free_agent: 'fa', admin: 'adm', staff: 'stf', caster: 'cst', player: 'ply' }
 const base = { teamRoleId: null, isCaptain: false, isFreeAgent: false, profileComplete: true, banned: false, staffRoles: [] }
 
 Deno.test('rostered captain gets team, player and captain roles', () => {
@@ -45,13 +45,21 @@ Deno.test('free agents need a complete profile and no ban', () => {
   assertEquals([...desiredRoles({ ...base, isFreeAgent: true, banned: true }, fixed)], [])
 })
 
-Deno.test('staff roles map to HSL Admin and HSL Caster', () => {
-  assertEquals([...desiredRoles({ ...base, staffRoles: ['owner'] }, fixed)], ['adm'])
+Deno.test('staff roles: Admin (owner) gets HSL Admin + HSL Staff, Staff (admin) only HSL Staff', () => {
+  assertEquals([...desiredRoles({ ...base, staffRoles: ['owner'] }, fixed)], ['adm', 'stf'])
+  assertEquals([...desiredRoles({ ...base, staffRoles: ['admin'] }, fixed)], ['stf'])
   assertEquals([...desiredRoles({ ...base, staffRoles: ['caster'] }, fixed)], ['cst'])
+  assertEquals([...desiredRoles({ ...base, staffRoles: ['admin', 'caster'] }, fixed)], ['stf', 'cst'])
+})
+
+Deno.test('FIXED_ROLE_SPECS names the HSL Admin, Staff and Caster roles', () => {
+  assertEquals(FIXED_ROLE_SPECS.admin.name, 'HSL Admin')
+  assertEquals(FIXED_ROLE_SPECS.staff.name, 'HSL Staff')
+  assertEquals(FIXED_ROLE_SPECS.caster.name, 'HSL Caster')
 })
 
 Deno.test('roleDiff only removes roles HSL manages', () => {
-  const managed = new Set(['cap', 'fa', 'adm', 'cst', 'ply', 't1', 't2'])
+  const managed = new Set(['cap', 'fa', 'adm', 'stf', 'cst', 'ply', 't1', 't2'])
   const diff = roleDiff(['booster', 'fa', 't2'], new Set(['t1', 'ply']), managed)
   assertEquals(diff, { add: ['t1', 'ply'], remove: ['fa', 't2'] })
   assertEquals(roleDiff(['t1', 'ply'], new Set(['t1', 'ply']), managed), { add: [], remove: [] })
@@ -65,8 +73,8 @@ Deno.test('team channel names', () => {
   assertEquals(teamChannelName('AB', 'x'.repeat(60)).length <= 100, true)
 })
 
-Deno.test('team channel is hidden from everyone but the team, admins and the bot', () => {
-  const o = teamChannelOverwrites({ guildId: 'g', teamRoleId: 't', adminRoleId: 'a', botUserId: 'b' })
+Deno.test('team channel is hidden from everyone but the team, staff and the bot', () => {
+  const o = teamChannelOverwrites({ guildId: 'g', teamRoleId: 't', staffRoleId: 'a', botUserId: 'b' })
   assertEquals(o[0], { id: 'g', type: 0, deny: '1024' })
   assertEquals(o.map((x) => x.id), ['g', 't', 'a', 'b'])
   assertEquals(o[3]?.type, 1)
@@ -79,7 +87,7 @@ Deno.test('team voice channel name keeps spaces and capitals', () => {
 })
 
 Deno.test('team voice channel is private: hidden and no connect for everyone else', () => {
-  const o = teamVoiceOverwrites({ guildId: 'g', teamRoleId: 't', adminRoleId: 'a', botUserId: 'b' })
+  const o = teamVoiceOverwrites({ guildId: 'g', teamRoleId: 't', staffRoleId: 'a', botUserId: 'b' })
   assertEquals(o[0], { id: 'g', type: 0, deny: String((1n << 10n) | (1n << 20n)) })
   assertEquals(o.map((x) => x.id), ['g', 't', 'a', 'b'])
   const team = BigInt(o[1]!.allow!)

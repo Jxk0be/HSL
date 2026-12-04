@@ -4535,6 +4535,7 @@ export type Database = {
         Args: { p_accept: boolean; p_actor: string; p_invite_id: string }
         Returns: string
       }
+      role_label: { Args: { p_role: string }; Returns: string }
       schedulable_matches_for: {
         Args: { p_actor: string }
         Returns: {

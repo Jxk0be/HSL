@@ -44,11 +44,11 @@ export function preseasonChannelName(a: PsTeam, b: PsTeam): string {
   return `${boldText('PRESEASON')}-${tag(a)}-vs-${tag(b)}`
 }
 
-/** Both teams, HSL Admin and HSL Caster can see and talk; everyone else can't see it. */
+/** Both teams, HSL Staff and HSL Caster can see and talk; everyone else can't see it. */
 export function preseasonOverwrites(o: {
   guildId: string
   teamRoleIds: string[]
-  adminRoleId: string | null
+  staffRoleId: string | null
   casterRoleId: string | null
   botUserId: string
 }): PermissionOverwrite[] {
@@ -59,7 +59,7 @@ export function preseasonOverwrites(o: {
     PERMISSIONS.ATTACH_FILES,
     PERMISSIONS.EMBED_LINKS,
   )
-  const roles = [...o.teamRoleIds, o.adminRoleId, o.casterRoleId].filter((x): x is string => Boolean(x))
+  const roles = [...o.teamRoleIds, o.staffRoleId, o.casterRoleId].filter((x): x is string => Boolean(x))
   return [
     { id: o.guildId, type: 0, deny: perms(PERMISSIONS.VIEW_CHANNEL) },
     ...[...new Set(roles)].map((id) => ({ id, type: 0 as const, allow: member })),
