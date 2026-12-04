@@ -2,11 +2,10 @@
 
 These rules govern Season 1 of Hell Sent League (HSL), a free-entry, NA-only Call of Duty: Modern Warfare 4 league. By registering, every player and captain agrees to them.
 
-Effective: December 4, 2026
+Effective: December 3, 2026
 
 Recent changes:
 
-- **Dec 4, 2026** HSL is a free league with no prize money: the old Section 13 is removed, so League Staff and Conflicts of Interest is now Section 13 and Changes to These Rules is Section 14.
 - **Dec 3, 2026** Rulebook adopted.
 
 ## 1. General
