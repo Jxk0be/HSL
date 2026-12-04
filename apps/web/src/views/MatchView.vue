@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { weekLabel } from '@/lib/preseason'
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -19,6 +19,7 @@ import MatchTimeCard from '@/components/match/MatchTimeCard.vue'
 import CheckInCard from '@/components/match/CheckInCard.vue'
 import EmergencySubCard from '@/components/match/EmergencySubCard.vue'
 import ReplayCard from '@/components/match/ReplayCard.vue'
+import ResultEditorModal from '@/components/admin/ResultEditorModal.vue'
 import { useMatchDetail } from '@/composables/useMatches'
 import { useReportStatus } from '@/composables/useReport'
 import { useAuthStore } from '@/stores/auth'
@@ -58,6 +59,9 @@ const iReported = computed(() =>
 )
 
 const final = computed(() => match.value?.status === 'confirmed' || match.value?.status === 'forfeit')
+/** Admin and Staff (not on either team) can override the scores; the server re-checks recusal. */
+const canOverride = computed(() => neutralStaff.value && Boolean(match.value) && match.value?.status !== 'cancelled')
+const overrideOpen = ref(false)
 /** Check-in is the one card that can need the viewer's action right now (gold accent). */
 const needsCheckin = computed(() => {
   const m = match.value
@@ -192,6 +196,17 @@ watch(match, (m) => {
           <div v-if="canReport" class="mt-4">
             <UiButton :to="`/report/${match.id}`">{{ iReported ? 'Update your report' : 'Report this match' }}</UiButton>
           </div>
+        </UiCard>
+
+        <UiCard v-if="canOverride" accent="neutral" eyebrow="Staff only" title="Override the scores">
+          <p class="text-sm text-muted">
+            Set every map's score yourself. This replaces the current result (a forfeit included), settles open map mismatches and
+            updates the standings. You give a reason, and the public audit log records it with the old and new scores.
+          </p>
+          <div class="mt-4">
+            <UiButton variant="secondary" @click="overrideOpen = true">Override scores</UiButton>
+          </div>
+          <ResultEditorModal v-model="overrideOpen" :match="match" @saved="reload()" />
         </UiCard>
 
         <DisputePanel v-if="auth.isSignedIn" :match="match" :captain-of="captainOf" :staff="neutralStaff" @changed="reload()" />

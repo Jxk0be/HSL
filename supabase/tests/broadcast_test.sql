@@ -74,7 +74,7 @@ begin
   update public.matches set home_series = 3, away_series = 0, status = 'confirmed' where id = v_m;
   if found then raise exception 'FAIL: caster updated a match directly'; end if;
   begin
-    perform public.admin_set_result(v_m, '[]'::jsonb);
+    perform public.admin_set_result(v_m, '[]'::jsonb, 'x');
     raise exception 'FAIL: caster set a result';
   exception when insufficient_privilege then null;
   end;

@@ -4405,7 +4405,7 @@ export type Database = {
         Returns: undefined
       }
       admin_set_result: {
-        Args: { p_maps: Json; p_match_id: string }
+        Args: { p_maps: Json; p_match_id: string; p_reason: string }
         Returns: undefined
       }
       admin_set_team_captain: {
@@ -5239,6 +5239,7 @@ export type Database = {
         Args: { p_accept: boolean; p_actor: string; p_invite_id: string }
         Returns: string
       }
+      result_maps_text: { Args: { p_match_id: string }; Returns: string }
       role_label: { Args: { p_role: string }; Returns: string }
       schedulable_matches_for: {
         Args: { p_actor: string }

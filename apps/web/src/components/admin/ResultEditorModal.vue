@@ -2,13 +2,17 @@
 import { computed, ref, watch } from 'vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiModal from '@/components/ui/UiModal.vue'
+import UiInput from '@/components/ui/UiInput.vue'
 import PublicLogNotice from './PublicLogNotice.vue'
 import { useGameData } from '@/composables/useGameData'
 import { adminResults, loadResultMaps, type ResultMap } from '@/composables/useAdmin'
 import { useToast } from '@/composables/useToast'
 import { SERIES_MAX_MAPS, SERIES_MIN_MAPS, parseStat, seriesState, slotModes } from '@/lib/reporting'
 
-/** Set a match's maps and series directly (overturning a result). Player stats on kept maps stay. */
+/**
+ * Override a match's result: set its maps and series directly. Player stats on kept maps stay.
+ * A reason is required; it goes in the public audit log with the old and new scores.
+ */
 const props = defineProps<{
   match: { id: string; home: { tag: string; name: string }; away: { tag: string; name: string } } | null
 }>()
@@ -19,11 +23,13 @@ const toast = useToast()
 const game = useGameData()
 const rows = ref<ResultMap[]>([])
 const busy = ref(false)
+const reason = ref('')
 
 const blank = (): ResultMap => ({ mode_id: '', map_id: '', home_score: null, away_score: null })
 
 watch(open, async (v) => {
   if (!v || !props.match) return
+  reason.value = ''
   void game.load()
   rows.value = await loadResultMaps(props.match.id)
   while (rows.value.length < SERIES_MIN_MAPS) rows.value.push(blank())
@@ -51,22 +57,22 @@ function setScore(i: number, side: 'home_score' | 'away_score', raw: string) {
 }
 
 async function save() {
-  if (!props.match) return
+  if (!props.match || !reason.value.trim()) return
   busy.value = true
-  const r = await adminResults.setResult(props.match.id, rows.value)
+  const r = await adminResults.setResult(props.match.id, rows.value, reason.value.trim())
   busy.value = false
   if (!r.ok) {
     toast.error(r.message)
     return
   }
-  toast.success('Result updated. Standings are recalculated.')
+  toast.success('Result overridden. Standings are recalculated.')
   open.value = false
   emit('saved')
 }
 </script>
 
 <template>
-  <UiModal v-model="open" :title="match ? `Set result: ${match.home.tag} vs ${match.away.tag}` : 'Set result'" size="lg">
+  <UiModal v-model="open" :title="match ? `Override result: ${match.home.tag} vs ${match.away.tag}` : 'Override result'" size="lg">
     <form v-if="match" class="flex flex-col gap-4" @submit.prevent="save">
       <p class="text-sm text-muted">
         Enter every map in order. This replaces the current result and settles any open map mismatches.
@@ -103,10 +109,17 @@ async function save() {
         <UiButton size="sm" variant="ghost" :disabled="rows.length <= SERIES_MIN_MAPS" @click="rows.pop()">Remove last map</UiButton>
         <span class="tnum ml-auto text-sm">Series {{ match.home.tag }} {{ series.home }} – {{ series.away }} {{ match.away.tag }}</span>
       </div>
+      <UiInput
+        v-model="reason"
+        label="Reason (shown in the public audit log)"
+        placeholder="e.g. Scoreboard screenshot shows 250–243, not 250–234"
+        hint="Required, up to 500 characters. The log also shows the old and new scores."
+        required
+      />
       <PublicLogNotice />
       <div class="flex justify-end gap-2">
         <UiButton variant="ghost" @click="open = false">Cancel</UiButton>
-        <UiButton type="submit" :loading="busy">Save result</UiButton>
+        <UiButton type="submit" :loading="busy" :disabled="!reason.trim()">Override result</UiButton>
       </div>
     </form>
   </UiModal>

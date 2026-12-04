@@ -33,6 +33,7 @@ $$;
 
 do $test$
 declare
+  v_upd bigint;
   u uuid[] := array[gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(),
                     gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid()];
   ha uuid[];
@@ -178,15 +179,30 @@ begin
   end if;
   v_checks := v_checks + 1;
 
-  -- Overturn match 1 to 2-1 for the away side.
+  -- Overturn match 1 to 2-1 for the away side. A reason is required and goes in the audit log.
+  begin
+    perform public.admin_set_result(v_m1, jsonb_build_array(
+      jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 100),
+      jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 100)), '  ');
+    raise exception 'FAIL: overrode a result without a reason';
+  exception when raise_exception then
+    if sqlerrm like 'FAIL%' then raise; end if;
+  end;
+  v_upd := (select count(*) from public.audit_log where row_id = v_m1::text and table_name = 'matches' and action = 'update');
   perform public.admin_set_result(v_m1, jsonb_build_array(
     jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 100),
     jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 1, 'away_score', 6),
-    jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 5, 'away_score', 6)));
+    jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 5, 'away_score', 6)), 'Wrong scores reported');
   if not exists (select 1 from public.matches where id = v_m1 and home_series = 1 and away_series = 2 and winner_team_id = v_b)
      or (select count(*) from public.match_maps where match_id = v_m1) <> 3 then
     raise exception 'FAIL: overturn wrong';
   end if;
+  if not exists (select 1 from public.audit_log_public where action = 'result_overridden' and row_id = v_m1::text
+                   and summary like '% overrode the result of % → 1–2 (maps 250–100, 1–6, 5–6). Reason: Wrong scores reported')
+     or (select count(*) from public.audit_log where row_id = v_m1::text and table_name = 'matches' and action = 'update') <> v_upd then
+    raise exception 'FAIL: override audit line';
+  end if;
+  v_checks := v_checks + 2;
   -- Forfeit, then clear.
   perform public.admin_forfeit(v_m3, v_b);
   if not exists (select 1 from public.matches where id = v_m3 and status = 'forfeit' and winner_team_id = v_a)
@@ -200,7 +216,7 @@ begin
   end if;
   perform public.admin_set_result(v_m3, jsonb_build_array(
     jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 100),
-    jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 100)));
+    jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 100)), 'Forfeit was a mistake');
   if (select forfeit_count from public.teams where id = v_a) <> 0 then
     raise exception 'FAIL: a played result over a forfeit kept the count';
   end if;

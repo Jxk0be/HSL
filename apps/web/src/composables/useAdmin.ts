@@ -207,8 +207,9 @@ export interface ResultMap {
 }
 
 export const adminResults = {
-  setResult: (matchId: string, maps: ResultMap[]) =>
-    rpcResult<void>(supabase.rpc('admin_set_result', { p_match_id: matchId, p_maps: maps as unknown as Json })),
+  /** Override a result. The reason is required and goes in the public audit log. */
+  setResult: (matchId: string, maps: ResultMap[], reason: string) =>
+    rpcResult<void>(supabase.rpc('admin_set_result', { p_match_id: matchId, p_maps: maps as unknown as Json, p_reason: reason })),
   clearResult: (matchId: string) => rpcResult<void>(supabase.rpc('admin_clear_result', { p_match_id: matchId })),
   forfeit: (matchId: string, teamId: string) =>
     rpcResult<void>(supabase.rpc('admin_forfeit', { p_match_id: matchId, p_forfeit_team_id: teamId })),
