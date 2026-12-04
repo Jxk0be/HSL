@@ -5038,6 +5038,10 @@ export type Database = {
       }
       import_key_row: { Args: { p_key: string }; Returns: string }
       import_run: { Args: { p: Json; p_batch_id: string }; Returns: Json }
+      imported_note_without_flag: {
+        Args: { p_name: string; p_note: string }
+        Returns: string
+      }
       imported_spots: {
         Args: {
           p_role?: Database["public"]["Enums"]["member_role"]

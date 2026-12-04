@@ -207,6 +207,8 @@ begin
      or not exists (select 1 from public.audit_log_public where row_id = t2::text and action = 'captain_set' and summary like 'Staff % made % captain of CI Two%') then
     raise exception 'FAIL: set captain';
   end if;
+  -- The import's duplicate warning about Echo goes away once they're merged.
+  update public.imported_players set note = 'dupe? · Maybe the same person as Echo (similar names)' where id = p4;
   perform set_config('request.jwt.claims', json_build_object('sub', u[1], 'role', 'authenticated')::text, true);
   set local role authenticated;
   -- u1 is now on team 2: recused there, but free to merge teamless players (p4 map 1, p5 map 2).
@@ -237,7 +239,10 @@ begin
      or not exists (select 1 from public.audit_log_public where row_id = p4::text and action = 'imported_players_merged') then
     raise exception 'FAIL: merge result';
   end if;
-  v_checks := v_checks + 2;
+  if (select note from public.imported_players where id = p4) <> 'dupe? · Merged with Echo' then
+    raise exception 'FAIL: merge note should drop the warning about Echo: %', (select note from public.imported_players where id = p4);
+  end if;
+  v_checks := v_checks + 3;
 
   -- 10. A teamless imported player linked to someone already on a team: linked, no roster change.
   insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
