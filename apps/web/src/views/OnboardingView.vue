@@ -28,7 +28,7 @@ async function done() {
       description="Captains use this to find and invite you. You need it before you can join or create a team."
     />
     <div class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
-      <div class="mb-8 flex items-center gap-4 rounded-lg border border-line bg-surface p-4">
+      <div class="chamfer relative mb-8 flex items-center gap-4 border border-line bg-surface p-4">
         <UiAvatar :src="auth.avatarUrl" :name="auth.displayName" size="md" decorative />
         <div>
           <p class="eyebrow text-muted">Signed in with Discord</p>
@@ -42,7 +42,7 @@ async function done() {
         submit-label="Finish setup"
         @saved="done"
       />
-      <div v-else-if="auth.profileError" role="alert" class="rounded-md border border-loss/40 bg-loss-soft px-4 py-3 text-sm text-loss">
+      <div v-else-if="auth.profileError" role="alert" class="border border-loss/40 bg-loss-soft px-4 py-3 text-sm text-loss">
         Your profile couldn't be loaded. Refresh the page; if it keeps happening, tell an admin.
         <UiButton size="sm" variant="secondary" class="mt-3 block" @click="auth.refresh()">Try again</UiButton>
       </div>

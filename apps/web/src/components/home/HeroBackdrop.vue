@@ -6,14 +6,15 @@ import { bundledMapArt } from '@/lib/mapArt'
 /**
  * The home hero's backdrop, back to front:
  *  1. the league's map screenshots, grayscale and dark, cross-fading with a slow push-in
- *  2. a red wash and glow (the one accent)
- *  3. a tactical grid floor sliding toward the viewer
- *  4. embers drifting up
- *  5. a vignette and a fade into the page
+ *  2. an ink wash, a low bone haze and one faint gold ember-light (the accent)
+ *  3. the cracked-stone texture
+ *  4. a bone grid floor sliding toward the viewer
+ *  5. ash and a few gold embers drifting up
+ *  6. a vignette and a fade into the page
  * Decorative only (aria-hidden). Pauses while the tab is hidden; reduced motion gets one still
  * frame with no movement.
  */
-const props = withDefaults(defineProps<{ /** Where the glow sits: behind the centered logo, or to the right. */ focus?: 'center' | 'right' }>(), {
+const props = withDefaults(defineProps<{ /** Where the light sits: behind the centered logo, or to the right. */ focus?: 'center' | 'right' }>(), {
   focus: 'center',
 })
 
@@ -74,24 +75,28 @@ const glowPosition = computed(() => (props.focus === 'right' ? '72% 45%' : '50% 
       </div>
     </Transition>
 
-    <!-- 2. Red wash + glow -->
-    <div class="absolute inset-0 bg-[linear-gradient(180deg,rgb(10_10_11/0.55),rgb(10_10_11/0.82))]" />
+    <!-- 2. Ink wash + bone haze + gold ember-light -->
+    <div class="absolute inset-0 bg-[linear-gradient(180deg,rgb(10_10_11/0.6),rgb(10_10_11/0.86))]" />
     <div class="hero-glow absolute inset-0" :style="{ '--glow-at': glowPosition }" />
 
-    <!-- 3. Grid floor -->
+    <!-- 3. Cracked stone -->
+    <div class="texture-crack absolute inset-0 opacity-80" />
+
+    <!-- 4. Grid floor -->
     <div class="hero-floor absolute inset-x-[-50%] bottom-0 h-[55%]">
       <div class="hero-grid size-full" />
     </div>
 
-    <!-- 4. Embers -->
+    <!-- 5. Ash, with every fourth flake a gold ember -->
     <span
       v-for="(e, i) in embers"
       :key="i"
-      class="hero-ember absolute bottom-[-10px] rounded-full bg-accent"
+      class="hero-ember absolute bottom-[-10px] rounded-full"
+      :class="i % 4 === 0 ? 'bg-accent' : 'bg-text'"
       :style="{ left: e.left, width: e.size, height: e.size, '--dur': e.duration, '--delay': e.delay, '--drift': e.drift, '--o': e.opacity }"
     />
 
-    <!-- 5. Vignette, scanlines and the fade into the page -->
+    <!-- 6. Vignette, scanlines and the fade into the page -->
     <div class="hero-scan absolute inset-0" />
     <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgb(0_0_0/0.65)_100%)]" />
     <div class="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-bg" />
@@ -122,8 +127,8 @@ const glowPosition = computed(() => (props.focus === 'right' ? '72% 45%' : '50% 
 
 .hero-glow {
   background:
-    radial-gradient(40rem 26rem at var(--glow-at), rgb(217 31 43 / 0.28), transparent 70%),
-    radial-gradient(60rem 30rem at 50% 110%, rgb(217 31 43 / 0.18), transparent 70%);
+    radial-gradient(36rem 24rem at var(--glow-at), rgb(236 231 222 / 0.1), transparent 70%),
+    radial-gradient(60rem 26rem at 50% 115%, rgb(213 169 69 / 0.12), transparent 70%);
   animation: hero-breathe 9s ease-in-out infinite alternate;
 }
 @keyframes hero-breathe {
@@ -143,8 +148,8 @@ const glowPosition = computed(() => (props.focus === 'right' ? '72% 45%' : '50% 
   transform: rotateX(62deg);
   transform-origin: 50% 100%;
   background-image:
-    linear-gradient(to right, rgb(255 79 92 / 0.22) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(255 79 92 / 0.22) 1px, transparent 1px);
+    linear-gradient(to right, rgb(236 231 222 / 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(236 231 222 / 0.09) 1px, transparent 1px);
   background-size: 56px 56px;
   animation: hero-grid-run 2.4s linear infinite;
 }
@@ -156,7 +161,7 @@ const glowPosition = computed(() => (props.focus === 'right' ? '72% 45%' : '50% 
 
 .hero-ember {
   opacity: 0;
-  box-shadow: 0 0 6px 1px rgb(255 79 92 / 0.7);
+  box-shadow: 0 0 5px 1px rgb(213 169 69 / 0.35);
   animation: hero-ember var(--dur) linear var(--delay) infinite;
 }
 @keyframes hero-ember {

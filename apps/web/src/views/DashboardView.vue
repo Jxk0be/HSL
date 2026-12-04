@@ -78,25 +78,25 @@ const adminTiles = computed(() => {
 
     <UiLoadGate :ready="ready" class="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-3" label="Loading your dashboard…">
       <template #skeleton>
-        <div class="flex flex-col gap-5 rounded-xl border border-line bg-surface p-5 lg:col-span-2">
+        <div class="chamfer relative flex flex-col gap-5 border border-line bg-surface p-5 lg:col-span-2">
           <div class="skeleton h-3 w-40 rounded-sm" />
           <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            <div class="flex flex-col items-center gap-2"><div class="skeleton size-20 rounded-xl" /><div class="skeleton h-4 w-24 rounded-sm" /></div>
+            <div class="flex flex-col items-center gap-2"><div class="skeleton size-20" /><div class="skeleton h-4 w-24 rounded-sm" /></div>
             <div class="skeleton h-8 w-12" />
-            <div class="flex flex-col items-center gap-2"><div class="skeleton size-20 rounded-xl" /><div class="skeleton h-4 w-24 rounded-sm" /></div>
+            <div class="flex flex-col items-center gap-2"><div class="skeleton size-20" /><div class="skeleton h-4 w-24 rounded-sm" /></div>
           </div>
           <div class="mx-auto skeleton h-6 w-40" />
           <div class="mx-auto flex gap-2"><div class="skeleton h-11 w-32" /><div class="skeleton h-11 w-32" /></div>
         </div>
-        <div class="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
+        <div class="chamfer relative flex flex-col gap-4 border border-line bg-surface p-5">
           <div class="skeleton h-3 w-16 rounded-sm" />
           <div v-for="n in 3" :key="n" class="skeleton h-4 rounded-sm" :class="n === 3 ? 'w-1/2' : 'w-full'" />
         </div>
-        <div class="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5 lg:col-span-2">
+        <div class="chamfer relative flex flex-col gap-4 border border-line bg-surface p-5 lg:col-span-2">
           <div class="skeleton h-3 w-32 rounded-sm" />
           <div class="skeleton h-10 w-full" />
         </div>
-        <div class="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
+        <div class="chamfer relative flex flex-col gap-4 border border-line bg-surface p-5">
           <div class="skeleton h-3 w-24 rounded-sm" />
           <div v-for="n in 3" :key="n" class="skeleton h-4 w-full rounded-sm" />
         </div>
@@ -116,7 +116,7 @@ const adminTiles = computed(() => {
               :accent="t.value > 0 ? 'red' : 'neutral'"
             />
           </div>
-          <div class="mt-4"><UiButton to="/admin">Open the control center</UiButton></div>
+          <div class="mt-4"><UiButton to="/admin" variant="accent">Open the control center</UiButton></div>
         </section>
       </template>
 
@@ -158,10 +158,10 @@ const adminTiles = computed(() => {
               <p class="tnum font-heading text-2xl"><UiCountdown :to="d.nextMatch.value.scheduledAt" /></p>
             </div>
             <div class="mt-5 flex flex-wrap justify-center gap-2">
-              <UiButton v-if="action === 'schedule'" :to="{ path: `/matches/${d.nextMatch.value.id}`, hash: '#match-time' }">Pick a time</UiButton>
-              <UiButton v-else-if="action === 'checkin'" :to="`/matches/${d.nextMatch.value.id}`">Check in</UiButton>
-              <UiButton v-else-if="action === 'report'" :to="`/report/${d.nextMatch.value.id}`">Report result</UiButton>
-              <UiButton v-else-if="action === 'watch'" :to="`/watch?match=${d.nextMatch.value.id}`">Watch live</UiButton>
+              <UiButton v-if="action === 'schedule'" variant="accent" :to="{ path: `/matches/${d.nextMatch.value.id}`, hash: '#match-time' }">Pick a time</UiButton>
+              <UiButton v-else-if="action === 'checkin'" variant="accent" :to="`/matches/${d.nextMatch.value.id}`">Check in</UiButton>
+              <UiButton v-else-if="action === 'report'" variant="accent" :to="`/report/${d.nextMatch.value.id}`">Report result</UiButton>
+              <UiButton v-else-if="action === 'watch'" variant="accent" :to="`/watch?match=${d.nextMatch.value.id}`">Watch live</UiButton>
               <UiButton :variant="action === 'view' ? 'primary' : 'secondary'" :to="`/matches/${d.nextMatch.value.id}`">
                 Match page
               </UiButton>
@@ -171,7 +171,7 @@ const adminTiles = computed(() => {
             <p class="text-muted">Your next match shows up here once the schedule is out.</p>
             <div class="mt-4"><UiButton to="/matches" variant="secondary">See the schedule</UiButton></div>
           </UiCard>
-          <UiCard v-else accent="red" striped title="You're a free agent">
+          <UiCard v-else accent="neutral" striped title="You're a free agent">
             <p class="text-muted">
               {{
                 d.faPost.value?.active
@@ -189,10 +189,10 @@ const adminTiles = computed(() => {
 
         <!-- To-do -->
         <UiCard accent="neutral" as="section" aria-labelledby="dash-todo">
-          <h2 id="dash-todo" class="eyebrow-line text-faint">To do <span v-if="d.todoCount.value" class="tnum text-accent">{{ d.todoCount.value }}</span></h2>
+          <h2 id="dash-todo" class="eyebrow-line text-faint">To do <span v-if="d.todoCount.value" class="tnum ml-1 bg-brand px-1.5 text-on-brand">{{ d.todoCount.value }}</span></h2>
           <ul class="mt-4 flex flex-col divide-y divide-line">
             <li v-if="auth.isPlayer && !auth.canPlay" class="py-3">
-              <RouterLink to="/profile" class="text-accent hover:underline">
+              <RouterLink to="/profile" class="link">
                 {{ auth.rankStatus === 'needs_exception' ? 'Rank exception pending admin review' : 'Finish your profile to play' }}
               </RouterLink>
             </li>
@@ -204,27 +204,27 @@ const adminTiles = computed(() => {
               </span>
             </li>
             <li v-for="r in d.esubRequests.value" :key="r.id" class="py-3">
-              <RouterLink to="/profile" class="hover:text-accent">
+              <RouterLink to="/profile" class="link-hover">
                 Emergency sub for <b>{{ r.team.tag }}</b> ({{ r.match.home }} vs {{ r.match.away }})
               </RouterLink>
             </li>
             <li v-for="r in d.reschedulesForMe.value" :key="r.id" class="py-3">
-              <RouterLink :to="`/matches/${r.match.id}`" class="hover:text-accent">
+              <RouterLink :to="`/matches/${r.match.id}`" class="link-hover">
                 Reschedule request: {{ r.match.home.tag }} vs {{ r.match.away.tag }} to
                 <span class="text-text">{{ formatLeagueTime(r.proposedAt) }}</span>
               </RouterLink>
             </li>
             <li v-for="m in d.toSchedule.value" :key="`s-${m.id}`" class="py-3">
-              <RouterLink :to="{ path: `/matches/${m.id}`, hash: '#match-time' }" class="hover:text-accent">
+              <RouterLink :to="{ path: `/matches/${m.id}`, hash: '#match-time' }" class="link-hover">
                 Set a time for {{ m.home.tag }} vs {{ m.away.tag }}
                 <span class="text-muted">(must start by {{ formatLeagueTime(m.scheduledAt) }})</span>
               </RouterLink>
             </li>
             <li v-for="m in d.toReport.value" :key="m.id" class="py-3">
-              <RouterLink :to="`/report/${m.id}`" class="hover:text-accent">Report {{ m.home.tag }} vs {{ m.away.tag }}</RouterLink>
+              <RouterLink :to="`/report/${m.id}`" class="link-hover">Report {{ m.home.tag }} vs {{ m.away.tag }}</RouterLink>
             </li>
             <li v-for="m in d.disputed.value" :key="m.id" class="py-3">
-              <RouterLink :to="`/matches/${m.id}`" class="hover:text-accent">Dispute open: {{ m.home.tag }} vs {{ m.away.tag }}</RouterLink>
+              <RouterLink :to="`/matches/${m.id}`" class="link-hover">Dispute open: {{ m.home.tag }} vs {{ m.away.tag }}</RouterLink>
             </li>
             <li v-if="!d.todoCount.value && (auth.canPlay || !auth.isPlayer)" class="py-3 text-muted">You're all caught up.</li>
           </ul>
@@ -245,7 +245,7 @@ const adminTiles = computed(() => {
             <UiButton to="/my-team" variant="secondary" size="sm">My team</UiButton>
           </div>
           <ul class="mt-5 grid gap-2 sm:grid-cols-2">
-            <CardBackdrop v-for="p in roster" :key="p.userId" as="li" :card="p.callingCard" still class="flex items-center gap-3 rounded-lg px-3 py-2" :class="p.callingCard ? '' : 'bg-surface-2'">
+            <CardBackdrop v-for="p in roster" :key="p.userId" as="li" :card="p.callingCard" still class="flex items-center gap-3 px-3 py-2" :class="p.callingCard ? '' : 'bg-surface-2'">
               <UiAvatar :src="p.avatarUrl" :name="p.name" size="sm" decorative />
               <span class="min-w-0 flex-1 truncate">{{ p.name }}</span>
               <UiBadge :variant="p.role === 'starter' ? 'accent' : 'neutral'">{{ p.isCaptain ? 'Captain' : p.role === 'starter' ? 'Starter' : 'Sub' }}</UiBadge>
@@ -253,7 +253,7 @@ const adminTiles = computed(() => {
           </ul>
           <div class="mt-4 grid grid-cols-2 gap-3">
             <UiStatTile label="Roster changes" :value="changesLeft" accent="neutral" />
-            <div class="card-accent min-w-0 rounded-xl border border-line bg-surface p-4 sm:p-5" style="--card-accent: var(--color-line-strong)">
+            <div class="chamfer card-accent relative min-w-0 border border-line bg-surface p-4 sm:p-5" style="--card-accent: rgb(236 231 222 / 0.35); --chamfer-line: rgb(236 231 222 / 0.35)">
               <p class="eyebrow text-faint">Roster lock</p>
               <p class="tnum mt-2 font-heading text-2xl">
                 <UiCountdown v-if="d.season.value?.roster_lock_at" :to="d.season.value.roster_lock_at" ended-label="Locked" size="md" precision="minutes" />
@@ -295,7 +295,7 @@ const adminTiles = computed(() => {
         <h2 id="dash-results" class="eyebrow-line text-faint">Latest results</h2>
         <ul v-if="d.divisionResults.value.length" class="mt-3 flex flex-col divide-y divide-line">
           <li v-for="m in d.divisionResults.value" :key="m.id">
-            <RouterLink :to="`/matches/${m.id}`" class="tnum flex items-center justify-between gap-2 py-2.5 font-heading hover:text-accent">
+            <RouterLink :to="`/matches/${m.id}`" class="tnum flex items-center justify-between gap-2 py-2.5 font-heading link-hover">
               <span :class="m.winnerTeamId === m.home.id ? 'text-text' : 'text-muted'">{{ m.home.tag }}</span>
               <span>{{ m.homeSeries ?? 0 }}–{{ m.awaySeries ?? 0 }}</span>
               <span :class="m.winnerTeamId === m.away.id ? 'text-text' : 'text-muted'">{{ m.away.tag }}</span>

@@ -204,7 +204,13 @@
   background-size: 180px 180px;
 }
 
-/* Legacy names (pages still use them until step 6): both now draw the crack texture, no stripes. */
+/* The same cracks in ink, for bone-filled bands. */
+@utility texture-crack-ink {
+  background-image: var(--crack-ink);
+  background-size: 180px 180px;
+}
+
+/* LEGACY-STRIPES (removed once every page group is restyled) */
 @utility texture-stripes {
   background-image: var(--crack-bone);
   background-size: 180px 180px;
@@ -212,6 +218,30 @@
 @utility texture-stripes-brand {
   background-image: var(--crack-ink);
   background-size: 180px 180px;
+}
+/* END-LEGACY */
+
+/* Inline text links: bone with a quiet hairline underline that brightens on hover (never gold). */
+@utility link {
+  color: var(--color-text);
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-color: var(--color-line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  transition: text-decoration-color 150ms;
+  &:hover {
+    text-decoration-color: currentColor;
+  }
+}
+/* Hover affordance for links whose text is styled elsewhere (names, rows, titles). */
+@utility link-hover {
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  &:hover {
+    text-decoration-line: underline;
+    text-decoration-color: currentColor;
+  }
 }
 
 /* 1px top hairline; gold by default (needs the viewer's action), set --card-accent for neutral. */
@@ -237,9 +267,10 @@
     color: var(--color-text);
   }
   & a {
-    color: var(--color-accent);
+    color: var(--color-text);
     text-decoration: underline;
-    text-underline-offset: 2px;
+    text-decoration-color: var(--color-line-strong);
+    text-underline-offset: 3px;
   }
   & code {
     font-family: var(--font-mono);
