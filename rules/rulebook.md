@@ -252,7 +252,7 @@ Recent changes:
 
 ## 13. League Staff and Conflicts of Interest
 
-**13.1** HSL staff roles are owner, admin and caster. Casters can only mark matches as broadcast and add their stream link.
+**13.1** HSL staff roles are Admin, Staff and Caster. Casters can claim matches to broadcast, add their stream and replay links, and enter player stats (9.6) for matches they cast or that no other caster has claimed.
 
 **13.2** The league owner's team plays in HSL.
 

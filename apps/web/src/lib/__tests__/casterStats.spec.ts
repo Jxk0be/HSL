@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest'
+import {
+  casterShotPath,
+  emptySheet,
+  fromStoredSheet,
+  kd,
+  sheetMapCount,
+  sheetWarnings,
+  toSheetPayload,
+  validateSheet,
+  type Sheet,
+  type StatLine,
+} from '../casterStats'
+
+const line = (key: string, kills: number | null, deaths: number | null): StatLine => ({ key, name: key, kills, deaths })
+
+function sample(): Sheet {
+  const s = emptySheet(2)
+  s.maps[0]!.home = [line('11111', 30, 20), line('22222', 22, 25), line('33333', 10, 12), line('44444', 8, 9)]
+  s.maps[0]!.away = [line('55555', 18, 31), line('66666', 20, 20), line('77777', 15, 18), line('88888', 12, 14)]
+  return s
+}
+
+describe('validateSheet', () => {
+  it('accepts a full map and ignores blank maps', () => {
+    expect(validateSheet(sample())).toEqual([])
+  })
+
+  it('flags missing players, numbers, duplicates and limits', () => {
+    const s = sample()
+    s.maps[0]!.home[0] = line('', 5, 5)
+    s.maps[0]!.home[1] = line('22222', null, 3)
+    s.maps[0]!.away[0] = line('33333', 301, 0)
+    const messages = validateSheet(s).map((i) => i.message)
+    expect(messages).toEqual(
+      expect.arrayContaining([
+        'Choose a player for every row with numbers.',
+        'Enter kills and deaths for every player.',
+        'Kills and deaths go up to 300.',
+        'A player is listed twice on this map.',
+      ]),
+    )
+  })
+
+  it('needs at least one player per side once a map has stats', () => {
+    const s = emptySheet(1)
+    s.maps[0]!.home[0] = line('11111', 1, 1)
+    expect(validateSheet(s)).toContainEqual({ map: 1, message: 'Enter at least one player for each team.' })
+  })
+})
+
+describe('payload and warnings', () => {
+  it('sends only maps with stats, with sides, and warns on short sides', () => {
+    const s = sample()
+    s.maps[1]!.home[0] = line('11111', 9, 4)
+    s.maps[1]!.away[0] = line('55555', 5, 9)
+    const p = toSheetPayload(s)
+    expect(p.maps.map((m) => [m.number, m.players.length])).toEqual([
+      [1, 8],
+      [2, 2],
+    ])
+    expect(p.maps[1]!.players[1]).toEqual({ key: '55555', side: 'away', kills: 5, deaths: 9 })
+    expect(sheetWarnings(s)).toEqual(['Map 2 has 1 and 1 players (4 each expected).'])
+    expect(sheetMapCount(s)).toBe(2)
+  })
+
+  it('round-trips a stored sheet, padding to 4 rows a side', () => {
+    const back = fromStoredSheet(
+      {
+        notes: 'GG',
+        screenshots: { '1': [casterShotPath('M', 1, 'a')] },
+        lines: [
+          { map_number: 1, side: 'home', key: '11111', name: 'Ace', kills: 30, deaths: 20 },
+          { map_number: 1, side: 'away', key: '55555', name: 'Bee', kills: 18, deaths: 31 },
+        ],
+      },
+      2,
+    )
+    expect(back.maps).toHaveLength(2)
+    expect(back.maps[0]!.home).toHaveLength(4)
+    expect(back.maps[0]!.home[0]).toEqual({ key: '11111', name: 'Ace', kills: 30, deaths: 20 })
+    expect(back.maps[0]!.screenshots).toEqual(['casters/M/map1-a.webp'])
+    expect(back.notes).toBe('GG')
+  })
+
+  it('computes K/D with zero deaths as kills', () => {
+    expect(kd(12, 0)).toBe('12.00')
+    expect(kd(10, 4)).toBe('2.50')
+    expect(kd(null, 4)).toBe('—')
+  })
+})

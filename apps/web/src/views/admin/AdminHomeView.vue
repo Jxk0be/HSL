@@ -8,12 +8,14 @@ import UiCard from '@/components/ui/UiCard.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import { useSeasonSchedule } from '@/composables/useMatches'
 import { useAdminOverview } from '@/composables/useAdmin'
+import { useStatsQueue } from '@/composables/useCaster'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const { overview, loading } = useAdminOverview()
 const { matches, loading: matchesLoading } = useSeasonSchedule()
-const ready = useReady(() => loading.value || matchesLoading.value)
+const statsQueue = useStatsQueue()
+const ready = useReady(() => loading.value || matchesLoading.value || statsQueue.loading.value)
 
 // Matches starting in the next 24 hours, with whether each side has checked in (status only).
 const next24 = computed(() => {
@@ -40,6 +42,16 @@ const tiles = computed(() => {
     { label: 'Roster requests', value: o.pending_roster_requests, hint: 'Emergency subs and fixes', to: '/admin/rosters', alert: o.pending_roster_requests > 0 },
     { label: 'Teams to approve', value: o.pending_teams, hint: 'Season → Team approvals', to: '/admin/season', alert: o.pending_teams > 0 },
     { label: 'Unreported 24h+', value: o.unreported_past_24h, hint: 'No accepted result yet', to: '/admin/content', alert: o.unreported_past_24h > 0 },
+    {
+      label: 'Stats needed',
+      value: statsQueue.items.value.length,
+      hint: (() => {
+        const flagged = statsQueue.items.value.filter((q) => q.flagged).length
+        return flagged ? `${flagged} sheet${flagged === 1 ? '' : 's'} with extra maps` : 'Confirmed matches with no stat sheet'
+      })(),
+      to: '/caster#stats',
+      alert: statsQueue.items.value.some((q) => q.flagged),
+    },
     { label: 'Matches this week', value: o.matches_this_week, hint: 'Monday to Sunday, Eastern', to: '/matches', alert: false },
   ]
 })
@@ -49,7 +61,7 @@ const tiles = computed(() => {
   <div>
     <PageHeader compact eyebrow="Control center" title="Overview" description="What needs attention. Staff never act on matches or teams they play on; the database enforces it." />
     <div class="px-4 py-8 sm:px-6">
-      <p v-if="!auth.isAdmin" class="text-sm text-muted">Casters: claim matches and go live from the <RouterLink to="/admin/casting" class="link">casting desk</RouterLink>.</p>
+      <p v-if="!auth.isAdmin" class="text-sm text-muted">Casters: claim matches and go live from the <RouterLink to="/caster" class="link">Caster section</RouterLink>.</p>
       <div v-else-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="tiles" :count="3" /></div>
       <template v-else>
         <ul class="grid grid-cols-2 gap-3 xl:grid-cols-3">

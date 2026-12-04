@@ -28,6 +28,8 @@ export type NavIcon =
   | 'teams'
   | 'leaderboard'
   | 'watch'
+  | 'casters'
+  | 'caster'
   | 'free-agents'
   | 'players'
   | 'maps'
@@ -64,7 +66,9 @@ export const mainNav: readonly NavItem[] = [
   { label: '8s', to: '/8s', icon: 'eights', header: false },
   { label: 'Maps', to: '/maps', icon: 'maps', header: false },
   { label: 'Rules', to: '/rules', icon: 'rules', header: false },
+  { label: 'Casters', to: '/casters', icon: 'casters', header: false },
   { label: 'Audit Log', to: '/audit-log', icon: 'audit', header: false },
+  { label: 'Caster section', short: 'Caster', to: '/caster', icon: 'caster', header: false, staff: true },
   { label: 'Control center', to: '/admin', icon: 'admin', header: false, staff: true },
 ]
 

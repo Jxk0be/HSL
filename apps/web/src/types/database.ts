@@ -252,6 +252,171 @@ export type Database = {
           },
         ]
       }
+      caster_map_stats: {
+        Row: {
+          deaths: number
+          discord_id: string
+          entered_by: string | null
+          id: string
+          kills: number
+          map_number: number
+          match_id: string
+          team_id: string
+          updated_at: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          deaths: number
+          discord_id: string
+          entered_by?: string | null
+          id?: string
+          kills: number
+          map_number: number
+          match_id: string
+          team_id: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Update: {
+          deaths?: number
+          discord_id?: string
+          entered_by?: string | null
+          id?: string
+          kills?: number
+          map_number?: number
+          match_id?: string
+          team_id?: string
+          updated_at?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "caster_map_stats_entered_by_fkey"
+            columns: ["entered_by"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "caster_map_stats_entered_by_fkey"
+            columns: ["entered_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "caster_map_stats_entered_by_fkey"
+            columns: ["entered_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "caster_map_stats_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "match_results_v"
+            referencedColumns: ["match_id"]
+          },
+          {
+            foreignKeyName: "caster_map_stats_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "caster_map_stats_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "caster_map_stats_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "caster_map_stats_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "caster_map_stats_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      caster_stat_sheets: {
+        Row: {
+          entered_by: string | null
+          match_id: string
+          notes: string | null
+          saved_at: string
+          screenshot_paths: NonNullable<Json>
+        }
+        ComputedFields: never
+        Insert: {
+          entered_by?: string | null
+          match_id: string
+          notes?: string | null
+          saved_at?: string
+          screenshot_paths?: NonNullable<Json>
+        }
+        Update: {
+          entered_by?: string | null
+          match_id?: string
+          notes?: string | null
+          saved_at?: string
+          screenshot_paths?: NonNullable<Json>
+        }
+        Relationships: [
+          {
+            foreignKeyName: "caster_stat_sheets_entered_by_fkey"
+            columns: ["entered_by"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "caster_stat_sheets_entered_by_fkey"
+            columns: ["entered_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "caster_stat_sheets_entered_by_fkey"
+            columns: ["entered_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "caster_stat_sheets_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: true
+            referencedRelation: "match_results_v"
+            referencedColumns: ["match_id"]
+          },
+          {
+            foreignKeyName: "caster_stat_sheets_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: true
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkins: {
         Row: {
           captain_id: string
@@ -2316,6 +2481,7 @@ export type Database = {
           profile_color: string | null
           rank_exception_at: string | null
           rank_exception_by: string | null
+          stream_url: string | null
           tiktok_handle: string | null
           twitch_handle: string | null
           updated_at: string
@@ -2346,6 +2512,7 @@ export type Database = {
           profile_color?: string | null
           rank_exception_at?: string | null
           rank_exception_by?: string | null
+          stream_url?: string | null
           tiktok_handle?: string | null
           twitch_handle?: string | null
           updated_at?: string
@@ -2375,6 +2542,7 @@ export type Database = {
           profile_color?: string | null
           rank_exception_at?: string | null
           rank_exception_by?: string | null
+          stream_url?: string | null
           tiktok_handle?: string | null
           twitch_handle?: string | null
           updated_at?: string
@@ -2899,6 +3067,59 @@ export type Database = {
           updated_at?: string
         }
         Relationships: []
+      }
+      server_members: {
+        Row: {
+          avatar_url: string | null
+          discord_id: string
+          display_name: string
+          in_server: boolean
+          synced_at: string
+          user_id: string | null
+          username: string
+        }
+        ComputedFields: never
+        Insert: {
+          avatar_url?: string | null
+          discord_id: string
+          display_name: string
+          in_server?: boolean
+          synced_at?: string
+          user_id?: string | null
+          username: string
+        }
+        Update: {
+          avatar_url?: string | null
+          discord_id?: string
+          display_name?: string
+          in_server?: boolean
+          synced_at?: string
+          user_id?: string | null
+          username?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "server_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "server_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "server_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       staff_roles: {
         Row: {
@@ -3975,6 +4196,11 @@ export type Database = {
         }[]
       }
       can_emergency_sub: { Args: { p_user_id: string }; Returns: boolean }
+      can_enter_stats: { Args: { p_match_id: string }; Returns: boolean }
+      can_enter_stats_for: {
+        Args: { p_match_id: string; p_user_id: string }
+        Returns: boolean
+      }
       can_flag_player_stats: {
         Args: { p_season_id: string; p_user_id: string }
         Returns: boolean
@@ -3992,6 +4218,42 @@ export type Database = {
       cancel_invite: { Args: { p_invite_id: string }; Returns: undefined }
       cancel_reschedule: { Args: { p_request_id: string }; Returns: undefined }
       captain_team_for: { Args: { p_user_id: string }; Returns: string }
+      caster_directory: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          live_match_id: string
+          live_url: string
+          name: string
+          recent: Json
+          stream_url: string
+          user_id: string
+        }[]
+      }
+      caster_save_stats: {
+        Args: { p_match_id: string; p_sheet: Json }
+        Returns: Json
+      }
+      caster_sheet: { Args: { p_match_id: string }; Returns: Json }
+      caster_stats_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          away_name: string
+          away_tag: string
+          can_edit: boolean
+          claimed_by: string
+          entered_by: string
+          flagged: boolean
+          home_name: string
+          home_tag: string
+          match_id: string
+          result_maps: number
+          scheduled_at: string
+          sheet_maps: number
+          stage: string
+          week: number
+        }[]
+      }
       check_in: {
         Args: { p_match_id: string; p_player_ids: string[] }
         Returns: Json
@@ -4228,6 +4490,7 @@ export type Database = {
       is_profile_complete: { Args: { p_user_id: string }; Returns: boolean }
       is_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_staff_for: { Args: { p_user_id: string }; Returns: boolean }
+      is_stats_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_stream_url: { Args: { p_url: string }; Returns: boolean }
       league_play_by: {
         Args: { p_season_id: string; p_week: number }
@@ -4283,6 +4546,17 @@ export type Database = {
         Returns: undefined
       }
       match_captain_team: { Args: { p_match_id: string }; Returns: string }
+      match_caster_stats: {
+        Args: { p_match_id: string }
+        Returns: {
+          deaths: number
+          kills: number
+          map_number: number
+          player_name: string
+          team_id: string
+          user_id: string
+        }[]
+      }
       match_of_dispute: { Args: { p_dispute_id: string }; Returns: string }
       match_of_map: { Args: { p_match_map_id: string }; Returns: string }
       match_propose_time: {
@@ -4578,6 +4852,14 @@ export type Database = {
       series_max_maps: { Args: Record<PropertyKey, never>; Returns: number }
       series_mode_for: { Args: { p_n: number }; Returns: string }
       series_wins_needed: { Args: Record<PropertyKey, never>; Returns: number }
+      server_members_synced_at: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      server_members_upsert: {
+        Args: { p_complete?: boolean; p_members: Json; p_started?: string }
+        Returns: number
+      }
       set_broadcast: {
         Args: { p_live: boolean; p_match_id: string; p_url?: string }
         Returns: undefined
@@ -4596,6 +4878,19 @@ export type Database = {
           matches: number
           players: number
           teams: number
+        }[]
+      }
+      stat_player_options: {
+        Args: { p_match_id: string; p_search?: string }
+        Returns: {
+          banned: boolean
+          display_name: string
+          in_server: boolean
+          is_sub: boolean
+          player_key: string
+          registered: boolean
+          team_id: string
+          user_id: string
         }[]
       }
       sub_board: {

@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import { weekLabel } from '@/lib/preseason'
 import { computed, ref } from 'vue'
-import PageHeader from '@/components/layout/PageHeader.vue'
 import RecusedNotice from '@/components/admin/RecusedNotice.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -19,9 +18,11 @@ import { isStreamUrl } from '@/lib/broadcast'
 import { toZoned } from '@/lib/time'
 
 /**
- * Casting desk for casters and admins. The league has no stream of its own: casters stream on their own
- * channel and paste the link here. Casters can only change broadcasts; everything is logged.
+ * Casting desk (Caster section): claim a match, go live with a stream link, end it. The league has
+ * no stream of its own: casters stream on their own channel. With `onlyMine`, only the viewer's claimed
+ * or live matches. Casters can only change broadcasts; everything is logged.
  */
+const props = defineProps<{ onlyMine?: boolean; streamUrl?: string | null }>()
 const auth = useAuthStore()
 const toast = useToast()
 const { matches, loading, reload } = useCastingDesk(7)
@@ -32,8 +33,9 @@ const me = computed(() => auth.profile?.id ?? null)
 
 const today = toZoned(new Date().toISOString()).date
 const groups = computed(() => {
-  const live = matches.value.filter((m) => m.live)
-  const rest = matches.value.filter((m) => !m.live)
+  const list = props.onlyMine ? matches.value.filter((m) => m.casterId === me.value) : matches.value
+  const live = list.filter((m) => m.live)
+  const rest = list.filter((m) => !m.live)
   return [
     { title: 'Live now', items: live },
     { title: 'Today', items: rest.filter((m) => toZoned(m.scheduledAt).date === today) },
@@ -62,7 +64,7 @@ const url = ref('')
 const urlError = computed(() => (url.value && !isStreamUrl(url.value) ? 'Use an https:// link to Twitch, YouTube or Kick.' : undefined))
 function openLive(m: CastingMatch) {
   target.value = m
-  url.value = m.url ?? ''
+  url.value = m.url ?? props.streamUrl ?? ''
   dialog.value = true
 }
 async function goLive() {
@@ -75,22 +77,33 @@ async function goLive() {
 
 <template>
   <div>
-    <PageHeader compact eyebrow="Casters" title="Casting desk" description="Claim a match so other casters know it's covered, go live with your stream link, and end the broadcast when you're done. The link stays on the match page as the VOD." />
-    <div class="flex flex-col gap-8 px-4 py-8 sm:px-6">
+    <div class="flex flex-col gap-8">
       <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="list" :count="5" /></div>
-      <UiEmptyState v-else-if="!groups.length" title="Nothing to cast this week" description="Matches for today and the next 7 days appear here." />
+      <UiEmptyState
+        v-else-if="!groups.length"
+        :title="onlyMine ? 'You haven’t claimed a match' : 'Nothing to cast this week'"
+        :description="onlyMine ? 'Claim one under Matches. Your claimed and live matches show up here.' : 'Matches for today and the next 7 days appear here.'"
+      />
       <section v-for="g in groups" :key="g.title" :aria-labelledby="`cast-${g.title}`">
         <h2 :id="`cast-${g.title}`" class="eyebrow-line mb-3 text-muted">{{ g.title }}</h2>
         <ul class="flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
           <li v-for="m in g.items" :key="m.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm" :class="isRecused(m.home.id, m.away.id) ? 'opacity-70' : ''">
             <span class="min-w-48 flex-1">
               <RouterLink :to="`/matches/${m.id}`" class="font-heading text-lg link-hover">{{ m.home.tag }} vs {{ m.away.tag }}</RouterLink>
-              <span class="block text-xs text-muted">{{ weekLabel(m.week) }} · <LeagueTime :iso="m.scheduledAt" /></span>
+              <span class="block text-xs text-muted">{{ weekLabel(m.week) }} · <template v-if="m.timeTbd">Time TBD</template><LeagueTime v-else :iso="m.scheduledAt" /></span>
             </span>
             <UiBadge v-if="m.live" variant="live">Live</UiBadge>
             <span v-if="m.caster" class="text-xs text-muted">{{ mine(m) ? 'You' : m.caster }}{{ m.live ? ' casting' : ' claimed it' }}</span>
 
             <RecusedNotice v-if="isRecused(m.home.id, m.away.id)" />
+            <UiButton
+              v-if="!isRecused(m.home.id, m.away.id) && !m.timeTbd && new Date(m.scheduledAt).getTime() <= Date.now() && (!takenByOther(m))"
+              size="sm"
+              variant="secondary"
+              :to="`/caster/matches/${m.id}`"
+            >
+              Stats
+            </UiButton>
             <span v-else-if="m.live" class="flex flex-wrap gap-2">
               <UiButton v-if="m.url" :href="m.url" size="sm" variant="ghost">Open stream</UiButton>
               <UiButton v-if="mine(m) || auth.isAdmin" size="sm" variant="secondary" @click="openLive(m)">Change link</UiButton>

@@ -19,6 +19,7 @@ import { postAnnouncementNow, postCustomAnnouncement, previewAnnouncements } fro
 import type { AnnouncementKey } from '../_shared/announcements.ts'
 import { emptyStats, ensureSettings, fullResync, kickFromDiscord, logError, removeTeamDiscord, stripLeagueRoles, syncTeam, syncUser, type SyncEnv } from './sync.ts'
 import { refreshMatchPost } from '../_shared/eights_flow.ts'
+import { syncServerMembers } from '../_shared/members_sync.ts'
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined
 
@@ -43,6 +44,8 @@ const ALIASES: Record<string, string> = {
 const OWNER_ACTIONS = ['full_resync', 'post_guides']
 /** Actions any admin (or the owner) can run from Admin → Announcements. */
 const ADMIN_ACTIONS = ['announcements_preview', 'announcement_post', 'announcement_custom']
+/** Admin, Staff or Caster (the Caster section's "Refresh members"). */
+const CASTER_ACTIONS = ['refresh_members']
 
 let cachedSecret: { value: string | null; at: number } | null = null
 async function syncSecret(): Promise<string | null> {
@@ -73,6 +76,20 @@ async function staffCaller(req: Request, adminOk: boolean): Promise<string | nul
   return ok === true ? data.user.id : null
 }
 
+/** The signed-in caller's user id when they are Admin, Staff or Caster. */
+async function statsCaller(req: Request): Promise<string | null> {
+  const jwt = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '')
+  if (!jwt) return null
+  const db = adminClient()
+  const { data } = await db.auth.getUser(jwt)
+  if (!data.user) return null
+  const [{ data: admin }, { data: caster }] = await Promise.all([
+    db.rpc('is_admin_for', { p_user_id: data.user.id }),
+    db.rpc('has_role_for', { p_user_id: data.user.id, p_role: 'caster' }),
+  ])
+  return admin === true || caster === true ? data.user.id : null
+}
+
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS })
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
@@ -91,7 +108,7 @@ Deno.serve(async (req) => {
   let caller: string | null = null
   if (!internal) {
     const allowed = OWNER_ACTIONS.includes(action) || ADMIN_ACTIONS.includes(action)
-    caller = allowed ? await staffCaller(req, ADMIN_ACTIONS.includes(action)) : null
+    caller = CASTER_ACTIONS.includes(action) ? await statsCaller(req) : allowed ? await staffCaller(req, ADMIN_ACTIONS.includes(action)) : null
     if (!caller) return json({ error: 'unauthorized' }, 401)
   }
 
@@ -138,6 +155,17 @@ Deno.serve(async (req) => {
       return json({ ok: true, stats })
     } catch (err) {
       await logError(env.db, action, body, err)
+      return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500)
+    }
+  }
+
+  // Caster section → Refresh members: re-read the whole server member list now.
+  if (action === 'refresh_members') {
+    try {
+      const members = await syncServerMembers(env.db, guildId)
+      return json({ ok: true, members })
+    } catch (err) {
+      await logError(env.db, action, {}, err)
       return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500)
     }
   }

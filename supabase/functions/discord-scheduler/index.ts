@@ -59,6 +59,7 @@ import { runDiscordWarnings } from '../_shared/discord_warning_flow.ts'
 import { handleInviteEvent } from '../_shared/invite_flow.ts'
 import { syncBoards } from '../_shared/board_sync.ts'
 import { announceCancelledPairing, finishProposal, postProposal, removeChannel, setupPairing, syncInvite } from '../_shared/preseason_flow.ts'
+import { membersSyncDue, syncServerMembers } from '../_shared/members_sync.ts'
 import { disputeAlert, mismatchAlert, rankExceptionAlert, teamPendingAlert, unreportedAlert, withAdminPing } from '../_shared/admin_alerts.ts'
 
 const HANDLED = [
@@ -213,24 +214,24 @@ async function postResult(ctx: Ctx, matchId: string) {
   if (!m || (m.status !== 'confirmed' && m.status !== 'forfeit')) return // changed since; nothing to post
   const { data: maps } = await ctx.db
     .from('match_maps')
-    .select('id, map_number, home_score, away_score, mode:game_modes(name), map:maps(name), stats:player_map_stats(user_id, team_id, kills, deaths, profile:profiles(discord_username, activision_id))')
+    .select('id, map_number, home_score, away_score, mode:game_modes(name), map:maps(name)')
     .eq('match_id', matchId)
     .order('map_number')
   // deno-lint-ignore no-explicit-any
   const rows = (maps ?? []) as any[]
   const tagOf = (teamId: string) => (teamId === m.home.id ? m.home.tag : m.away.tag)
+  // Player stats come from casters (caster_map_stats), public once the result is confirmed.
+  const { data: stats } = m.status === 'confirmed' ? await ctx.db.rpc('match_caster_stats', { p_match_id: matchId }) : { data: [] }
   const top = topPerformer(
-    rows.flatMap((x) =>
-      // deno-lint-ignore no-explicit-any
-      x.stats.map((s: any) => ({
-        userId: s.user_id,
-        name: s.profile?.discord_username ?? s.profile?.activision_id ?? 'Player',
-        team: tagOf(s.team_id),
-        kills: s.kills,
-        deaths: s.deaths,
-        mapId: x.id,
-      })),
-    ),
+    // deno-lint-ignore no-explicit-any
+    ((stats ?? []) as any[]).map((s) => ({
+      userId: s.user_id ?? `name:${s.player_name}`,
+      name: s.player_name,
+      team: tagOf(s.team_id),
+      kills: s.kills,
+      deaths: s.deaths,
+      mapId: String(s.map_number),
+    })),
   )
   const payload = resultMessage(
     { ...m, status: m.status },
@@ -509,6 +510,16 @@ Deno.serve(async (req) => {
     if (n) ctx.stats.discord_warnings = n
   } catch (err) {
     await logError(ctx, 'discord_warning', {}, err)
+  }
+  try {
+    // Server members cache for caster stats (members_sync.ts), at most once an hour.
+    const guildId = Deno.env.get('DISCORD_GUILD_ID')
+    const { data: last } = await ctx.db.rpc('server_members_synced_at')
+    if (guildId && membersSyncDue((last as string | null) ?? null, Date.now())) {
+      ctx.stats.server_members = await syncServerMembers(ctx.db, guildId)
+    }
+  } catch (err) {
+    await logError(ctx, 'server_members', {}, err)
   }
   try {
     await unreportedAlerts(ctx, Date.now())

@@ -134,7 +134,7 @@ const answerOf = (t: (typeof teams.value)[number]) => (!t.invited ? ANSWER.none 
         <!-- Step 3 -->
         <UiCard eyebrow="Step 3" title="Matches">
           <template #actions>
-            <UiButton v-if="scheduled.length" to="/admin/casting" size="sm" variant="secondary">Casting desk</UiButton>
+            <UiButton v-if="scheduled.length" to="/caster#matches" size="sm" variant="secondary">Caster section</UiButton>
           </template>
           <div class="flex flex-col gap-4 text-sm">
             <p class="text-muted">

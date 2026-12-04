@@ -41,7 +41,7 @@ const groups = computed(() => {
       label: 'Content',
       links: [
         { to: '/admin/content', label: 'Content', show: auth.isAdmin },
-        { to: '/admin/casting', label: 'Casting desk', show: auth.isCaster || auth.isAdmin },
+        { to: '/caster', label: 'Caster section', show: auth.isCaster || auth.isAdmin },
       ],
     },
     {

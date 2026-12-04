@@ -71,6 +71,8 @@ export interface CastingMatch {
   week: number
   status: Database['public']['Enums']['match_status']
   scheduledAt: string
+  /** Team-scheduled and no time agreed yet (scheduledAt is only the deadline). */
+  timeTbd: boolean
   home: { id: string; tag: string; name: string }
   away: { id: string; tag: string; name: string }
   live: boolean
@@ -90,7 +92,7 @@ export function useCastingDesk(days: MaybeRefOrGetter<number> = 7) {
     const to = new Date(from.getTime() + toValue(days) * 86_400_000)
     const { data } = await supabase
       .from('matches')
-      .select('id, week, status, scheduled_at, broadcast_live, broadcast_url, broadcast_by, home:teams!matches_home_team_id_fkey(id, tag, name), away:teams!matches_away_team_id_fkey(id, tag, name)')
+      .select('id, week, status, scheduled_at, time_tbd, broadcast_live, broadcast_url, broadcast_by, home:teams!matches_home_team_id_fkey(id, tag, name), away:teams!matches_away_team_id_fkey(id, tag, name)')
       .or(`broadcast_live.eq.true,and(scheduled_at.gte.${from.toISOString()},scheduled_at.lt.${to.toISOString()})`)
       .neq('status', 'cancelled')
       .order('scheduled_at')
@@ -101,6 +103,7 @@ export function useCastingDesk(days: MaybeRefOrGetter<number> = 7) {
       week: m.week,
       status: m.status,
       scheduledAt: m.scheduled_at,
+      timeTbd: m.time_tbd,
       home: m.home,
       away: m.away,
       live: m.broadcast_live,

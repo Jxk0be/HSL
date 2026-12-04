@@ -29,6 +29,9 @@ import StandingsTable from '@/components/stats/StandingsTable.vue'
 import PlayoffBracket from '@/components/stats/PlayoffBracket.vue'
 import TeamCard from '@/components/team/TeamCard.vue'
 import CallingCard from '@/components/cards/CallingCard.vue'
+import CasterStatSide from '@/components/caster/CasterStatSide.vue'
+import type { StatPlayerOption } from '@/composables/useCaster'
+import type { StatLine } from '@/lib/casterStats'
 import { callingCards } from '@/config/callingCards'
 import type { MatchCardData } from '@/composables/useMatches'
 import type { StandingRow } from '@/composables/useStats'
@@ -111,6 +114,15 @@ const surfaces = [
   ['surface-3', 'bg-surface-3'],
 ] as const
 // Sample league data for the "League components" section (dev only; the real pages read Supabase).
+const sgStatRoster: StatPlayerOption[] = ['Kairo', 'Vex', 'Moth', 'Ashen'].map((name, i) => ({
+  key: `10000000000000000${i}`, name, userId: null, teamId: 't1', sub: i === 3, registered: true, inServer: true, banned: false,
+}))
+const sgStatLines = ref<StatLine[]>([
+  { key: '100000000000000000', name: 'Kairo', kills: 31, deaths: 22 },
+  { key: '100000000000000001', name: 'Vex', kills: 24, deaths: 25 },
+  { key: '', name: '', kills: null, deaths: null },
+  { key: '', name: '', kills: null, deaths: null },
+])
 const sgTeams = [
   { id: 't1', name: 'Seraphs', tag: 'SRPH', logoUrl: null },
   { id: 't2', name: 'Gatekeepers', tag: 'GATE', logoUrl: null },
@@ -439,6 +451,9 @@ const sgTeamCard: TeamSummary = {
           <TeamCard :team="sgTeamCard" :record="{ wins: 5, losses: 1 }" recruit-post-id="r1" />
         </div>
         <div class="mt-6"><PlayoffBracket :matches="sgBracket" :seeds="{ t1: 1, t2: 2, t3: 3, t4: 4 }" :size="4" season-name="Season 1" :loading="false" /></div>
+        <div class="mt-6 max-w-xl">
+          <CasterStatSide v-model="sgStatLines" match-id="sample" :map-number="1" side="home" :team="{ tag: 'SRPH', name: 'Seraphim' }" :roster="sgStatRoster" :taken="new Set(sgStatLines.map((l) => l.key).filter(Boolean))" />
+        </div>
         <div class="mt-6 grid gap-3 sm:grid-cols-2">
           <CallingCard v-for="c in callingCards" :key="c.id" :card="c.id" name="Kairo" tag="SRPH" :label="c.name" />
         </div>
@@ -455,7 +470,7 @@ const sgTeamCard: TeamSummary = {
       <section aria-labelledby="sg-banner">
         <h2 id="sg-banner" class="eyebrow-line mb-4 text-muted">Live bar</h2>
         <p class="mb-3 text-sm text-muted">
-          While a caster is live (see /admin/casting) a slim gold bar sits under the header. It reads real data; this is a static copy.
+          While a caster is live (see /caster) a slim gold bar sits under the header. It reads real data; this is a static copy.
         </p>
         <div class="bg-accent text-on-accent" aria-hidden="true">
           <div class="flex h-8 items-center gap-3 px-4 text-sm">

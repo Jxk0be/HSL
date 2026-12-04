@@ -88,6 +88,24 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Watch', eyebrow: 'Broadcasts', description: 'League matches live from our casters, plus replays.' },
   },
   {
+    path: '/casters',
+    name: 'casters',
+    component: () => import('@/views/CastersView.vue'),
+    meta: { title: 'Casters', eyebrow: 'Broadcasts', description: 'The league’s casters, their channels and their recent casts.' },
+  },
+  {
+    path: '/caster',
+    name: 'caster',
+    component: () => import('@/views/caster/CasterView.vue'),
+    meta: { title: 'Caster section', requiresAuth: true, staff: 'caster', tabHash: true },
+  },
+  {
+    path: '/caster/matches/:id',
+    name: 'caster-stats',
+    component: () => import('@/views/caster/CasterStatsView.vue'),
+    meta: { title: 'Match stats', requiresAuth: true, staff: 'caster' },
+  },
+  {
     path: '/teams-recruiting',
     name: 'teams-recruiting',
     component: () => import('@/views/TeamsRecruitingView.vue'),
@@ -179,7 +197,7 @@ const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, staff: 'any' },
     children: [
       { path: '', name: 'admin', component: () => import('@/views/admin/AdminHomeView.vue'), meta: { title: 'Admin' } },
-      { path: 'casting', name: 'admin-casting', component: () => import('@/views/admin/AdminCastingView.vue'), meta: { title: 'Casting desk' } },
+      { path: 'casting', redirect: '/caster' },
       { path: 'mismatches', name: 'admin-mismatches', component: () => import('@/views/admin/AdminMismatchesView.vue'), meta: { title: 'Mismatch Queue', staff: 'admin' } },
       { path: 'mismatches/:matchId', name: 'admin-mismatch', component: () => import('@/views/admin/AdminMismatchDetailView.vue'), meta: { title: 'Settle mismatches', staff: 'admin' } },
       { path: 'disputes', name: 'admin-disputes', component: () => import('@/views/admin/AdminDisputesView.vue'), meta: { title: 'Disputes', staff: 'admin' } },
@@ -243,6 +261,7 @@ router.beforeEach(async (to) => {
   const allowed =
     to.meta.staff === 'owner' ? auth.isAdmin
     : to.meta.staff === 'admin' ? auth.isAdmin
+    : to.meta.staff === 'caster' ? auth.isCaster || auth.isAdmin
     : to.meta.staff === 'any' ? auth.isStaff
     : true
   if (!allowed) {

@@ -42,6 +42,9 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 | Health, overview | `admin_health`, `admin_overview`, `client_errors` read | Admin + Staff | Admin + Staff |
 | Read: app_settings, draft seasons, check-ins, invites, report drafts, screenshots | RLS | Admin + Staff | Admin + Staff |
 | Casting desk: claim / go live / VOD for any match, take over another caster | `claim_broadcast`, `set_broadcast`, `set_vod` | Admin + Staff (+ own matches for Casters) | same |
+| Caster stats: enter / replace a match's stat sheet, screenshots in `screenshots/casters/` | `caster_save_stats`, `can_enter_stats[_for]`, storage policies | Admin + Staff, Casters on unclaimed or own claimed matches; never a party (recusal) | same |
+| Caster section reads: player picker, sheet, stats queue, sheet screenshots | `stat_player_options`, `caster_sheet`, `caster_stats_queue`, `is_stats_staff` | Admin + Staff + Caster | same |
+| Refresh the server member list | discord-sync `refresh_members` (admin or caster JWT) | Admin + Staff + Caster | same |
 
 ## Any staff role (`is_staff`)
 
@@ -52,7 +55,6 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 ## Not built yet (nothing blocks them)
 
 - Scheduling desk (step 10): will use `can_staff_match` like the other match functions.
-- Caster section (step 8): will use `is_caster() or is_admin()` like the casting desk.
 
 ## Audit log labels
 

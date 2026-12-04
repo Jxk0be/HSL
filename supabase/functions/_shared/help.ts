@@ -30,7 +30,7 @@ const ANYWHERE: Field = {
 }
 
 const CAPTAIN_COMMANDS =
-  '`/report` after the match: pick it, enter each map and its score (best-of-3: Hardpoint, Hijack, then Search & Destroy). Screenshots are optional (one per map). Casters record player stats (9.1).\n' +
+  '`/report` after the match: pick it, enter each map and its score (best-of-3: Hardpoint, Hijack, then Search & Destroy). Screenshots are optional (one per map). Casters record player stats (9.6).\n' +
   "`/schedule` set the time for this week's match: run it in the matchup channel (it opens Monday 12 AM ET) and pick a day and time; the other captain accepts. The match has to start by Sunday 7 PM ET or someone forfeits (6.1–6.6).\n" +
   '`/dispute` within 24 hours of the match, with evidence. Opens a private thread with both captains and the admins (10.2–10.3).\n' +
   '`/preseason` propose a time for a preseason match (in your shared PRESEASON channel); the other captain accepts.'
