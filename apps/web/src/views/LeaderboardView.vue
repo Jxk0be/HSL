@@ -20,6 +20,12 @@ import TeamLogo from '@/components/ui/TeamLogo.vue'
 import RankBadge from '@/components/players/RankBadge.vue'
 import { formatLeagueTime } from '@/lib/time'
 import { boardTeams, filterRows, formatKd, formatWinPct, playerLink, sortRows, type LeaderboardRow } from '@/lib/leaderboard'
+import UiButton from '@/components/ui/UiButton.vue'
+import UiModal from '@/components/ui/UiModal.vue'
+import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
+import { useLeaderboardHiding } from '@/composables/useStats'
+import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 
 const { season: active, loading: activeLoading } = useActiveSeason()
 const { seasons, loading: seasonsLoading } = useLeaderboardSeasons()
@@ -33,7 +39,43 @@ watch([active, seasons, activeLoading, seasonsLoading], () => {
 }, { immediate: true })
 const seasonName = computed(() => seasons.value.find((s) => s.id === seasonId.value)?.name)
 
-const { rows, loading, error } = useSeasonLeaderboard(seasonId)
+const { rows, loading, error, reload } = useSeasonLeaderboard(seasonId)
+
+// ---- Admin and Staff: hide a player from the leaderboards (every season, player of the week) ----
+const auth = useAuthStore()
+const toast = useToast()
+const canHide = computed(() => auth.isAdmin)
+const { hidden, hide, unhide } = useLeaderboardHiding(canHide)
+const hideTarget = ref<LeaderboardRow | null>(null)
+const hideOpen = ref(false)
+const hideReason = ref('')
+const hideBusy = ref(false)
+function askHide(r: LeaderboardRow) {
+  hideTarget.value = r
+  hideReason.value = ''
+  hideOpen.value = true
+}
+async function confirmHide() {
+  const r = hideTarget.value
+  if (!r || !hideReason.value.trim()) return
+  hideBusy.value = true
+  const res = await hide(r.player_key, hideReason.value.trim())
+  hideBusy.value = false
+  if (!res.ok) return toast.error(res.message)
+  hideOpen.value = false
+  openRow.value = null
+  toast.success(`${r.name} is hidden from the leaderboards.`)
+  await reload()
+}
+const unhideBusy = ref<string | null>(null)
+async function doUnhide(key: string, name: string) {
+  unhideBusy.value = key
+  const res = await unhide(key)
+  unhideBusy.value = null
+  if (!res.ok) return toast.error(res.message)
+  toast.success(`${name} is back on the leaderboards.`)
+  await reload()
+}
 
 const team = ref<string>('all')
 const search = ref('')
@@ -58,6 +100,9 @@ const columns: TableColumn[] = [
   { key: 'kd', label: 'K/D', sortable: true, numeric: true },
   { key: 'win_pct', label: 'Win %', sortable: true, numeric: true },
 ]
+const playerColumns = computed<TableColumn[]>(() =>
+  canHide.value ? [...columns, { key: 'actions', label: 'Staff', class: 'w-20 text-right' }] : columns,
+)
 // Phones: K/D and Win % stay visible, the rest opens under the row.
 const openRow = ref<string | null>(null)
 const phoneSortOptions = [
@@ -231,12 +276,15 @@ const ready = useReady(
                   <dd><RouterLink :to="`/teams/${r.team_id}`" class="link text-xs">{{ r.team_name }}</RouterLink></dd>
                 </div>
                 <p v-if="r.incomplete && r.incomplete_reason" class="col-span-3 text-xs text-muted">{{ r.incomplete_reason }}</p>
+                <div v-if="canHide" class="col-span-3">
+                  <UiButton size="sm" variant="ghost" @click="askHide(r)">Hide from leaderboards</UiButton>
+                </div>
               </dl>
             </li>
           </ol>
         </div>
         <div class="hidden sm:block">
-        <UiTable v-model:sort="sort" :columns="columns" :rows="shown" row-key="player_key" :caption="`${seasonName ?? 'Season'} player leaderboard`">
+        <UiTable v-model:sort="sort" :columns="playerColumns" :rows="shown" row-key="player_key" :caption="`${seasonName ?? 'Season'} player leaderboard`">
           <template #cell-rank="{ index }"><span class="font-heading text-base">{{ index + 1 }}</span></template>
           <template #cell-name="{ row }">
             <CardBackdrop :card="asRow(row).calling_card" still class="-mx-2 -my-1 flex max-w-80 items-center gap-2.5 px-2 py-1">
@@ -265,6 +313,9 @@ const ready = useReady(
           <template #cell-kills="{ row }"><span class="font-semibold text-text">{{ asRow(row).kills }}</span></template>
           <template #cell-kd="{ row }"><span class="font-semibold">{{ formatKd(asRow(row).kd) }}</span></template>
           <template #cell-win_pct="{ row }">{{ formatWinPct(asRow(row).win_pct) }}</template>
+          <template #cell-actions="{ row }">
+            <UiButton size="sm" variant="ghost" :aria-label="`Hide ${asRow(row).name} from the leaderboards`" @click="askHide(asRow(row))">Hide</UiButton>
+          </template>
           <template #empty>No players match these filters.</template>
         </UiTable>
         </div>
@@ -278,6 +329,20 @@ const ready = useReady(
           Win % is maps their team won out of maps they played. Team is the team they played the most maps for.
         </p>
       </template>
+
+      <section v-if="canHide && hidden.length" aria-labelledby="lb-hidden-title" class="flex flex-col gap-3">
+        <h2 id="lb-hidden-title" class="eyebrow-line text-muted">Hidden from leaderboards ({{ hidden.length }})</h2>
+        <p class="text-xs text-muted">Only Admins and Staff see this list. Hidden players are left off every season's leaderboard and player of the week; their match, team and player pages keep their stats.</p>
+        <ul class="chamfer relative divide-y divide-line border border-line bg-surface">
+          <li v-for="h in hidden" :key="h.player_key" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-medium">{{ h.name }}</p>
+              <p class="text-xs text-muted">{{ h.reason }} · {{ h.hidden_by_name ? `hidden by ${h.hidden_by_name}, ` : '' }}{{ formatLeagueTime(h.hidden_at) }}</p>
+            </div>
+            <UiButton size="sm" variant="secondary" :loading="unhideBusy === h.player_key" @click="doUnhide(h.player_key, h.name)">Unhide</UiButton>
+          </li>
+        </ul>
+      </section>
       </div>
 
       <!-- Teams -->
@@ -343,5 +408,20 @@ const ready = useReady(
       </template>
       </UiTabs>
     </UiLoadGate>
+
+    <UiModal v-if="canHide" v-model="hideOpen" :title="hideTarget ? `Hide ${hideTarget.name}` : 'Hide player'" size="sm">
+      <form class="flex flex-col gap-4" @submit.prevent="confirmHide">
+        <p class="text-sm text-muted">
+          They're left off every season's leaderboard and player of the week. Their match, team and player pages keep their stats.
+          You can unhide them at the bottom of this page.
+        </p>
+        <UiInput v-model="hideReason" label="Reason (shown in the public audit log)" placeholder="e.g. Left the league" hint="Required, up to 300 characters." required />
+        <PublicLogNotice />
+        <div class="flex justify-end gap-2">
+          <UiButton variant="ghost" @click="hideOpen = false">Cancel</UiButton>
+          <UiButton type="submit" variant="danger" :loading="hideBusy" :disabled="!hideReason.trim()">Hide</UiButton>
+        </div>
+      </form>
+    </UiModal>
   </div>
 </template>

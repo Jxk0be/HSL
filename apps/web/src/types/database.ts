@@ -1548,6 +1548,90 @@ export type Database = {
           },
         ]
       }
+      leaderboard_hidden: {
+        Row: {
+          discord_id: string | null
+          hidden_at: string
+          hidden_by: string | null
+          imported_player_id: string | null
+          name: string
+          player_key: string
+          reason: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          discord_id?: string | null
+          hidden_at?: string
+          hidden_by?: string | null
+          imported_player_id?: string | null
+          name: string
+          player_key: string
+          reason: string
+          user_id?: string | null
+        }
+        Update: {
+          discord_id?: string | null
+          hidden_at?: string
+          hidden_by?: string | null
+          imported_player_id?: string | null
+          name?: string
+          player_key?: string
+          reason?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "leaderboard_hidden_hidden_by_fkey"
+            columns: ["hidden_by"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leaderboard_hidden_hidden_by_fkey"
+            columns: ["hidden_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leaderboard_hidden_hidden_by_fkey"
+            columns: ["hidden_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leaderboard_hidden_imported_player_id_fkey"
+            columns: ["imported_player_id"]
+            isOneToOne: false
+            referencedRelation: "imported_players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leaderboard_hidden_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leaderboard_hidden_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "leaderboard_hidden_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       map_modes: {
         Row: {
           map_id: string
@@ -4270,6 +4354,10 @@ export type Database = {
         Returns: Json
       }
       admin_health: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_hide_from_leaderboard: {
+        Args: { p_player_key: string; p_reason: string }
+        Returns: undefined
+      }
       admin_imported_players: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4322,6 +4410,10 @@ export type Database = {
       }
       admin_set_team_captain: {
         Args: { p_team_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      admin_unhide_from_leaderboard: {
+        Args: { p_player_key: string }
         Returns: undefined
       }
       apply_map_resolutions: {
@@ -4762,6 +4854,20 @@ export type Database = {
       is_staff_for: { Args: { p_user_id: string }; Returns: boolean }
       is_stats_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_stream_url: { Args: { p_url: string }; Returns: boolean }
+      leaderboard_hidden_list: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          hidden_at: string
+          hidden_by_name: string
+          name: string
+          player_key: string
+          reason: string
+        }[]
+      }
+      leaderboard_is_hidden: {
+        Args: { p_key: string; p_user: string }
+        Returns: boolean
+      }
       league_play_by: {
         Args: { p_season_id: string; p_week: number }
         Returns: string

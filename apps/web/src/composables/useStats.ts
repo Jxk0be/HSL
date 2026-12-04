@@ -5,6 +5,7 @@ import { useRealtime } from './useRealtime'
 import type { Database } from '@/types/database'
 import { topBy, type LeaderboardKey, type LeaderboardRow } from '@/lib/leaderboard'
 import { EMPTY_BREAKDOWN, type Breakdown } from '@/lib/playerStats'
+import { dbErrorMessage } from '@/lib/errors'
 
 export type { LeaderboardKey, LeaderboardRow }
 
@@ -89,6 +90,41 @@ export function useSeasonLeaderboard(seasonId: MaybeRefOrGetter<string | null | 
     void load()
   }, { immediate: true })
   return { rows, loading, error, reload: load }
+}
+
+export type HiddenPlayer = Database['public']['Functions']['leaderboard_hidden_list']['Returns'][number]
+
+/**
+ * Admin and Staff: players hidden from the leaderboards (every season and player of the week),
+ * plus hide/unhide. Pass `enabled` false for everyone else so nothing is fetched.
+ */
+export function useLeaderboardHiding(enabled: MaybeRefOrGetter<boolean>) {
+  const hidden = ref<HiddenPlayer[]>([])
+  const loading = ref(false)
+  async function load() {
+    if (!toValue(enabled)) {
+      hidden.value = []
+      return
+    }
+    loading.value = true
+    const { data } = await supabase.rpc('leaderboard_hidden_list')
+    hidden.value = data ?? []
+    loading.value = false
+  }
+  watch(() => toValue(enabled), () => void load(), { immediate: true })
+  async function hide(playerKey: string, reason: string): Promise<{ ok: true } | { ok: false; message: string }> {
+    const { error } = await supabase.rpc('admin_hide_from_leaderboard', { p_player_key: playerKey, p_reason: reason })
+    if (error) return { ok: false, message: dbErrorMessage(error) }
+    await load()
+    return { ok: true }
+  }
+  async function unhide(playerKey: string): Promise<{ ok: true } | { ok: false; message: string }> {
+    const { error } = await supabase.rpc('admin_unhide_from_leaderboard', { p_player_key: playerKey })
+    if (error) return { ok: false, message: dbErrorMessage(error) }
+    await load()
+    return { ok: true }
+  }
+  return { hidden, loading, hide, unhide, reload: load }
 }
 
 /** Top players for each stat (no minimum maps). */
