@@ -24,6 +24,7 @@ import UiTabs from '@/components/ui/UiTabs.vue'
 import UiStatTile from '@/components/ui/UiStatTile.vue'
 import { useAuthStore } from '@/stores/auth'
 import { site } from '@/config/site'
+import { forfeitScore } from '@/lib/reporting'
 
 const route = useRoute()
 const auth = useAuthStore()
@@ -42,11 +43,11 @@ const upcoming = computed(() => teamMatches.value.filter((m) => !done(m.status) 
 const side = (m: (typeof teamMatches.value)[number]) => (m.home.id === id.value ? 'home' : 'away')
 const opp = (m: (typeof teamMatches.value)[number]) => (side(m) === 'home' ? m.away : m.home)
 const ours = (m: (typeof teamMatches.value)[number]) => {
-  if (m.status === 'forfeit') return m.forfeitTeamId === id.value ? 0 : 3
+  if (m.status === 'forfeit') return forfeitScore(m, id.value ?? '')
   return (side(m) === 'home' ? m.homeSeries : m.awaySeries) ?? 0
 }
 const theirs = (m: (typeof teamMatches.value)[number]) => {
-  if (m.status === 'forfeit') return m.forfeitTeamId === id.value ? 3 : 0
+  if (m.status === 'forfeit') return forfeitScore(m, opp(m).id)
   return (side(m) === 'home' ? m.awaySeries : m.homeSeries) ?? 0
 }
 
@@ -176,7 +177,7 @@ watch(team, (t) => {
                   <p v-if="!results.length" class="text-sm text-muted">No matches played yet.</p>
                   <ul v-else class="flex flex-col gap-3 text-sm">
                     <li v-for="m in results" :key="m.id" class="flex items-center gap-3">
-                      <ScoreChip :score="ours(m)" :opponent="theirs(m)" :result="m.status === 'forfeit' && m.forfeitTeamId === id ? 'FF' : undefined" />
+                      <ScoreChip :score="ours(m)" :opponent="theirs(m)" :result="m.status === 'forfeit' && (m.doubleForfeit || m.forfeitTeamId === id) ? 'FF' : undefined" />
                       <RouterLink :to="`/matches/${m.id}`" class="min-w-0 flex-1 truncate link-hover">{{ side(m) === 'home' ? 'vs' : '@' }} {{ opp(m).name }}</RouterLink>
                       <span class="text-xs text-muted">{{ weekLabel(m.week, true) }}</span>
                     </li>

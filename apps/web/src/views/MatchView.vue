@@ -20,6 +20,7 @@ import CheckInCard from '@/components/match/CheckInCard.vue'
 import EmergencySubCard from '@/components/match/EmergencySubCard.vue'
 import ReplayCard from '@/components/match/ReplayCard.vue'
 import ResultEditorModal from '@/components/admin/ResultEditorModal.vue'
+import { forfeitScore } from '@/lib/reporting'
 import { useMatchDetail } from '@/composables/useMatches'
 import { useReportStatus } from '@/composables/useReport'
 import { useAuthStore } from '@/stores/auth'
@@ -74,7 +75,7 @@ const upcoming = computed(() => Boolean(match.value && new Date(match.value.sche
 const series = (side: 'home' | 'away') => {
   const m = match.value
   if (!m) return null
-  if (m.status === 'forfeit') return m.doubleForfeit || m.forfeitTeamId === m[side].id ? 0 : 3
+  if (m.status === 'forfeit') return forfeitScore(m, m[side].id)
   return side === 'home' ? m.homeSeries : m.awaySeries
 }
 const teamName = (teamId: string) =>

@@ -135,3 +135,18 @@ describe('input helpers', () => {
     expect(describeMismatch({ map_number: 3, kind: 'map_score', field: 'played', player: null, resolved: false })).toBe('Map 3: whether it was played')
   })
 })
+
+describe('forfeitScore', () => {
+  it('gives the winner a 2–0 (best of 3) and the forfeiting team 0', async () => {
+    const { forfeitScore } = await import('../reporting')
+    const m = { forfeitTeamId: 'b', doubleForfeit: false }
+    expect(forfeitScore(m, 'a')).toBe(2)
+    expect(forfeitScore(m, 'b')).toBe(0)
+  })
+  it('gives both teams 0 in a double forfeit', async () => {
+    const { forfeitScore } = await import('../reporting')
+    const m = { forfeitTeamId: null, doubleForfeit: true }
+    expect(forfeitScore(m, 'a')).toBe(0)
+    expect(forfeitScore(m, 'b')).toBe(0)
+  })
+})

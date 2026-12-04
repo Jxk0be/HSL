@@ -4,6 +4,7 @@ import { computed } from 'vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from './LeagueTime.vue'
 import MatchStatus from './MatchStatus.vue'
+import { forfeitScore } from '@/lib/reporting'
 import type { MatchCardData } from '@/composables/useMatches'
 
 const props = withDefaults(
@@ -19,7 +20,7 @@ const props = withDefaults(
 const final = computed(() => props.match.status === 'confirmed' || props.match.status === 'forfeit')
 const score = (side: 'home' | 'away') => {
   const m = props.match
-  if (m.status === 'forfeit') return m.doubleForfeit || m.forfeitTeamId === m[side].id ? 0 : 3
+  if (m.status === 'forfeit') return forfeitScore(m, m[side].id)
   return side === 'home' ? m.homeSeries : m.awaySeries
 }
 const won = (side: 'home' | 'away') => final.value && props.match.winnerTeamId === props.match[side].id

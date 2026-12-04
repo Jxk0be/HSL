@@ -16,6 +16,14 @@ export const SERIES_MAX_MAPS = 3
 /** Fewest maps a finished series can have. */
 export const SERIES_MIN_MAPS = SERIES_WINS
 
+/**
+ * The series score a forfeit shows for one team: the winner gets SERIES_WINS (2–0, as in
+ * match_results_v); the team that forfeited, and both teams in a double forfeit, get 0.
+ */
+export function forfeitScore(m: { forfeitTeamId: string | null; doubleForfeit?: boolean | null }, teamId: string): number {
+  return m.doubleForfeit || m.forfeitTeamId === teamId ? 0 : SERIES_WINS
+}
+
 export const PLAYERS_PER_SIDE = 4
 export const MAX_SCREENSHOTS = 6
 export const LIMITS = { kills: 500, deaths: 500, score: 100_000, mapScore: 100_000 } as const
