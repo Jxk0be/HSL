@@ -153,23 +153,26 @@ watch(match, (m) => {
           </div>
 
           <!-- Map strip -->
-          <ol v-if="maps.length" class="mt-8 flex flex-wrap justify-center gap-2" aria-label="Maps">
+          <ol v-if="maps.length" class="mt-8 flex flex-wrap justify-center gap-3 sm:gap-5" aria-label="Maps">
             <li
               v-for="m in maps"
               :key="m.id"
-              class="chamfer chamfer-sm relative flex items-center gap-3 border bg-bg/60 px-3 py-2 text-sm"
+              class="chamfer relative flex w-full items-center gap-4 border bg-bg/60 px-4 py-3 sm:w-auto sm:min-w-64 sm:gap-5 sm:px-5 sm:py-4"
               :class="m.winnerTeamId ? 'border-line-strong [--chamfer-line:var(--color-line-strong)]' : 'border-line'"
             >
-              <span class="tnum font-heading text-faint">{{ m.number }}</span>
-              <span class="min-w-0">
-                <span class="block font-heading leading-tight">{{ m.map }}</span>
-                <span class="block text-xs text-muted">{{ m.mode }}</span>
+              <span class="tnum font-heading text-lg text-faint sm:text-xl">{{ m.number }}</span>
+              <span class="min-w-0 flex-1">
+                <span class="block font-heading text-base leading-tight sm:text-lg">{{ m.map }}</span>
+                <span class="block text-xs text-muted sm:text-sm">{{ m.mode }}</span>
               </span>
-              <span v-if="m.homeScore !== null" class="tnum font-heading">
-                <span :class="m.winnerTeamId === match.home.id ? 'text-text' : 'text-faint'">{{ m.homeScore }}</span><span class="text-faint">–</span><span
-                  :class="m.winnerTeamId === match.away.id ? 'text-text' : 'text-faint'"
-                  >{{ m.awayScore }}</span
-                >
+              <span
+                v-if="m.homeScore !== null"
+                class="tnum flex items-baseline gap-1.5 font-heading text-2xl sm:text-3xl"
+                :aria-label="`${match.home.tag} ${m.homeScore}, ${match.away.tag} ${m.awayScore}`"
+              >
+                <span :class="m.winnerTeamId === match.home.id ? 'text-text' : 'text-faint'">{{ m.homeScore }}</span>
+                <span class="text-lg text-faint sm:text-xl" aria-hidden="true">–</span>
+                <span :class="m.winnerTeamId === match.away.id ? 'text-text' : 'text-faint'">{{ m.awayScore }}</span>
               </span>
             </li>
           </ol>
