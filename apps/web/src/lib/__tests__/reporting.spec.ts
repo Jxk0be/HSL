@@ -9,24 +9,14 @@ import {
   parseStat,
   screenshotPath,
   seriesState,
+  seriesWinner,
   toPayload,
   validateReport,
   type ReportMap,
 } from '../reporting'
 
-const sides = { homeTeamId: 'H', awayTeamId: 'A' }
-const home = ['h1', 'h2', 'h3', 'h4']
-const away = ['a1', 'a2', 'a3', 'a4']
-
-function filledMap(homeScore: number, awayScore: number, n: number): ReportMap {
-  const m = emptyMap(sides, home, away)
-  m.modeId = 'mode'
-  m.mapId = 'map'
-  m.homeScore = homeScore
-  m.awayScore = awayScore
-  m.screenshots = [screenshotPath('M', 'H', n, 1)]
-  m.players = m.players.map((p, i) => ({ ...p, kills: 10 + i, deaths: 8, score: 1000 }))
-  return m
+function filledMap(homeScore: number, awayScore: number, n: number, shots = true): ReportMap {
+  return { ...emptyMap(), modeId: 'mode', mapId: 'map', homeScore, awayScore, screenshots: shots ? [screenshotPath('M', 'H', n, 1)] : [] }
 }
 
 describe('seriesState and mapsNeeded', () => {
@@ -55,37 +45,42 @@ describe('seriesState and mapsNeeded', () => {
 })
 
 describe('validateReport', () => {
-  it('accepts a complete 3-0', () => {
-    expect(validateReport([filledMap(250, 200, 1), filledMap(6, 3, 2), filledMap(250, 100, 3)], sides)).toEqual([])
+  it('accepts a complete 3-0, with or without screenshots', () => {
+    expect(validateReport([filledMap(250, 200, 1), filledMap(6, 3, 2), filledMap(250, 100, 3)])).toEqual([])
+    expect(validateReport([filledMap(250, 200, 1, false), filledMap(6, 3, 2, false), filledMap(250, 100, 3, false)])).toEqual([])
   })
 
-  it('flags unfinished series, ties, maps after the decider and missing screenshots', () => {
+  it('flags unfinished series, ties, missing picks and maps after the decider', () => {
     const tie = filledMap(5, 5, 2)
-    const noShot = filledMap(250, 100, 3)
-    noShot.screenshots = []
-    const issues = validateReport([filledMap(250, 200, 1), tie, noShot], sides)
+    const blank = { ...filledMap(250, 100, 3), modeId: '', mapId: '' }
+    const issues = validateReport([filledMap(250, 200, 1), tie, blank])
     expect(issues.map((i) => i.message)).toEqual(
       expect.arrayContaining([
         'The series isn’t finished: one team needs 3 map wins.',
         'A map can’t end in a tie.',
-        'Add at least one scoreboard screenshot.',
+        'Choose a mode.',
+        'Choose a map.',
       ]),
     )
 
-    const extra = validateReport(
-      [filledMap(1, 0, 1), filledMap(1, 0, 2), filledMap(1, 0, 3), filledMap(1, 0, 4)],
-      sides,
-    )
+    const extra = validateReport([filledMap(1, 0, 1), filledMap(1, 0, 2), filledMap(1, 0, 3), filledMap(1, 0, 4)])
     expect(extra).toContainEqual({ map: 3, message: 'This map was played after the series was decided. Remove it.' })
   })
 
-  it('needs 8 different players with all stats', () => {
+  it('caps screenshots per map', () => {
     const m = filledMap(250, 200, 1)
-    m.players[1] = { ...m.players[1]!, userId: 'h1' }
-    m.players[7] = { ...m.players[7]!, kills: null }
-    const messages = validateReport([m, filledMap(1, 0, 2), filledMap(1, 0, 3)], sides).map((i) => i.message)
-    expect(messages).toContain('A player is listed twice.')
-    expect(messages).toContain('Fill in kills, deaths and score for every player.')
+    m.screenshots = Array.from({ length: 7 }, (_, i) => screenshotPath('M', 'H', 1, i))
+    expect(validateReport([m, filledMap(1, 0, 2), filledMap(1, 0, 3)]).map((i) => i.message)).toContain('At most 6 screenshots.')
+  })
+})
+
+describe('seriesWinner', () => {
+  const home = { name: 'Alpha' }
+  const away = { name: 'Bravo' }
+  it('names the winner with their score first once decided', () => {
+    expect(seriesWinner([filledMap(1, 0, 1), filledMap(0, 1, 2), filledMap(0, 1, 3), filledMap(0, 1, 4)], home, away)).toBe('Bravo 3–1')
+    expect(seriesWinner([filledMap(1, 0, 1), filledMap(1, 0, 2), filledMap(1, 0, 3)], home, away)).toBe('Alpha 3–0')
+    expect(seriesWinner([filledMap(1, 0, 1), filledMap(0, 1, 2)], home, away)).toBeNull()
   })
 })
 
@@ -106,22 +101,19 @@ describe('input helpers', () => {
     expect(kd(null, 3)).toBe('—')
   })
 
-  it('round-trips a stored submission', () => {
-    const maps = [filledMap(250, 200, 1), filledMap(6, 3, 2), filledMap(250, 100, 3)]
+  it('round-trips a stored submission and sends no player stats', () => {
+    const maps = [filledMap(250, 200, 1), filledMap(6, 3, 2, false), filledMap(250, 100, 3)]
     const payload = toPayload(maps)
-    const back = fromSubmission(
-      {
-        maps: payload.maps.map(({ number, mode_id, map_id, home_score, away_score }) => ({ number, mode_id, map_id, home_score, away_score })),
-        player_stats: payload.maps.map((m) => ({ number: m.number, players: m.players })),
-        screenshot_paths: payload.maps.flatMap((m) => m.screenshots),
-      },
-      sides,
-    )
+    expect(payload.maps.every((m) => !('players' in m))).toBe(true)
+    const back = fromSubmission({
+      maps: payload.maps.map(({ number, mode_id, map_id, home_score, away_score }) => ({ number, mode_id, map_id, home_score, away_score })),
+      screenshot_paths: payload.maps.flatMap((m) => m.screenshots),
+    })
     expect(back).toEqual(maps)
   })
 
   it('describes mismatches without values', () => {
-    expect(describeMismatch({ map_number: 2, kind: 'player_stat', field: 'kills', player: 'jake', resolved: false })).toBe('Map 2: jake’s kills')
     expect(describeMismatch({ map_number: 1, kind: 'map_score', field: 'home_score', player: null, resolved: false })).toBe('Map 1: home score')
+    expect(describeMismatch({ map_number: 3, kind: 'map_score', field: 'played', player: null, resolved: false })).toBe('Map 3: whether it was played')
   })
 })

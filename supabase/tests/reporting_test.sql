@@ -1,36 +1,24 @@
--- Double-entry reporting tests (rolled back; expect: ERROR: ALL TESTS PASSED (n checks)).
+-- Maps-only reporting tests (step 7; rolled back; expect: ERROR: ALL TESTS PASSED (n checks)).
+-- Captains report mode, map and score per map; screenshots are optional; player stats come from casters.
 
--- Builds a report: scores is [home1, away1, home2, away2, ...]; optionally bumps one player's kills on one map.
+-- Builds a report: scores is [home1, away1, home2, away2, ...]; one screenshot per map unless p_shots is false.
 create or replace function pg_temp.rep(
-  p_match uuid, p_folder_team uuid, p_home uuid, p_away uuid, p_hp uuid[], p_ap uuid[],
-  p_scores int[], p_mode uuid, p_map uuid, p_bump_map int default 0, p_bump_user uuid default null
+  p_match uuid, p_folder_team uuid, p_scores int[], p_mode uuid, p_map uuid, p_shots boolean default true
 ) returns jsonb language plpgsql as $$
 declare
   v_maps jsonb := '[]';
-  v_players jsonb;
   n int;
-  i int;
 begin
   for n in 1 .. array_length(p_scores, 1) / 2 loop
-    v_players := '[]';
-    for i in 1 .. 4 loop
-      v_players := v_players
-        || jsonb_build_object('user_id', p_hp[i], 'team_id', p_home,
-             'kills', 10 + i + n + case when n = p_bump_map and p_hp[i] = p_bump_user then 1 else 0 end,
-             'deaths', 8 + i, 'score', 1000 * i)
-        || jsonb_build_object('user_id', p_ap[i], 'team_id', p_away,
-             'kills', 9 + i + n + case when n = p_bump_map and p_ap[i] = p_bump_user then 1 else 0 end,
-             'deaths', 7 + i, 'score', 900 * i);
-    end loop;
     v_maps := v_maps || jsonb_build_object(
       'number', n, 'mode_id', p_mode, 'map_id', p_map,
       'home_score', p_scores[2 * n - 1], 'away_score', p_scores[2 * n],
-      'screenshots', jsonb_build_array(format('matches/%s/%s/map%s-1.webp', p_match, p_folder_team, n)),
-      'players', v_players);
+      'screenshots', case when p_shots then jsonb_build_array(format('matches/%s/%s/map%s-1.webp', p_match, p_folder_team, n)) else '[]'::jsonb end);
   end loop;
   return jsonb_build_object('maps', v_maps);
 end;
 $$;
+
 
 do $test$
 declare
@@ -92,14 +80,14 @@ begin
     end loop;
   end loop;
 
-  r_a1 := pg_temp.rep(v_m1, v_a, v_a, v_b, ha, hb, array[250, 200, 6, 3, 250, 100], v_mode, v_map);
-  r_b1 := pg_temp.rep(v_m1, v_b, v_a, v_b, ha, hb, array[250, 200, 6, 3, 250, 100], v_mode, v_map);
-  r_a2 := pg_temp.rep(v_m2, v_a, v_a, v_b, ha, hb, array[250, 200, 3, 6, 250, 100, 5, 6, 250, 249], v_mode, v_map);
-  r_b2 := pg_temp.rep(v_m2, v_b, v_a, v_b, ha, hb, array[250, 200, 3, 6, 250, 100, 5, 6, 250, 249], v_mode, v_map, 2, u[6]);
-  r_a3 := pg_temp.rep(v_m3, v_a, v_a, v_b, ha, hb, array[250, 200, 6, 3, 250, 100], v_mode, v_map);
-  r_b3 := pg_temp.rep(v_m3, v_b, v_a, v_b, ha, hb, array[250, 210, 6, 3, 250, 100], v_mode, v_map);
-  r_a3fix := pg_temp.rep(v_m3, v_a, v_a, v_b, ha, hb, array[250, 210, 6, 3, 250, 100], v_mode, v_map);
-  r_a4 := pg_temp.rep(v_m4, v_a, v_a, v_b, ha, hb, array[100, 250, 100, 250, 100, 250], v_mode, v_map);
+  r_a1 := pg_temp.rep(v_m1, v_a, array[250, 200, 6, 3, 250, 100], v_mode, v_map);
+  r_b1 := pg_temp.rep(v_m1, v_b, array[250, 200, 6, 3, 250, 100], v_mode, v_map, false);  -- no screenshots is fine
+  r_a2 := pg_temp.rep(v_m2, v_a, array[250, 200, 3, 6, 250, 100, 5, 6, 250, 249], v_mode, v_map);
+  r_b2 := pg_temp.rep(v_m2, v_b, array[250, 200, 3, 6, 250, 100, 5, 6, 250, 249], v_mode, v_map);
+  r_a3 := pg_temp.rep(v_m3, v_a, array[250, 200, 6, 3, 250, 100], v_mode, v_map);
+  r_b3 := pg_temp.rep(v_m3, v_b, array[250, 210, 6, 3, 250, 100], v_mode, v_map);
+  r_a3fix := pg_temp.rep(v_m3, v_a, array[250, 210, 6, 3, 250, 100], v_mode, v_map);
+  r_a4 := pg_temp.rep(v_m4, v_a, array[100, 250, 100, 250, 100, 250], v_mode, v_map, false);
 
   -- ---- Captain A ----------------------------------------------------------------
   perform set_config('request.jwt.claims', json_build_object('sub', u[1], 'role', 'authenticated')::text, true);
@@ -107,37 +95,43 @@ begin
 
   -- Validation.
   begin
-    perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_a, v_a, v_b, ha, hb, array[250, 200, 6, 3, 100, 250], v_mode, v_map));
+    perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_a, array[250, 200, 6, 3, 100, 250], v_mode, v_map));
     raise exception 'FAIL: unfinished series accepted';
   exception when sqlstate 'P0001' then
     if sqlerrm not like '%isn''t finished%' then raise; end if;
   end;
   begin
-    perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_a, v_a, v_b, ha, hb, array[250, 200, 6, 3, 250, 100, 250, 1], v_mode, v_map));
+    perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_a, array[250, 200, 6, 3, 250, 100, 250, 1], v_mode, v_map));
     raise exception 'FAIL: map after decided series accepted';
   exception when sqlstate 'P0001' then
     if sqlerrm not like '%after the series was decided%' then raise; end if;
   end;
   begin
-    perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_a, v_a, v_b, ha, hb, array[250, 200, 6, 3, 250, 100], v_mode, v_bad_map));
+    perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_a, array[250, 200, 250, 200], v_mode, v_map));
+    raise exception 'FAIL: two-map series accepted';
+  exception when sqlstate 'P0001' then
+    if sqlerrm not like '%3 to 5 maps%' then raise; end if;
+  end;
+  begin
+    perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_a, array[250, 200, 6, 6, 250, 100], v_mode, v_map));
+    raise exception 'FAIL: tied map accepted';
+  exception when sqlstate 'P0001' then
+    if sqlerrm not like '%tie%' then raise; end if;
+  end;
+  begin
+    perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_a, array[250, 200, 6, 3, 250, 100], v_mode, v_bad_map));
     raise exception 'FAIL: illegal map accepted';
   exception when sqlstate 'P0001' then
     if sqlerrm not like '%isn''t played in that mode%' then raise; end if;
   end;
   begin
-    perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_b, v_a, v_b, ha, hb, array[250, 200, 6, 3, 250, 100], v_mode, v_map));
+    perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_b, array[250, 200, 6, 3, 250, 100], v_mode, v_map));
     raise exception 'FAIL: screenshots in the other team''s folder accepted';
   exception when sqlstate 'P0001' then
     if sqlerrm not like '%screenshot%' then raise; end if;
   end;
   begin
-    perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_a, v_a, v_b, array[u[1], u[2], u[3], u[9]], hb, array[250, 200, 6, 3, 250, 100], v_mode, v_map));
-    raise exception 'FAIL: player off the roster accepted';
-  exception when sqlstate 'P0001' then
-    if sqlerrm not like '%roster%' then raise; end if;
-  end;
-  begin
-    perform public.submit_report(v_future, pg_temp.rep(v_future, v_a, v_a, v_b, ha, hb, array[250, 200, 6, 3, 250, 100], v_mode, v_map));
+    perform public.submit_report(v_future, pg_temp.rep(v_future, v_a, array[250, 200, 6, 3, 250, 100], v_mode, v_map));
     raise exception 'FAIL: report before the match time accepted';
   exception when sqlstate 'P0001' then
     if sqlerrm not like '%opens at the scheduled%' then raise; end if;
@@ -147,7 +141,12 @@ begin
     raise exception 'FAIL: direct insert allowed';
   exception when insufficient_privilege then null;
   end;
-  v_checks := v_checks + 7;
+  begin
+    perform public.submit_report_as(u[1], v_m1, r_a1, 'site');
+    raise exception 'FAIL: signed-in users can call submit_report_as';
+  exception when insufficient_privilege then null;
+  end;
+  v_checks := v_checks + 9;
 
   -- One report: waiting for the opponent.
   v_status := public.submit_report(v_m1, r_a1);
@@ -174,19 +173,16 @@ begin
   end if;
   v_checks := v_checks + 1;
 
-  -- Identical reports: confirmed, maps and stats written, no mismatches.
+  -- Agreeing maps (one side without screenshots): confirmed.
   v_status := public.submit_report(v_m1, r_b1);
   if v_status <> 'confirmed' then
-    raise exception 'FAIL: identical reports should confirm (%)', v_status;
+    raise exception 'FAIL: agreeing reports should confirm (%)', v_status;
   end if;
-  v_checks := v_checks + 1;
-
-  -- One kill different: still confirmed (scores agree), exactly one mismatch.
   v_status := public.submit_report(v_m2, r_b2);
   if v_status <> 'confirmed' then
-    raise exception 'FAIL: stat-only mismatch should still confirm the result (%)', v_status;
+    raise exception 'FAIL: agreeing 5-map reports should confirm (%)', v_status;
   end if;
-  v_checks := v_checks + 1;
+  v_checks := v_checks + 2;
 
   -- Different map score: disputed.
   v_status := public.submit_report(v_m3, r_b3);
@@ -202,23 +198,15 @@ begin
   v_checks := v_checks + 1;
   reset role;
 
-  -- Match 1 results.
+  -- Match 1 and 2 results: maps written, no player stats, no mismatches.
   if not exists (select 1 from public.matches where id = v_m1 and home_series = 3 and away_series = 0 and winner_team_id = v_a and result_source = 'double_entry')
-     or (select count(*) from public.match_maps where match_id = v_m1 and stats_status = 'confirmed' and home_score is not null) <> 3
-     or (select count(*) from public.player_map_stats s join public.match_maps mm on mm.id = s.match_map_id where mm.match_id = v_m1) <> 24
-     or exists (select 1 from public.stat_mismatches s join public.match_maps mm on mm.id = s.match_map_id where mm.match_id = v_m1) then
-    raise exception 'FAIL: confirmed match 1 data wrong';
-  end if;
-  v_checks := v_checks + 1;
-
-  -- Match 2: 3-2 home, one kills mismatch on map 2, 39 confirmed stat lines.
-  if not exists (select 1 from public.matches where id = v_m2 and home_series = 3 and away_series = 2 and winner_team_id = v_a)
-     or (select count(*) from public.stat_mismatches s join public.match_maps mm on mm.id = s.match_map_id where mm.match_id = v_m2) <> 1
-     or not exists (select 1 from public.stat_mismatches s join public.match_maps mm on mm.id = s.match_map_id
-                     where mm.match_id = v_m2 and mm.map_number = 2 and s.kind = 'player_stat' and s.user_id = u[6] and s.field = 'kills')
-     or (select stats_status from public.match_maps where match_id = v_m2 and map_number = 2) <> 'mismatch'
-     or (select count(*) from public.player_map_stats s join public.match_maps mm on mm.id = s.match_map_id where mm.match_id = v_m2) <> 39 then
-    raise exception 'FAIL: match 2 mismatch handling wrong';
+     or (select count(*) from public.match_maps where match_id = v_m1 and home_score is not null) <> 3
+     or not exists (select 1 from public.matches where id = v_m2 and home_series = 3 and away_series = 2 and winner_team_id = v_a)
+     or (select count(*) from public.match_maps where match_id = v_m2) <> 5
+     or exists (select 1 from public.player_map_stats s join public.match_maps mm on mm.id = s.match_map_id where mm.match_id in (v_m1, v_m2))
+     or exists (select 1 from public.stat_mismatches s join public.match_maps mm on mm.id = s.match_map_id where mm.match_id in (v_m1, v_m2))
+     or exists (select 1 from public.report_submissions where match_id in (v_m1, v_m2) and player_stats <> '[]'::jsonb) then
+    raise exception 'FAIL: confirmed match data wrong';
   end if;
   v_checks := v_checks + 1;
 
@@ -237,12 +225,16 @@ begin
   end if;
   v_checks := v_checks + 2;
 
+  -- A caster's stat line on match 3 map 1 (step 8) must survive the captains' comparisons.
+  insert into public.player_map_stats (match_map_id, user_id, team_id, kills, deaths, score)
+  select id, u[1], v_a, 20, 10, 0 from public.match_maps where match_id = v_m3 and map_number = 1;
+
   -- ---- Captain A sees which fields mismatched, not the values; fixes match 3 ----------
   perform set_config('request.jwt.claims', json_build_object('sub', u[1], 'role', 'authenticated')::text, true);
   set local role authenticated;
-  v_json := public.my_match_report_status(v_m2);
+  v_json := public.my_match_report_status(v_m3);
   if jsonb_array_length(v_json -> 'mismatches') <> 1
-     or v_json -> 'mismatches' -> 0 ->> 'field' <> 'kills'
+     or v_json -> 'mismatches' -> 0 ->> 'field' <> 'away_score'
      or (v_json -> 'mismatches' -> 0) ? 'home_value' then
     raise exception 'FAIL: report status for captains wrong: %', v_json;
   end if;
@@ -272,14 +264,21 @@ begin
   v_checks := v_checks + 1;
   reset role;
 
-  -- ---- 24-hour rule -------------------------------------------------------------------
+  if not exists (select 1 from public.player_map_stats s join public.match_maps mm on mm.id = s.match_map_id
+                  where mm.match_id = v_m3 and mm.map_number = 1 and s.user_id = u[1] and s.kills = 20)
+     or exists (select 1 from public.stat_mismatches s join public.match_maps mm on mm.id = s.match_map_id where mm.match_id = v_m3 and s.resolved_at is null) then
+    raise exception 'FAIL: caster stat line lost or mismatch left after the fix';
+  end if;
+  v_checks := v_checks + 1;
+
+  -- ---- 24-hour rule: a lone report with no screenshots stands -------------------------
   v_n := public.auto_confirm_reports();
   if v_n < 1
      or not exists (select 1 from public.matches where id = v_m4 and status = 'confirmed' and result_source = 'single_report'
                      and home_series = 0 and away_series = 3 and winner_team_id = v_b)
      or not exists (select 1 from public.audit_log where table_name = 'matches' and row_id = v_m4::text and actor_role = 'system'
                      and new_data ->> 'result_source' = 'single_report')
-     or (select count(*) from public.player_map_stats s join public.match_maps mm on mm.id = s.match_map_id where mm.match_id = v_m4) <> 24 then
+     or (select count(*) from public.match_maps where match_id = v_m4) <> 3 then
     raise exception 'FAIL: 24-hour rule did not confirm match 4';
   end if;
   -- Matches inside 24 hours are left alone.

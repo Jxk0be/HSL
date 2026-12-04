@@ -1,11 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import StatGrid from './StatGrid.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { ACCEPTED_IMAGE_TYPES } from '@/lib/image'
 import { MAX_SCREENSHOTS, parseStat, type ReportMap } from '@/lib/reporting'
 import type { GameMap, GameMode } from '@/composables/useGameData'
-import type { RosterOption } from '@/composables/useReport'
 
 const props = defineProps<{
   index: number
@@ -15,7 +13,6 @@ const props = defineProps<{
   maps: GameMap[]
   /** "mapId:modeId" pairs that are legal. */
   legal: Set<string>
-  roster: RosterOption[]
   previews: Record<string, string>
   uploading: boolean
   issues: string[]
@@ -68,10 +65,6 @@ function removeShot(path: string) {
   model.value = { ...model.value, screenshots: model.value.screenshots.filter((p) => p !== path) }
 }
 
-const players = computed({
-  get: () => model.value.players,
-  set: (players) => (model.value = { ...model.value, players }),
-})
 </script>
 
 <template>
@@ -136,7 +129,8 @@ const players = computed({
 
     <!-- Screenshots -->
     <div class="mt-5">
-      <p class="text-sm font-medium">Scoreboard screenshots <span class="text-muted">(required, up to {{ MAX_SCREENSHOTS }})</span></p>
+      <p class="text-sm font-medium">Scoreboard screenshots <span class="font-normal text-muted">(optional, up to {{ MAX_SCREENSHOTS }})</span></p>
+      <p class="mt-0.5 text-xs text-muted">Not required, but they settle things fast if there’s a dispute.</p>
       <div
         class="mt-2 flex flex-wrap items-stretch gap-3 border border-dashed p-3 transition-colors"
         :class="dragging ? 'border-text bg-surface-2' : 'border-line-strong'"
@@ -172,15 +166,6 @@ const players = computed({
           />
         </div>
       </div>
-    </div>
-
-    <!-- Player stats -->
-    <div class="mt-5">
-      <p class="mb-2 text-sm font-medium">
-        Player stats
-        <span class="font-normal text-muted">· Enter or arrow keys to move, paste a spreadsheet row to fill across</span>
-      </p>
-      <StatGrid v-model="players" :map-number="number" :home-team="homeTeam" :away-team="awayTeam" :roster="roster" />
     </div>
 
     <ul v-if="issues.length" class="mt-4 flex flex-col gap-1 text-sm text-loss">

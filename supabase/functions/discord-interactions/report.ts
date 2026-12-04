@@ -1,8 +1,8 @@
 /**
- * /report match:<autocomplete> shot1..shot5:<attachments> → a modal with one line per map
- * ("Mode | Map | home-away") → a report_drafts row with the maps and the screenshots, and a link to
- * the site form (/report/<match>?prefill=<draft>) where the captain adds the player stats and
- * submits. Nothing is compared or counted until that site submit.
+ * /report match:<autocomplete> shot1..shot5:<optional attachments> → a modal with one line per map
+ * ("Mode | Map | home-away") → submit_report_as(captain, match, maps, 'discord'): the same report
+ * the site sends (maps only; captains don't report player stats, casters do). Screenshot k is
+ * copied to map k's folder. report_drafts is no longer written (old rows stay unused).
  */
 import { ephemeral, type DiscordAttachment, type Handler } from '../_shared/interactions.ts'
 import { halEmbed, noticeEmbed } from '../_shared/embeds.ts'
@@ -85,7 +85,6 @@ export const reportCommand: Handler = {
       .filter((a): a is DiscordAttachment => Boolean(a))
     const bad = shots.find((a) => !IMAGE_TYPES.includes(a.content_type ?? '') || a.size > MAX_BYTES)
     if (bad) return ephemeral(`"${bad.filename}" must be a PNG, JPEG or WebP image under 8 MB.`, 'error')
-    if (!shots.length) return ephemeral('Attach at least one scoreboard screenshot (shot1).', 'error')
 
     const db = adminClient()
     await db.from('pending_discord_reports').upsert({
@@ -95,8 +94,8 @@ export const reportCommand: Handler = {
       created_at: new Date().toISOString(),
     })
 
-    // Prefill from an earlier Discord draft for this match, if any.
-    const { data: draft } = await db.from('report_drafts').select('maps').eq('match_id', matchId).eq('team_id', match.team_id).maybeSingle()
+    // Prefill from this team's earlier report for this match, if any.
+    const { data: draft } = await db.from('report_submissions').select('maps').eq('match_id', matchId).eq('team_id', match.team_id).maybeSingle()
     let prefill: string[] = []
     if (draft && Array.isArray(draft.maps) && draft.maps.length) {
       const [{ data: modes }, { data: maps }] = await Promise.all([db.from('game_modes').select('id, name'), db.from('maps').select('id, name')])
@@ -127,7 +126,7 @@ export const reportModal: Handler = {
         if (!match) return { embeds: [noticeEmbed('This match can no longer be reported from Discord (it may be confirmed or disputed).', 'error')] }
 
         const { data: pending } = await db.from('pending_discord_reports').select('attachments').eq('discord_user_id', user.id).eq('match_id', matchId).maybeSingle()
-        if (!pending) return { embeds: [noticeEmbed('Your screenshots expired. Run /report again with the screenshots attached.', 'error')] }
+        if (!pending) return { embeds: [noticeEmbed('This report form expired. Run /report again.', 'error')] }
 
         const [{ data: modes }, { data: maps }, { data: legal }] = await Promise.all([
           db.from('game_modes').select('id, name').eq('active', true),
@@ -177,41 +176,47 @@ export const reportModal: Handler = {
           }
         }
 
-        const { data: draft, error } = await db
-          .from('report_drafts')
-          .upsert(
-            {
-              match_id: matchId,
-              team_id: match.team_id,
-              created_by: profile.id,
-              maps: parsed.maps.map(({ number, mode_id, map_id, home_score, away_score }) => ({ number, mode_id, map_id, home_score, away_score })),
-              screenshot_paths: paths,
-              source: 'discord',
-            },
-            { onConflict: 'match_id,team_id' },
-          )
-          .select('id')
-          .single()
-        if (error || !draft) return { embeds: [noticeEmbed('Could not save the report. Please try again.', 'error')] }
+        const { data: status, error } = await db.rpc('submit_report_as', {
+          p_actor: profile.id,
+          p_match_id: matchId,
+          p_report: {
+            maps: parsed.maps.map(({ number, mode_id, map_id, home_score, away_score }) => ({
+              number,
+              mode_id,
+              map_id,
+              home_score,
+              away_score,
+              screenshots: paths.filter((p) => p.includes(`/map${number}-`)),
+            })),
+          },
+          p_source: 'discord',
+        })
+        if (error) return { embeds: [noticeEmbed(`Nothing was submitted: ${error.message}`, 'error')] }
         await db.from('pending_discord_reports').delete().eq('discord_user_id', user.id).eq('match_id', matchId)
 
         const s = seriesOf(parsed.maps)
-        const covered = new Set(paths.map((p) => Number(/\/map(\d+)-/.exec(p)?.[1])))
-        const missing = parsed.maps.filter((m) => !covered.has(m.number)).map((m) => m.number)
-        const link = `${deps.siteUrl}/report/${matchId}?prefill=${draft.id}`
+        const winner = s.home > s.away ? match.home_tag : match.away_tag
+        const outcome =
+          status === 'confirmed'
+            ? 'Both reports agree: **the result is confirmed**.'
+            : status === 'disputed'
+              ? "Your report doesn't match your opponent's. Admins have been notified; run **/report** again to correct yours."
+              : "Waiting for your opponent. If they haven't reported 24 hours after the match time, yours stands."
         return {
           embeds: [
             halEmbed({
-              title: `${match.home_tag} ${s.home} – ${s.away} ${match.away_tag}: maps saved`,
+              title: `${match.home_tag} ${s.home} – ${s.away} ${match.away_tag}: report submitted`,
               description: [
+                `Series winner: **${winner} ${Math.max(s.home, s.away)}–${Math.min(s.home, s.away)}**`,
+                '',
                 ...parsed.maps.map((m) => `Map ${m.number} · ${m.modeName} · ${m.mapName}: **${m.home_score}-${m.away_score}**`),
                 '',
-                `${paths.length} screenshot${paths.length === 1 ? '' : 's'} saved.${missing.length ? ` Add one for map ${missing.join(', ')} on the site.` : ''}`,
-                '**Not submitted yet.** Enter the player stats on the site to finish your report.',
+                `${paths.length} screenshot${paths.length === 1 ? '' : 's'} attached.`,
+                outcome,
               ].join('\n'),
             }),
           ],
-          components: [{ type: 1, components: [{ type: 2, style: 5, label: 'Enter player stats', url: link }] }],
+          components: [{ type: 1, components: [{ type: 2, style: 5, label: 'View match', url: `${deps.siteUrl}/matches/${matchId}` }] }],
         }
       },
     }

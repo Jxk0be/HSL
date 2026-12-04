@@ -10,14 +10,14 @@ Hell Sent League (HSL, casually "HSL"; formerly Hell Sent League, HSL) is a free
 
 The product has two halves that share one database:
 
-1. **A website** where players sign in with Discord, build teams, view schedules/standings/stats, check in, report results with screenshots, request reschedules, open disputes, and watch broadcasts. Staff run the whole league from an admin panel.
+1. **A website** where players sign in with Discord, build teams, view schedules/standings/stats, check in, report map results, request reschedules, open disputes, and watch broadcasts. Staff run the whole league from an admin panel.
 2. **A serverless Discord bot** that mirrors the league into the community Discord server: roles and private team channels, match reminders, check-in buttons, result posts, live "boards" (rosters, standings, schedule), slash commands for reporting/rescheduling/disputes/LFG, and a casual 8-player pick-up queue ("8s").
 
 Core principles that shape everything:
 - **Every permission is enforced in Postgres** (RLS + SECURITY DEFINER functions). The UI and bot only mirror checks for convenience.
 - **Staff can never act on a match involving their own team** ("recusal"), enforced in the database, including for the owner.
 - **Public audit log:** every staff write is recorded (actor, action, table, row, old → new, time) and anyone can read it, with private fields stripped.
-- **Double-entry reporting:** both captains submit the full scoreboard; matching values confirm automatically, differences go to an admin queue.
+- **Double-entry reporting:** both captains report every map (mode, map, score); matching reports confirm automatically, differences go to an admin queue. Player stats come from casters.
 - **Game data is data:** modes, maps and Gentlemen's Agreements are admin-editable tables, never hard-coded.
 - League times are defined in **America/New_York** and shown in each viewer's local time (Eastern on hover).
 - All copy is American English.
@@ -61,7 +61,7 @@ The rulebook (`rules/rulebook.md`, 14 sections: General, Eligibility, Teams and 
 
 **Match day.** Bot reminders at 24h and 1h. Check-in opens 15 minutes before and stays open until 30 minutes after; the captain/co-captain selects exactly 4 eligible players. 15 min late = map forfeit, 30 min = series forfeit. Disconnect rules and one 5-minute tactical pause per team per series (rule text only). 2 forfeits in a season = team removed and remaining matches recorded as losses.
 
-**Reporting.** Both captains submit series result, per-map mode/map/score/winner with a screenshot, and every player's kills/deaths/score. Matching series and map data confirm the result and update standings. Differing player stats create mismatch rows for admins (the result still confirms). Differing map data puts the match in `disputed`. If one captain hasn't reported 24h after the match, the other's report stands if it has screenshots for every map.
+**Reporting.** Both captains report every map: mode, map and final score (the series winner is derived), with optional screenshots. Matching maps confirm the result and update standings; any map difference puts the match in `disputed` and creates mismatch rows for admins. If one captain hasn't reported 24h after the match, the other's report stands, screenshots or not. Player stats are entered by casters, not captains.
 
 **Disputes.** Opened by a captain within 24h with evidence; categories: score, stats, conduct, cheating, eligibility, other. Admin decisions are final.
 
@@ -116,12 +116,12 @@ App shell: skip link, rotating **Live banner**, a fixed **icon rail** on desktop
 - **Dashboard** (`/dashboard`): next-match hero with the right action (check in / report / watch), a to-do list (team invites with inline accept/decline, emergency-sub requests, reschedule requests, matches to report, open disputes, profile or rank problems), team snapshot (record, standing, roster, roster changes, roster-lock countdown), my season stats, season progress and latest results. Staff-only accounts see admin queue tiles.
 - **Onboarding** (`/onboarding`) and **My Profile** (`/profile`): profile form (Activision ID, platform, rank, 18+ and controller confirmations), customization (bio, role, color, socials), free agent post, pending team invites, emergency-sub invites, "list me as a free agent" toggle.
 - **My Team** (`/my-team`): create a team (name, 2–5 char tag that keeps case, logo upload ≤1 MB PNG/JPG/WebP) or manage it (including a 3:1 team banner): roster with starter/sub roles, invite search, co-captain, transfer captaincy, remove/leave, disband, description, recruiting post with interested players, preseason card, requests panel (reschedules), pending-approval/denial note.
-- **Report match** (`/report/:matchId`): the double-entry form. Series state, per-map mode/map/score, screenshot upload (compressed in browser to WebP ≤1920px), keyboard-first 8-player stat grid (Enter = next cell, arrows, paste spreadsheet rows), draft autosave, prefill from a Discord `/report` draft, status panel showing whether the opponent has reported and which fields differ (never their values before settlement).
+- **Report match** (`/report/:matchId`): the double-entry form. Per-map mode/map/score, optional screenshot upload (compressed in browser to WebP ≤1920px), a live "Series winner" summary, draft autosave, status panel showing whether the opponent has reported and which fields differ (never their values before settlement).
 
 ### Admin panel (`/admin`, a grouped "Control center" column next to the rail on desktop with queue-count badges, tabs on phones)
 - **Overview**: stat tiles for pending work (red when non-zero) and the next 24 hours of matches with their check-in state.
 - **Casting desk** (casters + admins): claim, go live with a link, end, replay link.
-- **Mismatch queue** + detail page: side-by-side values with screenshots; pick home / away / custom (keys 1, 2, E, N). Settling the last mismatch confirms the match if the maps add up.
+- **Mismatch queue** + detail page: side-by-side map values with any screenshots; pick home / away / custom (keys 1, 2, E, N). Settling the last mismatch confirms the match if the maps add up.
 - **Disputes**: open disputes with evidence and comments; resolve/reopen with a decision.
 - **Roster approvals**: emergency sub approvals, Iridescent rank exceptions.
 - **Season & schedule** (tabs): Season settings (owner, including the season banner), Team approvals (approve/deny with note), Divisions (owner), Modes & maps, Schedule generator (circle-method round robin over weeks × nights, balanced home/away, byes, seeded shuffle "Regenerate", saved atomically), Playoffs generator.
@@ -182,7 +182,7 @@ Info: #start-here, #rules, #announcements · League boards: #team-rosters, #stan
 | `/ping`, `/link`, `/help` | Health check; link to your profile; context-aware help for the current channel |
 | `/lfg post` / `/lfg remove` | Modal (role, availability, note) → free agent post on the site and an embed in #free-agents with "Invite to team" |
 | `/reschedule match day time` | Autocompleted match and day (same league week), ET times 6:00–11:30 PM; posts to both team channels with Accept/Decline for the opponent |
-| `/report match shot1..shot5` | Uploads screenshots, opens a modal with one "Mode \| Map \| home-away" line per map (fuzzy/abbreviation matching), saves a draft and links to the prefilled site stat grid |
+| `/report match shot1..shot5` | Optional screenshots, then a modal with one "Mode \| Map \| home-away" line per map (fuzzy/abbreviation matching); submits the report directly and links to the match |
 | `/dispute match reason evidence` | Modal for description → dispute + private thread with both captains and non-recused admins |
 | `/preseason match day time` | Proposes a preseason match time to the opponent |
 | `/8s join|leave|leaderboard` | Casual pick-up queue |

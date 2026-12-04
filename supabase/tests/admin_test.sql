@@ -84,16 +84,17 @@ begin
     end loop;
   end loop;
 
-  -- Match 1: map 1 away score differs (disputed). Match 2: one kills value differs (confirmed).
+  -- Match 1: map 1 away score differs. Match 2: map 2 away score differs. Both disputed.
+  -- (Captains report maps only since step 7; the 'players' key in pg_temp.rep is ignored.)
   perform set_config('request.jwt.claims', json_build_object('sub', u[1], 'role', 'authenticated')::text, true);
   set local role authenticated;
   perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_a, v_a, v_b, ha, hb, array[250, 200, 6, 3, 250, 100], v_mode, v_map));
   perform public.submit_report(v_m2, pg_temp.rep(v_m2, v_a, v_a, v_b, ha, hb, array[250, 200, 6, 3, 250, 100], v_mode, v_map));
   perform set_config('request.jwt.claims', json_build_object('sub', u[5], 'role', 'authenticated')::text, true);
   perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_b, v_a, v_b, ha, hb, array[250, 210, 6, 3, 250, 100], v_mode, v_map));
-  perform public.submit_report(v_m2, pg_temp.rep(v_m2, v_b, v_a, v_b, ha, hb, array[250, 200, 6, 3, 250, 100], v_mode, v_map, 1, u[6]));
+  perform public.submit_report(v_m2, pg_temp.rep(v_m2, v_b, v_a, v_b, ha, hb, array[250, 200, 6, 4, 250, 100], v_mode, v_map));
   reset role;
-  if (select status from public.matches where id = v_m1) <> 'disputed' or (select status from public.matches where id = v_m2) <> 'confirmed' then
+  if (select status from public.matches where id = v_m1) <> 'disputed' or (select status from public.matches where id = v_m2) <> 'disputed' then
     raise exception 'FAIL: setup statuses wrong';
   end if;
 
@@ -162,16 +163,16 @@ begin
   end if;
   v_checks := v_checks + 3;
 
-  -- Resolve the kills mismatch on match 2 with a custom value.
+  -- Resolve match 2's map 2 score with a custom value; no player stats come from captains.
   select s.id into v_mis from public.stat_mismatches s join public.match_maps mm on mm.id = s.match_map_id
    where mm.match_id = v_m2 and s.resolved_at is null;
-  v_json := public.resolve_mismatch(v_mis, 'custom', '17');
-  if (v_json ->> 'remaining')::int <> 0
-     or (select kills from public.player_map_stats s join public.match_maps mm on mm.id = s.match_map_id
-          where mm.match_id = v_m2 and mm.map_number = 1 and s.user_id = u[6]) <> 17
-     or (select stats_status from public.match_maps where match_id = v_m2 and map_number = 1) <> 'confirmed'
-     or (select count(*) from public.player_map_stats s join public.match_maps mm on mm.id = s.match_map_id where mm.match_id = v_m2) <> 24 then
-    raise exception 'FAIL: player stat resolution wrong';
+  v_json := public.resolve_mismatch(v_mis, 'custom', '2');
+  if (v_json ->> 'remaining')::int <> 0 or v_json ->> 'status' <> 'confirmed'
+     or (select away_score from public.match_maps where match_id = v_m2 and map_number = 2) <> 2
+     or exists (select 1 from public.player_map_stats s join public.match_maps mm on mm.id = s.match_map_id where mm.match_id = v_m2)
+     or exists (select 1 from public.stat_mismatches s join public.match_maps mm on mm.id = s.match_map_id
+                 where mm.match_id = v_m2 and s.kind = 'player_stat') then
+    raise exception 'FAIL: custom score resolution wrong';
   end if;
   v_checks := v_checks + 1;
 

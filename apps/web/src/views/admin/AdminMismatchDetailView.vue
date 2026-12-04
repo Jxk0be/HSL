@@ -14,13 +14,12 @@ import { useReady } from '@/composables/useReady'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import { useMismatchDetail, useRecusal, type MismatchRow } from '@/composables/useAdmin'
 import { useToast } from '@/composables/useToast'
-import { kd } from '@/lib/reporting'
 
 const route = useRoute()
 const toast = useToast()
 const matchId = computed(() => (typeof route.params.matchId === 'string' ? route.params.matchId : null))
 const d = useMismatchDetail(matchId)
-const { match, rows, reports, names, modes, maps, loading, busy } = d
+const { match, rows, reports, modes, maps, loading, busy } = d
 // Latched: later reloads (after an action, realtime) keep the content instead of re-showing the skeleton.
 const ready = useReady(() => loading.value)
 const { isRecused } = useRecusal()
@@ -35,13 +34,10 @@ const mapNumbers = computed(() => {
 
 const FIELD: Record<string, string> = {
   played: 'Played', mode: 'Mode', map: 'Map', home_score: 'Home score', away_score: 'Away score',
-  team: 'Team', kills: 'Kills', deaths: 'Deaths', score: 'Score',
 }
 const modeName = (id?: string) => modes.value.find((m) => m.id === id)?.name ?? '—'
 const mapName = (id?: string) => maps.value.find((m) => m.id === id)?.name ?? '—'
-const teamTag = (id?: string | null) =>
-  !match.value ? '' : id === match.value.home.id ? match.value.home.tag : id === match.value.away.id ? match.value.away.tag : (id ?? '—')
-const show = (r: MismatchRow, v: string | null) => (r.field === 'team' ? teamTag(v) : (v ?? '—'))
+const show = (_r: MismatchRow, v: string | null) => v ?? '—'
 
 // ---- Keyboard: 1 = home, 2 = away, E = enter value, N = next ---------------------
 const active = ref(0)
@@ -75,7 +71,7 @@ async function settle(r: MismatchRow, choice: 'home' | 'away' | 'custom', value?
 
 function startEdit(r: MismatchRow) {
   editing.value = r.id
-  custom.value = r.field === 'team' ? (match.value?.home.id ?? '') : ''
+  custom.value = ''
   void nextTick(() => document.getElementById(`mm-input-${r.id}`)?.focus())
 }
 
@@ -95,17 +91,6 @@ onMounted(() => window.addEventListener('keydown', onKeydown))
 onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
 // ---- Side-by-side report view ----------------------------------------------------
-function line(side: 'home' | 'away', n: number, userId: string) {
-  return reports.value[side]?.players[n]?.find((p) => p.user_id === userId) ?? null
-}
-function players(n: number) {
-  const ids = new Set<string>()
-  for (const s of ['home', 'away'] as const) for (const p of reports.value[s]?.players[n] ?? []) ids.add(p.user_id)
-  return [...ids]
-}
-function differs(n: number, userId: string, f: 'kills' | 'deaths' | 'score') {
-  return line('home', n, userId)?.[f] !== line('away', n, userId)?.[f]
-}
 function shots(n: number) {
   const out: { url: string; label: string }[] = []
   for (const s of ['home', 'away'] as const) {
@@ -165,7 +150,7 @@ function shots(n: number) {
                 @click="active = i"
               >
                 <span class="min-w-40 flex-1">
-                  <span class="block text-sm font-medium">Map {{ r.mapNumber }} · {{ r.kind === 'player_stat' ? r.player ?? 'Player' : 'Map' }}</span>
+                  <span class="block text-sm font-medium">Map {{ r.mapNumber }}</span>
                   <span class="text-xs text-muted">{{ FIELD[r.field] ?? r.field }}</span>
                 </span>
                 <span class="tnum grid grid-cols-2 gap-4 text-sm">
@@ -190,12 +175,7 @@ function shots(n: number) {
                     </select>
                     <select v-else-if="r.field === 'played'" :id="`mm-input-${r.id}`" v-model="custom" class="h-9 border border-line-strong bg-surface-2 px-2 text-sm">
                       <option value="">Choose…</option>
-                      <template v-if="r.kind === 'map_score'"><option value="played">Played</option><option value="not reported">Not played</option></template>
-                      <template v-else><option value="listed">Played</option><option value="not listed">Didn’t play</option></template>
-                    </select>
-                    <select v-else-if="r.field === 'team'" :id="`mm-input-${r.id}`" v-model="custom" class="h-9 border border-line-strong bg-surface-2 px-2 text-sm">
-                      <option :value="match.home.id">{{ match.home.tag }}</option>
-                      <option :value="match.away.id">{{ match.away.tag }}</option>
+                      <option value="played">Played</option><option value="not reported">Not played</option>
                     </select>
                     <input v-else :id="`mm-input-${r.id}`" v-model="custom" inputmode="numeric" class="tnum h-9 w-28 border border-line-strong bg-surface-2 px-2 text-sm" />
                   </label>
@@ -224,32 +204,10 @@ function shots(n: number) {
                   <p v-else class="mt-1 text-sm text-loss">Not reported</p>
                 </div>
               </div>
-              <div class="mt-3 overflow-x-auto">
-                <table class="w-full min-w-[32rem] text-sm">
-                  <caption class="sr-only">Map {{ n }} player stats from both reports</caption>
-                  <thead>
-                    <tr class="border-b border-line text-left">
-                      <th scope="col" class="eyebrow py-2 pr-3 text-muted">Player</th>
-                      <th scope="col" class="eyebrow px-2 py-2 text-right text-muted">K ({{ match.home.tag }} / {{ match.away.tag }})</th>
-                      <th scope="col" class="eyebrow px-2 py-2 text-right text-muted">D</th>
-                      <th scope="col" class="eyebrow px-2 py-2 text-right text-muted">Score</th>
-                      <th scope="col" class="eyebrow px-2 py-2 text-right text-muted">K/D</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="uid in players(n)" :key="uid" class="border-b border-line last:border-b-0">
-                      <th scope="row" class="py-1.5 pr-3 text-left font-normal">{{ names[uid] ?? 'Player' }} <span class="text-xs text-muted">{{ teamTag(line('home', n, uid)?.team_id ?? line('away', n, uid)?.team_id) }}</span></th>
-                      <td v-for="f in (['kills', 'deaths', 'score'] as const)" :key="f" class="tnum px-2 py-1.5 text-right" :class="differs(n, uid, f) ? 'bg-loss-soft text-loss' : ''">
-                        {{ line('home', n, uid)?.[f] ?? '—' }} / {{ line('away', n, uid)?.[f] ?? '—' }}
-                      </td>
-                      <td class="tnum px-2 py-1.5 text-right text-muted">{{ kd(line('home', n, uid)?.kills ?? null, line('home', n, uid)?.deaths ?? null) }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
               <div class="mt-3">
                 <p class="eyebrow mb-2 text-muted">Screenshots (both teams)</p>
-                <ScreenshotViewer :images="shots(n)" :label="`Map ${n} screenshots`" />
+                <ScreenshotViewer v-if="shots(n).length" :images="shots(n)" :label="`Map ${n} screenshots`" />
+                <p v-else class="text-sm text-muted">Neither captain added a screenshot for this map.</p>
               </div>
             </article>
           </section>
@@ -258,7 +216,7 @@ function shots(n: number) {
             <h2 id="done-title" class="eyebrow mb-3 text-muted">Settled ({{ settled.length }})</h2>
             <ul class="flex flex-col gap-1 text-sm text-muted">
               <li v-for="r in settled" :key="r.id">
-                Map {{ r.mapNumber }} · {{ r.kind === 'player_stat' ? r.player : 'Map' }} · {{ FIELD[r.field] ?? r.field }} → <span class="text-text">{{ show(r, r.resolvedValue) }}</span>
+                Map {{ r.mapNumber }} · {{ FIELD[r.field] ?? r.field }} → <span class="text-text">{{ show(r, r.resolvedValue) }}</span>
               </li>
             </ul>
           </section>

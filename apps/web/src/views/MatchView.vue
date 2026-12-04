@@ -218,7 +218,7 @@ watch(match, (m) => {
           <UiEmptyState
             v-if="maps.length === 0"
             :title="final ? 'No map details' : 'Not played yet'"
-            :description="final ? 'This result was recorded without map details.' : 'Map scores and scoreboards appear once both captains report and the result is confirmed.'"
+            :description="final ? 'This result was recorded without map details.' : 'Map scores appear once both captains report and the result is confirmed.'"
           />
           <div v-else class="flex flex-col gap-4">
             <article v-for="m in maps" :key="m.id" class="chamfer relative overflow-hidden border border-line bg-surface" :aria-labelledby="`map-${m.number}`">

@@ -62,7 +62,6 @@ export interface QueueItem {
   home: QueueTeam
   away: QueueTeam
   map_fields: number
-  player_fields: number
   oldest: string
   recused: boolean
 }
@@ -79,14 +78,12 @@ export function useMismatchQueue() {
   return { items, loading, reload: load }
 }
 
+/** A map-level difference between the two captains' reports (captains report maps only). */
 export interface MismatchRow {
   id: string
   matchMapId: string
   mapNumber: number
-  kind: 'map_score' | 'player_stat'
   field: string
-  userId: string | null
-  player: string | null
   homeValue: string | null
   awayValue: string | null
   resolvedValue: string | null
@@ -97,7 +94,6 @@ export interface ReportSide {
   teamId: string
   submittedAt: string
   maps: { number: number; mode_id: string; map_id: string; home_score: number; away_score: number }[]
-  players: Record<number, { user_id: string; team_id: string; kills: number; deaths: number; score: number }[]>
   screenshots: { path: string; url: string; mapNumber: number }[]
 }
 
@@ -113,7 +109,6 @@ export function useMismatchDetail(matchId: MaybeRefOrGetter<string | null | unde
   } | null>(null)
   const rows = ref<MismatchRow[]>([])
   const reports = ref<{ home: ReportSide | null; away: ReportSide | null }>({ home: null, away: null })
-  const names = ref<Record<string, string>>({})
   const modes = ref<{ id: string; name: string }[]>([])
   const maps = ref<{ id: string; name: string }[]>([])
   const loading = ref(true)
@@ -131,10 +126,10 @@ export function useMismatchDetail(matchId: MaybeRefOrGetter<string | null | unde
         .maybeSingle(),
       supabase
         .from('match_maps')
-        .select('id, map_number, mismatches:stat_mismatches(id, kind, field, user_id, home_value, away_value, resolved_value, resolved_at, profile:profiles!stat_mismatches_user_id_fkey(discord_username, activision_id))')
+        .select('id, map_number, mismatches:stat_mismatches(id, kind, field, home_value, away_value, resolved_value, resolved_at)')
         .eq('match_id', id)
         .order('map_number'),
-      supabase.from('report_submissions').select('team_id, submitted_at, maps, player_stats, screenshot_paths').eq('match_id', id),
+      supabase.from('report_submissions').select('team_id, submitted_at, maps, screenshot_paths').eq('match_id', id),
       supabase.from('game_modes').select('id, name').order('sort_order'),
       supabase.from('maps').select('id, name').order('name'),
     ])
@@ -147,25 +142,19 @@ export function useMismatchDetail(matchId: MaybeRefOrGetter<string | null | unde
     }
     match.value = { id: m.id, week: m.week, status: m.status, scheduledAt: m.scheduled_at, home: m.home, away: m.away }
 
-    const n: Record<string, string> = {}
     rows.value = (mm ?? []).flatMap((map) =>
-      map.mismatches.map((s) => {
-        const player = s.profile ? playerName({ discordUsername: s.profile.discord_username, activisionId: s.profile.activision_id }) : null
-        if (s.user_id && player) n[s.user_id] = player
-        return {
+      map.mismatches
+        .filter((s) => s.kind === 'map_score')
+        .map((s) => ({
           id: s.id,
           matchMapId: map.id,
           mapNumber: map.map_number,
-          kind: s.kind,
           field: s.field,
-          userId: s.user_id,
-          player,
           homeValue: s.home_value,
           awayValue: s.away_value,
           resolvedValue: s.resolved_value,
           resolvedAt: s.resolved_at,
-        }
-      }),
+        })),
     )
 
     // Both teams' full reports, side by side, with signed screenshot URLs.
@@ -177,12 +166,10 @@ export function useMismatchDetail(matchId: MaybeRefOrGetter<string | null | unde
     const side = (teamId: string): ReportSide | null => {
       const s = (subs ?? []).find((x) => x.team_id === teamId)
       if (!s) return null
-      const stats = (Array.isArray(s.player_stats) ? s.player_stats : []) as unknown as { number: number; players: ReportSide['players'][number] }[]
       return {
         teamId,
         submittedAt: s.submitted_at,
         maps: (Array.isArray(s.maps) ? s.maps : []) as unknown as ReportSide['maps'],
-        players: Object.fromEntries(stats.map((x) => [x.number, x.players])),
         screenshots: s.screenshot_paths
           .map((p) => ({ path: p, url: urlOf.get(p) ?? '', mapNumber: Number(/\/map(\d+)-/.exec(p)?.[1] ?? 0) }))
           .filter((x) => x.url),
@@ -190,17 +177,6 @@ export function useMismatchDetail(matchId: MaybeRefOrGetter<string | null | unde
     }
     reports.value = { home: side(m.home.id), away: side(m.away.id) }
 
-    // Names for every player in either report.
-    const ids = new Set<string>()
-    for (const r of [reports.value.home, reports.value.away]) {
-      for (const lines of Object.values(r?.players ?? {})) for (const l of lines) ids.add(l.user_id)
-    }
-    const missing = [...ids].filter((x) => !n[x])
-    if (missing.length) {
-      const { data: profs } = await supabase.from('profiles').select('id, discord_username, activision_id').in('id', missing)
-      for (const p of profs ?? []) n[p.id] = playerName({ discordUsername: p.discord_username, activisionId: p.activision_id })
-    }
-    names.value = n
     loading.value = false
   }
 
@@ -215,7 +191,7 @@ export function useMismatchDetail(matchId: MaybeRefOrGetter<string | null | unde
   }
 
   watch(() => toValue(matchId), load, { immediate: true })
-  return { match, rows, reports, names, modes, maps, loading, busy, resolve, reload: load }
+  return { match, rows, reports, modes, maps, loading, busy, resolve, reload: load }
 }
 
 // ---- Results ---------------------------------------------------------------------

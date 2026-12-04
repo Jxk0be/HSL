@@ -39,10 +39,9 @@ const state = computed(() => {
   if (!mine && theirs) {
     return { label: 'Your report is due', variant: 'accent' as const, text: 'Your opponent has reported. Submit yours so the result can be confirmed.' }
   }
-  return { label: 'Not reported yet', variant: 'neutral' as const, text: 'Both captains submit the full scoreboard after the match.' }
+  return { label: 'Not reported yet', variant: 'neutral' as const, text: 'Both captains report each map’s mode, map and score after the match.' }
 })
 
-const playerMismatches = computed(() => props.status.mismatches.filter((m) => m.kind === 'player_stat' && !m.resolved))
 const mapMismatches = computed(() => props.status.mismatches.filter((m) => m.kind === 'map_score' && !m.resolved))
 </script>
 
@@ -66,13 +65,6 @@ const mapMismatches = computed(() => props.status.mismatches.filter((m) => m.kin
       <p class="font-medium text-loss">Maps that don’t match</p>
       <ul class="mt-1 list-disc pl-5 text-muted">
         <li v-for="(m, i) in mapMismatches" :key="i">{{ describeMismatch(m) }}</li>
-      </ul>
-    </div>
-    <div v-if="playerMismatches.length">
-      <p class="font-medium text-loss">Player stats that don’t match</p>
-      <p class="text-xs text-muted">Admins settle these from the screenshots. The result isn’t affected.</p>
-      <ul class="mt-1 list-disc pl-5 text-muted">
-        <li v-for="(m, i) in playerMismatches" :key="i">{{ describeMismatch(m) }}</li>
       </ul>
     </div>
   </div>

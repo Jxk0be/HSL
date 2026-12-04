@@ -77,12 +77,12 @@ export const COMMANDS: CommandDefinition[] = [
   },
   {
     name: 'report',
-    description: 'Report map scores and screenshots (captains); add player stats on the site',
+    description: 'Report the map scores of your match (captains); screenshots optional',
     type: 1,
     dm_permission: false,
     options: [
       { type: 3, name: 'match', description: 'A match that has started and is not confirmed', required: true, autocomplete: true },
-      { type: 11, name: 'shot1', description: 'Scoreboard screenshot for map 1', required: true },
+      { type: 11, name: 'shot1', description: 'Map 1 screenshot (optional)', required: false },
       { type: 11, name: 'shot2', description: 'Map 2 screenshot', required: false },
       { type: 11, name: 'shot3', description: 'Map 3 screenshot', required: false },
       { type: 11, name: 'shot4', description: 'Map 4 screenshot', required: false },

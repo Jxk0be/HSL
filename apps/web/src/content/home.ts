@@ -21,7 +21,7 @@ export const homeContent = {
     { icon: 'season', title: 'Season format', body: 'Preseason, eight weeks of Bo5 series twice a week, then a top-8 playoff.', to: '/season' },
     { icon: 'teams', title: 'Teams & free agents', body: 'Build a squad of four starters and three subs, or get scouted off the free agent board.', to: '/teams' },
     { icon: 'matches', title: 'Your schedule', body: 'Each week you get a channel with your opponent and pick the time together. Play by Sunday night, check in 15 minutes out.', to: '/rules#6' },
-    { icon: 'leaderboard', title: 'Double-entry stats', body: 'Both captains report every scoreboard. Stats only count when the two reports agree.', to: '/leaderboard' },
+    { icon: 'leaderboard', title: 'Verified results', body: 'Both captains report every map. Results count when the two reports agree, and casters record the player stats.', to: '/leaderboard' },
     { icon: 'watch', title: 'Broadcasts', body: 'Casters stream the biggest matches live, with replays on the Watch page.', to: '/watch' },
     { icon: 'eights', title: '8s pick-ups', body: 'Queue for casual 4v4s between league matches. Eight players, a mode vote, and a leaderboard.', to: '/8s' },
     { icon: 'discord', title: 'Discord bot', body: 'Reminders, check-in, results and team channels run straight from the league Discord.', discord: true },
@@ -37,7 +37,7 @@ export const homeContent = {
     },
     {
       title: 'Verified results',
-      body: 'Both captains report every scoreboard. Stats only count when the two reports agree.',
+      body: 'Both captains report every map, results count when the reports agree, and casters record the player stats.',
     },
     {
       title: 'Staff in the open',

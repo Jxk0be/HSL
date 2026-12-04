@@ -1,6 +1,9 @@
 /**
  * Match report form logic. Pure functions, no I/O. The database (submit_report) re-checks all of
  * this; these give captains the same answers before they press Submit.
+ *
+ * Captains report map results only (mode, map, scores, optional screenshots). Player stats come
+ * from casters; PlayerRow, kd, parseStat and parsePastedRow are kept for StatGrid (casters).
  */
 
 export const PLAYERS_PER_SIDE = 4
@@ -23,10 +26,8 @@ export interface ReportMap {
   mapId: string
   homeScore: number | null
   awayScore: number | null
-  /** Uploaded storage paths. */
+  /** Uploaded storage paths (optional, up to MAX_SCREENSHOTS). */
   screenshots: string[]
-  /** PLAYERS_PER_SIDE home rows, then PLAYERS_PER_SIDE away rows. */
-  players: PlayerRow[]
 }
 
 export interface Sides {
@@ -42,18 +43,8 @@ export function emptyRows(sides: Sides, home: string[] = [], away: string[] = []
   ]
 }
 
-export function emptyMap(sides: Sides, home: string[] = [], away: string[] = [], prev?: ReportMap): ReportMap {
-  return {
-    modeId: '',
-    mapId: '',
-    homeScore: null,
-    awayScore: null,
-    screenshots: [],
-    // Same lineup as the previous map is the usual case.
-    players: prev
-      ? prev.players.map((p) => ({ userId: p.userId, teamId: p.teamId, kills: null, deaths: null, score: null }))
-      : emptyRows(sides, home, away),
-  }
+export function emptyMap(): ReportMap {
+  return { modeId: '', mapId: '', homeScore: null, awayScore: null, screenshots: [] }
 }
 
 export interface SeriesState {
@@ -124,7 +115,7 @@ export interface ReportIssue {
 }
 
 /** Everything that would stop submit_report from accepting the report. */
-export function validateReport(maps: ReportMap[], sides: Sides): ReportIssue[] {
+export function validateReport(maps: ReportMap[]): ReportIssue[] {
   const issues: ReportIssue[] = []
   if (maps.length < 3 || maps.length > 5) issues.push({ map: -1, message: 'A series is 3 to 5 maps.' })
   const s = seriesState(maps)
@@ -139,19 +130,8 @@ export function validateReport(maps: ReportMap[], sides: Sides): ReportIssue[] {
     if (!m.mapId) add('Choose a map.')
     if (m.homeScore == null || m.awayScore == null) add('Enter both scores.')
     else if (m.homeScore === m.awayScore) add('A map can’t end in a tie.')
-    if (!m.screenshots.length) add('Add at least one scoreboard screenshot.')
+    else if (m.homeScore > LIMITS.mapScore || m.awayScore > LIMITS.mapScore) add('A score is too large. Check for typos.')
     if (m.screenshots.length > MAX_SCREENSHOTS) add(`At most ${MAX_SCREENSHOTS} screenshots.`)
-
-    const chosen = m.players.filter((p) => p.userId)
-    if (chosen.length < PLAYERS_PER_SIDE * 2) add('Choose all 8 players.')
-    if (new Set(chosen.map((p) => p.userId)).size !== chosen.length) add('A player is listed twice.')
-    for (const side of [sides.homeTeamId, sides.awayTeamId]) {
-      if (m.players.filter((p) => p.teamId === side).length !== PLAYERS_PER_SIDE) add('Each team needs 4 rows.')
-    }
-    if (m.players.some((p) => STAT_FIELDS.some((f) => p[f] == null))) add('Fill in kills, deaths and score for every player.')
-    if (m.players.some((p) => (p.kills ?? 0) > LIMITS.kills || (p.deaths ?? 0) > LIMITS.deaths || (p.score ?? 0) > LIMITS.score)) {
-      add('A stat is too large. Check for typos.')
-    }
   })
   return issues
 }
@@ -166,57 +146,37 @@ export function toPayload(maps: ReportMap[]) {
       home_score: m.homeScore,
       away_score: m.awayScore,
       screenshots: m.screenshots,
-      players: m.players.map((p) => ({
-        user_id: p.userId,
-        team_id: p.teamId,
-        kills: p.kills,
-        deaths: p.deaths,
-        score: p.score,
-      })),
     })),
   }
 }
 
-/** Turns a stored report_submissions row back into form state (for resubmitting). */
-export function fromSubmission(
-  row: {
-    maps: unknown
-    player_stats: unknown
-    screenshot_paths: string[]
-  },
-  sides: Sides,
-): ReportMap[] {
+/** Turns a stored report (or old Discord draft) back into form state (for resubmitting). */
+export function fromSubmission(row: { maps: unknown; screenshot_paths: string[] }): ReportMap[] {
   const maps = (Array.isArray(row.maps) ? row.maps : []) as {
     number: number
     mode_id: string
     map_id: string
-    home_score: number
-    away_score: number
+    home_score: number | null
+    away_score: number | null
   }[]
-  const stats = (Array.isArray(row.player_stats) ? row.player_stats : []) as {
-    number: number
-    players: { user_id: string; team_id: string; kills: number; deaths: number; score: number }[]
-  }[]
-  return maps.map((m) => {
-    const lines = stats.find((s) => s.number === m.number)?.players ?? []
-    const side = (teamId: string) =>
-      lines
-        .filter((p) => p.team_id === teamId)
-        .slice(0, PLAYERS_PER_SIDE)
-        .map((p): PlayerRow => ({ userId: p.user_id, teamId: p.team_id, kills: p.kills, deaths: p.deaths, score: p.score }))
-    const pad = (rows: PlayerRow[], teamId: string) => [
-      ...rows,
-      ...Array.from({ length: PLAYERS_PER_SIDE - rows.length }, () => ({ userId: '', teamId, kills: null, deaths: null, score: null })),
-    ]
-    return {
-      modeId: m.mode_id,
-      mapId: m.map_id,
-      homeScore: m.home_score,
-      awayScore: m.away_score,
-      screenshots: row.screenshot_paths.filter((p) => p.includes(`/map${m.number}-`)),
-      players: [...pad(side(sides.homeTeamId), sides.homeTeamId), ...pad(side(sides.awayTeamId), sides.awayTeamId)],
-    }
-  })
+  return maps.map((m) => ({
+    modeId: m.mode_id ?? '',
+    mapId: m.map_id ?? '',
+    homeScore: m.home_score ?? null,
+    awayScore: m.away_score ?? null,
+    screenshots: row.screenshot_paths.filter((p) => p.includes(`/map${m.number}-`)),
+  }))
+}
+
+/** "Series winner: Team X 3–1" for the live summary; null until a team has 3 map wins. */
+export function seriesWinner(
+  maps: Pick<ReportMap, 'homeScore' | 'awayScore'>[],
+  home: { name: string },
+  away: { name: string },
+): string | null {
+  const s = seriesState(maps)
+  if (!s.finished) return null
+  return s.home > s.away ? `${home.name} ${s.home}–${s.away}` : `${away.name} ${s.away}–${s.home}`
 }
 
 export type MismatchField = 'played' | 'mode' | 'map' | 'home_score' | 'away_score' | 'team' | 'kills' | 'deaths' | 'score'
@@ -241,13 +201,7 @@ export interface MismatchSummary {
   resolved: boolean
 }
 
-/** "Map 2: Jake's kills" style lines for captains (never the values). */
+/** "Map 2: away score" style lines for captains (never the values). Captain reports only differ on maps. */
 export function describeMismatch(m: MismatchSummary): string {
-  const field = FIELD_LABELS[m.field] ?? m.field
-  if (m.kind === 'player_stat') {
-    return m.field === 'played'
-      ? `Map ${m.map_number}: whether ${m.player ?? 'a player'} played`
-      : `Map ${m.map_number}: ${m.player ?? 'a player'}’s ${field}`
-  }
-  return `Map ${m.map_number}: ${field}`
+  return `Map ${m.map_number}: ${FIELD_LABELS[m.field] ?? m.field}`
 }

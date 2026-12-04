@@ -4615,6 +4615,15 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["match_status"]
       }
+      submit_report_as: {
+        Args: {
+          p_actor: string
+          p_match_id: string
+          p_report: Json
+          p_source?: Database["public"]["Enums"]["submission_source"]
+        }
+        Returns: Database["public"]["Enums"]["match_status"]
+      }
       team_discord_presence: {
         Args: { p_team_id: string }
         Returns: {

@@ -16,7 +16,7 @@ const ready = useReady(() => loading.value)
 
 <template>
   <div>
-    <PageHeader compact eyebrow="Admin" title="Mismatch queue" description="Fields where the two captains' reports disagree, oldest first. Map mismatches hold up the result; player stats don't." />
+    <PageHeader compact eyebrow="Admin" title="Mismatch queue" description="Maps where the two captains' reports disagree, oldest first. The result waits until they're settled." />
     <div class="px-4 py-8 sm:px-6">
       <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="list" :count="5" /></div>
       <UiEmptyState v-else-if="!items.length" title="Nothing to settle" description="Every report matches its opponent's." />
@@ -33,7 +33,6 @@ const ready = useReady(() => loading.value)
               <span class="text-xs text-muted">{{ weekLabel(q.week) }} · <LeagueTime :iso="q.scheduled_at" /></span>
             </span>
             <UiBadge v-if="q.map_fields" variant="loss">{{ q.map_fields }} map {{ q.map_fields === 1 ? 'field' : 'fields' }}</UiBadge>
-            <UiBadge v-if="q.player_fields" variant="accent">{{ q.player_fields }} player {{ q.player_fields === 1 ? 'stat' : 'stats' }}</UiBadge>
             <RecusedNotice v-if="q.recused" />
             <span v-else class="text-sm font-semibold text-text">Settle <span aria-hidden="true">→</span></span>
           </component>

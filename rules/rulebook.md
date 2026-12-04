@@ -203,17 +203,17 @@ Recent changes:
 
 ## 9. Reporting and Stats
 
-**9.1** HSL uses double-entry reporting. After every match, both captains submit the full scoreboard on the website or with the bot: the series score, and for every map the mode, map, final score, winner, a scoreboard screenshot, and each player's kills, deaths and score for all 8 players.
+**9.1** HSL uses double-entry reporting. After every match, both captains report the result on the website or with the bot's `/report`: for every map played, the mode, the map and the final score. The site works out the series winner from the maps. Captains don't report player stats.
 
-**9.2** The series result is confirmed when both captains' series and map scores agree. Standings update when a result is confirmed.
+**9.2** The series result is confirmed when both captains' reports agree on every map. Standings update when a result is confirmed.
 
-**9.3** Player stats are compared field by field. Matching values are confirmed. Any value that differs becomes a mismatch in the admin queue, and an admin decides the correct value from the screenshots.
+**9.3** If the two reports differ on any map (whether it was played, the mode, the map or a score), the match goes to the admin queue and an admin decides the correct result. Either captain can also correct and resubmit their report until the result is confirmed.
 
-**9.4** If one captain has not submitted 24 hours after the match, the other captain's submission stands, as long as it includes screenshots.
+**9.4** Scoreboard screenshots are optional, but strongly recommended: they are the quickest way to settle a mismatch or a dispute. If one captain has not reported 24 hours after the match, the other captain's report stands, with or without screenshots.
 
-**9.5** Submitting false results or edited screenshots is cheating and is penalised under Section 11.
+**9.5** Submitting false results or edited screenshots is cheating and is penalized under Section 11.
 
-**9.6** The site calculates K/D, plus/minus, average score per map, maps played, map and series win percentage, and team records by mode, from confirmed stats only.
+**9.6** Player stats (kills and deaths for every player on every map) are recorded by the league's casters, who may add scoreboard screenshots and a VOD link. Stats count once the match result is confirmed. The site calculates maps played, K/D and map win percentage from them.
 
 ## 10. Disputes
 

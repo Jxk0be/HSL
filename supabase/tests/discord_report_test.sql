@@ -1,4 +1,4 @@
--- Discord /report draft tests (rolled back; expect: ERROR: ALL TESTS PASSED (n checks)).
+-- Discord /report tests: drafts (legacy) and the bot's submit_report_as (rolled back; expect: ERROR: ALL TESTS PASSED (n checks)).
 do $test$
 declare
   u uuid[] := array[gen_random_uuid(), gen_random_uuid(), gen_random_uuid()];
@@ -6,6 +6,9 @@ declare
   v_a uuid; v_b uuid;
   v_m uuid; v_future uuid; v_done uuid;
   v_draft uuid;
+  v_mode uuid; v_map uuid;
+  v_report jsonb;
+  v_status public.match_status;
   x uuid;
   v_checks int := 0;
 begin
@@ -72,6 +75,35 @@ begin
   end;
   reset role;
   v_checks := v_checks + 5;
+
+  -- The bot (service role, no JWT) submits a maps-only report for the captain, no screenshots.
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.game_modes (name) values ('HP ' || gen_random_uuid()) returning id into v_mode;
+  insert into public.maps (name) values ('Map ' || gen_random_uuid()) returning id into v_map;
+  insert into public.map_modes (map_id, mode_id) values (v_map, v_mode);
+  select jsonb_build_object('maps', jsonb_agg(jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 100)))
+    into v_report from generate_series(1, 3);
+  v_status := public.submit_report_as(u[1], v_m, v_report, 'discord');
+  if v_status <> 'awaiting_reports'
+     or not exists (select 1 from public.report_submissions where match_id = v_m and team_id = v_a and submitted_by = u[1]
+                     and source = 'discord' and home_series = 3 and away_series = 0) then
+    raise exception 'FAIL: bot report not saved for the captain';
+  end if;
+  begin
+    perform public.submit_report_as(u[3], v_m, v_report, 'discord');
+    raise exception 'FAIL: bot report accepted for a non-captain';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.submit_report_as(u[1], v_future, v_report, 'discord');
+    raise exception 'FAIL: bot report accepted before the match time';
+  exception when sqlstate 'P0001' then null;
+  end;
+  -- The opponent's matching report through the bot confirms it.
+  if public.submit_report_as(u[2], v_m, v_report, 'discord') <> 'confirmed' then
+    raise exception 'FAIL: matching bot reports should confirm';
+  end if;
+  v_checks := v_checks + 4;
 
   raise exception 'ALL TESTS PASSED (% checks)', v_checks;
 end;

@@ -13,15 +13,14 @@ import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
 import { useGameData } from '@/composables/useGameData'
 import { useReport } from '@/composables/useReport'
 import { useToast } from '@/composables/useToast'
-import { emptyMap, mapsNeeded, seriesState, validateReport } from '@/lib/reporting'
+import { emptyMap, mapsNeeded, seriesState, seriesWinner, validateReport } from '@/lib/reporting'
 
 const route = useRoute()
 const toast = useToast()
 const matchId = computed(() => (typeof route.params.matchId === 'string' ? route.params.matchId : null))
-const prefillId = computed(() => (typeof route.query.prefill === 'string' ? route.query.prefill : null))
 
-const r = useReport(matchId, prefillId)
-const { match, myTeamId, roster, maps, sides, status, submittedAt, restoredDraft, fromDiscord, previews, loading, submitting, uploading } = r
+const r = useReport(matchId)
+const { match, myTeamId, maps, sides, status, submittedAt, restoredDraft, previews, loading, submitting, uploading } = r
 const game = useGameData()
 onMounted(() => void game.load())
 
@@ -39,16 +38,16 @@ const mySide = computed(() => {
 watch(
   () => maps.value.map((m) => [m.homeScore, m.awayScore]),
   () => {
-    const s = sides.value
-    if (!s) return
+    if (!sides.value) return
     const need = mapsNeeded(maps.value)
-    while (maps.value.length < need) maps.value.push(emptyMap(s, [], [], maps.value[maps.value.length - 1]))
+    while (maps.value.length < need) maps.value.push(emptyMap())
   },
 )
 
 const series = computed(() => seriesState(maps.value))
+const winnerLine = computed(() => (match.value ? seriesWinner(maps.value, match.value.home, match.value.away) : null))
 const showIssues = ref(false)
-const issues = computed(() => (sides.value ? validateReport(maps.value, sides.value) : []))
+const issues = computed(() => (sides.value ? validateReport(maps.value) : []))
 const issuesFor = (i: number) => (showIssues.value ? issues.value.filter((x) => x.map === i).map((x) => x.message) : [])
 const seriesIssues = computed(() => (showIssues.value ? issues.value.filter((x) => x.map === -1).map((x) => x.message) : []))
 const removable = (i: number) => series.value.finished && i > series.value.decidedAt && i >= 3
@@ -181,9 +180,10 @@ function discard() {
       </UiEmptyState>
 
       <form v-else class="mt-6 flex flex-col gap-6" novalidate @submit.prevent="submit">
-        <div v-if="fromDiscord" class="border border-l-2 border-line border-l-text bg-surface-2 px-4 py-3 text-sm">
-          Maps and screenshots came from your <strong>/report</strong> in Discord. Check them, enter the player stats and submit to finish your report.
-        </div>
+        <p class="text-sm text-muted">
+          Report each map’s mode, map and final score. Screenshots are optional but help if there’s a dispute.
+          Player stats are entered by the league’s casters, not captains.
+        </p>
         <div v-if="restoredDraft" class="flex flex-wrap items-center justify-between gap-3 border border-l-2 border-line border-l-text bg-surface-2 px-4 py-3 text-sm">
           <span>Restored your unsent draft from this device.</span>
           <UiButton size="sm" variant="ghost" @click="discard">Discard draft</UiButton>
@@ -202,7 +202,6 @@ function discard() {
           :modes="game.modes.value"
           :maps="game.maps.value"
           :legal="game.legal.value"
-          :roster="roster"
           :previews="previews"
           :uploading="uploading === i"
           :issues="issuesFor(i)"
@@ -210,6 +209,17 @@ function discard() {
           @upload="upload(i, $event)"
           @remove="removeMap(i)"
         />
+
+        <div
+          class="chamfer relative flex flex-wrap items-center justify-between gap-3 border bg-surface px-4 py-3"
+          :class="winnerLine ? 'border-line-strong [--chamfer-line:var(--color-line-strong)]' : 'border-line'"
+          role="status"
+          aria-live="polite"
+        >
+          <span class="eyebrow-line text-muted">Series winner</span>
+          <span v-if="winnerLine" class="tnum font-heading text-xl text-text">{{ winnerLine }}</span>
+          <span v-else class="text-sm text-muted">Not decided yet: one team needs 3 map wins.</span>
+        </div>
 
         <ul v-if="seriesIssues.length" id="series-issues" class="flex flex-col gap-1 border border-loss/50 bg-loss-soft px-4 py-3 text-sm text-loss">
           <li v-for="msg in seriesIssues" :key="msg">{{ msg }}</li>

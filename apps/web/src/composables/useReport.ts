@@ -2,10 +2,8 @@ import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { dbErrorMessage } from '@/lib/errors'
 import { compressImage } from '@/lib/image'
-import { playerName } from '@/lib/players'
 import {
   emptyMap,
-  emptyRows,
   fromSubmission,
   screenshotPath,
   toPayload,
@@ -17,6 +15,7 @@ import type { Json } from '@/types/database'
 import { MATCH_SELECT, toMatchCard, type MatchCardData } from './useMatches'
 import { useRealtime } from './useRealtime'
 
+/** A roster entry for StatGrid's player pickers (casters, step 8). */
 export interface RosterOption {
   userId: string
   teamId: string
@@ -82,17 +81,14 @@ function readDraft(matchId: string, teamId: string): ReportMap[] | null {
   }
 }
 
-/** Everything the captain report form needs, plus upload and submit. */
-export function useReport(matchId: MaybeRefOrGetter<string | null | undefined>, prefillId?: MaybeRefOrGetter<string | null | undefined>) {
+/** Everything the captain report form needs (maps only), plus upload and submit. */
+export function useReport(matchId: MaybeRefOrGetter<string | null | undefined>) {
   const auth = useAuthStore()
   const match = ref<MatchCardData | null>(null)
   const myTeamId = ref<string | null>(null)
-  const roster = ref<RosterOption[]>([])
   const maps = ref<ReportMap[]>([])
   const submittedAt = ref<string | null>(null)
   const restoredDraft = ref(false)
-  /** The form was prefilled from a Discord /report draft. */
-  const fromDiscord = ref(false)
   const previews = ref<Record<string, string>>({})
   const loading = ref(true)
   const submitting = ref(false)
@@ -128,63 +124,32 @@ export function useReport(matchId: MaybeRefOrGetter<string | null | undefined>, 
     ])
     match.value = m ? toMatchCard(m as unknown as Parameters<typeof toMatchCard>[0]) : null
     myTeamId.value = (team as string | null) ?? null
-    const s = sides.value
-    if (!match.value || !s || !myTeamId.value) {
+    if (!match.value || !myTeamId.value) {
       loading.value = false
       return
     }
 
-    const prefill = toValue(prefillId)
-    const [{ data: members }, { data: checkins }, { data: mine }, { data: discordDraft }] = await Promise.all([
-      supabase
-        .from('team_members')
-        .select('user_id, team_id, role, left_at, is_emergency, emergency_match_id, profile:profiles(discord_username, activision_id)')
-        .in('team_id', [s.homeTeamId, s.awayTeamId]),
-      supabase.from('checkins').select('team_id, player_ids').eq('match_id', id),
-      supabase.from('report_submissions').select('id, maps, player_stats, screenshot_paths, submitted_at').eq('match_id', id).eq('team_id', myTeamId.value).maybeSingle(),
-      // ?prefill=<id>: maps and screenshots saved by Discord's /report (step 21).
-      prefill
-        ? supabase.from('report_drafts').select('id, maps, screenshot_paths').eq('id', prefill).eq('match_id', id).maybeSingle()
-        : Promise.resolve({ data: null }),
-    ])
-
-    const scheduled = match.value.scheduledAt
-    roster.value = (members ?? [])
-      .filter((r) => (!r.left_at || r.left_at > scheduled) && (!r.is_emergency || r.emergency_match_id === id))
-      .map((r) => ({
-        userId: r.user_id,
-        teamId: r.team_id,
-        name: playerName({ discordUsername: r.profile?.discord_username, activisionId: r.profile?.activision_id }),
-        sub: r.role === 'sub' || r.is_emergency,
-      }))
-      .sort((a, b) => Number(a.sub) - Number(b.sub) || a.name.localeCompare(b.name))
-
-    // Starting lineup: checked-in players, else the first four (starters first) of each roster.
-    const lineup = (teamId: string) => {
-      const checked = checkins?.find((c) => c.team_id === teamId)?.player_ids
-      return checked?.length ? checked : roster.value.filter((r) => r.teamId === teamId).slice(0, 4).map((r) => r.userId)
-    }
+    const { data: mine } = await supabase
+      .from('report_submissions')
+      .select('id, maps, screenshot_paths, submitted_at')
+      .eq('match_id', id)
+      .eq('team_id', myTeamId.value)
+      .maybeSingle()
 
     submittedAt.value = mine?.submitted_at ?? null
-    fromDiscord.value = Boolean(discordDraft)
-    const draft = discordDraft ? null : readDraft(id, myTeamId.value)
+    const draft = readDraft(id, myTeamId.value)
     restoredDraft.value = Boolean(draft)
-    if (discordDraft) {
-      // Maps and screenshots from Discord; the line-up comes from check-in or the roster.
-      const home = lineup(s.homeTeamId)
-      const away = lineup(s.awayTeamId)
-      maps.value = fromSubmission({ maps: discordDraft.maps, player_stats: [], screenshot_paths: discordDraft.screenshot_paths }, s).map((m) => ({
-        ...m,
-        players: emptyRows(s, home, away),
+    // Drafts saved before step 7 may still carry player rows; keep only the map fields.
+    if (draft) {
+      maps.value = draft.map((m) => ({
+        modeId: m.modeId ?? '',
+        mapId: m.mapId ?? '',
+        homeScore: m.homeScore ?? null,
+        awayScore: m.awayScore ?? null,
+        screenshots: m.screenshots ?? [],
       }))
-    } else if (draft) maps.value = draft
-    else if (mine) maps.value = fromSubmission(mine, s)
-    else {
-      const home = lineup(s.homeTeamId)
-      const away = lineup(s.awayTeamId)
-      const first = emptyMap(s, home, away)
-      maps.value = [first, emptyMap(s, home, away, first), emptyMap(s, home, away, first)]
-    }
+    } else if (mine) maps.value = fromSubmission(mine)
+    else maps.value = [emptyMap(), emptyMap(), emptyMap()]
     await signPreviews(maps.value.flatMap((m) => m.screenshots))
     loading.value = false
   }
@@ -243,7 +208,7 @@ export function useReport(matchId: MaybeRefOrGetter<string | null | undefined>, 
     const { data, error } = await supabase.rpc('submit_report', {
       p_match_id: id,
       p_report: toPayload(maps.value) as unknown as Json,
-      p_source: fromDiscord.value ? 'discord' : 'site',
+      p_source: 'site',
     })
     submitting.value = false
     if (error) return { ok: false, message: dbErrorMessage(error, 'Could not submit the report. Please try again.') }
@@ -258,13 +223,11 @@ export function useReport(matchId: MaybeRefOrGetter<string | null | undefined>, 
   return {
     match,
     myTeamId,
-    roster,
     maps,
     sides,
     status,
     submittedAt,
     restoredDraft,
-    fromDiscord,
     previews,
     loading,
     submitting,

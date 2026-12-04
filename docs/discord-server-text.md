@@ -272,7 +272,7 @@ Every staff action is public on the audit log: https://YOUR-SITE/audit-log
 • Check in 15 minutes before: the captain picks exactly 4 players. 15 min late = lose map 1, 30 min late = lose the series (7.2–7.3).
 
 **After the match**
-• Both captains report with screenshots, on the site or with `/report`. Confirmed when both agree (9.1–9.2).
+• Both captains report each map's mode, map and score, on the site or with `/report`. Confirmed when both agree; screenshots are optional but recommended (9.1–9.4). Casters record player stats (9.6).
 • Disputes: captains only, within 24 hours, with evidence. `/dispute` opens a private thread with the admins (10.1–10.3).
 • 2 forfeits in a season = removed from the league (12.2).
 ```

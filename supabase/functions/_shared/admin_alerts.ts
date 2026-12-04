@@ -35,7 +35,7 @@ export function teamPendingAlert(team: { name: string; tag: string; captain: str
 export function mismatchAlert(m: MsgMatch, fields: number, siteUrl: string): MessagePayload {
   return alert(
     `Reports don't match: ${m.home.tag} vs ${m.away.tag}`,
-    `${matchLabel(m)}: ${fields} ${fields === 1 ? 'value differs' : 'values differ'} between the two captains' reports. Decide from the screenshots (rule 9.3).\n[Open the mismatch](${siteUrl}/admin/mismatches/${m.id})`,
+    `${matchLabel(m)}: ${fields} ${fields === 1 ? 'value differs' : 'values differ'} between the two captains' reports. Check any screenshots or the VOD and decide (rule 9.3).\n[Open the mismatch](${siteUrl}/admin/mismatches/${m.id})`,
     `${siteUrl}/admin/mismatches/${m.id}`,
   )
 }
@@ -51,7 +51,7 @@ export function disputeAlert(m: MsgMatch, category: string, siteUrl: string, thr
 export function unreportedAlert(m: MsgMatch, siteUrl: string): MessagePayload {
   return alert(
     `No result yet: ${m.home.tag} vs ${m.away.tag}`,
-    `${matchLabel(m)} started over 24 hours ago and has no confirmed result: neither captain reported with screenshots. Set the result or a forfeit.\n[Match page](${siteUrl}/matches/${m.id})`,
+    `${matchLabel(m)} started over 24 hours ago and has no confirmed result: neither captain reported. Set the result or a forfeit.\n[Match page](${siteUrl}/matches/${m.id})`,
     `${siteUrl}/matches/${m.id}`,
   )
 }
