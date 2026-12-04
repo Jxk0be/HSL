@@ -287,7 +287,7 @@ Stored `staff_roles` values stay owner / admin / caster (and `audit_log.actor_ro
 - Public season pages (step 13):
   - Stat maths lives in Postgres:
     - `match_results_v` has one row per team per counted match. Confirmed and forfeit only, and a forfeit is a 2–0 loss (`series_wins_needed()`).
-    - `division_standings(season, division?)` is security invoker and sorts by rule 5.5: series wins, map diff, head-to-head among tied teams, deciding-map round diff, then `needs_admin_decision`. It returns `last5` newest first.
+    - `division_standings(season, division?)` (no division = every approved team in the season, migration `standings_whole_league`; test `standings_league_test.sql`) is security invoker and sorts by rule 5.5: series wins, map diff, head-to-head among tied teams, deciding-map round diff, then `needs_admin_decision`. It returns `last5` newest first.
     - Player stats: see "Stats from caster stats" (step 9). `player_season_stats_v` was dropped.
     - `team_mode_records_v` and `team_maps_played_v`.
   - Realtime: `matches` and `match_maps` are in the `supabase_realtime` publication. `useRealtime(name, tables, cb)` debounces reloads.
