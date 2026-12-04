@@ -156,7 +156,7 @@ function mobileJump(number: string) {
     <header class="border-b border-line">
       <div class="mx-auto max-w-7xl px-4 pt-10 pb-8 sm:px-6 sm:pt-14">
         <div v-if="seasonLoading" class="skeleton h-4 w-32 rounded-sm" aria-hidden="true" />
-        <p v-else class="eyebrow text-accent">{{ season?.name ?? site.name }}</p>
+        <p v-else class="eyebrow-line text-muted">{{ season?.name ?? site.name }}</p>
         <h1 class="mt-2 font-heading text-4xl sm:text-6xl">Official Rulebook</h1>
         <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
           <span v-if="book.effective">Effective {{ book.effective }}</span>
@@ -174,14 +174,14 @@ function mobileJump(number: string) {
         <section
           v-if="book.changes.length"
           aria-labelledby="changes-title"
-          class="card-accent mt-8 max-w-3xl rounded-xl border border-line bg-surface p-4 sm:p-5 print:hidden"
+          class="chamfer card-accent texture-crack relative mt-8 max-w-3xl border border-line bg-surface p-4 [--card-accent:rgb(236_231_222/0.35)] [--chamfer-line:rgb(236_231_222/0.35)] sm:p-5 print:hidden"
         >
           <div class="flex items-center justify-between gap-3">
             <h2 id="changes-title" class="eyebrow-line text-faint">Recent changes</h2>
             <button
               v-if="book.changes.length > CHANGES_SHOWN"
               type="button"
-              class="text-xs font-semibold text-accent hover:text-accent-strong"
+              class="text-xs font-semibold link"
               :aria-expanded="showAllChanges"
               @click="showAllChanges = !showAllChanges"
             >
@@ -195,7 +195,7 @@ function mobileJump(number: string) {
                 <UiBadge v-if="isNew(c.date)" variant="accent">New</UiBadge>
               </span>
               <!-- eslint-disable-next-line vue/no-v-html -- sanitized inline fragment; rule numbers are links -->
-              <p class="rule-prose text-sm text-muted [&_a]:font-mono [&_a]:text-accent [&_a:hover]:text-accent-strong" v-html="c.html" />
+              <p class="rule-prose text-sm text-muted [&_a]:font-mono" v-html="c.html" />
             </li>
           </ol>
         </section>
@@ -212,11 +212,11 @@ function mobileJump(number: string) {
               <a
                 :href="`#${s.number}`"
                 class="-ml-px flex gap-3 border-l-2 py-1.5 pl-4 text-sm transition-colors"
-                :class="active === s.number && !searching ? 'border-accent text-text' : 'border-transparent text-muted hover:text-text'"
+                :class="active === s.number && !searching ? 'border-text text-text' : 'border-transparent text-muted hover:text-text'"
                 :aria-current="active === s.number && !searching ? 'location' : undefined"
                 @click.prevent="jump(s.number)"
               >
-                <span class="tnum w-5 font-mono text-accent">{{ s.number }}</span>
+                <span class="tnum w-5 text-faint">{{ s.number }}</span>
                 <span>{{ s.title }}</span>
               </a>
             </li>
@@ -237,10 +237,10 @@ function mobileJump(number: string) {
           </UiInput>
           <div v-if="searching" class="flex items-center gap-3 text-sm" aria-live="polite">
             <span class="tnum text-muted">{{ results.length }} {{ results.length === 1 ? 'rule matches' : 'rules match' }} “{{ term.trim() }}”</span>
-            <button type="button" class="font-heading tracking-wider text-accent hover:text-accent-strong" @click="term = ''">Clear</button>
+            <button type="button" class="font-heading tracking-wider link" @click="term = ''">Clear</button>
           </div>
 
-          <details ref="mobileToc" class="group rounded-md border border-line bg-surface lg:hidden">
+          <details ref="mobileToc" class="chamfer group relative border border-line bg-surface lg:hidden">
             <summary class="flex cursor-pointer list-none items-center justify-between px-4 py-3 font-heading text-sm tracking-wider">
               Jump to section
               <svg viewBox="0 0 16 16" class="size-4 text-muted transition-transform group-open:rotate-180" fill="none" aria-hidden="true">
@@ -254,7 +254,7 @@ function mobileJump(number: string) {
                   class="flex gap-3 px-4 py-2.5 text-sm text-muted hover:bg-surface-2 hover:text-text"
                   @click.prevent="mobileJump(s.number)"
                 >
-                  <span class="tnum w-5 font-mono text-accent">{{ s.number }}</span>{{ s.title }}
+                  <span class="tnum w-5 text-faint">{{ s.number }}</span>{{ s.title }}
                 </a>
               </li>
             </ol>
@@ -263,12 +263,12 @@ function mobileJump(number: string) {
 
         <!-- Search results -->
         <div v-if="searching">
-          <p v-if="results.length === 0" class="rounded-lg border border-dashed border-line-strong px-6 py-10 text-center text-muted">
+          <p v-if="results.length === 0" class="texture-crack border border-dashed border-line-strong px-6 py-10 text-center text-muted">
             No rules match “{{ term.trim() }}”.
           </p>
-          <section v-for="g in resultSections" :key="g.number" class="mb-6 rounded-lg border border-line bg-surface p-4 sm:p-6">
+          <section v-for="g in resultSections" :key="g.number" class="chamfer relative mb-6 border border-line bg-surface p-4 sm:p-6 print:[clip-path:none]">
             <h2 class="mb-2 flex items-baseline gap-3 font-heading text-lg">
-              <span class="tnum font-mono text-accent">{{ g.number }}</span>{{ g.title }}
+              <span class="tnum text-faint">{{ g.number }}</span>{{ g.title }}
             </h2>
             <RuleRow v-for="r in g.rules" :key="r.number" :rule="r" :term="term" @copy="jump" />
           </section>
@@ -281,10 +281,10 @@ function mobileJump(number: string) {
             :id="s.number"
             :key="s.number"
             :aria-labelledby="`section-${s.number}-title`"
-            class="scroll-mt-24 rounded-lg border border-line bg-surface p-4 sm:p-8 print:border-0 print:p-0"
+            class="chamfer relative scroll-mt-24 border border-line bg-surface p-4 sm:p-8 print:border-0 print:p-0 print:[clip-path:none] print:before:hidden"
           >
             <header class="mb-4 flex items-baseline gap-4 border-b border-line pb-4">
-              <span class="tnum font-heading text-4xl leading-none text-accent sm:text-5xl print:text-black" aria-hidden="true">
+              <span class="tnum text-4xl leading-none font-bold text-faint sm:text-5xl print:text-black" aria-hidden="true">
                 {{ s.number.padStart(2, '0') }}
               </span>
               <h2 :id="`section-${s.number}-title`" class="font-heading text-2xl sm:text-3xl">

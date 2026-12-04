@@ -19,7 +19,7 @@ defineEmits<{ interest: [postId: string] }>()
 </script>
 
 <template>
-  <article class="flex h-full flex-col overflow-hidden rounded-xl border border-line bg-surface shadow-panel transition-[border-color,transform] duration-150 hover:-translate-y-px hover:border-line-strong motion-reduce:hover:translate-y-0">
+  <article class="chamfer relative flex h-full flex-col overflow-hidden border border-line bg-surface shadow-panel transition-[border-color,transform] duration-150 hover:-translate-y-px hover:border-line-strong hover:[--chamfer-line:var(--color-line-strong)] motion-reduce:hover:translate-y-0">
     <div class="team-banner relative aspect-[3/1] bg-surface-2">
       <img v-if="team.bannerUrl" :src="team.bannerUrl" alt="" class="size-full object-cover" loading="lazy" />
       <div class="absolute inset-0 bg-gradient-to-t from-surface/80 to-transparent" aria-hidden="true" />
@@ -27,7 +27,7 @@ defineEmits<{ interest: [postId: string] }>()
         <UiBadge v-if="recruitPostId" variant="accent">Recruiting</UiBadge>
         <UiBadge :variant="team.status === 'approved' ? 'win' : 'neutral'">{{ team.status === 'approved' ? 'Approved' : 'Pending' }}</UiBadge>
       </span>
-      <span class="absolute -bottom-7 left-4 rounded-xl ring-3 ring-surface">
+      <span class="absolute -bottom-7 left-4 ring-3 ring-surface">
         <TeamLogo :tag="team.tag" :name="team.name" :logo-url="team.logoUrl" size="lg" decorative />
       </span>
     </div>
@@ -35,7 +35,7 @@ defineEmits<{ interest: [postId: string] }>()
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
           <h3 class="truncate font-heading text-xl">
-            <RouterLink :to="`/teams/${team.id}`" class="hover:text-accent">{{ team.name }}</RouterLink>
+            <RouterLink :to="`/teams/${team.id}`" class="link-hover">{{ team.name }}</RouterLink>
           </h3>
           <p class="mt-0.5 text-sm text-muted">
             <span class="font-heading text-text">{{ team.tag }}</span><template v-if="team.division"> · {{ team.division }}</template>
@@ -47,7 +47,7 @@ defineEmits<{ interest: [postId: string] }>()
       </div>
       <div class="mt-4 flex items-center justify-between gap-3">
         <ul class="flex -space-x-2" :aria-label="`${team.starters.length} starters`">
-          <li v-for="(p, i) in team.starters.slice(0, 4)" :key="i" class="rounded-full ring-2 ring-surface">
+          <li v-for="(p, i) in team.starters.slice(0, 4)" :key="i" class="ring-2 ring-surface">
             <UiAvatar :src="p.avatarUrl" :name="p.name" size="sm" decorative />
           </li>
         </ul>
@@ -70,13 +70,15 @@ defineEmits<{ interest: [postId: string] }>()
 </template>
 
 <style scoped>
-/* Fallback when there's no banner: dark gradient + dot grid. */
+/* Fallback when there's no banner: dark gradient, cracked stone and a bone dot grid. */
 .team-banner {
   background-image:
-    radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px),
-    radial-gradient(circle at 85% 0%, rgb(255 79 92 / 0.16), transparent 60%),
+    var(--crack-bone),
+    radial-gradient(rgb(236 231 222 / 0.06) 1px, transparent 1px),
+    radial-gradient(circle at 85% 0%, rgb(236 231 222 / 0.08), transparent 60%),
     linear-gradient(135deg, var(--color-surface-3), var(--color-bg));
   background-size:
+    180px 180px,
     14px 14px,
     100% 100%,
     100% 100%;

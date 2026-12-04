@@ -4,7 +4,7 @@ import { trendPoints, type WeekLine } from '@/lib/playerStats'
 import { weekLabel } from '@/lib/preseason'
 
 /** K/D by week as a small line chart (plain SVG), with the numbers as a list for screen readers. */
-const props = withDefaults(defineProps<{ weeks: WeekLine[]; color?: string }>(), { color: 'var(--color-accent)' })
+const props = withDefaults(defineProps<{ weeks: WeekLine[]; color?: string }>(), { color: 'var(--color-text)' })
 
 const W = 600
 const H = 180

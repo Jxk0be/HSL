@@ -106,7 +106,7 @@ function submit() {
         :maxlength="TEAM_DESCRIPTION_MAX"
         :aria-describedby="`${descriptionId}-hint`"
         placeholder="Who you are, your playstyle, what you're looking for in players…"
-        class="w-full rounded-md border border-line-strong bg-surface-2 px-3 py-2 text-sm text-text placeholder:text-faint focus:border-accent-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0"
+        class="w-full border border-line-strong bg-surface-2 px-3 py-2 text-sm text-text placeholder:text-faint focus:border-accent-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0"
       />
       <p :id="`${descriptionId}-hint`" class="flex justify-between gap-3 text-xs text-muted">
         <span>Optional. Shown on your public team page.</span>
@@ -114,7 +114,7 @@ function submit() {
       </p>
     </div>
 
-    <p v-if="serverError" role="alert" class="rounded-md border border-loss/40 bg-loss-soft px-4 py-3 text-sm text-loss">
+    <p v-if="serverError" role="alert" class="border border-loss/40 bg-loss-soft px-4 py-3 text-sm text-loss">
       {{ serverError }}
     </p>
     <div>

@@ -30,9 +30,9 @@ async function run(r: TeamRequest, p: Promise<{ ok: boolean; message?: string }>
     <p v-if="loading" class="text-muted">Loading…</p>
     <p v-else-if="!requests.length" class="text-muted">No pending reschedule requests. Request one from a match page.</p>
     <ul v-else class="flex flex-col gap-3">
-      <li v-for="r in requests" :key="r.id" class="rounded-md border border-line bg-surface-2 p-3">
+      <li v-for="r in requests" :key="r.id" class="chamfer chamfer-sm relative border border-line bg-surface-2 p-3">
         <p>
-          <RouterLink :to="`/matches/${r.match.id}`" class="font-medium hover:text-accent">{{ weekLabel(r.match.week) }} vs {{ opponent(r).tag }}</RouterLink>
+          <RouterLink :to="`/matches/${r.match.id}`" class="font-medium link-hover">{{ weekLabel(r.match.week) }} vs {{ opponent(r).tag }}</RouterLink>
         </p>
         <p class="mt-1 text-xs text-muted">
           {{ r.teamId === teamId ? 'You asked' : `${opponent(r).tag} asked` }} to move it from

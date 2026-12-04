@@ -133,15 +133,15 @@ const posted = (iso: string | null) =>
           </div>
         </template>
       </UiCard>
-      <p v-else-if="auth.isSignedIn && !auth.isOnboarded" class="rounded-md border border-accent-dim/40 bg-accent-soft px-4 py-3 text-sm">
-        <RouterLink to="/onboarding" class="text-accent hover:text-accent-strong">Finish your profile</RouterLink>
+      <p v-else-if="auth.isSignedIn && !auth.isOnboarded" class="card-accent border border-line bg-surface px-4 py-3 text-sm">
+        <RouterLink to="/onboarding" class="link">Finish your profile</RouterLink>
         to appear on the free agent board.
       </p>
-      <p v-else-if="auth.isSignedIn && auth.isPlayer && !auth.canPlay && rankNote" class="rounded-md border border-accent-dim/40 bg-accent-soft px-4 py-3 text-sm">
+      <p v-else-if="auth.isSignedIn && auth.isPlayer && !auth.canPlay && rankNote" class="card-accent border border-line bg-surface px-4 py-3 text-sm">
         {{ rankNote }}
       </p>
       <p v-else-if="!auth.isSignedIn" class="text-sm text-muted">
-        <RouterLink to="/login" class="text-accent hover:text-accent-strong">Log in with Discord</RouterLink>
+        <RouterLink to="/login" class="link">Log in with Discord</RouterLink>
         to see Discord names, post as a free agent or invite players.
       </p>
 
@@ -174,13 +174,13 @@ const posted = (iso: string | null) =>
           as="li"
           :card="p.callingCard"
           still
-          class="flex flex-col rounded-lg border border-line p-5"
+          class="chamfer relative flex flex-col border border-line p-5"
           :class="p.callingCard ? '' : 'bg-surface'"
         >
           <div class="flex items-start gap-3">
             <UiAvatar :src="p.avatarUrl" :name="p.name" size="md" decorative />
             <div class="min-w-0 flex-1">
-              <RouterLink :to="`/players/${p.id}`" class="block truncate font-medium hover:text-accent">{{ p.name }}</RouterLink>
+              <RouterLink :to="`/players/${p.id}`" class="block truncate font-medium link-hover">{{ p.name }}</RouterLink>
               <p class="mt-0.5 flex items-center gap-2 text-xs text-muted">
                 <PlatformBadge :platform="p.platform" />
                 <span v-if="p.discordUsername" class="truncate">{{ p.activisionId }}</span>
@@ -199,7 +199,7 @@ const posted = (iso: string | null) =>
               <button
                 v-if="isLongNote(p.note)"
                 type="button"
-                class="mt-1 text-sm text-accent hover:text-accent-strong focus-visible:outline-2 focus-visible:outline-accent"
+                class="mt-1 text-sm link focus-visible:outline-2 focus-visible:outline-accent"
                 :aria-expanded="expanded.has(p.id)"
                 :aria-controls="`fa-note-${p.id}`"
                 @click="toggleNote(p.id)"

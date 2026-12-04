@@ -24,13 +24,13 @@ defineProps<{
         as="li"
         :card="p.callingCard"
         still
-        class="flex items-center gap-3 rounded-lg border border-line px-3 py-3"
+        class="chamfer chamfer-sm relative flex items-center gap-3 border border-line px-3 py-3"
         :class="p.callingCard ? '' : 'bg-surface'"
       >
         <UiAvatar :src="p.avatarUrl" :name="p.name" size="md" decorative />
         <div class="min-w-0 flex-1">
           <p class="flex items-center gap-2 truncate font-medium">
-            <RouterLink v-if="linkPlayers" :to="`/players/${p.userId}`" class="truncate hover:text-accent">{{ p.name }}</RouterLink>
+            <RouterLink v-if="linkPlayers" :to="`/players/${p.userId}`" class="truncate link-hover">{{ p.name }}</RouterLink>
             <span v-else class="truncate">{{ p.name }}</span>
           </p>
           <p class="mt-0.5 flex items-center gap-2 text-xs text-muted">
@@ -48,7 +48,7 @@ defineProps<{
     </ul>
 
     <!-- Table (sm and up) -->
-    <div class="hidden overflow-x-auto rounded-lg border border-line bg-surface sm:block">
+    <div class="chamfer relative hidden overflow-x-auto border border-line bg-surface sm:block">
       <table class="w-full text-sm">
         <caption class="sr-only">{{ caption }}</caption>
         <thead>
@@ -63,9 +63,9 @@ defineProps<{
         <tbody>
           <tr v-for="p in players" :key="p.memberId" class="border-b border-line last:border-b-0 hover:bg-surface-2">
             <td class="px-4 py-3">
-              <CardBackdrop :card="p.callingCard" still class="-mx-2 -my-1.5 flex max-w-96 items-center gap-3 rounded-md px-2 py-1.5">
+              <CardBackdrop :card="p.callingCard" still class="-mx-2 -my-1.5 flex max-w-96 items-center gap-3 px-2 py-1.5">
                 <UiAvatar :src="p.avatarUrl" :name="p.name" size="sm" decorative />
-                <RouterLink v-if="linkPlayers" :to="`/players/${p.userId}`" class="font-medium hover:text-accent">{{ p.name }}</RouterLink>
+                <RouterLink v-if="linkPlayers" :to="`/players/${p.userId}`" class="font-medium link-hover">{{ p.name }}</RouterLink>
                 <span v-else class="font-medium">{{ p.name }}</span>
                 <UiBadge v-if="p.isCaptain" variant="accent">Captain</UiBadge>
                 <UiBadge v-else-if="p.isCoCaptain" variant="accent">Co-captain</UiBadge>

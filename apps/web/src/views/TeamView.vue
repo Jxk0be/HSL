@@ -101,7 +101,7 @@ watch(team, (t) => {
           <div class="absolute inset-0 bg-gradient-to-t from-bg via-bg/75 to-bg/20" />
         </div>
         <div class="relative mx-auto flex max-w-7xl flex-col gap-6 px-4 pt-16 pb-8 sm:flex-row sm:items-end sm:px-6 sm:pt-28">
-          <span class="self-start rounded-xl ring-4 ring-bg sm:self-end"><TeamLogo :tag="team.tag" :name="team.name" :logo-url="team.logoUrl" size="xl" decorative /></span>
+          <span class="self-start ring-4 ring-bg sm:self-end"><TeamLogo :tag="team.tag" :name="team.name" :logo-url="team.logoUrl" size="xl" decorative /></span>
           <div class="min-w-0 flex-1">
             <p class="eyebrow-line text-faint">{{ team.seasonName }}<template v-if="team.division"> · {{ team.division }}</template></p>
             <h1 id="team-name" class="title-xl mt-3 break-words">{{ team.name }}</h1>
@@ -145,7 +145,7 @@ watch(team, (t) => {
                     <li v-for="m in upcoming" :key="m.id" class="flex items-center gap-3">
                       <TeamLogo :tag="opp(m).tag" :name="opp(m).name" :logo-url="opp(m).logoUrl" size="sm" decorative />
                       <span class="min-w-0 flex-1">
-                        <RouterLink :to="`/matches/${m.id}`" class="block truncate hover:text-accent">{{ side(m) === 'home' ? 'vs' : '@' }} {{ opp(m).name }}</RouterLink>
+                        <RouterLink :to="`/matches/${m.id}`" class="block truncate link-hover">{{ side(m) === 'home' ? 'vs' : '@' }} {{ opp(m).name }}</RouterLink>
                         <span class="text-xs text-muted">{{ weekLabel(m.week) }} · <template v-if="m.timeTbd">time TBD, by <LeagueTime :iso="m.scheduledAt" /></template><LeagueTime v-else :iso="m.scheduledAt" /></span>
                       </span>
                     </li>
@@ -156,7 +156,7 @@ watch(team, (t) => {
                   <ul v-else class="flex flex-col gap-3 text-sm">
                     <li v-for="m in results" :key="m.id" class="flex items-center gap-3">
                       <ScoreChip :score="ours(m)" :opponent="theirs(m)" :result="m.status === 'forfeit' && m.forfeitTeamId === id ? 'FF' : undefined" />
-                      <RouterLink :to="`/matches/${m.id}`" class="min-w-0 flex-1 truncate hover:text-accent">{{ side(m) === 'home' ? 'vs' : '@' }} {{ opp(m).name }}</RouterLink>
+                      <RouterLink :to="`/matches/${m.id}`" class="min-w-0 flex-1 truncate link-hover">{{ side(m) === 'home' ? 'vs' : '@' }} {{ opp(m).name }}</RouterLink>
                       <span class="text-xs text-muted">{{ weekLabel(m.week, true) }}</span>
                     </li>
                   </ul>
@@ -165,7 +165,7 @@ watch(team, (t) => {
 
               <section v-else-if="active === 'stats'" aria-label="Stats">
                 <UiEmptyState v-if="!modeRecords.length" title="No stats yet" description="Mode records appear once matches are confirmed." />
-                <dl v-else class="grid grid-cols-2 gap-px overflow-hidden rounded-xl border border-line bg-line sm:grid-cols-3">
+                <dl v-else class="chamfer relative grid grid-cols-2 gap-px overflow-hidden border border-line bg-line sm:grid-cols-3">
                   <div v-for="r in modeRecords" :key="r.mode" class="bg-surface p-4">
                     <dt class="eyebrow text-muted">{{ r.mode }}</dt>
                     <dd class="tnum mt-1 font-heading text-2xl">{{ r.wins }}–{{ r.losses }}</dd>
@@ -195,10 +195,12 @@ watch(team, (t) => {
 <style scoped>
 .team-hero {
   background-image:
-    radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1px),
-    radial-gradient(circle at 85% 0%, rgb(255 79 92 / 0.16), transparent 60%),
+    var(--crack-bone),
+    radial-gradient(rgb(236 231 222 / 0.06) 1px, transparent 1px),
+    radial-gradient(circle at 85% 0%, rgb(236 231 222 / 0.08), transparent 60%),
     linear-gradient(135deg, var(--color-surface-3), var(--color-bg));
   background-size:
+    180px 180px,
     14px 14px,
     100% 100%,
     100% 100%;

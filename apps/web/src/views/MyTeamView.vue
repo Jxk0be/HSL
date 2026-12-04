@@ -221,14 +221,14 @@ const lockDate = computed(() =>
         <p
           v-if="team.status === 'removed' && team.reviewNote"
           role="status"
-          class="rounded-md border border-loss/40 bg-loss-soft px-4 py-3 text-sm"
+          class="border border-loss/40 bg-loss-soft px-4 py-3 text-sm"
         >
           <strong class="text-loss">Note from league staff:</strong> {{ team.reviewNote }}
         </p>
 
         <TeamDiscordAlert :status="discordStatus" :roster="team.roster" :can-manage="canManage" />
 
-        <dl class="grid grid-cols-2 overflow-hidden rounded-lg border border-line bg-line sm:grid-cols-4" style="gap: 1px">
+        <dl class="chamfer relative grid grid-cols-2 overflow-hidden border border-line bg-line sm:grid-cols-4" style="gap: 1px">
           <div class="bg-surface p-4">
             <dt class="eyebrow text-muted">Roster</dt>
             <dd class="tnum mt-1 font-heading text-2xl">{{ counts.total }} <span class="text-base text-muted">of {{ rules?.max_roster }}</span></dd>

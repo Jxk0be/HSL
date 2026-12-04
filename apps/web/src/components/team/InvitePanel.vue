@@ -68,7 +68,7 @@ const expires = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
       <div v-if="query.trim().length >= 2" class="mt-3" aria-live="polite">
         <p v-if="loading" class="text-sm text-muted">Searching…</p>
         <p v-else-if="results.length === 0" class="text-sm text-muted">No players without a team match “{{ query.trim() }}”.</p>
-        <ul v-else class="divide-y divide-line overflow-hidden rounded-lg border border-line">
+        <ul v-else class="chamfer relative divide-y divide-line overflow-hidden border border-line">
           <CardBackdrop v-for="r in results" :key="r.id" as="li" :card="r.callingCard" still class="flex items-center gap-3 px-3 py-2.5" :class="r.callingCard ? '' : 'bg-surface-2/50'">
             <UiAvatar :src="r.avatarUrl" :name="r.name" size="sm" decorative />
             <div class="min-w-0 flex-1">
@@ -96,7 +96,7 @@ const expires = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
       <h3 class="eyebrow text-muted">Pending invites</h3>
       <p v-if="invites.length === 0" class="mt-2 text-sm text-muted">No pending invites.</p>
       <ul v-else class="mt-2 flex flex-col gap-2">
-        <CardBackdrop v-for="i in invites" :key="i.id" as="li" :card="i.player.callingCard" still class="flex items-center gap-3 rounded-md border border-line px-3 py-2">
+        <CardBackdrop v-for="i in invites" :key="i.id" as="li" :card="i.player.callingCard" still class="flex items-center gap-3 border border-line px-3 py-2">
           <UiAvatar :src="i.player.avatarUrl" :name="i.player.name" size="xs" decorative />
           <span class="min-w-0 flex-1 truncate text-sm">{{ i.player.name }}</span>
           <span class="text-xs text-muted">Expires {{ expires(i.expiresAt) }}</span>

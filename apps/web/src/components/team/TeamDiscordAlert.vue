@@ -44,7 +44,7 @@ async function copyInvite() {
     v-if="missing.length"
     role="status"
     aria-labelledby="discord-alert-title"
-    class="overflow-hidden rounded-xl border border-accent-dim/60 bg-accent-soft"
+    class="chamfer relative overflow-hidden border border-accent-dim/60 bg-accent-soft [--chamfer-line:var(--color-accent-dim)]"
   >
     <div class="flex items-center gap-2.5 border-b border-accent-dim/40 px-4 py-2.5 sm:px-5">
       <TriangleAlert class="size-4 shrink-0 text-accent" aria-hidden="true" />
@@ -58,7 +58,7 @@ async function copyInvite() {
         <li v-for="p in missing" :key="p.userId" class="flex items-center gap-3">
           <UiAvatar :src="p.avatarUrl" :name="p.name" size="sm" decorative />
           <p class="min-w-0 text-sm sm:text-base">
-            <RouterLink :to="`/players/${p.userId}`" class="font-semibold text-text hover:text-accent">{{ p.name }}</RouterLink>
+            <RouterLink :to="`/players/${p.userId}`" class="font-semibold text-text link-hover">{{ p.name }}</RouterLink>
             <span v-if="p.userId === auth.user?.id" class="text-muted"> (you)</span>
             <span class="text-muted"> isn't in the {{ site.name }} Discord yet.</span>
           </p>
@@ -68,7 +68,7 @@ async function copyInvite() {
       <p class="mt-4 max-w-3xl text-sm text-muted">
         Every player on a roster, starters and subs alike, must be in the league Discord to compete. Match reminders,
         check-in and team channels all run there.
-        <RouterLink to="/rules#3.13" class="whitespace-nowrap text-accent hover:text-accent-strong">Rule 3.13 →</RouterLink>
+        <RouterLink to="/rules#3.13" class="whitespace-nowrap link">Rule 3.13 →</RouterLink>
       </p>
 
       <div class="mt-4 flex flex-wrap gap-2">

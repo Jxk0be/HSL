@@ -90,10 +90,10 @@ const cancel = async (proposalId: string) => done(await ps.cancelProposal(propos
           depending on how many teams sign up. You agree on the time with each opponent. They're played and reported like
           league matches, but don't count toward standings or stats.
         </p>
-        <p v-if="interested === true" class="rounded-md border border-win/40 bg-win-soft px-3 py-2">
+        <p v-if="interested === true" class="border border-win/40 bg-win-soft px-3 py-2">
           <strong>You're in.</strong> We'll pair the teams once sign-up closes.
         </p>
-        <p v-else-if="interested === false" class="rounded-md border border-line px-3 py-2 text-muted">Your team is sitting this one out.</p>
+        <p v-else-if="interested === false" class="border border-line px-3 py-2 text-muted">Your team is sitting this one out.</p>
         <div class="flex flex-wrap gap-2">
           <UiButton size="sm" :variant="interested === true ? 'secondary' : 'primary'" :loading="busy" :disabled="interested === true" @click="answer(true)">
             We're in
@@ -111,10 +111,10 @@ const cancel = async (proposalId: string) => done(await ps.cancelProposal(propos
           <code>/preseason</code>. The other captain accepts. Each match needs {{ PRESEASON_GAP_HOURS }} hours to itself so it can be cast.
         </p>
         <ul class="flex flex-col gap-4">
-          <li v-for="p in pairings" :key="p.id" class="rounded-md border border-line p-3">
+          <li v-for="p in pairings" :key="p.id" class="chamfer chamfer-sm relative border border-line p-3">
             <div class="flex flex-wrap items-center gap-3">
               <TeamLogo :tag="opponent(p).tag" :name="opponent(p).name" :logo-url="opponent(p).logoUrl" size="sm" decorative />
-              <RouterLink :to="`/teams/${opponent(p).id}`" class="min-w-0 flex-1 truncate font-medium hover:text-accent">
+              <RouterLink :to="`/teams/${opponent(p).id}`" class="min-w-0 flex-1 truncate font-medium link-hover">
                 vs {{ opponent(p).name }}
               </RouterLink>
               <UiBadge v-if="p.status === 'cancelled'" variant="loss">Canceled</UiBadge>
@@ -123,11 +123,11 @@ const cancel = async (proposalId: string) => done(await ps.cancelProposal(propos
             </div>
 
             <p v-if="p.match && p.status !== 'cancelled'" class="mt-2">
-              <RouterLink :to="`/matches/${p.match.id}`" class="hover:text-accent"><LeagueTime :iso="p.match.scheduledAt" /></RouterLink>
+              <RouterLink :to="`/matches/${p.match.id}`" class="link-hover"><LeagueTime :iso="p.match.scheduledAt" /></RouterLink>
               <span class="text-muted"> ({{ formatLeagueTime(p.match.scheduledAt) }})</span>
             </p>
 
-            <div v-if="p.pending" class="mt-3 rounded-md border border-accent-dim bg-accent-soft p-3">
+            <div v-if="p.pending" class="card-accent mt-3 border border-line bg-surface-2 p-3">
               <p>
                 <strong>{{ p.pending.teamId === teamId ? 'You' : opponent(p).name }}</strong>
                 proposed

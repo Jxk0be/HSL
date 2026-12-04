@@ -49,10 +49,10 @@ const { search, page, pages, players, total, loading, error } = usePlayerDirecto
       <template v-else>
         <!-- Cards (mobile) -->
         <ul class="flex flex-col gap-2 sm:hidden" aria-label="Players">
-          <CardBackdrop v-for="p in players" :key="p.id" as="li" :card="p.callingCard" still class="rounded-lg">
+          <CardBackdrop v-for="p in players" :key="p.id" as="li" :card="p.callingCard" still class="chamfer chamfer-sm relative">
             <RouterLink
               :to="`/players/${p.id}`"
-              class="flex items-center gap-3 rounded-lg border border-line px-3 py-3 hover:border-accent-dim"
+              class="ring-focus flex items-center gap-3 border border-line px-3 py-3 hover:border-line-strong"
               :class="p.callingCard ? '' : 'bg-surface'"
             >
               <UiAvatar :src="p.avatarUrl" :name="p.name" size="md" decorative />
@@ -67,7 +67,7 @@ const { search, page, pages, players, total, loading, error } = usePlayerDirecto
           </CardBackdrop>
         </ul>
         <!-- Table (sm and up) -->
-        <div class="hidden overflow-x-auto rounded-lg border border-line bg-surface sm:block" :aria-busy="loading">
+        <div class="chamfer relative hidden overflow-x-auto border border-line bg-surface sm:block" :aria-busy="loading">
           <table class="w-full text-sm">
             <caption class="sr-only">Players</caption>
             <thead>
@@ -81,8 +81,8 @@ const { search, page, pages, players, total, loading, error } = usePlayerDirecto
             <tbody>
               <tr v-for="p in players" :key="p.id" class="border-b border-line last:border-b-0 hover:bg-surface-2">
                 <td class="px-4 py-3">
-                  <CardBackdrop :card="p.callingCard" still class="-mx-2 -my-1.5 rounded-md px-2 py-1.5 sm:max-w-80">
-                    <RouterLink :to="`/players/${p.id}`" class="flex items-center gap-3 font-medium hover:text-accent">
+                  <CardBackdrop :card="p.callingCard" still class="-mx-2 -my-1.5 px-2 py-1.5 sm:max-w-80">
+                    <RouterLink :to="`/players/${p.id}`" class="flex items-center gap-3 font-medium link-hover">
                       <UiAvatar :src="p.avatarUrl" :name="p.name" size="sm" decorative />
                       <span class="truncate">{{ p.name }}</span>
                     </RouterLink>
@@ -91,7 +91,7 @@ const { search, page, pages, players, total, loading, error } = usePlayerDirecto
                 <td class="px-4 py-3 text-muted">{{ p.activisionId }}</td>
                 <td class="px-4 py-3"><PlatformBadge :platform="p.platform" /></td>
                 <td class="px-4 py-3">
-                  <RouterLink v-if="p.team" :to="`/teams/${p.team.id}`" class="flex items-center gap-2 hover:text-accent">
+                  <RouterLink v-if="p.team" :to="`/teams/${p.team.id}`" class="flex items-center gap-2 link-hover">
                     <TeamLogo :tag="p.team.tag" :name="p.team.name" :logo-url="p.team.logoUrl" size="sm" decorative />
                     {{ p.team.name }}
                   </RouterLink>

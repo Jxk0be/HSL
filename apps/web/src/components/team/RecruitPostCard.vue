@@ -106,14 +106,14 @@ defineExpose({ reload: recruit.reload })
 <template>
   <UiCard eyebrow="Recruit" title="Looking for players">
     <template v-if="post && !editing" #actions>
-      <UiBadge variant="accent">Live</UiBadge>
+      <UiBadge variant="win">Posted</UiBadge>
     </template>
 
     <p v-if="recruit.loading.value" class="text-sm text-muted">Loading…</p>
 
     <template v-else>
       <p class="mb-4 text-sm text-muted">
-        Posts go on the <RouterLink to="/teams-recruiting" class="text-accent hover:text-accent-strong">Teams recruiting</RouterLink>
+        Posts go on the <RouterLink to="/teams-recruiting" class="link">Teams recruiting</RouterLink>
         page and in #teams-recruiting. Players press <strong class="text-text">I'm interested</strong> and your team channel
         gets a ping. It comes down by itself once the spot is filled.
       </p>
@@ -148,10 +148,10 @@ defineExpose({ reload: recruit.reload })
           <h3 id="recruit-interested" class="eyebrow text-muted">Interested players ({{ interested.length }})</h3>
           <p v-if="interested.length === 0" class="mt-2 text-sm text-faint">Nobody yet.</p>
           <ul v-else class="mt-2 flex flex-col gap-2">
-            <CardBackdrop v-for="p in interested" :key="p.id" as="li" :card="p.callingCard" still class="flex items-center gap-3 rounded-md" :class="p.callingCard ? 'px-2 py-1.5' : ''">
+            <CardBackdrop v-for="p in interested" :key="p.id" as="li" :card="p.callingCard" still class="flex items-center gap-3" :class="p.callingCard ? 'px-2 py-1.5' : ''">
               <UiAvatar :src="p.avatarUrl" :name="p.name" size="sm" decorative />
               <div class="min-w-0 flex-1">
-                <RouterLink :to="`/players/${p.id}`" class="block truncate text-sm font-medium hover:text-accent">{{ p.name }}</RouterLink>
+                <RouterLink :to="`/players/${p.id}`" class="block truncate text-sm font-medium link-hover">{{ p.name }}</RouterLink>
                 <p class="truncate text-xs text-muted">{{ p.activisionId }} · {{ when(p.at) }}</p>
               </div>
               <UiBadge v-if="invitedIds.has(p.id)" variant="accent">Invited</UiBadge>
@@ -190,11 +190,11 @@ defineExpose({ reload: recruit.reload })
             rows="4"
             :maxlength="RECRUIT_NOTE_MAX"
             placeholder="What you need, the level you play at, what you expect from a player…"
-            class="w-full rounded-md border border-line-strong bg-surface-2 px-3 py-2 text-sm text-text placeholder:text-faint focus:border-accent-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0"
+            class="w-full border border-line-strong bg-surface-2 px-3 py-2 text-sm text-text placeholder:text-faint focus:border-accent-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0"
           />
           <p class="tnum text-right text-xs text-muted">{{ form.note.length }}/{{ RECRUIT_NOTE_MAX }}</p>
         </div>
-        <p v-if="error" role="alert" class="rounded-md border border-loss/40 bg-loss-soft px-4 py-3 text-sm text-loss">{{ error }}</p>
+        <p v-if="error" role="alert" class="border border-loss/40 bg-loss-soft px-4 py-3 text-sm text-loss">{{ error }}</p>
         <div class="flex justify-end gap-2">
           <UiButton v-if="editing" variant="ghost" @click="editing = false">Cancel</UiButton>
           <UiButton type="submit" :loading="saving">{{ editing ? 'Save post' : 'Post' }}</UiButton>

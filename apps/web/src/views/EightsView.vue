@@ -30,7 +30,7 @@ const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
           :href="site.discordEightsUrl"
           target="_blank"
           rel="noopener noreferrer"
-          class="inline-flex h-11 items-center gap-2 rounded-md bg-discord px-4 font-heading tracking-wide text-white uppercase hover:brightness-110"
+          class="chamfer chamfer-sm ring-focus relative inline-flex h-11 items-center gap-2 bg-discord px-4 font-heading tracking-wide text-white uppercase [--chamfer-line:var(--color-discord)] hover:brightness-110"
         >
           <DiscordGlyph class="size-4" />Join in Discord<span class="sr-only"> (opens in a new tab)</span>
         </a>
@@ -42,13 +42,13 @@ const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
       <p v-else-if="error" role="alert" class="text-loss">{{ error }}</p>
       <template v-else-if="state">
         <!-- Queue meter -->
-        <UiCard accent="red" striped as="section" aria-labelledby="queue-title">
+        <UiCard accent="neutral" striped as="section" aria-labelledby="queue-title">
           <div class="flex flex-wrap items-end justify-between gap-3">
             <h2 id="queue-title" class="eyebrow-line text-faint">Queue</h2>
             <p class="tnum font-heading text-4xl">{{ queued }}<span class="text-faint"> / 8</span></p>
           </div>
           <div class="mt-4 grid grid-cols-8 gap-1.5" role="meter" :aria-valuenow="queued" aria-valuemin="0" aria-valuemax="8" aria-label="Players in the queue">
-            <span v-for="i in 8" :key="i" class="h-3 rounded-full" :class="i <= queued ? 'bg-accent' : 'bg-track'" />
+            <span v-for="i in 8" :key="i" class="h-3" :class="i <= queued ? 'bg-brand' : 'bg-track'" />
           </div>
           <p v-if="state.queue.length" class="mt-4 text-sm text-muted">In the queue: <span class="text-text">{{ state.queue.join(', ') }}</span></p>
           <p class="mt-2 text-xs text-muted">Spots expire after 2 hours. This page refreshes every 15 seconds.</p>
@@ -59,7 +59,7 @@ const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
           <h2 id="live8-title" class="eyebrow-line mb-3 text-faint">Live now</h2>
           <ul class="grid gap-4 md:grid-cols-2">
             <li v-for="m in state.live" :key="m.id">
-              <UiCard striped :accent="m.status === 'voting' ? 'red' : 'neutral'">
+              <UiCard striped accent="neutral">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <p class="font-heading text-xl">8s #{{ m.number }}</p>
                   <UiBadge :variant="m.status === 'voting' ? 'accent' : 'live'">{{ m.status === 'voting' ? 'Mode vote' : 'Live' }}</UiBadge>
@@ -69,7 +69,7 @@ const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
                 </p>
                 <p v-else class="mt-2 text-sm text-muted">{{ m.mode }} · {{ m.map }}</p>
                 <div class="mt-4 grid grid-cols-2 gap-3 text-sm">
-                  <div v-for="side in (['a', 'b'] as const)" :key="side" class="rounded-lg bg-surface-2 p-3">
+                  <div v-for="side in (['a', 'b'] as const)" :key="side" class="border-l-2 border-line-strong bg-surface-2 p-3">
                     <p class="eyebrow mb-2 text-faint">Team {{ side.toUpperCase() }}</p>
                     <ul class="flex flex-col gap-1">
                       <li v-for="p in side === 'a' ? m.team_a : m.team_b" :key="p" class="truncate">{{ p }}</li>
@@ -87,14 +87,14 @@ const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
             <h2 id="recent8-title" class="eyebrow-line mb-3 text-faint">Recent results</h2>
             <UiEmptyState v-if="!state.recent.length" title="No 8s played yet" description="Results show up here as matches are reported." />
             <ul v-else class="flex flex-col gap-2">
-              <li v-for="m in state.recent" :key="m.id" class="rounded-xl border border-line bg-surface p-4">
+              <li v-for="m in state.recent" :key="m.id" class="chamfer relative border border-line bg-surface p-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
                   <span class="font-heading">8s #{{ m.number }} · {{ m.mode }} · {{ m.map }}</span>
                   <span v-if="m.resolved_at" class="text-xs text-muted">{{ formatLocalTime(m.resolved_at) }}</span>
                 </div>
                 <div class="mt-3 grid grid-cols-2 gap-3 text-sm">
                   <p v-for="side in (['a', 'b'] as const)" :key="side" :class="m.winner === side ? 'text-text' : 'text-muted'">
-                    <span class="eyebrow mr-1" :class="m.winner === side ? 'text-accent' : 'text-faint'">{{ m.winner === side ? 'Won' : 'Lost' }}</span>
+                    <span class="eyebrow mr-1" :class="m.winner === side ? 'text-win' : 'text-faint'">{{ m.winner === side ? 'Won' : 'Lost' }}</span>
                     {{ (side === 'a' ? m.team_a : m.team_b).join(', ') }}
                   </p>
                 </div>
@@ -118,8 +118,8 @@ const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
               </thead>
               <tbody>
                 <tr v-for="(l, i) in state.leaderboard" :key="l.user_id" class="border-b border-line last:border-b-0">
-                  <td class="tnum py-2 font-heading" :class="i === 0 ? 'text-accent' : 'text-muted'">{{ i + 1 }}</td>
-                  <td class="max-w-0 truncate py-2"><RouterLink :to="`/players/${l.user_id}`" class="hover:text-accent">{{ l.name }}</RouterLink></td>
+                  <td class="tnum py-2 font-heading" :class="i === 0 ? 'text-text' : 'text-faint'">{{ i + 1 }}</td>
+                  <td class="max-w-0 truncate py-2"><RouterLink :to="`/players/${l.user_id}`" class="link-hover">{{ l.name }}</RouterLink></td>
                   <td class="tnum py-2 text-right">{{ l.wins }}–{{ l.losses }}</td>
                   <td class="tnum py-2 text-right">{{ l.win_pct }}%</td>
                 </tr>

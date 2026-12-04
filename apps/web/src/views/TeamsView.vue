@@ -59,12 +59,12 @@ const shown = computed(() => {
     <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6">
       <div
         v-if="auth.team"
-        class="card-accent texture-stripes flex items-center gap-4 rounded-xl border border-line bg-surface p-4 sm:p-5"
+        class="chamfer card-accent texture-crack relative flex items-center gap-4 border border-line bg-surface p-4 [--card-accent:rgb(236_231_222/0.35)] [--chamfer-line:rgb(236_231_222/0.35)] sm:p-5"
       >
         <TeamLogo :tag="auth.team.tag" :logo-url="auth.team.logo_url" size="lg" decorative />
         <div class="min-w-0 flex-1">
           <p class="eyebrow text-faint">My team</p>
-          <RouterLink :to="`/teams/${auth.team.id}`" class="block truncate font-heading text-2xl hover:text-accent">{{ auth.team.name }}</RouterLink>
+          <RouterLink :to="`/teams/${auth.team.id}`" class="block truncate font-heading text-2xl link-hover">{{ auth.team.name }}</RouterLink>
         </div>
         <UiButton to="/my-team" variant="secondary" size="sm">Manage</UiButton>
       </div>

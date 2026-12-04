@@ -155,7 +155,7 @@ const ready = useReady(
       <template #skeleton>
         <div class="mb-6 flex gap-6 border-b border-line pb-3"><div v-for="n in 3" :key="n" class="skeleton h-4 w-20 rounded-sm" /></div>
         <div class="mb-6 grid grid-cols-3 items-end gap-3 sm:gap-4">
-          <div class="skeleton h-40 rounded-xl" /><div class="skeleton h-52 rounded-xl" /><div class="skeleton h-36 rounded-xl" />
+          <div class="skeleton h-40" /><div class="skeleton h-52" /><div class="skeleton h-36" />
         </div>
         <UiPageSkeleton variant="table" :count="8" />
       </template>
@@ -187,7 +187,7 @@ const ready = useReady(
           <template #stat="{ entry, rank }">
             <p class="mt-4 flex items-baseline justify-between gap-2 border-t border-line pt-3">
               <span class="eyebrow text-faint">{{ statLabel[podiumKey] }}</span>
-              <span class="tnum font-heading text-3xl" :class="rank === 1 ? 'text-accent' : 'text-text'">{{ statValue(entry.row, podiumKey) }}</span>
+              <span class="tnum text-3xl font-bold" :class="rank === 1 ? 'text-text' : 'text-muted'">{{ statValue(entry.row, podiumKey) }}</span>
             </p>
             <p class="tnum mt-1 text-xs text-muted">{{ formatKd(entry.row.kd) }} K/D · {{ entry.row.maps_played }} maps</p>
           </template>
@@ -195,15 +195,15 @@ const ready = useReady(
         <UiTable v-model:sort="sort" :columns="columns" :rows="shown" row-key="user_id" :caption="`${seasonName ?? 'Season'} player leaderboard`" sort-rows>
           <template #cell-rank="{ index }"><span class="font-heading text-base">{{ index + 1 }}</span></template>
           <template #cell-activision_id="{ row }">
-            <CardBackdrop :card="asRow(row).calling_card" still class="-mx-2 -my-1 flex max-w-80 items-center gap-2.5 rounded-md px-2 py-1">
+            <CardBackdrop :card="asRow(row).calling_card" still class="-mx-2 -my-1 flex max-w-80 items-center gap-2.5 px-2 py-1">
               <UiAvatar :src="asRow(row).avatar_url" :name="asRow(row).activision_id" size="xs" decorative />
               <span class="min-w-0">
-                <RouterLink :to="`/players/${asRow(row).user_id}`" class="block truncate font-medium hover:text-accent">
+                <RouterLink :to="`/players/${asRow(row).user_id}`" class="block truncate font-medium link-hover">
                   {{ asRow(row).activision_id ?? 'Unknown player' }}
                 </RouterLink>
                 <span
                   v-if="asRow(row).incomplete"
-                  class="mt-0.5 inline-flex items-center gap-1 rounded-sm border border-accent-dim px-1.5 text-[0.65rem] font-semibold tracking-wide text-accent uppercase"
+                  class="mt-0.5 inline-flex items-center gap-1 border border-line-strong px-1.5 text-[0.65rem] font-semibold tracking-wide text-muted uppercase"
                   :title="asRow(row).incomplete_reason ?? undefined"
                 >
                   Incomplete data<span class="sr-only">: {{ asRow(row).incomplete_reason }}</span>
@@ -212,12 +212,12 @@ const ready = useReady(
             </CardBackdrop>
           </template>
           <template #cell-team_tag="{ row }">
-            <RouterLink v-if="asRow(row).team_id" :to="`/teams/${asRow(row).team_id}`" class="font-medium text-accent hover:text-accent-strong">
+            <RouterLink v-if="asRow(row).team_id" :to="`/teams/${asRow(row).team_id}`" class="font-medium link">
               {{ asRow(row).team_tag }}<span class="sr-only"> ({{ asRow(row).team_name }})</span>
             </RouterLink>
             <span v-else class="text-muted">Free agent</span>
           </template>
-          <template #cell-kills="{ row }"><span class="font-semibold text-accent">{{ asRow(row).kills }}</span></template>
+          <template #cell-kills="{ row }"><span class="font-semibold text-text">{{ asRow(row).kills }}</span></template>
           <template #cell-kd="{ row }"><span class="font-semibold">{{ formatKd(asRow(row).kd) }}</span></template>
           <template #cell-plus_minus="{ row }">
             <span :class="asRow(row).plus_minus > 0 ? 'text-win' : asRow(row).plus_minus < 0 ? 'text-loss' : ''">{{ formatPlusMinus(asRow(row).plus_minus) }}</span>
@@ -228,7 +228,7 @@ const ready = useReady(
         <p class="text-xs text-muted">
           {{ shown.length }} {{ shown.length === 1 ? 'player' : 'players' }}.
           <template v-if="incompleteCount">
-            <span class="text-accent">Incomplete data</span> means some of a player's numbers are missing or still being checked;
+            <span class="font-semibold text-text">Incomplete data</span> means some of a player's numbers are missing or still being checked;
             hover it for the reason. Their totals cover the maps we have.
           </template>
           K/D with no deaths is shown as kills.
@@ -251,7 +251,7 @@ const ready = useReady(
             <template #cell-name="{ row }">
               <span class="flex items-center gap-2.5">
                 <TeamLogo :tag="asTeam(row).tag" :logo-url="asTeam(row).logo_url" size="sm" decorative />
-                <RouterLink :to="`/teams/${asTeam(row).team_id}`" class="truncate font-medium hover:text-accent">{{ asTeam(row).name }}</RouterLink>
+                <RouterLink :to="`/teams/${asTeam(row).team_id}`" class="truncate font-medium link-hover">{{ asTeam(row).name }}</RouterLink>
               </span>
             </template>
             <template #cell-wins="{ row }"><span class="font-semibold">{{ asTeam(row).wins }}–{{ asTeam(row).losses }}</span></template>
@@ -277,13 +277,13 @@ const ready = useReady(
           <li
             v-for="c in champions"
             :key="`${c.season_id}-${c.team_id}`"
-            class="card-accent texture-stripes rounded-xl border border-line bg-surface p-6"
+            class="chamfer card-accent texture-crack relative border border-line bg-surface p-6 [--card-accent:var(--color-text)] [--chamfer-line:rgb(236_231_222/0.35)]"
           >
             <p class="eyebrow-line text-faint">{{ c.season_name }}<template v-if="c.division_name"> · {{ c.division_name }}</template></p>
             <div class="mt-4 flex items-center gap-4">
               <TeamLogo :tag="c.team_tag" :logo-url="c.logo_url" size="xl" decorative />
               <div class="min-w-0">
-                <RouterLink :to="`/teams/${c.team_id}`" class="block truncate font-heading text-3xl hover:text-accent">{{ c.team_name }}</RouterLink>
+                <RouterLink :to="`/teams/${c.team_id}`" class="block truncate font-heading text-3xl link-hover">{{ c.team_name }}</RouterLink>
                 <p class="tnum text-sm text-muted">
                   Beat {{ c.opponent_tag }} <span class="font-heading text-text">{{ c.champion_series }}–{{ c.opponent_series }}</span> ·
                   {{ formatLeagueTime(c.final_at) }}
@@ -291,7 +291,7 @@ const ready = useReady(
               </div>
             </div>
             <ul v-if="c.starters.length" class="mt-4 flex flex-wrap gap-2" aria-label="Starters in the final">
-              <li v-for="p in c.starters" :key="p" class="rounded-full bg-chip px-3 py-1 text-sm text-text">{{ p }}</li>
+              <li v-for="p in c.starters" :key="p" class="border border-line bg-chip px-3 py-1 text-sm text-text">{{ p }}</li>
             </ul>
           </li>
         </ul>

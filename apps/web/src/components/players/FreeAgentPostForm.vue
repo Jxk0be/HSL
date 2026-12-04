@@ -53,11 +53,11 @@ function submit() {
         rows="4"
         maxlength="1000"
         placeholder="Experience, past teams, what you're looking for…"
-        class="w-full rounded-md border border-line-strong bg-surface-2 px-3 py-2 text-sm text-text placeholder:text-faint focus:border-accent-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0"
+        class="w-full border border-line-strong bg-surface-2 px-3 py-2 text-sm text-text placeholder:text-faint focus:border-accent-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0"
       />
       <p class="tnum text-right text-xs text-muted">{{ form.note.length }}/1000</p>
     </div>
-    <p v-if="error" role="alert" class="rounded-md border border-loss/40 bg-loss-soft px-4 py-3 text-sm text-loss">{{ error }}</p>
+    <p v-if="error" role="alert" class="border border-loss/40 bg-loss-soft px-4 py-3 text-sm text-loss">{{ error }}</p>
     <div class="flex justify-end gap-2">
       <UiButton variant="ghost" @click="emit('cancel')">Cancel</UiButton>
       <UiButton type="submit" :loading="busy">{{ initial ? 'Save post' : 'Post' }}</UiButton>

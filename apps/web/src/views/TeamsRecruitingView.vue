@@ -60,11 +60,11 @@ async function takeDown(p: RecruitCard) {
       <RecruitingTabs />
 
       <p v-if="!auth.isSignedIn" class="text-sm text-muted">
-        <RouterLink to="/login" class="text-accent hover:text-accent-strong">Log in with Discord</RouterLink>
+        <RouterLink to="/login" class="link">Log in with Discord</RouterLink>
         to tell a team you're interested.
       </p>
-      <p v-else-if="!auth.isOnboarded" class="rounded-md border border-accent-dim/40 bg-accent-soft px-4 py-3 text-sm">
-        <RouterLink to="/onboarding" class="text-accent hover:text-accent-strong">Finish your profile</RouterLink>
+      <p v-else-if="!auth.isOnboarded" class="card-accent border border-line bg-surface px-4 py-3 text-sm">
+        <RouterLink to="/onboarding" class="link">Finish your profile</RouterLink>
         to tell a team you're interested.
       </p>
 
@@ -81,11 +81,11 @@ async function takeDown(p: RecruitCard) {
         <UiButton to="/free-agents" variant="secondary">Free agents</UiButton>
       </UiEmptyState>
       <ul v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <li v-for="p in posts" :key="p.postId" class="flex flex-col rounded-lg border border-line bg-surface p-5">
+        <li v-for="p in posts" :key="p.postId" class="chamfer relative flex flex-col border border-line bg-surface p-5">
           <div class="flex items-start gap-3">
             <TeamLogo :tag="p.teamTag" :name="p.teamName" :logo-url="p.logoUrl" size="md" decorative />
             <div class="min-w-0 flex-1">
-              <RouterLink :to="`/teams/${p.teamId}`" class="block truncate font-medium hover:text-accent">{{ p.teamName }}</RouterLink>
+              <RouterLink :to="`/teams/${p.teamId}`" class="block truncate font-medium link-hover">{{ p.teamName }}</RouterLink>
               <p class="mt-0.5 text-xs text-muted">
                 [{{ p.teamTag }}]<template v-if="p.pending"> · Awaiting approval</template>
               </p>
@@ -113,7 +113,7 @@ async function takeDown(p: RecruitCard) {
               <button
                 v-if="isLongNote(p.note)"
                 type="button"
-                class="mt-1 text-sm text-accent hover:text-accent-strong focus-visible:outline-2 focus-visible:outline-accent"
+                class="mt-1 text-sm link focus-visible:outline-2 focus-visible:outline-accent"
                 :aria-expanded="expanded.has(p.postId)"
                 :aria-controls="`rc-note-${p.postId}`"
                 @click="toggleNote(p.postId)"

@@ -4,14 +4,14 @@ defineProps<{ variant: 'important' | 'note'; html: string }>()
 
 <template>
   <aside
-    class="my-4 flex gap-3 rounded-md border px-4 py-3 text-sm leading-relaxed print:border-black print:bg-transparent"
-    :class="variant === 'important' ? 'border-accent-dim bg-accent-soft' : 'border-line-strong bg-surface-2/60'"
+    class="my-4 flex gap-3 border border-l-2 px-4 py-3 text-sm leading-relaxed print:border-black print:bg-transparent"
+    :class="variant === 'important' ? 'border-line-strong border-l-text bg-surface-2' : 'border-line bg-surface-2/60'"
     :aria-label="variant === 'important' ? 'Important' : 'Note'"
   >
     <svg
       v-if="variant === 'important'"
       viewBox="0 0 20 20"
-      class="mt-0.5 size-4 shrink-0 text-accent"
+      class="mt-0.5 size-4 shrink-0 text-text"
       fill="none"
       aria-hidden="true"
     >
@@ -23,7 +23,7 @@ defineProps<{ variant: 'important' | 'note'; html: string }>()
       <path d="M10 9v5M10 6.5v.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" />
     </svg>
     <div>
-      <p class="eyebrow mb-0.5" :class="variant === 'important' ? 'text-accent' : 'text-muted'">
+      <p class="eyebrow mb-0.5" :class="variant === 'important' ? 'text-text' : 'text-muted'">
         {{ variant === 'important' ? 'Important' : 'Note' }}
       </p>
       <!-- eslint-disable-next-line vue/no-v-html -- sanitized inline fragment (lib/rulebook.ts) -->

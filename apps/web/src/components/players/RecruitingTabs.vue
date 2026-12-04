@@ -13,7 +13,7 @@ const links = [
       :key="l.to"
       :to="l.to"
       class="-mb-px border-b-2 border-transparent px-3 py-2 text-sm text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
-      exact-active-class="!border-accent !text-text"
+      exact-active-class="!border-text !text-text"
     >
       {{ l.label }}
     </RouterLink>
