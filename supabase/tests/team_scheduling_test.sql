@@ -1,7 +1,7 @@
 -- Team-scheduled matches (rolled back; expect: ERROR: ALL TESTS PASSED (n checks)).
 -- Proposals (captains only, time rules, a new proposal replaces a waiting one, accept sets the
 -- time), the 2-hour gap between a team's matches, no check-in/report/reschedule before a time is
--- agreed, and the deadline: the team that never proposed forfeits, or both teams do.
+-- agreed, and the deadline as a written rule (no automatic forfeits; staff forfeit by hand).
 do $test$
 declare
   u uuid[] := array[gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid()];
@@ -12,6 +12,8 @@ declare
   p1 uuid; p2 uuid;
   v_checks int := 0;
   v_n int;
+  -- This league week's deadline stand-in: Sunday 11:59 PM ET, so proposals stay in the deadline's week.
+  v_pb timestamptz := (date_trunc('week', now() at time zone 'America/New_York') + interval '7 days' - interval '1 minute') at time zone 'America/New_York';
   v_row record;
   x uuid;
 begin
@@ -42,7 +44,7 @@ begin
   set local role authenticated;
   perform public.create_matches(v_season, jsonb_build_array(jsonb_build_object(
     'division_id', null, 'week', 1, 'stage', 'regular',
-    'home_team_id', v_a, 'away_team_id', v_b, 'play_by', (now() + interval '3 days')::text)));
+    'home_team_id', v_a, 'away_team_id', v_b, 'play_by', v_pb::text)));
   reset role;
   select id into m1 from public.matches where season_id = v_season and home_team_id = v_a and away_team_id = v_b;
   if not exists (select 1 from public.matches where id = m1 and time_tbd and play_by is not null and scheduled_at = play_by) then
@@ -52,7 +54,7 @@ begin
 
   -- Week 1: A vs C (m2); week 2: B vs C (m3).
   insert into public.matches (season_id, week, stage, home_team_id, away_team_id, default_at, scheduled_at, time_tbd, play_by)
-  values (v_season, 1, 'regular', v_a, v_c, now() + interval '3 days', now() + interval '3 days', true, now() + interval '3 days')
+  values (v_season, 1, 'regular', v_a, v_c, v_pb, v_pb, true, v_pb)
   returning id into m2;
   insert into public.matches (season_id, week, stage, home_team_id, away_team_id, default_at, scheduled_at, time_tbd, play_by)
   values (v_season, 2, 'regular', v_b, v_c, now() + interval '10 days', now() + interval '10 days', true, now() + interval '10 days')
@@ -82,13 +84,10 @@ begin
     if sqlerrm like 'FAIL%' then raise; end if;
     if sqlerrm not like '%at least 1 hour%' then raise exception 'FAIL: notice: %', sqlerrm; end if;
   end;
-  begin
-    perform public.match_propose_time_as(u[1], m1, now() + interval '4 days');
-    raise exception 'FAIL: proposed a time after the deadline';
-  exception when others then
-    if sqlerrm like 'FAIL%' then raise; end if;
-    if sqlerrm not like '%has to start by%' then raise exception 'FAIL: deadline: %', sqlerrm; end if;
-  end;
+  -- The deadline is a written rule only: a time after it is allowed.
+  if public.match_time_problem(m1, now() + interval '4 days') is not null then
+    raise exception 'FAIL: a time after the deadline was refused: %', public.match_time_problem(m1, now() + interval '4 days');
+  end if;
   if public.league_week_start(v_season, 2) > now() + interval '2 hours' then
     begin
       perform public.match_propose_time_as(u[2], m3, now() + interval '2 hours');
@@ -151,8 +150,8 @@ begin
   end;
   v_checks := v_checks + 2;
 
-  -- 6. Deadlines. m4: only B proposed early enough -> A forfeits. m5: nobody proposed -> double.
-  --    m2: C proposed, but only 2 hours before the deadline -> double.
+  -- 6. Deadlines are a written rule only: matches past the deadline with no time stay scheduled,
+  --    nobody's forfeit count moves, and only proposals about to pass expire.
   insert into public.matches (season_id, week, stage, home_team_id, away_team_id, default_at, scheduled_at, time_tbd, play_by)
   values (v_season, 1, 'regular', v_a, v_b, now() - interval '1 minute', now() - interval '1 minute', true, now() - interval '1 minute')
   returning id into m4;
@@ -160,59 +159,47 @@ begin
   values (v_season, 1, 'regular', v_b, v_c, now() - interval '1 minute', now() - interval '1 minute', true, now() - interval '1 minute')
   returning id into m5;
   insert into public.match_time_proposals (match_id, team_id, proposed_by, proposed_at, status, created_at)
-  values (m4, v_b, u[2], now() - interval '2 days', 'expired', now() - interval '3 days');
-  update public.matches set play_by = now() - interval '1 minute', scheduled_at = now() - interval '1 minute' where id = m2;
-  update public.matches set time_tbd = true where id = m2; -- the scheduled_at change above marked it agreed
-  insert into public.match_time_proposals (match_id, team_id, proposed_by, proposed_at, status, created_at)
-  values (m2, v_c, u[3], now() - interval '30 minutes', 'expired', now() - interval '2 hours');
-  update public.teams set forfeit_count = 0 where id in (v_a, v_b, v_c);
-
-  v_n := public.enforce_match_deadlines();
-  if v_n <> 3 then raise exception 'FAIL: expected 3 forfeits, got %', v_n; end if;
-  select * into v_row from public.matches where id = m4;
-  if v_row.status <> 'forfeit' or v_row.forfeit_team_id <> v_a or v_row.winner_team_id <> v_b or v_row.double_forfeit then
-    raise exception 'FAIL: the silent team did not forfeit alone';
-  end if;
-  select * into v_row from public.matches where id = m5;
-  if v_row.status <> 'forfeit' or v_row.forfeit_team_id is not null or not v_row.double_forfeit or v_row.winner_team_id is not null then
-    raise exception 'FAIL: no proposals should be a double forfeit';
-  end if;
-  if not (select double_forfeit from public.matches where id = m2) then
-    raise exception 'FAIL: a last-day proposal should not count';
-  end if;
-  -- A: m4 + m2, B: m5, C: m5 + m2.
-  if (select array_agg(forfeit_count order by name) from public.teams where id in (v_a, v_b, v_c)) <> array[2, 1, 2]::smallint[] then
-    raise exception 'FAIL: forfeit counts %', (select array_agg(forfeit_count order by name) from public.teams where id in (v_a, v_b, v_c));
-  end if;
-  if (select count(*) from public.match_results_v where match_id = m5 and not won and maps_won = 0 and maps_lost = 3) <> 2 then
-    raise exception 'FAIL: a double forfeit is not a 0-3 loss for both teams';
-  end if;
-  if not exists (select 1 from public.audit_log where row_id = m5::text and actor_role = 'system' and new_data ->> 'reason' like '%both teams forfeit%') then
-    raise exception 'FAIL: no audit line for the double forfeit';
-  end if;
-  v_checks := v_checks + 6;
-
-  -- 6b. Playoffs: no agreed time and nobody proposed -> the higher seed (home) advances, no double forfeit.
+  values (m4, v_b, u[2], now() + interval '5 minutes', 'pending', now() - interval '3 days')
+  returning id into p1;
   insert into public.matches (season_id, week, stage, playoff_round, home_team_id, away_team_id, default_at, scheduled_at, time_tbd, play_by)
   values (v_season, 9, 'playoff', 1, v_c, v_a, now() - interval '1 minute', now() - interval '1 minute', true, now() - interval '1 minute')
   returning id into m3;
-  perform public.enforce_match_deadlines();
-  select * into v_row from public.matches where id = m3;
-  if v_row.double_forfeit or v_row.forfeit_team_id <> v_a or v_row.winner_team_id <> v_c then
-    raise exception 'FAIL: a playoff match with no time should send the higher seed through';
-  end if;
-  v_checks := v_checks + 1;
+  update public.teams set forfeit_count = 0 where id in (v_a, v_b, v_c);
 
-  -- 7. An admin clears the double forfeit: both counts go back down.
+  v_n := public.enforce_match_deadlines();
+  if v_n <> 1 or (select status from public.match_time_proposals where id = p1) <> 'expired' then
+    raise exception 'FAIL: expected only the near proposal to expire (got %)', v_n;
+  end if;
+  if exists (select 1 from public.matches where id in (m3, m4, m5) and (status <> 'scheduled' or not time_tbd)) then
+    raise exception 'FAIL: a match past its deadline was forfeited automatically';
+  end if;
+  if exists (select 1 from public.teams where id in (v_a, v_b, v_c) and forfeit_count <> 0) then
+    raise exception 'FAIL: forfeit counts moved';
+  end if;
+  -- A captain can still propose a time after the deadline.
+  p2 := public.match_propose_time_as(u[2], m5, now() + interval '3 hours');
+  if p2 is null then raise exception 'FAIL: no proposal after the deadline'; end if;
+  v_checks := v_checks + 4;
+
+  -- 7. Staff record a double forfeit by hand, then clear it: both counts go back down.
   perform set_config('request.jwt.claims', json_build_object('sub', u[4], 'role', 'authenticated')::text, true);
   set local role authenticated;
-  perform public.admin_clear_result(m5);
+  perform public.admin_forfeit_match(m4, 'both', 'No time agreed by the deadline (rule 6.6)');
   reset role;
-  if (select array_agg(forfeit_count order by name) from public.teams where id in (v_b, v_c)) <> array[0, 1]::smallint[] then
-    raise exception 'FAIL: clearing a double forfeit left counts %', (select array_agg(forfeit_count order by name) from public.teams where id in (v_b, v_c));
+  if (select array_agg(forfeit_count order by name) from public.teams where id in (v_a, v_b)) <> array[1, 1]::smallint[] then
+    raise exception 'FAIL: staff double forfeit counts %', (select array_agg(forfeit_count order by name) from public.teams where id in (v_a, v_b));
   end if;
-  if (select double_forfeit from public.matches where id = m5) then raise exception 'FAIL: double flag kept'; end if;
-  v_checks := v_checks + 1;
+  if (select count(*) from public.match_results_v where match_id = m4 and not won and maps_won = 0 and maps_lost = public.series_wins_needed()) <> 2 then
+    raise exception 'FAIL: a double forfeit is not a 0-2 loss for both teams';
+  end if;
+  set local role authenticated;
+  perform public.admin_clear_result(m4);
+  reset role;
+  if (select array_agg(forfeit_count order by name) from public.teams where id in (v_a, v_b)) <> array[0, 0]::smallint[] then
+    raise exception 'FAIL: clearing a double forfeit left counts %', (select array_agg(forfeit_count order by name) from public.teams where id in (v_a, v_b));
+  end if;
+  if (select double_forfeit from public.matches where id = m4) then raise exception 'FAIL: double flag kept'; end if;
+  v_checks := v_checks + 3;
 
   raise exception 'ALL TESTS PASSED (% checks)', v_checks;
 end;

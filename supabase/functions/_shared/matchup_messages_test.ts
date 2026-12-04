@@ -45,12 +45,13 @@ Deno.test('deadline reminders: 48h, then 24h, nothing in the last hour', () => {
   assertEquals(dueDeadlineReminder(PLAY_BY, t - 30 * 60_000), null)
 })
 
-Deno.test('schedule days run from today (or Monday) to the deadline day', () => {
+Deno.test('schedule days run from today (or Monday) to the deadline day, or a week out', () => {
   const all = scheduleDays(PLAY_BY, new Date('2027-01-01T12:00:00Z'))
   assertEquals(all.map((d) => d.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09', '2027-01-10'])
   const fromThu = scheduleDays(PLAY_BY, new Date('2027-01-07T15:00:00Z'))
   assertEquals(fromThu[0]?.date, '2027-01-07')
-  assertEquals(fromThu.length, 4)
+  assertEquals(fromThu.length, 7)
+  assertEquals(fromThu.at(-1)?.date, '2027-01-13')
 })
 
 Deno.test('typed times parse to HH:MM', () => {

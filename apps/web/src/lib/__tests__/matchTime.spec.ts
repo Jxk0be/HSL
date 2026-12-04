@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { matchTimeProblem, proposalsStillCount, weekStart } from '../matchTime'
+import { afterDeadline, matchTimeProblem, proposalsStillCount, weekStart } from '../matchTime'
 
 const HOUR = 3_600_000
 // Week of Mon Jan 4 2027; deadline Sun Jan 10, 7 PM EST.
@@ -22,8 +22,11 @@ describe('matchTimeProblem', () => {
   it('needs an hour of notice', () => {
     expect(matchTimeProblem(new Date(NOW + 30 * 60_000), m, [], NOW)).toMatch(/at least 1 hour/)
   })
-  it('refuses a time after the deadline or before the week', () => {
-    expect(matchTimeProblem(new Date(Date.parse(PLAY_BY) + 60_000), m, [], NOW)).toMatch(/deadline/)
+  it('allows a time after the deadline (flagged), refuses one before the week', () => {
+    const late = new Date(Date.parse(PLAY_BY) + 60_000)
+    expect(matchTimeProblem(late, m, [], NOW)).toBeNull()
+    expect(afterDeadline(late, m)).toBe(true)
+    expect(afterDeadline(new Date('2027-01-08T02:00:00Z'), m)).toBe(false)
     expect(matchTimeProblem(new Date('2027-01-03T23:00:00Z'), m, [], Date.parse('2027-01-01T00:00:00Z'))).toMatch(/week/)
   })
   it("keeps 2 hours between a team's matches", () => {

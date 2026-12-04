@@ -50,8 +50,6 @@ const problem = computed(() => {
   if (!m || !at) return 'Pick a date and time.'
   if (props.mode === 'time') {
     if (at.getTime() <= Date.now()) return 'That time has already passed.'
-    if (m.playBy && at.getTime() > new Date(m.playBy).getTime())
-      return `That's after the deadline (${formatLeagueTime(m.playBy)}). Extend the deadline first.`
   } else {
     if (at.getTime() < Date.now() + 3_600_000) return 'The new deadline has to be at least an hour from now.'
     if (m.playBy && at.getTime() <= new Date(m.playBy).getTime()) return 'The new deadline has to be later than the current one.'

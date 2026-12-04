@@ -218,7 +218,7 @@ function pick(action: 'setTime' | 'extend' | 'forfeit') {
         <dd>{{ pendingLine }}</dd>
       </template>
       <template v-if="match.timeTbd && !isSettled(match) && outcomeLabel(match)">
-        <dt class="text-muted">If no time is agreed</dt>
+        <dt class="text-muted">Rule 6.6 says (you decide)</dt>
         <dd>{{ outcomeLabel(match) }}</dd>
       </template>
       <template v-if="rescheduleLine">

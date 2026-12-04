@@ -112,19 +112,12 @@ begin
   end if;
   v_checks := v_checks + 3;
 
-  -- 4. Set time: a reason is required, past the deadline is refused, then it works.
+  -- 4. Set time: a reason is required, then it works (a time past the deadline is allowed too).
   begin
     perform public.admin_set_match_time(m_tbd, now() + interval '1 day', '  ');
     raise exception 'FAIL: no reason accepted';
   exception when others then
     if sqlerrm like 'FAIL%' then raise; end if;
-  end;
-  begin
-    perform public.admin_set_match_time(m_tbd, now() + interval '4 days', 'Teams agreed');
-    raise exception 'FAIL: a time after the deadline was accepted';
-  exception when others then
-    if sqlerrm like 'FAIL%' then raise; end if;
-    if sqlerrm not like '%Extend the deadline first%' then raise exception 'FAIL: deadline message: %', sqlerrm; end if;
   end;
   perform public.admin_set_match_time(m_tbd, now() + interval '2 days', 'Teams agreed in their channel');
   reset role;

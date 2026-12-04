@@ -68,7 +68,11 @@ export function dueDeadlineReminder(playBy: string, now: number): ReminderSlot |
 export function scheduleDays(playBy: string, now: Date, tz: string = LEAGUE_TZ): { date: string; label: string }[] {
   const monday = mondayOf(zonedDate(playBy, tz))
   const today = zonedDate(now, tz)
-  const last = zonedDate(playBy, tz)
+  // Through the deadline day, and at least a week from today: a time after the deadline is allowed
+  // (the deadline is a written rule staff enforce by hand).
+  const deadlineDay = zonedDate(playBy, tz)
+  const weekOut = addDays(today, 6)
+  const last = weekOut > deadlineDay ? weekOut : deadlineDay
   const out: { date: string; label: string }[] = []
   for (let date = monday; date <= last; date = addDays(date, 1)) {
     if (date >= today) out.push({ date, label: dayLabel(date) })

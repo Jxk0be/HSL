@@ -33,7 +33,6 @@ export function matchTimeProblem(at: Date, m: TimedMatch, others: TimedMatch[] =
   if (!m.timeTbd && new Date(m.scheduledAt).getTime() < now + HOUR) return "The match starts within an hour, so its time can't change now."
   if (at.getTime() < now + HOUR) return 'Pick a time at least 1 hour from now.'
   if (at < weekStart(m.playBy)) return "Pick a time in the match's week (from Monday)."
-  if (at.getTime() > new Date(m.playBy).getTime()) return 'The match has to start by the deadline.'
   if (!m.timeTbd && at.getTime() === new Date(m.scheduledAt).getTime()) return "That's already the match time."
   const teams = [m.home.id, m.away.id]
   const clash = others.find(
@@ -46,6 +45,11 @@ export function matchTimeProblem(at: Date, m: TimedMatch, others: TimedMatch[] =
   )
   if (clash) return "That's within 2 hours of another match for one of these teams. Leave at least 2 hours between a team's matches."
   return null
+}
+
+/** A time after the deadline is allowed (the deadline is a written rule staff enforce by hand), but worth a warning. */
+export function afterDeadline(at: Date, m: Pick<TimedMatch, 'playBy'>): boolean {
+  return Boolean(m.playBy) && at.getTime() > new Date(m.playBy!).getTime()
 }
 
 /** Whether a team's proposals still count toward the no-show rule (made 24h+ before the deadline). */

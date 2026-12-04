@@ -7,7 +7,7 @@ import UiCountdown from '@/components/ui/UiCountdown.vue'
 import LeagueTime from './LeagueTime.vue'
 import { matchTimeActions, useMatchTimeProposals, type TimeProposal } from '@/composables/useMatchActions'
 import { useToast } from '@/composables/useToast'
-import { matchTimeProblem, proposalsStillCount, weekStart, type TimedMatch } from '@/lib/matchTime'
+import { afterDeadline, matchTimeProblem, proposalsStillCount, weekStart, type TimedMatch } from '@/lib/matchTime'
 import { formatLeagueTime, localTimeZone, toZoned, zonedToUtc } from '@/lib/time'
 
 /**
@@ -31,7 +31,6 @@ const playBy = computed(() => props.match.playBy ?? props.match.scheduledAt)
 const open = computed(
   () =>
     props.match.status === 'scheduled' &&
-    new Date(playBy.value).getTime() > Date.now() &&
     (props.match.timeTbd || new Date(props.match.scheduledAt).getTime() > Date.now() + 3_600_000),
 )
 const myTurn = computed(() => Boolean(props.captainOf && pending.value && pending.value.teamId !== props.captainOf))
@@ -43,14 +42,13 @@ const stillCounts = computed(() => proposalsStillCount(playBy.value))
 /** What happens when neither team (or both) proposed in time: playoffs need a winner. */
 const neitherOutcome = computed(() => (props.match.stage === 'playoff' ? 'the higher seed advances' : 'both forfeit'))
 
-// Picker in the viewer's time zone, limited to the match's week and the deadline.
+// Picker in the viewer's time zone, from the match's week on. A time past the deadline is allowed but flagged.
 const tz = localTimeZone()
 const toLocalInput = (d: Date) => {
   const z = toZoned(d.toISOString(), tz)
   return `${z.date}T${z.time}`
 }
 const min = computed(() => toLocalInput(new Date(Math.max(Date.now() + 3_600_000, weekStart(playBy.value).getTime()))))
-const max = computed(() => toLocalInput(new Date(playBy.value)))
 const value = ref('')
 const proposed = computed(() => {
   if (!value.value) return null
@@ -58,6 +56,7 @@ const proposed = computed(() => {
   return date && time ? zonedToUtc(date, time, tz) : null
 })
 const problem = computed(() => (proposed.value ? matchTimeProblem(proposed.value, props.match) : null))
+const late = computed(() => Boolean(proposed.value && afterDeadline(proposed.value, props.match)))
 const busy = ref(false)
 const showForm = ref(false)
 
@@ -144,17 +143,19 @@ const STATUS: Record<TimeProposal['status'], { label: string; variant: 'win' | '
               v-model="value"
               type="datetime-local"
               :min="min"
-              :max="max"
               class="h-10 max-w-xs rounded-md border border-line-strong bg-surface-2 px-3 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent"
               aria-describedby="match-time-help"
             />
           </label>
           <p id="match-time-help" class="text-xs text-muted">
             <template v-if="proposed && !problem">That's {{ formatLeagueTime(proposed.toISOString()) }}. </template>
-            At least 1 hour from now, by the deadline, and 2 hours from either team's other matches.
+            At least 1 hour from now and 2 hours from either team's other matches. Play by the deadline.
             <template v-if="pending"> This replaces the time that's waiting for an answer.</template>
           </p>
           <p v-if="problem" class="text-xs text-loss" role="alert">{{ problem }}</p>
+          <p v-else-if="late" class="text-xs text-loss" role="alert">
+            That's after the deadline. Staff can record a forfeit for a match played late (rule 6).
+          </p>
           <div class="flex gap-2">
             <UiButton type="submit" size="sm" :disabled="!proposed || !!problem" :loading="busy">Propose</UiButton>
             <UiButton size="sm" variant="ghost" @click="showForm = false">Cancel</UiButton>

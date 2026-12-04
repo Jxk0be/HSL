@@ -83,11 +83,11 @@ export function deskStatus(r: DeskRow): DeskStatus {
   return r.playBy ? 'agreed' : 'fixed'
 }
 
-/** True when a team-scheduled match has no agreed time and its deadline has passed (the cron job is about to settle it). */
+/** True when a team-scheduled match has no agreed time and its deadline has passed. Nothing settles it automatically: staff decide. */
 export const pastDeadline = (r: DeskRow, now: number = Date.now()) =>
   r.timeTbd && !isSettled(r) && Boolean(r.playBy) && new Date(r.playBy!).getTime() <= now
 
-/** "Away forfeits" etc. in team names, for a match still without a time. */
+/** What rule 6.6 says happens with no agreed time ("Away forfeits" etc.). Staff apply it by hand, if at all. */
 export function outcomeLabel(r: Pick<DeskRow, 'outcome' | 'home' | 'away'>): string | null {
   switch (r.outcome) {
     case 'away_forfeits':
