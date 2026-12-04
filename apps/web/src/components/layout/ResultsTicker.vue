@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { useRecentResults } from '@/composables/useRecentResults'
 import { weekLabel } from '@/lib/preseason'
 import type { MatchCardData } from '@/composables/useMatches'
+import { seriesScore } from '@/lib/reporting'
 
 const { results } = useRecentResults()
 
@@ -20,7 +21,8 @@ function awayWon(m: MatchCardData) {
   return m.winnerTeamId === m.away.id
 }
 function srText(m: MatchCardData) {
-  return `${weekLabel(m.week)}: ${m.home.name} ${m.homeSeries ?? 0}, ${m.away.name} ${m.awaySeries ?? 0}`
+  const ff = m.status === 'forfeit' ? (m.doubleForfeit ? ' (double forfeit)' : ' (forfeit)') : ''
+  return `${weekLabel(m.week)}: ${m.home.name} ${seriesScore(m, 'home')}, ${m.away.name} ${seriesScore(m, 'away')}${ff}`
 }
 </script>
 
@@ -43,12 +45,13 @@ function srText(m: MatchCardData) {
               <span class="eyebrow text-[0.625rem] text-faint">{{ label(m) }}</span>
               <span class="font-semibold" :class="homeWon(m) ? 'text-text' : 'text-muted'">{{ m.home.tag }}</span>
               <span class="tnum">
-                <span :class="homeWon(m) ? 'text-text' : 'text-faint'">{{ m.homeSeries ?? 0 }}</span><span class="text-faint">–</span><span
+                <span :class="homeWon(m) ? 'text-text' : 'text-faint'">{{ seriesScore(m, 'home') }}</span><span class="text-faint">–</span><span
                   :class="awayWon(m) ? 'text-text' : 'text-faint'"
-                  >{{ m.awaySeries ?? 0 }}</span
+                  >{{ seriesScore(m, 'away') }}</span
                 >
               </span>
               <span class="font-semibold" :class="awayWon(m) ? 'text-text' : 'text-muted'">{{ m.away.tag }}</span>
+              <span v-if="m.status === 'forfeit'" class="eyebrow text-[0.625rem] text-loss">FF</span>
             </span>
             <span class="sr-only">{{ srText(m) }}</span>
           </RouterLink>

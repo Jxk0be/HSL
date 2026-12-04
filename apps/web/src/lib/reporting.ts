@@ -24,6 +24,23 @@ export function forfeitScore(m: { forfeitTeamId: string | null; doubleForfeit?: 
   return m.doubleForfeit || m.forfeitTeamId === teamId ? 0 : SERIES_WINS
 }
 
+/** A side's series score for display: forfeits come out as 2–0 (forfeitScore), anything else as stored (0 when empty). */
+export function seriesScore(
+  m: {
+    status: string
+    homeSeries: number | null
+    awaySeries: number | null
+    forfeitTeamId: string | null
+    doubleForfeit?: boolean | null
+    home: { id: string }
+    away: { id: string }
+  },
+  side: 'home' | 'away',
+): number {
+  if (m.status === 'forfeit') return forfeitScore(m, m[side].id)
+  return (side === 'home' ? m.homeSeries : m.awaySeries) ?? 0
+}
+
 export const PLAYERS_PER_SIDE = 4
 export const MAX_SCREENSHOTS = 6
 export const LIMITS = { kills: 500, deaths: 500, score: 100_000, mapScore: 100_000 } as const

@@ -21,6 +21,7 @@ import { useToast } from '@/composables/useToast'
 import { weekLabel } from '@/lib/preseason'
 import { phaseLabel } from '@/lib/seasonPhase'
 import { formatLeagueTime } from '@/lib/time'
+import { seriesScore } from '@/lib/reporting'
 
 const d = useDashboard()
 const { auth } = d
@@ -296,7 +297,7 @@ const adminTiles = computed(() => {
           <li v-for="m in d.divisionResults.value" :key="m.id">
             <RouterLink :to="`/matches/${m.id}`" class="tnum flex items-center justify-between gap-2 py-2.5 font-heading link-hover">
               <span :class="m.winnerTeamId === m.home.id ? 'text-text' : 'text-muted'">{{ m.home.tag }}</span>
-              <span>{{ m.homeSeries ?? 0 }}–{{ m.awaySeries ?? 0 }}</span>
+              <span>{{ seriesScore(m, 'home') }}–{{ seriesScore(m, 'away') }}<span v-if="m.status === 'forfeit'" class="ml-1.5 text-xs text-loss">FF</span></span>
               <span :class="m.winnerTeamId === m.away.id ? 'text-text' : 'text-muted'">{{ m.away.tag }}</span>
             </RouterLink>
           </li>

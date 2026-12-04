@@ -150,3 +150,19 @@ describe('forfeitScore', () => {
     expect(forfeitScore(m, 'b')).toBe(0)
   })
 })
+
+describe('seriesScore', () => {
+  const base = { home: { id: 'h' }, away: { id: 'a' }, homeSeries: null, awaySeries: null, forfeitTeamId: null, doubleForfeit: false }
+  it('shows a forfeit as 2–0 for the team that did not forfeit', async () => {
+    const { seriesScore } = await import('../reporting')
+    const m = { ...base, status: 'forfeit', forfeitTeamId: 'h' }
+    expect([seriesScore(m, 'home'), seriesScore(m, 'away')]).toEqual([0, 2])
+  })
+  it('shows a double forfeit as 0–0 and a played series as stored', async () => {
+    const { seriesScore } = await import('../reporting')
+    expect(seriesScore({ ...base, status: 'forfeit', doubleForfeit: true }, 'away')).toBe(0)
+    const played = { ...base, status: 'confirmed', homeSeries: 2, awaySeries: 1 }
+    expect([seriesScore(played, 'home'), seriesScore(played, 'away')]).toEqual([2, 1])
+    expect(seriesScore({ ...base, status: 'scheduled' }, 'home')).toBe(0)
+  })
+})

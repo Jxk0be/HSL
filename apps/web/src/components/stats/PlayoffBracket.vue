@@ -6,6 +6,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import { buildBracket, champion, type BracketMatchIn } from '@/lib/bracket'
+import { SERIES_WINS } from '@/lib/reporting'
 
 /** One division's playoff bracket: champion banner, then the rounds side by side. */
 const props = defineProps<{
@@ -20,7 +21,9 @@ const rounds = computed(() => buildBracket(props.matches, props.size))
 const winner = computed(() => champion(rounds.value))
 
 type Side = 'home' | 'away'
-const score = (m: BracketMatchIn, side: Side) => (side === 'home' ? m.homeSeries : m.awaySeries)
+// A forfeit stores no series: the team that went through shows 2 (SERIES_WINS), the other 0.
+const score = (m: BracketMatchIn, side: Side) =>
+  m.status === 'forfeit' ? (m.winnerTeamId === m[side].id ? SERIES_WINS : 0) : side === 'home' ? m.homeSeries : m.awaySeries
 const won = (m: BracketMatchIn, side: Side) => m.winnerTeamId !== null && m.winnerTeamId === m[side].id
 const lost = (m: BracketMatchIn, side: Side) => m.winnerTeamId !== null && m.winnerTeamId !== m[side].id
 </script>
