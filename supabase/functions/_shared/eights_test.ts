@@ -1,5 +1,5 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1'
-import { disputeAlert, leaderboardEmbed, matchPost, queueBoard, resolvedAlert, type EightsMatch } from './eights.ts'
+import { disputeAlert, leaderboardEmbed, matchPost, methodWinner, pickTeam, queueBoard, resolvedAlert, teamRating, type EightsMatch } from './eights.ts'
 import { parseCustomId } from './interactions.ts'
 
 const player = (n: number) => ({ userId: `u${n}`, name: `Player${n}`, discordId: `${1000 + n}` })
@@ -62,11 +62,20 @@ Deno.test('while voting the post has one button per mode, the tally and the clos
       },
     }),
   )
-  assertEquals(buttons(p), ['eights:vote:m1:hp', 'eights:vote:m1:snd', 'eights:vote:m1:hj', 'eights:cancel:m1'])
+  assertEquals(buttons(p), [
+    'eights:team:m1:balanced',
+    'eights:team:m1:random',
+    'eights:team:m1:captains',
+    'eights:vote:m1:hp',
+    'eights:vote:m1:snd',
+    'eights:vote:m1:hj',
+    'eights:cancel:m1',
+  ])
   const d = p.embeds![0]!.description!
-  assert(d.includes('Mode: voting now'))
+  assert(d.includes('Teams and mode: voting now'))
   assert(d.includes('<t:1795636920:R>'))
-  assert(d.includes('Votes (4/8): Hardpoint **3** · Search & Destroy **1** · Hijack **0**'))
+  assert(d.includes('Mode (4/8): Hardpoint **3** · Search & Destroy **1** · Hijack **0**'))
+  assert(d.includes('Teams (0/8): Balanced **0** · Random **0** · Captains **0**'))
 })
 
 Deno.test('dispute alert shows who said what and has settle buttons; resolved alert drops them', () => {
@@ -85,13 +94,69 @@ Deno.test('dispute alert shows who said what and has settle buttons; resolved al
   assert(r.embeds![0]!.description!.includes('canceled the match'))
 })
 
-Deno.test('leaderboard ranks with medals and handles an empty board', () => {
+Deno.test('leaderboard ranks by win % with W–L and Elo, and lists who is not ranked yet', () => {
   const p = leaderboardEmbed([
-    { name: 'A', discordId: null, wins: 3, losses: 1, played: 4, winPct: 75 },
-    { name: 'B', discordId: null, wins: 2, losses: 0, played: 2, winPct: 100 },
+    { name: 'A', discordId: null, wins: 5, losses: 1, played: 6, winPct: 83.3, rating: 1064, ranked: true },
+    { name: 'B', discordId: null, wins: 3, losses: 2, played: 5, winPct: 60, rating: 1012, ranked: true },
+    { name: 'C', discordId: null, wins: 2, losses: 0, played: 2, winPct: 100, rating: 1040, ranked: false },
   ])
-  assert(p.embeds![0]!.description!.includes('🥇 A · **3W** 1L · 75%'))
+  const d = p.embeds![0]!.description!
+  assert(d.includes('🥇 A · **83.3%** · 5W 1L · 1064 Elo'))
+  assert(d.includes('🥈 B · **60%**'))
+  assert(d.includes('**Not ranked yet** (games played): C (2)'))
+  assert(!d.includes('🥉'))
   assertEquals(leaderboardEmbed([]).embeds![0]!.description, 'No confirmed 8s matches yet.')
+  const none = leaderboardEmbed([{ name: 'C', discordId: null, wins: 1, losses: 0, played: 1, winPct: 100, rating: 1024, ranked: false }])
+  assert(none.embeds![0]!.description!.includes('Nobody has played enough games yet.'))
+})
+
+Deno.test('team method vote: a single top method wins, ties and no votes are Balanced', () => {
+  assertEquals(methodWinner([{ method: 'balanced', votes: 0 }, { method: 'random', votes: 0 }, { method: 'captains', votes: 0 }]), 'balanced')
+  assertEquals(methodWinner([{ method: 'balanced', votes: 2 }, { method: 'random', votes: 3 }, { method: 'captains', votes: 3 }]), 'balanced')
+  assertEquals(methodWinner([{ method: 'balanced', votes: 1 }, { method: 'random', votes: 3 }, { method: 'captains', votes: 4 }]), 'captains')
+  assertEquals([0, 1, 2, 3, 4, 5].map(pickTeam).join(''), 'abbaab')
+})
+
+Deno.test('the draft shows whose pick it is, one button per player left and the team Elo', () => {
+  const pool = [5, 6, 7, 8, 9, 10].map((n) => ({ ...player(n), rating: 1100 - n * 10 }))
+  const p = matchPost(
+    match({
+      status: 'drafting',
+      teamMethod: 'captains',
+      teamA: [{ ...player(2), rating: 1050 }],
+      teamB: [{ ...player(1), rating: 1080 }],
+      pool,
+      draft: { picking: 'a', captainA: 'u2', captainB: 'u1', endsAt: '2026-11-25T20:02:30Z' },
+    }),
+  )
+  const d = p.embeds![0]!.description!
+  assert(d.includes('Teams: Captains'))
+  assert(d.includes('**Now picking: Team A** · **Player2** <@1002>, closes <t:1795636950:R>'))
+  assertEquals(buttons(p), [...pool.map((x) => `eights:pick:m1:${x.userId}`), 'eights:cancel:m1'])
+  // 6 players: a row of 5, a row of 1, then the cancel row.
+  // deno-lint-ignore no-explicit-any
+  assertEquals((p.components as any[]).map((r) => r.components.length), [5, 1, 1])
+  assert(p.embeds![0]!.fields![0]!.name.endsWith('Elo 1050'))
+  assert(p.embeds![0]!.fields![0]!.value.startsWith('🧢 '))
+  assertEquals(p.embeds![0]!.fields![2]!.name, 'Still to pick · Elo')
+  // Pings everyone, pool included.
+  assertEquals(p.allowed_mentions!.users!.length, 8)
+})
+
+Deno.test("a confirmed match shows each player's Elo change and the team averages", () => {
+  const p = matchPost(
+    match({
+      status: 'confirmed',
+      winner: 'a',
+      teamMethod: 'balanced',
+      teamA: [1, 2, 3, 4].map((n) => ({ ...player(n), rating: 1000, ratingChange: 24 })),
+      teamB: [5, 6, 7, 8].map((n) => ({ ...player(n), rating: 1000, ratingChange: -24 })),
+    }),
+  )
+  const d = p.embeds![0]!.description!
+  assert(d.includes('Elo: Team A +24 · Team B −24'))
+  assert(p.embeds![0]!.fields![1]!.value.includes('**Player5** <@1005> · 1000 (−24)'))
+  assertEquals(teamRating([{ ...player(1), rating: 1000 }, { ...player(2), rating: 1011 }]), 1006)
 })
 
 Deno.test('cancel requests show on the post and the button; a vote cancel says so and offers Queue again', () => {

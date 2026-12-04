@@ -94,7 +94,7 @@ bot makes those in step 8.
 |                     | 🔊 Admin (private)               | staff                                                                              | —                     |
 | **8s**              | #lf-8s                           | 🤖 queue post (Join / Leave / Leaderboard) and a post per match; players can chat  | #lf-8s                |
 |                     | 🔊 8s Waiting Room               | queued players wait here so the bot can move them                                  | —                     |
-|                     | 🔊 8s Team A                     | 🤖 Team A is moved here when a match starts                                        | 🔊 8s Team A          |
+|                     | 🔊 8s Team A                     | 🤖 Team A is moved here once teams are set                                         | 🔊 8s Team A          |
 |                     | 🔊 8s Team B                     | 🤖 Team B is moved here                                                            | 🔊 8s Team B          |
 | **TEAM CHANNELS**   | created by the bot               | 🤖 a private text + voice channel per approved team                                | —                     |
 

@@ -2,7 +2,9 @@
  * 8s (casual 4v4 pick-ups) messages. Pure builders, tested in eights_test.ts; the I/O is in
  * eights_flow.ts. Buttons ("feature:action:id"):
  *   eights:join / eights:leave / eights:board   queue board in #lf-8s (join is also "Queue again")
- *   eights:vote:<matchId>:<modeId>              a player votes for the mode (2 minutes)
+ *   eights:team:<matchId>:<method>              a player votes how teams are made (balanced|random|captains)
+ *   eights:vote:<matchId>:<modeId>              a player votes for the mode (same 2 minutes)
+ *   eights:pick:<matchId>:<userId>              the captain whose turn it is drafts a player
  *   eights:cancel:<matchId>                     a player requests (or withdraws) a cancel; 5 of 8 cancels
  *   eights:won:<matchId>:<a|b>                  a player in the match reports the winner
  *   eights:fix:<matchId>:<a|b|cancel>           HSL Staff settles a disputed match
@@ -15,14 +17,42 @@ export const QUEUE_SIZE = 8
 export const REPORTS_PER_TEAM = 2
 /** Players (of 8) who must press Request cancel to cancel a match. */
 export const CANCEL_VOTES = 5
+/** Confirmed games before a player is ranked on the leaderboard (SQL eights_min_games). */
+export const MIN_GAMES = 5
+/** Seconds a captain has for each pick (SQL eights_pick_seconds). */
+export const PICK_SECONDS = 30
+/** Ranked rows shown by /8s leaderboard. */
+export const BOARD_ROWS = 15
 
 export type Team = 'a' | 'b'
-export type EightsStatus = 'voting' | 'live' | 'confirmed' | 'disputed' | 'cancelled'
+export type EightsStatus = 'voting' | 'drafting' | 'live' | 'confirmed' | 'disputed' | 'cancelled'
+export type TeamMethod = 'balanced' | 'random' | 'captains'
+
+export const TEAM_METHODS: { method: TeamMethod; label: string; blurb: string }[] = [
+  { method: 'balanced', label: '⚖️ Balanced', blurb: 'split by Elo so both teams are as even as possible' },
+  { method: 'random', label: '🎲 Random', blurb: 'a straight shuffle' },
+  { method: 'captains', label: '🧢 Captains', blurb: 'the two highest-rated players draft the rest' },
+]
+export const methodName = (m: TeamMethod) => ({ balanced: 'Balanced', random: 'Random', captains: 'Captains' })[m]
+
+/** Draft order by pick number (0-based), mirrors SQL eights_pick_team: A B B A A, the last to B. */
+export const pickTeam = (n: number): Team => (['a', 'b', 'b', 'a', 'a', 'b'] as const)[n] ?? 'b'
+
+/** Mirrors SQL eights_vote_method: a single top method wins; a tie or no votes → balanced. */
+export function methodWinner(options: MethodOption[]): TeamMethod {
+  const max = Math.max(0, ...options.map((o) => o.votes))
+  const top = options.filter((o) => o.votes === max && max > 0)
+  return top.length === 1 ? top[0]!.method : 'balanced'
+}
 
 export interface EightsPlayer {
   userId: string
   name: string
   discordId: string | null
+  /** Elo going into the match (before the result), or the current one while it's open. */
+  rating?: number
+  /** Elo change from this match once it's confirmed. */
+  ratingChange?: number | null
 }
 
 export interface EightsMatch {
@@ -34,10 +64,15 @@ export interface EightsMatch {
   modeName: string | null
   teamA: EightsPlayer[]
   teamB: EightsPlayer[]
+  /** Players without a team yet (voting, or left in the draft), highest Elo first. */
+  pool?: EightsPlayer[]
+  teamMethod?: TeamMethod | null
   /** Who reported which winner (for the reports count and the admin alert). */
   reports: { userId: string; team: Team; winner: Team }[]
-  /** While voting: when it closes and the modes on offer with their vote counts. */
-  vote?: { endsAt: string; options: VoteOption[] }
+  /** While voting: when it closes and the options with their vote counts. */
+  vote?: { endsAt: string; options: VoteOption[]; methods?: MethodOption[] }
+  /** While drafting: whose pick it is and when it times out. */
+  draft?: { picking: Team; captainA: string | null; captainB: string | null; endsAt: string | null }
   /** How many players pressed Request cancel. */
   cancelRequests?: number
   /** Canceled by the players' vote (true) or by an admin (false). */
@@ -50,6 +85,11 @@ export interface VoteOption {
   votes: number
 }
 
+export interface MethodOption {
+  method: TeamMethod
+  votes: number
+}
+
 export interface LeaderboardRow {
   name: string
   discordId: string | null
@@ -57,13 +97,32 @@ export interface LeaderboardRow {
   losses: number
   played: number
   winPct: number
+  rating: number
+  ranked: boolean
 }
 
 export const teamLabel = (t: Team) => (t === 'a' ? 'Team A' : 'Team B')
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '±0')
+const relTime = (iso: string) => `<t:${Math.floor(Date.parse(iso) / 1000)}:R>`
 // Name first: these mentions don't ping, so Discord may show "@unknown-user" for the mention alone.
 const who = (p: EightsPlayer) => (p.discordId ? `**${p.name}** <@${p.discordId}>` : `**${p.name}**`)
+const elo = (p: EightsPlayer) =>
+  p.rating === undefined ? '' : ` · ${p.rating}${p.ratingChange != null ? ` (${signed(p.ratingChange)})` : ''}`
+const line = (p: EightsPlayer) => `${who(p)}${elo(p)}`
 const button = (style: 1 | 2 | 3 | 4, label: string, custom_id: string) => ({ type: 2, style, label, custom_id })
 const row = (...components: unknown[]) => ({ type: 1, components })
+
+/** Average Elo of a side (rounded), or null if the ratings aren't known. */
+export function teamRating(players: EightsPlayer[]): number | null {
+  const r = players.map((p) => p.rating).filter((x): x is number => typeof x === 'number')
+  return r.length ? Math.round(r.reduce((a, b) => a + b, 0) / r.length) : null
+}
+
+/** Average Elo change of a side after a confirmed match, or null before. */
+export function teamChange(players: EightsPlayer[]): number | null {
+  const c = players.map((p) => p.ratingChange).filter((x): x is number => typeof x === 'number')
+  return c.length ? Math.round(c.reduce((a, b) => a + b, 0) / c.length) : null
+}
 
 /** The pinned queue post in #lf-8s, redrawn whenever someone joins or leaves. */
 export function queueBoard(queue: EightsPlayer[]): MessagePayload {
@@ -73,11 +132,12 @@ export function queueBoard(queue: EightsPlayer[]): MessagePayload {
       halEmbed({
         title: `8s queue · ${queue.length}/${QUEUE_SIZE}`,
         description:
-          `Press **Join queue**, then hop in **🔊 8s Waiting Room**. At ${QUEUE_SIZE} players I shuffle everyone into ` +
-          `Team A and Team B and move you into your team's voice channel. Then you have 2 minutes to vote for ` +
-          `the mode, and I pick a random map for the winner.\n\n` +
+          `Press **Join queue**, then hop in **🔊 8s Waiting Room**. At ${QUEUE_SIZE} players you get 2 minutes to vote ` +
+          `on how teams are made (**Balanced** by Elo, **Random** or **Captains** who draft) and on the mode. ` +
+          `I pick a random map for the mode, then move everyone into their team's voice channel.\n\n` +
           `After the game, press who won on the match post: ${REPORTS_PER_TEAM} players from each team need to agree. ` +
-          `If the reports don't match, an admin decides. Anyone with a HSL account and their Activision ID on it can play. ` +
+          `If the reports don't match, an admin decides. Wins move your Elo; the leaderboard ranks by win % ` +
+          `once you've played ${MIN_GAMES} games. Anyone with a HSL account and their Activision ID on it can play. ` +
           `Queue spots expire after 2 hours.`,
         fields: [{ name: 'In the queue', value: list }],
       }),
@@ -97,25 +157,47 @@ export function reportCounts(m: EightsMatch): Record<Team, number> {
 }
 
 function statusLine(m: EightsMatch): string {
-  const line = mainStatus(m)
+  const text = mainStatus(m)
   const n = m.cancelRequests ?? 0
-  if ((m.status === 'voting' || m.status === 'live') && n > 0) {
-    return `${line}\nCancel requests: **${n}/${CANCEL_VOTES}**`
+  if ((m.status === 'voting' || m.status === 'drafting' || m.status === 'live') && n > 0) {
+    return `${text}\nCancel requests: **${n}/${CANCEL_VOTES}**`
   }
-  return line
+  return text
+}
+
+const captainOf = (m: EightsMatch, t: Team) => {
+  const id = t === 'a' ? m.draft?.captainA : m.draft?.captainB
+  return [...m.teamA, ...m.teamB].find((p) => p.userId === id) ?? null
 }
 
 function mainStatus(m: EightsMatch): string {
   const c = reportCounts(m)
   switch (m.status) {
     case 'voting': {
-      const closes = m.vote ? `<t:${Math.floor(Date.parse(m.vote.endsAt) / 1000)}:R>` : 'soon'
+      const closes = m.vote ? relTime(m.vote.endsAt) : 'soon'
       const options = m.vote?.options ?? []
-      const cast = options.reduce((n, o) => n + o.votes, 0)
+      const methods = m.vote?.methods ?? TEAM_METHODS.map((t) => ({ method: t.method, votes: 0 }))
+      const modeCast = options.reduce((n, o) => n + o.votes, 0)
+      const teamCast = methods.reduce((n, o) => n + o.votes, 0)
       return (
-        `🗳️ **Vote for the mode.** Voting closes ${closes}, or as soon as all 8 have voted. Most votes wins ` +
-        `(ties are random), then I pick a random map for it. You can change your vote until it closes.\n` +
-        `Votes (${cast}/8): ${options.map((o) => `${o.name} **${o.votes}**`).join(' · ') || 'none yet'}`
+        `🗳️ **Vote on how teams are made and on the mode.** Voting closes ${closes}, or as soon as all 8 have ` +
+        `voted on both. You can change your votes until then.\n` +
+        TEAM_METHODS.map((t) => `${t.label}: ${t.blurb}.`).join('\n') +
+        `\nMost votes wins: a tie on teams means Balanced, a tie on mode is random, then I pick a random map.\n\n` +
+        `Teams (${teamCast}/8): ${methods.map((o) => `${methodName(o.method)} **${o.votes}**`).join(' · ')}\n` +
+        `Mode (${modeCast}/8): ${options.map((o) => `${o.name} **${o.votes}**`).join(' · ') || 'none yet'}`
+      )
+    }
+    case 'drafting': {
+      const t = m.draft?.picking ?? 'a'
+      const cap = captainOf(m, t)
+      const first = captainOf(m, 'a')
+      const closes = m.draft?.endsAt ? `, closes ${relTime(m.draft.endsAt)}` : ''
+      return (
+        `🧢 **Captains draft.** ${first ? who(first) : 'Team A'} (lower Elo) picks first, then the order goes ` +
+        `B, B, A, A and the last player goes to Team B. Each pick has ${PICK_SECONDS} seconds; when time runs out ` +
+        `I pick the highest-rated player left.\n\n` +
+        `**Now picking: ${teamLabel(t)}** · ${cap ? who(cap) : 'the captain'}${closes}.`
       )
     }
     case 'live':
@@ -123,8 +205,12 @@ function mainStatus(m: EightsMatch): string {
         `When you're done, press who won. ${REPORTS_PER_TEAM} players from each team need to report.\n` +
         `Reports: Team A ${Math.min(c.a, REPORTS_PER_TEAM)}/${REPORTS_PER_TEAM} · Team B ${Math.min(c.b, REPORTS_PER_TEAM)}/${REPORTS_PER_TEAM}`
       )
-    case 'confirmed':
-      return `🏆 **${teamLabel(m.winner!)} won.** It counts on the 8s leaderboard.`
+    case 'confirmed': {
+      const a = teamChange(m.teamA)
+      const b = teamChange(m.teamB)
+      const changes = a !== null && b !== null ? `\nElo: Team A ${signed(a)} · Team B ${signed(b)}` : ''
+      return `🏆 **${teamLabel(m.winner!)} won.** It counts on the 8s leaderboard.${changes}`
+    }
     case 'disputed':
       return "The reports don't match. An admin has been pinged and will decide the result."
     case 'cancelled':
@@ -134,30 +220,44 @@ function mainStatus(m: EightsMatch): string {
   }
 }
 
-const teamField = (m: EightsMatch, t: Team) => ({
-  name: `${m.winner === t ? '🏆 ' : ''}${teamLabel(t)} · 🔊 8s ${teamLabel(t)}`,
-  value: (t === 'a' ? m.teamA : m.teamB).map(who).join('\n') || '—',
-  inline: true,
-})
+const teamField = (m: EightsMatch, t: Team) => {
+  const players = t === 'a' ? m.teamA : m.teamB
+  const avg = teamRating(players)
+  const cap = m.draft || m.teamMethod === 'captains' ? (t === 'a' ? m.draft?.captainA : m.draft?.captainB) : null
+  return {
+    name: `${m.winner === t ? '🏆 ' : ''}${teamLabel(t)} · 🔊 8s ${teamLabel(t)}${avg !== null ? ` · Elo ${avg}` : ''}`,
+    value: players.map((p) => `${p.userId === cap ? '🧢 ' : ''}${line(p)}`).join('\n') || '—',
+    inline: true,
+  }
+}
+
+function fields(m: EightsMatch) {
+  if (m.status === 'voting') {
+    return [{ name: 'Players · Elo', value: (m.pool ?? []).map(line).join('\n') || '—' }]
+  }
+  const out = [teamField(m, 'a'), teamField(m, 'b')]
+  if (m.status === 'drafting') out.push({ name: 'Still to pick · Elo', value: (m.pool ?? []).map(line).join('\n') || '—', inline: false })
+  return out
+}
 
 /** The match post in #lf-8s. Pings the 8 players when first sent; later edits don't ping again. */
 export function matchPost(m: EightsMatch): MessagePayload {
-  const ids = [...m.teamA, ...m.teamB].map((p) => p.discordId).filter((x): x is string => Boolean(x))
+  const all = [...m.teamA, ...m.teamB, ...(m.pool ?? [])]
+  const ids = all.map((p) => p.discordId).filter((x): x is string => Boolean(x))
   const setting =
     m.status === 'voting'
-      ? 'Mode: voting now'
-      : m.mapName && m.modeName
-        ? `**${m.modeName}** on **${m.mapName}**`
-        : 'Map and mode: your call'
+      ? 'Teams and mode: voting now'
+      : (m.mapName && m.modeName ? `**${m.modeName}** on **${m.mapName}**` : 'Map and mode: your call') +
+        (m.teamMethod ? ` · Teams: ${methodName(m.teamMethod)}` : '')
   return {
     content: ids.length ? `8s match #${m.number} is on: ${ids.map((id) => `<@${id}>`).join(' ')}` : `8s match #${m.number} is on.`,
     embeds: [
       halEmbed({
         title: `8s match #${m.number}`,
         description: `${setting}\n\n${statusLine(m)}`,
-        // Live keeps the brand red (halEmbed's default); passing color: undefined would clear it.
-        ...(m.status === 'live' || m.status === 'voting' ? {} : { color: m.status === 'confirmed' ? HAL_WIN : HAL_LOSS }),
-        fields: [teamField(m, 'a'), teamField(m, 'b')],
+        // Open matches keep the brand color (halEmbed's default); passing color: undefined would clear it.
+        ...(['voting', 'drafting', 'live'].includes(m.status) ? {} : { color: m.status === 'confirmed' ? HAL_WIN : HAL_LOSS }),
+        fields: fields(m),
       }),
     ],
     components: matchButtons(m),
@@ -168,14 +268,25 @@ export function matchPost(m: EightsMatch): MessagePayload {
 const cancelButton = (m: EightsMatch) =>
   button(4, `Request cancel (${m.cancelRequests ?? 0}/${CANCEL_VOTES})`, `eights:cancel:${m.id}`)
 
+const chunk = <T>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil(xs.length / n) }, (_, i) => xs.slice(i * n, i * n + n))
+
 function matchButtons(m: EightsMatch): unknown[] {
   switch (m.status) {
-    case 'voting':
-      // Discord allows 5 buttons per row.
+    case 'voting': {
+      const modes = (m.vote?.options ?? []).slice(0, 5).map((o) => button(1, o.name, `eights:vote:${m.id}:${o.modeId}`))
       return [
-        row(...(m.vote?.options ?? []).slice(0, 5).map((o) => button(1, o.name, `eights:vote:${m.id}:${o.modeId}`))),
+        row(...TEAM_METHODS.map((t) => button(2, t.label, `eights:team:${m.id}:${t.method}`))),
+        ...(modes.length ? [row(...modes)] : []),
         row(cancelButton(m)),
       ]
+    }
+    case 'drafting': {
+      // Discord allows 5 buttons per row and 80 characters per label; 6 players at most.
+      const picks = (m.pool ?? []).map((p) =>
+        button(1, `${p.name}${p.rating !== undefined ? ` · ${p.rating}` : ''}`.slice(0, 80), `eights:pick:${m.id}:${p.userId}`),
+      )
+      return [...chunk(picks, 5).map((r) => row(...r)), row(cancelButton(m))]
+    }
     case 'live':
       return [row(button(1, 'Team A won', `eights:won:${m.id}:a`), button(1, 'Team B won', `eights:won:${m.id}:b`), cancelButton(m))]
     default:
@@ -217,7 +328,7 @@ export function resolvedAlert(m: EightsMatch, adminName: string): MessagePayload
     embeds: [
       halEmbed({
         title: `8s match #${m.number}: settled`,
-        description: `${adminName} ${outcome}.`,
+        description: `${adminName} ${outcome}. Elo is recalculated to match.`,
         color: HAL_WIN,
         fields: [teamField(m, 'a'), teamField(m, 'b')],
       }),
@@ -226,17 +337,25 @@ export function resolvedAlert(m: EightsMatch, adminName: string): MessagePayload
   }
 }
 
+/** /8s leaderboard: ranked players by win % (with W–L and Elo), then who isn't ranked yet. */
 export function leaderboardEmbed(rows: LeaderboardRow[]): MessagePayload {
   const medal = ['🥇', '🥈', '🥉']
-  const lines = rows.map(
-    (r, i) => `${medal[i] ?? `**${i + 1}.**`} ${r.name} · **${r.wins}W** ${r.losses}L · ${r.winPct}%`,
+  const ranked = rows.filter((r) => r.ranked).slice(0, BOARD_ROWS)
+  const unranked = rows.filter((r) => !r.ranked)
+  const lines = ranked.map(
+    (r, i) => `${medal[i] ?? `**${i + 1}.**`} ${r.name} · **${r.winPct}%** · ${r.wins}W ${r.losses}L · ${r.rating} Elo`,
   )
+  const shown = unranked.slice(0, 20).map((r) => `${r.name} (${r.played})`)
+  const more = unranked.length > shown.length ? ` and ${unranked.length - shown.length} more` : ''
+  const notYet = unranked.length ? `\n\n**Not ranked yet** (games played): ${shown.join(', ')}${more}` : ''
   return {
     embeds: [
       halEmbed({
         title: '8s leaderboard',
-        description: lines.length
-          ? `Most wins first, then win %. Only confirmed matches count.\n\n${lines.join('\n')}`
+        description: rows.length
+          ? `Ranked by win %, then Elo. You need ${MIN_GAMES} confirmed games to be ranked.\n\n` +
+            (lines.join('\n') || 'Nobody has played enough games yet.') +
+            notYet
           : 'No confirmed 8s matches yet.',
       }),
     ],

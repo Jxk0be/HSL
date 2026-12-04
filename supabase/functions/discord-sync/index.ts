@@ -18,7 +18,8 @@ import { postAllGuides, siteUrl } from './guides.ts'
 import { postAnnouncementNow, postCustomAnnouncement, previewAnnouncements } from '../_shared/announcement_flow.ts'
 import type { AnnouncementKey } from '../_shared/announcements.ts'
 import { emptyStats, ensureSettings, fullResync, kickFromDiscord, logError, removeTeamDiscord, stripLeagueRoles, syncTeam, syncUser, type SyncEnv } from './sync.ts'
-import { refreshMatchPost } from '../_shared/eights_flow.ts'
+import { advanceMatch } from '../_shared/eights_flow.ts'
+import { loadChannels } from '../_shared/match_data.ts'
 import { syncServerMembers } from '../_shared/members_sync.ts'
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined
@@ -211,12 +212,16 @@ Deno.serve(async (req) => {
           await stripLeagueRoles(env, String(body.discord_id), settings)
           break
         }
-        case 'eights_votes_closed':
-          // pg_cron (eights_tick) closed 8s mode votes whose 2 minutes ran out: show the mode and map.
+        case 'eights_changed':
+        case 'eights_votes_closed': {
+          // pg_cron (eights_tick) closed 8s votes or timed-out draft picks: redraw the posts and move
+          // the players once their teams are final. (eights_votes_closed is the pre-draft name.)
+          const channels = await loadChannels(env.db)
           for (const id of (body.match_ids as string[] | undefined) ?? []) {
-            await refreshMatchPost(env.db, id).catch((err) => logError(env.db, action, { match_id: id }, err))
+            await advanceMatch(env.db, id, channels).catch((err) => logError(env.db, action, { match_id: id }, err))
           }
           break
+        }
         case 'audit_log':
           // Posting audit entries to #audit-log is a later step.
           break

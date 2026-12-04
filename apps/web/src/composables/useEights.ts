@@ -2,16 +2,33 @@ import { onScopeDispose, ref, watch } from 'vue'
 import { useDocumentVisibility } from '@vueuse/core'
 import { supabase } from '@/lib/supabase'
 
+export type EightsTeamMethod = 'balanced' | 'random' | 'captains'
+
 export interface EightsMatch {
   id: string
   number: number
-  status?: 'voting' | 'live'
+  status?: 'voting' | 'drafting' | 'live'
   mode: string | null
   map: string | null
   vote_ends_at?: string | null
   created_at?: string
   resolved_at?: string
   winner?: 'a' | 'b'
+  /** How teams were made (null while the vote is open). */
+  team_method?: EightsTeamMethod | null
+  /** While drafting: whose pick it is and when it times out. */
+  picking?: 'a' | 'b' | null
+  pick_ends_at?: string | null
+  captain_a?: string | null
+  captain_b?: string | null
+  /** Players without a team yet (voting, or left in the draft), highest Elo first. */
+  pool?: { name: string; rating: number }[]
+  /** Average Elo of each team (going into the match). */
+  rating_a?: number | null
+  rating_b?: number | null
+  /** Average Elo change of each team once confirmed. */
+  change_a?: number | null
+  change_b?: number | null
   team_a: string[]
   team_b: string[]
 }
@@ -22,13 +39,23 @@ export interface EightsLeader {
   losses: number
   played: number
   win_pct: number
+  rating: number
+  /** False until the player has min_games confirmed games ("Not ranked yet"). */
+  ranked: boolean
 }
 export interface EightsState {
   queue_count: number
   queue: string[]
+  min_games: number
   live: EightsMatch[]
   recent: EightsMatch[]
   leaderboard: EightsLeader[]
+}
+
+export const TEAM_METHOD_LABELS: Record<EightsTeamMethod, string> = {
+  balanced: 'Balanced',
+  random: 'Random',
+  captains: 'Captains',
 }
 
 const POLL_MS = 15_000

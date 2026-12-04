@@ -965,6 +965,8 @@ export type Database = {
       }
       eights_matches: {
         Row: {
+          captain_a: string | null
+          captain_b: string | null
           channel_id: string | null
           created_at: string
           id: string
@@ -974,14 +976,21 @@ export type Database = {
           mode_id: string | null
           mode_name: string | null
           number: number
+          pick_ends_at: string | null
+          pick_number: number
+          rated_at: string | null
           resolved_at: string | null
           resolved_by: string | null
           status: string
+          team_method: string | null
+          teams_moved_at: string | null
           vote_ends_at: string | null
           winner: string | null
         }
         ComputedFields: never
         Insert: {
+          captain_a?: string | null
+          captain_b?: string | null
           channel_id?: string | null
           created_at?: string
           id?: string
@@ -991,13 +1000,20 @@ export type Database = {
           mode_id?: string | null
           mode_name?: string | null
           number?: never
+          pick_ends_at?: string | null
+          pick_number?: number
+          rated_at?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
           status?: string
+          team_method?: string | null
+          teams_moved_at?: string | null
           vote_ends_at?: string | null
           winner?: string | null
         }
         Update: {
+          captain_a?: string | null
+          captain_b?: string | null
           channel_id?: string | null
           created_at?: string
           id?: string
@@ -1007,13 +1023,60 @@ export type Database = {
           mode_id?: string | null
           mode_name?: string | null
           number?: never
+          pick_ends_at?: string | null
+          pick_number?: number
+          rated_at?: string | null
           resolved_at?: string | null
           resolved_by?: string | null
           status?: string
+          team_method?: string | null
+          teams_moved_at?: string | null
           vote_ends_at?: string | null
           winner?: string | null
         }
         Relationships: [
+          {
+            foreignKeyName: "eights_matches_captain_a_fkey"
+            columns: ["captain_a"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "eights_matches_captain_a_fkey"
+            columns: ["captain_a"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "eights_matches_captain_a_fkey"
+            columns: ["captain_a"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "eights_matches_captain_b_fkey"
+            columns: ["captain_b"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "eights_matches_captain_b_fkey"
+            columns: ["captain_b"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "eights_matches_captain_b_fkey"
+            columns: ["captain_b"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "eights_matches_map_id_fkey"
             columns: ["map_id"]
@@ -1054,18 +1117,24 @@ export type Database = {
       eights_players: {
         Row: {
           match_id: string
-          team: string
+          rating_before: number | null
+          rating_change: number | null
+          team: string | null
           user_id: string
         }
         ComputedFields: never
         Insert: {
           match_id: string
-          team: string
+          rating_before?: number | null
+          rating_change?: number | null
+          team?: string | null
           user_id: string
         }
         Update: {
           match_id?: string
-          team?: string
+          rating_before?: number | null
+          rating_change?: number | null
+          team?: string | null
           user_id?: string
         }
         Relationships: [
@@ -1137,6 +1206,50 @@ export type Database = {
           },
         ]
       }
+      eights_ratings: {
+        Row: {
+          games: number
+          rating: number
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          games?: number
+          rating?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          games?: number
+          rating?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eights_ratings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "eights_ratings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "eights_ratings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       eights_reports: {
         Row: {
           created_at: string
@@ -1163,6 +1276,36 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "eights_reports_match_id_user_id_fkey"
+            columns: ["match_id", "user_id"]
+            isOneToOne: true
+            referencedRelation: "eights_players"
+            referencedColumns: ["match_id", "user_id"]
+          },
+        ]
+      }
+      eights_team_votes: {
+        Row: {
+          created_at: string
+          match_id: string
+          method: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          match_id: string
+          method: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          match_id?: string
+          method?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eights_team_votes_match_id_user_id_fkey"
             columns: ["match_id", "user_id"]
             isOneToOne: true
             referencedRelation: "eights_players"
@@ -4733,8 +4876,28 @@ export type Database = {
           wins: number
         }[]
       }
+      eights_advance_due: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      eights_apply_rating: { Args: { p_match_id: string }; Returns: undefined }
+      eights_auto_pick: { Args: { p_match_id: string }; Returns: Json }
+      eights_best_split: { Args: { p_ratings: number[] }; Returns: number }
       eights_close_vote: { Args: { p_match_id: string }; Returns: boolean }
+      eights_draft_assign: {
+        Args: { p_match_id: string; p_player_id: string }
+        Returns: Json
+      }
+      eights_expected: {
+        Args: { p_opp: number; p_team: number }
+        Returns: number
+      }
+      eights_form_teams: {
+        Args: { p_match_id: string; p_method: string }
+        Returns: undefined
+      }
       eights_join: { Args: { p_user_id: string }; Returns: Json }
+      eights_k: { Args: { p_games: number }; Returns: number }
       eights_leaderboard: {
         Args: { p_limit?: number }
         Returns: {
@@ -4742,13 +4905,26 @@ export type Database = {
           losses: number
           name: string
           played: number
+          ranked: boolean
+          rating: number
           user_id: string
           win_pct: number
           wins: number
         }[]
       }
       eights_leave: { Args: { p_user_id: string }; Returns: boolean }
+      eights_min_games: { Args: Record<PropertyKey, never>; Returns: number }
+      eights_pick: {
+        Args: { p_match_id: string; p_player_id: string; p_user_id: string }
+        Returns: Json
+      }
+      eights_pick_seconds: { Args: Record<PropertyKey, never>; Returns: number }
+      eights_pick_team: { Args: { p_pick: number }; Returns: string }
       eights_public_state: { Args: Record<PropertyKey, never>; Returns: Json }
+      eights_recompute_ratings: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       eights_report: {
         Args: { p_match_id: string; p_user_id: string; p_winner: string }
         Returns: Json
@@ -4761,11 +4937,17 @@ export type Database = {
         Args: { p_actor: string; p_match_id: string; p_winner: string }
         Returns: undefined
       }
+      eights_start_rating: { Args: Record<PropertyKey, never>; Returns: number }
+      eights_team_vote: {
+        Args: { p_match_id: string; p_method: string; p_user_id: string }
+        Returns: Json
+      }
       eights_tick: { Args: Record<PropertyKey, never>; Returns: undefined }
       eights_vote: {
         Args: { p_match_id: string; p_mode_id: string; p_user_id: string }
         Returns: Json
       }
+      eights_vote_method: { Args: { p_match_id: string }; Returns: string }
       eights_vote_modes: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4773,6 +4955,7 @@ export type Database = {
           name: string
         }[]
       }
+      eights_votes_complete: { Args: { p_match_id: string }; Returns: boolean }
       eligible_checkin_players: {
         Args: { p_match_id: string; p_team_id: string }
         Returns: {

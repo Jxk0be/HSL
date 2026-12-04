@@ -5,10 +5,24 @@
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { discordErrorCode, editMessage, moveMember, NOT_IN_VOICE, sendMessage } from './discord.ts'
-import { disputeAlert, matchPost, queueBoard, type EightsMatch, type EightsPlayer, type LeaderboardRow, type Team } from './eights.ts'
+import {
+  disputeAlert,
+  matchPost,
+  pickTeam,
+  queueBoard,
+  TEAM_METHODS,
+  type EightsMatch,
+  type EightsPlayer,
+  type LeaderboardRow,
+  type Team,
+  type TeamMethod,
+} from './eights.ts'
 import { reconcile } from './board_sync.ts'
 import { withAdminPing } from './admin_alerts.ts'
 import { loadStaffRoleId, type ChannelSettings } from './match_data.ts'
+
+/** SQL eights_start_rating(). */
+const START_RATING = 1000
 
 // deno-lint-ignore no-explicit-any
 const toPlayer = (userId: string, p: any): EightsPlayer => ({
@@ -28,13 +42,17 @@ export async function loadQueue(db: SupabaseClient): Promise<EightsPlayer[]> {
   return ((data ?? []) as any[]).map((r) => toPlayer(r.user_id, r.profile))
 }
 
-export async function loadEightsMatch(db: SupabaseClient, id: string): Promise<(EightsMatch & { channelId: string | null; messageId: string | null }) | null> {
+export type LoadedMatch = EightsMatch & { channelId: string | null; messageId: string | null }
+
+export async function loadEightsMatch(db: SupabaseClient, id: string): Promise<LoadedMatch | null> {
   const { data, error } = await db
     .from('eights_matches')
     .select(
       'id, number, status, winner, map_name, mode_name, channel_id, message_id, vote_ends_at, resolved_by, ' +
-        'players:eights_players(user_id, team, profile:profiles(activision_id, discord_username, discord_id)), ' +
-        'reports:eights_reports(user_id, winner), votes:eights_votes(mode_id), cancels:eights_cancel_requests(user_id)',
+        'team_method, captain_a, captain_b, pick_number, pick_ends_at, ' +
+        'players:eights_players(user_id, team, rating_before, rating_change, profile:profiles(activision_id, discord_username, discord_id, elo:eights_ratings(rating))), ' +
+        'reports:eights_reports(user_id, winner), votes:eights_votes(mode_id), team_votes:eights_team_votes(method), ' +
+        'cancels:eights_cancel_requests(user_id)',
     )
     .eq('id', id)
     .maybeSingle()
@@ -46,6 +64,15 @@ export async function loadEightsMatch(db: SupabaseClient, id: string): Promise<(
   const players = (m.players ?? []) as any[]
   const teamOf = new Map(players.map((p) => [p.user_id as string, p.team as Team]))
   const byName = (a: EightsPlayer, b: EightsPlayer) => a.name.localeCompare(b.name)
+  // deno-lint-ignore no-explicit-any
+  const rated = (p: any): EightsPlayer => {
+    const elo = Array.isArray(p.profile?.elo) ? p.profile.elo[0] : p.profile?.elo
+    return {
+      ...toPlayer(p.user_id, p.profile),
+      rating: p.rating_before ?? elo?.rating ?? START_RATING,
+      ratingChange: p.rating_change ?? null,
+    }
+  }
 
   let vote: EightsMatch['vote']
   if (m.status === 'voting') {
@@ -53,15 +80,23 @@ export async function loadEightsMatch(db: SupabaseClient, id: string): Promise<(
     if (modesError) throw modesError
     // deno-lint-ignore no-explicit-any
     const cast = ((m.votes ?? []) as any[]).map((v) => v.mode_id as string)
+    // deno-lint-ignore no-explicit-any
+    const methods = ((m.team_votes ?? []) as any[]).map((v) => v.method as TeamMethod)
     vote = {
       endsAt: m.vote_ends_at,
       // deno-lint-ignore no-explicit-any
       options: ((modes ?? []) as any[]).map((o) => ({ modeId: o.id, name: o.name, votes: cast.filter((id) => id === o.id).length })),
+      methods: TEAM_METHODS.map((t) => ({ method: t.method, votes: methods.filter((x) => x === t.method).length })),
     }
   }
 
   return {
     vote,
+    teamMethod: m.team_method ?? null,
+    draft:
+      m.status === 'drafting' || m.team_method === 'captains'
+        ? { picking: pickTeam(m.pick_number ?? 0), captainA: m.captain_a, captainB: m.captain_b, endsAt: m.pick_ends_at }
+        : undefined,
     cancelRequests: (m.cancels ?? []).length,
     // A vote cancel leaves resolved_by empty; an admin cancel records the admin.
     cancelledByVote: m.status === 'cancelled' && !m.resolved_by,
@@ -73,14 +108,18 @@ export async function loadEightsMatch(db: SupabaseClient, id: string): Promise<(
     modeName: m.mode_name,
     channelId: m.channel_id,
     messageId: m.message_id,
-    teamA: players.filter((p) => p.team === 'a').map((p) => toPlayer(p.user_id, p.profile)).sort(byName),
-    teamB: players.filter((p) => p.team === 'b').map((p) => toPlayer(p.user_id, p.profile)).sort(byName),
+    teamA: players.filter((p) => p.team === 'a').map(rated).sort(byName),
+    teamB: players.filter((p) => p.team === 'b').map(rated).sort(byName),
+    pool: players
+      .filter((p) => !p.team)
+      .map(rated)
+      .sort((a, b) => (b.rating ?? 0) - (a.rating ?? 0) || byName(a, b)),
     // deno-lint-ignore no-explicit-any
     reports: ((m.reports ?? []) as any[]).map((r) => ({ userId: r.user_id, team: teamOf.get(r.user_id) ?? 'a', winner: r.winner })),
   }
 }
 
-export async function loadLeaderboard(db: SupabaseClient, limit = 15): Promise<LeaderboardRow[]> {
+export async function loadLeaderboard(db: SupabaseClient, limit = 100): Promise<LeaderboardRow[]> {
   const { data, error } = await db.rpc('eights_leaderboard', { p_limit: limit })
   if (error) throw error
   // deno-lint-ignore no-explicit-any
@@ -91,6 +130,8 @@ export async function loadLeaderboard(db: SupabaseClient, limit = 15): Promise<L
     losses: Number(r.losses),
     played: Number(r.played),
     winPct: Number(r.win_pct),
+    rating: Number(r.rating),
+    ranked: Boolean(r.ranked),
   }))
 }
 
@@ -112,23 +153,28 @@ export async function refreshMatchPost(db: SupabaseClient, matchId: string): Pro
   return m
 }
 
-export interface StartResult {
-  match: EightsMatch
+export interface MoveResult {
   moved: number
   notInVoice: number
 }
 
 /**
- * A full queue became a match: post it in #lf-8s (pinging the 8) and move everyone who is in voice
- * into their team's channel. People not in voice just get the ping and join themselves.
+ * Teams are final (the vote or the draft is done): move everyone who is in voice into their team's
+ * channel, once per match (claimed with teams_moved_at). People not in voice join themselves.
+ * Returns null if the match isn't live yet or was already moved.
  */
-export async function startMatch(db: SupabaseClient, matchId: string, channels: ChannelSettings): Promise<StartResult | null> {
+export async function moveTeams(db: SupabaseClient, matchId: string, channels: ChannelSettings): Promise<MoveResult | null> {
+  const { data: claimed, error } = await db
+    .from('eights_matches')
+    .update({ teams_moved_at: new Date().toISOString() })
+    .eq('id', matchId)
+    .eq('status', 'live')
+    .is('teams_moved_at', null)
+    .select('id')
+  if (error) throw error
+  if (!claimed?.length) return null
   const m = await loadEightsMatch(db, matchId)
   if (!m) return null
-  if (channels.eights) {
-    const msg = await sendMessage(channels.eights, matchPost(m))
-    await db.from('eights_matches').update({ channel_id: channels.eights, message_id: msg.id }).eq('id', m.id)
-  }
 
   let moved = 0
   let notInVoice = 0
@@ -150,7 +196,29 @@ export async function startMatch(db: SupabaseClient, matchId: string, channels: 
       }
     }
   }
-  return { match: m, moved, notInVoice }
+  return { moved, notInVoice }
+}
+
+/** Redraws the post and, if the teams just became final, moves the players. */
+export async function advanceMatch(db: SupabaseClient, matchId: string, channels: ChannelSettings): Promise<EightsMatch | null> {
+  const m = await refreshMatchPost(db, matchId)
+  if (m?.status === 'live') await moveTeams(db, matchId, channels)
+  return m
+}
+
+/**
+ * A full queue became a match: post it in #lf-8s (pinging the 8). Teams come from the vote, so
+ * players are moved later (moveTeams), unless the vote was skipped and the match is already live.
+ */
+export async function startMatch(db: SupabaseClient, matchId: string, channels: ChannelSettings): Promise<EightsMatch | null> {
+  const m = await loadEightsMatch(db, matchId)
+  if (!m) return null
+  if (channels.eights) {
+    const msg = await sendMessage(channels.eights, matchPost(m))
+    await db.from('eights_matches').update({ channel_id: channels.eights, message_id: msg.id }).eq('id', m.id)
+  }
+  if (m.status === 'live') await moveTeams(db, matchId, channels)
+  return m
 }
 
 /** Pings HSL Staff in #admin-only with buttons to settle the match. */

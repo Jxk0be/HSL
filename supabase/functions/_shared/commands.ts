@@ -39,7 +39,7 @@ export const COMMANDS: CommandDefinition[] = [
     options: [
       { type: 1, name: 'join', description: 'Join the 8s queue' },
       { type: 1, name: 'leave', description: 'Leave the 8s queue' },
-      { type: 1, name: 'leaderboard', description: 'Most 8s wins (then win %)' },
+      { type: 1, name: 'leaderboard', description: 'Best 8s win % (with W–L and Elo)' },
     ],
   },
   {

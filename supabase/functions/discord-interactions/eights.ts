@@ -7,8 +7,26 @@ import { ephemeral, notLinkedReply, type Context, type Handler, type Reply } fro
 import { noticeEmbed } from '../_shared/embeds.ts'
 import { adminClient } from '../_shared/supabase.ts'
 import { loadChannels } from '../_shared/match_data.ts'
-import { leaderboardEmbed, resolvedAlert, teamLabel, QUEUE_SIZE, REPORTS_PER_TEAM, type Team } from '../_shared/eights.ts'
-import { alertAdmins, loadEightsMatch, loadLeaderboard, refreshMatchPost, refreshQueueBoard, startMatch } from '../_shared/eights_flow.ts'
+import {
+  leaderboardEmbed,
+  methodName,
+  resolvedAlert,
+  teamLabel,
+  QUEUE_SIZE,
+  REPORTS_PER_TEAM,
+  type EightsMatch,
+  type Team,
+  type TeamMethod,
+} from '../_shared/eights.ts'
+import {
+  advanceMatch,
+  alertAdmins,
+  loadEightsMatch,
+  loadLeaderboard,
+  refreshMatchPost,
+  refreshQueueBoard,
+  startMatch,
+} from '../_shared/eights_flow.ts'
 
 const readable = (error: { code?: string; message: string }, fallback: string) => (error.code === 'P0001' ? error.message : fallback)
 const notice = (text: string, tone: 'info' | 'success' | 'error' = 'info') => ({ embeds: [noticeEmbed(text, tone)] })
@@ -27,8 +45,11 @@ function join(userId: string): Reply {
 
     if (r.status === 'started' && r.match_id) {
       const started = await startMatch(db, r.match_id, channels)
-      const mine = started?.match.teamA.some((p) => p.userId === userId) ? 'a' : 'b'
-      return notice(`The queue filled: 8s match #${started?.match.number ?? ''} is on and you're on **${teamLabel(mine)}**. Vote for the mode on the match post: you have 2 minutes.`, 'success')
+      if (started && started.status !== 'voting') return notice(teamsReady(started, userId), 'success')
+      return notice(
+        `The queue filled: 8s match #${started?.number ?? ''} is on. Vote on the match post for how teams are made and the mode: you have 2 minutes.`,
+        'success',
+      )
     }
     const spot = `${r.count}/${QUEUE_SIZE}`
     return notice(
@@ -69,21 +90,77 @@ function report(userId: string, matchId: string, winner: Team): Reply {
   })
 }
 
+/** What a player hears once the teams are set (or the draft starts). */
+function teamsReady(m: EightsMatch, userId: string): string {
+  const setting = m.modeName && m.mapName ? `**${m.modeName}** on **${m.mapName}**` : 'map and mode: your call'
+  if (m.status === 'drafting') {
+    const caps = [...m.teamA, ...m.teamB]
+    const a = caps.find((p) => p.userId === m.draft?.captainA)?.name ?? 'Team A'
+    const b = caps.find((p) => p.userId === m.draft?.captainB)?.name ?? 'Team B'
+    return `Captains it is (${setting}): **${a}** and **${b}** draft now on the match post.`
+  }
+  const mine: Team | null = m.teamA.some((p) => p.userId === userId) ? 'a' : m.teamB.some((p) => p.userId === userId) ? 'b' : null
+  const how = m.teamMethod ? `${methodName(m.teamMethod)} teams` : 'Teams are set'
+  return `${how}, ${setting}.${mine ? ` You're on **${teamLabel(mine)}**.` : ''} GLHF!`
+}
+
+type VoteResult = { status: 'voted' | 'closed'; match_status: string }
+
+async function afterVote(userId: string, matchId: string, r: VoteResult, voted: (m: EightsMatch | null) => string) {
+  const db = adminClient()
+  const m =
+    r.status === 'closed'
+      ? await advanceMatch(db, matchId, await loadChannels(db))
+      : await refreshMatchPost(db, matchId)
+  if (r.status === 'closed' && m) return notice(`All 8 voted. ${teamsReady(m, userId)}`, 'success')
+  return notice(voted(m), 'success')
+}
+
 function vote(userId: string, matchId: string, modeId: string): Reply {
   return privately(async () => {
     const db = adminClient()
     const { data, error } = await db.rpc('eights_vote', { p_user_id: userId, p_match_id: matchId, p_mode_id: modeId })
     if (error) return notice(readable(error, 'Could not save your vote. Try again in a minute.'), 'error')
-    const r = data as { status: 'voted' | 'closed' }
-    const m = await refreshMatchPost(db, matchId).catch((err) => {
+    return await afterVote(userId, matchId, data as VoteResult, (m) => {
+      const picked = m?.vote?.options.find((o) => o.modeId === modeId)?.name
+      return `Voted${picked ? ` **${picked}**` : ''} for the mode. Vote on teams too; you can change either until voting closes.`
+    }).catch((err) => {
+      console.error('8s match post failed', err)
+      return notice('Vote saved.', 'success')
+    })
+  })
+}
+
+function teamVote(userId: string, matchId: string, method: TeamMethod): Reply {
+  return privately(async () => {
+    const db = adminClient()
+    const { data, error } = await db.rpc('eights_team_vote', { p_user_id: userId, p_match_id: matchId, p_method: method })
+    if (error) return notice(readable(error, 'Could not save your vote. Try again in a minute.'), 'error')
+    return await afterVote(
+      userId,
+      matchId,
+      data as VoteResult,
+      () => `Voted **${methodName(method)}** teams. Vote on the mode too; you can change either until voting closes.`,
+    ).catch((err) => {
+      console.error('8s match post failed', err)
+      return notice('Vote saved.', 'success')
+    })
+  })
+}
+
+function pick(userId: string, matchId: string, playerId: string): Reply {
+  return privately(async () => {
+    const db = adminClient()
+    const { data, error } = await db.rpc('eights_pick', { p_user_id: userId, p_match_id: matchId, p_player_id: playerId })
+    if (error) return notice(readable(error, 'Could not save your pick. Try again.'), 'error')
+    const r = data as { status: 'picked' | 'done'; team: Team }
+    const m = await advanceMatch(db, matchId, await loadChannels(db)).catch((err) => {
       console.error('8s match post failed', err)
       return null
     })
-    if (r.status === 'closed' && m) {
-      return notice(`All 8 voted: **${m.modeName ?? 'your call'}** on **${m.mapName ?? 'your call'}**. GLHF!`, 'success')
-    }
-    const picked = m?.vote?.options.find((o) => o.modeId === modeId)?.name
-    return notice(`Voted${picked ? ` **${picked}**` : ''}. You can change it until voting closes.`, 'success')
+    const name = m && [...m.teamA, ...m.teamB].find((p) => p.userId === playerId)?.name
+    const done = r.status === 'done' ? ' The draft is done: GLHF!' : ''
+    return notice(`You picked **${name ?? 'them'}** for **${teamLabel(r.team)}**.${done}`, 'success')
   })
 }
 
@@ -146,6 +223,12 @@ export const eightsButton: Handler = {
         return leave(profile.id)
       case 'vote':
         return choice ? vote(profile.id, matchId, choice) : ephemeral('Unknown button.', 'error')
+      case 'team':
+        return choice === 'balanced' || choice === 'random' || choice === 'captains'
+          ? teamVote(profile.id, matchId, choice)
+          : ephemeral('Unknown button.', 'error')
+      case 'pick':
+        return choice ? pick(profile.id, matchId, choice) : ephemeral('Unknown button.', 'error')
       case 'cancel':
         return requestCancel(profile.id, matchId)
       case 'won':

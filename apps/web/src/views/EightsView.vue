@@ -8,7 +8,7 @@ import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
 import { useReady } from '@/composables/useReady'
 import DiscordGlyph from '@/components/brand/DiscordGlyph.vue'
-import { useEights } from '@/composables/useEights'
+import { TEAM_METHOD_LABELS, useEights, type EightsMatch } from '@/composables/useEights'
 import { formatLocalTime } from '@/lib/time'
 import { site } from '@/config/site'
 
@@ -16,6 +16,18 @@ const { state, loading, error } = useEights()
 // Latched: later reloads (after an action, realtime) keep the content instead of re-showing the skeleton.
 const ready = useReady(() => loading.value)
 const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
+const ranked = computed(() => (state.value?.leaderboard ?? []).filter((l) => l.ranked))
+const unranked = computed(() => (state.value?.leaderboard ?? []).filter((l) => !l.ranked))
+const minGames = computed(() => state.value?.min_games ?? 5)
+
+const statusLabel = (m: EightsMatch) => (m.status === 'voting' ? 'Team & mode vote' : m.status === 'drafting' ? 'Captains draft' : 'Live')
+const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '±0')
+const side = (m: EightsMatch, t: 'a' | 'b') => ({
+  players: t === 'a' ? m.team_a : m.team_b,
+  rating: t === 'a' ? m.rating_a : m.rating_b,
+  change: t === 'a' ? m.change_a : m.change_b,
+  captain: t === 'a' ? m.captain_a : m.captain_b,
+})
 </script>
 
 <template>
@@ -23,7 +35,7 @@ const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
     <PageHeader
       eyebrow="8s"
       title="Pick-up 4v4s"
-      description="Casual 4v4s between league nights. Join the queue in Discord: at 8 players the bot splits two teams, the lobby votes on a mode, and you play. Anyone with a linked account and an Activision ID can play."
+      description="Casual 4v4s between league nights. Join the queue in Discord: at 8 players the lobby votes on how teams are made (Balanced by Elo, Random, or Captains who draft) and on a mode, and you play. Wins move your Elo. Anyone with a linked account and an Activision ID can play."
     >
       <template #actions>
         <a
@@ -62,19 +74,37 @@ const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
               <UiCard striped accent="neutral">
                 <div class="flex flex-wrap items-center justify-between gap-2">
                   <p class="font-heading text-xl">8s #{{ m.number }}</p>
-                  <UiBadge :variant="m.status === 'voting' ? 'accent' : 'live'">{{ m.status === 'voting' ? 'Mode vote' : 'Live' }}</UiBadge>
+                  <UiBadge :variant="m.status === 'live' ? 'live' : 'accent'">{{ statusLabel(m) }}</UiBadge>
                 </div>
                 <p v-if="m.status === 'voting' && m.vote_ends_at" class="mt-2 text-sm text-muted">
                   Vote closes in <UiCountdown :to="m.vote_ends_at" compact ended-label="now" />
                 </p>
-                <p v-else class="mt-2 text-sm text-muted">{{ m.mode }} · {{ m.map }}</p>
-                <div class="mt-4 grid grid-cols-2 gap-3 text-sm">
-                  <div v-for="side in (['a', 'b'] as const)" :key="side" class="border-l-2 border-line-strong bg-surface-2 p-3">
-                    <p class="eyebrow mb-2 text-faint">Team {{ side.toUpperCase() }}</p>
+                <p v-else class="mt-2 text-sm text-muted">
+                  {{ m.mode ?? 'Mode: their call' }}<template v-if="m.map"> · {{ m.map }}</template>
+                  <template v-if="m.team_method"> · {{ TEAM_METHOD_LABELS[m.team_method] }} teams</template>
+                </p>
+                <p v-if="m.status === 'drafting' && m.picking" class="mt-1 text-sm text-muted">
+                  Team {{ m.picking.toUpperCase() }} is picking<template v-if="m.pick_ends_at">
+                    · <UiCountdown :to="m.pick_ends_at" compact ended-label="now" /></template>
+                </p>
+                <div v-if="m.status !== 'voting'" class="mt-4 grid grid-cols-2 gap-3 text-sm">
+                  <div v-for="t in (['a', 'b'] as const)" :key="t" class="border-l-2 border-line-strong bg-surface-2 p-3">
+                    <p class="eyebrow mb-2 flex justify-between gap-2 text-faint">
+                      <span>Team {{ t.toUpperCase() }}</span>
+                      <span v-if="side(m, t).rating" class="tnum">Elo {{ side(m, t).rating }}</span>
+                    </p>
                     <ul class="flex flex-col gap-1">
-                      <li v-for="p in side === 'a' ? m.team_a : m.team_b" :key="p" class="truncate">{{ p }}</li>
+                      <li v-for="p in side(m, t).players" :key="p" class="truncate">
+                        {{ p }}<span v-if="p === side(m, t).captain" class="text-faint"> (captain)</span>
+                      </li>
                     </ul>
                   </div>
+                </div>
+                <div v-if="m.pool?.length" class="mt-3 text-sm">
+                  <p class="eyebrow mb-2 text-faint">{{ m.status === 'voting' ? 'Players · Elo' : 'Still to pick · Elo' }}</p>
+                  <ul class="flex flex-wrap gap-x-4 gap-y-1">
+                    <li v-for="p in m.pool" :key="p.name">{{ p.name }} <span class="tnum text-faint">{{ p.rating }}</span></li>
+                  </ul>
                 </div>
               </UiCard>
             </li>
@@ -92,10 +122,14 @@ const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
                   <span class="font-heading">8s #{{ m.number }} · {{ m.mode }} · {{ m.map }}</span>
                   <span v-if="m.resolved_at" class="text-xs text-muted">{{ formatLocalTime(m.resolved_at) }}</span>
                 </div>
+                <p v-if="m.team_method" class="mt-1 text-xs text-muted">{{ TEAM_METHOD_LABELS[m.team_method] }} teams</p>
                 <div class="mt-3 grid grid-cols-2 gap-3 text-sm">
-                  <p v-for="side in (['a', 'b'] as const)" :key="side" :class="m.winner === side ? 'text-text' : 'text-muted'">
-                    <span class="eyebrow mr-1" :class="m.winner === side ? 'text-win' : 'text-faint'">{{ m.winner === side ? 'Won' : 'Lost' }}</span>
-                    {{ (side === 'a' ? m.team_a : m.team_b).join(', ') }}
+                  <p v-for="t in (['a', 'b'] as const)" :key="t" :class="m.winner === t ? 'text-text' : 'text-muted'">
+                    <span class="eyebrow mr-1" :class="m.winner === t ? 'text-win' : 'text-faint'">{{ m.winner === t ? 'Won' : 'Lost' }}</span>
+                    {{ side(m, t).players.join(', ') }}
+                    <span v-if="side(m, t).change != null" class="tnum block text-xs text-faint">
+                      Elo {{ side(m, t).rating }} ({{ signed(side(m, t).change ?? 0) }})
+                    </span>
                   </p>
                 </div>
               </li>
@@ -105,26 +139,39 @@ const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
           <!-- Leaderboard -->
           <UiCard accent="neutral" as="section" aria-labelledby="lb8-title">
             <h2 id="lb8-title" class="eyebrow-line text-faint">Leaderboard</h2>
-            <p v-if="!state.leaderboard.length" class="mt-3 text-sm text-muted">No wins yet.</p>
+            <p class="mt-2 text-xs text-muted">Ranked by win %, then Elo. {{ minGames }} confirmed games to be ranked.</p>
+            <p v-if="!state.leaderboard.length" class="mt-3 text-sm text-muted">No confirmed matches yet.</p>
+            <p v-else-if="!ranked.length" class="mt-3 text-sm text-muted">Nobody has played {{ minGames }} games yet.</p>
             <table v-else class="mt-3 w-full text-sm">
-              <caption class="sr-only">8s leaderboard: most wins, then win percentage</caption>
+              <caption class="sr-only">8s leaderboard: win percentage, then Elo</caption>
               <thead>
                 <tr class="border-b border-line text-left">
                   <th scope="col" class="eyebrow py-2 text-faint">#</th>
                   <th scope="col" class="eyebrow py-2 text-faint">Player</th>
                   <th scope="col" class="eyebrow py-2 text-right text-faint">W–L</th>
                   <th scope="col" class="eyebrow py-2 text-right text-faint">Win %</th>
+                  <th scope="col" class="eyebrow py-2 pl-2 text-right text-faint">Elo</th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(l, i) in state.leaderboard" :key="l.user_id" class="border-b border-line last:border-b-0">
+                <tr v-for="(l, i) in ranked" :key="l.user_id" class="border-b border-line last:border-b-0">
                   <td class="tnum py-2 font-heading" :class="i === 0 ? 'text-text' : 'text-faint'">{{ i + 1 }}</td>
                   <td class="max-w-0 truncate py-2"><RouterLink :to="`/players/${l.user_id}`" class="link-hover">{{ l.name }}</RouterLink></td>
                   <td class="tnum py-2 text-right">{{ l.wins }}–{{ l.losses }}</td>
                   <td class="tnum py-2 text-right">{{ l.win_pct }}%</td>
+                  <td class="tnum py-2 pl-2 text-right text-muted">{{ l.rating }}</td>
                 </tr>
               </tbody>
             </table>
+            <details v-if="unranked.length" class="mt-4 text-sm">
+              <summary class="ring-focus cursor-pointer text-muted">Not ranked yet ({{ unranked.length }})</summary>
+              <ul class="mt-2 flex flex-col gap-1">
+                <li v-for="l in unranked" :key="l.user_id" class="flex justify-between gap-2">
+                  <RouterLink :to="`/players/${l.user_id}`" class="link-hover min-w-0 truncate">{{ l.name }}</RouterLink>
+                  <span class="tnum shrink-0 text-faint">{{ l.wins }}–{{ l.losses }} · {{ l.rating }}</span>
+                </li>
+              </ul>
+            </details>
           </UiCard>
         </div>
       </template>
