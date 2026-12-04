@@ -9,7 +9,8 @@ import { EMPTY_BREAKDOWN, type Breakdown } from '@/lib/playerStats'
 export type { LeaderboardKey, LeaderboardRow }
 
 export type StandingRow = Database['public']['Functions']['division_standings']['Returns'][number]
-export type PlayerStatRow = Database['public']['Views']['player_season_stats_v']['Row']
+export type PlayerStatRow = Database['public']['Functions']['player_seasons']['Returns'][number]
+export type TeamPlayerStat = Database['public']['Functions']['team_player_stats']['Returns'][number]
 
 /** Standings for a division (null = whole league), live-updated. */
 export function useStandings(
@@ -62,8 +63,8 @@ export function useDivisions(seasonId: MaybeRefOrGetter<string | null | undefine
 }
 
 /**
- * Every player on a season's leaderboard (season_leaderboard(): anyone with confirmed stats, a
- * confirmed check-in or an admin "incomplete data" flag), live-updated as results confirm.
+ * Every player on a season's leaderboard (season_leaderboard(): anyone with caster stats in a
+ * confirmed, non-preseason match), live-updated as results confirm.
  */
 export function useSeasonLeaderboard(seasonId: MaybeRefOrGetter<string | null | undefined>) {
   const rows = ref<LeaderboardRow[]>([])
@@ -77,7 +78,7 @@ export function useSeasonLeaderboard(seasonId: MaybeRefOrGetter<string | null | 
       return
     }
     const { data, error: err } = await supabase.rpc('season_leaderboard', { p_season_id: s })
-    // Generated types mark every column non-null; kd, avg_score and the team can be null.
+    // Generated types mark every column non-null; user_id and the team can be null.
     rows.value = (data ?? []) as unknown as LeaderboardRow[]
     error.value = err ? 'Could not load the leaderboard.' : null
     loading.value = false
@@ -96,7 +97,7 @@ export function useLeaderboards(seasonId: MaybeRefOrGetter<string | null | undef
   const boards = computed<Record<LeaderboardKey, LeaderboardRow[]>>(() => ({
     kd: topBy(rows.value, 'kd', limit),
     kills: topBy(rows.value, 'kills', limit),
-    avg_score: topBy(rows.value, 'avg_score', limit),
+    win_pct: topBy(rows.value, 'win_pct', limit),
   }))
   return { boards, loading }
 }
@@ -129,40 +130,20 @@ export function usePlayerStats(userId: MaybeRefOrGetter<string | null | undefine
       loading.value = false
       return
     }
-    const [{ data: stats }, { data: lines }] = await Promise.all([
-      supabase.from('player_season_stats_v').select('*').eq('user_id', id),
-      supabase
-        .from('player_map_stats')
-        .select(
-          'team_id, kills, deaths, map:match_maps!inner(match:matches!inner(id, status, scheduled_at, winner_team_id, home:teams!matches_home_team_id_fkey(id, name), away:teams!matches_away_team_id_fkey(id, name)))',
-        )
-        .eq('user_id', id),
+    const [{ data: stats }, { data: matches }] = await Promise.all([
+      supabase.rpc('player_seasons', { p_user_id: id }),
+      supabase.rpc('player_match_history', { p_user_id: id }),
     ])
     rows.value = stats ?? []
-    const byMatch = new Map<string, (typeof history.value)[number]>()
-    for (const l of (lines ?? []) as unknown as {
-      team_id: string
-      kills: number
-      deaths: number
-      map: { match: { id: string; status: string; scheduled_at: string; winner_team_id: string | null; home: { id: string; name: string }; away: { id: string; name: string } } }
-    }[]) {
-      const m = l.map.match
-      if (m.status !== 'confirmed') continue
-      const entry = byMatch.get(m.id) ?? {
-        matchId: m.id,
-        scheduledAt: m.scheduled_at,
-        opponent: m.home.id === l.team_id ? m.away.name : m.home.name,
-        won: m.winner_team_id ? m.winner_team_id === l.team_id : null,
-        kills: 0,
-        deaths: 0,
-        maps: 0,
-      }
-      entry.kills += l.kills
-      entry.deaths += l.deaths
-      entry.maps += 1
-      byMatch.set(m.id, entry)
-    }
-    history.value = [...byMatch.values()].sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt))
+    history.value = (matches ?? []).map((m) => ({
+      matchId: m.match_id,
+      scheduledAt: m.scheduled_at,
+      opponent: m.opponent ?? 'Opponent',
+      won: m.won,
+      kills: m.kills,
+      deaths: m.deaths,
+      maps: m.maps,
+    }))
     loading.value = false
   }
   watch(() => toValue(userId), () => {
@@ -198,6 +179,29 @@ export function useTeamRecord(teamId: MaybeRefOrGetter<string | null | undefined
     void load()
   }, { immediate: true })
   return { record, loading }
+}
+
+/** A team's players from caster stats (team page Stats tab), best K/D first. */
+export function useTeamPlayerStats(teamId: MaybeRefOrGetter<string | null | undefined>) {
+  const players = ref<TeamPlayerStat[]>([])
+  const loading = ref(true)
+  async function load() {
+    const id = toValue(teamId)
+    if (!id) {
+      loading.value = false
+      return
+    }
+    const { data } = await supabase.rpc('team_player_stats', { p_team_id: id })
+    // Generated types mark every column non-null; user_id and avatar_url can be null.
+    players.value = (data ?? []) as TeamPlayerStat[]
+    loading.value = false
+  }
+  useRealtime('team-player-stats', [{ table: 'matches' }], () => void load(), 1500)
+  watch(() => toValue(teamId), () => {
+    loading.value = true
+    void load()
+  }, { immediate: true })
+  return { players, loading }
 }
 
 /** A team's mode records for a season. */

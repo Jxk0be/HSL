@@ -59,6 +59,16 @@ Deno.test('top performer is best K/D with at least one map', () => {
   assertEquals(topPerformer([]), null)
 })
 
+Deno.test('top performer keeps unregistered players apart by their player key', () => {
+  // match_caster_stats gives every player a key (profile id, or m:<opaque id> before they sign in).
+  const top = topPerformer([
+    { userId: 'm:1', name: 'Guest', team: 'X', kills: 10, deaths: 10, mapId: '1' },
+    { userId: 'm:2', name: 'Guest', team: 'Y', kills: 30, deaths: 10, mapId: '1' },
+    { userId: 'm:1', name: 'Guest', team: 'X', kills: 10, deaths: 10, mapId: '2' },
+  ])
+  assertEquals(top, { name: 'Guest', team: 'Y', kills: 30, deaths: 10, maps: 1 })
+})
+
 Deno.test('reschedule and missing check-in messages', () => {
   const r = rescheduleMessage(match, 'requested', 'a', '2027-03-11T02:00:00.000Z', 'https://hsl.example')
   assertEquals(r.embeds![0]!.description!.includes('**Gatekeepers** requested a reschedule to <t:'), true)

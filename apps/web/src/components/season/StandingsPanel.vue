@@ -7,6 +7,7 @@ import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import { useReady } from '@/composables/useReady'
 import StandingsTable from '@/components/stats/StandingsTable.vue'
 import StatLeaderboard from '@/components/stats/StatLeaderboard.vue'
+import { formatWinPct } from '@/lib/leaderboard'
 import { useDivisions, useLeaderboards, useStandings } from '@/composables/useStats'
 
 const props = defineProps<{ seasonId: string; seasonName: string; playoffTeams: number }>()
@@ -49,7 +50,7 @@ const anyTies = computed(() => rows.value.some((r) => r.needs_admin_decision))
       <div class="grid gap-4 md:grid-cols-3">
         <StatLeaderboard title="K/D" :rows="boards.kd" :value="(r) => (r.kd ?? 0).toFixed(2)" />
         <StatLeaderboard title="Kills" :rows="boards.kills" :value="(r) => String(r.kills ?? 0)" />
-        <StatLeaderboard title="Avg score per map" :rows="boards.avg_score" :value="(r) => (r.avg_score ?? 0).toLocaleString()" />
+        <StatLeaderboard title="Map win %" :rows="boards.win_pct" :value="(r) => formatWinPct(r.win_pct)" />
       </div>
     </section>
   </UiLoadGate>

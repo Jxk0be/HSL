@@ -367,7 +367,7 @@ const sgTeamCard: TeamSummary = {
           :tabs="[
             { value: 'standings', label: 'Standings', count: 4 },
             { value: 'kd', label: 'K/D' },
-            { value: 'score', label: 'Avg score' },
+            { value: 'win', label: 'Win %' },
           ]"
         >
           <template #default="{ active }">

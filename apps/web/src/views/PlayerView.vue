@@ -68,8 +68,8 @@ const statSlots = computed(() => {
   const s = current.value
   return [
     { label: 'K/D', value: s?.kd != null ? Number(s.kd).toFixed(2) : '—' },
-    { label: '+/-', value: s?.plus_minus != null ? (s.plus_minus > 0 ? `+${s.plus_minus}` : String(s.plus_minus)) : '—' },
-    { label: 'Avg score', value: s?.avg_score != null ? s.avg_score.toLocaleString() : '—' },
+    { label: 'Kills', value: s ? String(s.kills) : '—' },
+    { label: 'Win %', value: s ? `${Number(s.win_pct).toFixed(1)}%` : '—' },
     { label: 'Maps played', value: s?.maps_played != null ? String(s.maps_played) : '—' },
   ]
 })
@@ -200,7 +200,7 @@ const statSlots = computed(() => {
                 <dd class="tnum mt-0.5">{{ record.seasons }}</dd>
               </div>
             </dl>
-            <p class="mt-3 text-xs text-muted">MVP means the top score in the match, both teams. Preseason doesn't count.</p>
+            <p class="mt-3 text-xs text-muted">Stats are entered by the league's casters. MVP means the best K/D in the match across both teams (2+ maps). Preseason doesn't count.</p>
             <div v-if="career.best_match" class="mt-4 border-t border-line pt-4 text-sm">
               <p class="eyebrow text-muted">Best match</p>
               <RouterLink :to="`/matches/${career.best_match.match_id}`" class="mt-1 block link-hover">
@@ -238,14 +238,14 @@ const statSlots = computed(() => {
           <div v-if="career.modes.length" class="grid gap-6 md:grid-cols-2">
             <UiCard v-for="group in groups" :key="group.title" eyebrow="All seasons" :title="group.title">
               <table class="w-full text-sm">
-                <caption class="sr-only">{{ group.title }}: maps played, K/D, average score and wins</caption>
+                <caption class="sr-only">{{ group.title }}: maps played, K/D, maps won and win percentage</caption>
                 <thead>
                   <tr class="text-left text-xs text-muted">
                     <th scope="col" class="pb-2 font-normal">{{ group.title === 'Modes' ? 'Mode' : 'Map' }}</th>
                     <th scope="col" class="pb-2 text-right font-normal">Played</th>
                     <th scope="col" class="pb-2 text-right font-normal">K/D</th>
-                    <th scope="col" class="pb-2 text-right font-normal">Avg</th>
                     <th scope="col" class="pb-2 text-right font-normal">Won</th>
+                    <th scope="col" class="pb-2 text-right font-normal">Win %</th>
                   </tr>
                 </thead>
                 <tbody class="tnum">
@@ -255,8 +255,8 @@ const statSlots = computed(() => {
                     </th>
                     <td class="py-1.5 text-right">{{ l.maps }}</td>
                     <td class="py-1.5 text-right">{{ lineKd(l) }}</td>
-                    <td class="py-1.5 text-right">{{ l.avg_score.toLocaleString() }}</td>
                     <td class="py-1.5 text-right">{{ l.wins }}</td>
+                    <td class="py-1.5 text-right">{{ percent(l.wins, l.maps) }}</td>
                   </tr>
                 </tbody>
               </table>

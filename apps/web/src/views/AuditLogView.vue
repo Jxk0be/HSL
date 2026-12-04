@@ -19,7 +19,7 @@ const tableOptions = [
   { value: '', label: 'Everything' },
   { value: 'matches', label: 'Matches' },
   { value: 'match_maps', label: 'Map results' },
-  { value: 'player_map_stats', label: 'Stats' },
+  { value: 'caster_stat_sheets', label: 'Stats' },
   { value: 'stat_mismatches', label: 'Mismatch decisions' },
   { value: 'roster_requests', label: 'Roster requests' },
   { value: 'teams', label: 'Teams' },

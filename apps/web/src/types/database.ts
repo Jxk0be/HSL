@@ -3074,6 +3074,7 @@ export type Database = {
           discord_id: string
           display_name: string
           in_server: boolean
+          public_id: string
           synced_at: string
           user_id: string | null
           username: string
@@ -3084,6 +3085,7 @@ export type Database = {
           discord_id: string
           display_name: string
           in_server?: boolean
+          public_id?: string
           synced_at?: string
           user_id?: string | null
           username: string
@@ -3093,6 +3095,7 @@ export type Database = {
           discord_id?: string
           display_name?: string
           in_server?: boolean
+          public_id?: string
           synced_at?: string
           user_id?: string | null
           username?: string
@@ -3970,56 +3973,6 @@ export type Database = {
           },
         ]
       }
-      player_season_stats_v: {
-        Row: {
-          activision_id: string | null
-          avatar_url: string | null
-          avg_score: number | null
-          deaths: number | null
-          kd: number | null
-          kills: number | null
-          maps_played: number | null
-          plus_minus: number | null
-          qualifies: boolean | null
-          season_id: string | null
-          team_id: string | null
-          team_maps_played: number | null
-          team_name: string | null
-          team_tag: string | null
-          user_id: string | null
-        }
-        ComputedFields: never
-        Relationships: [
-          {
-            foreignKeyName: "matches_season_id_fkey"
-            columns: ["season_id"]
-            isOneToOne: false
-            referencedRelation: "seasons"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "player_map_stats_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "free_agents"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "player_map_stats_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "player_map_stats_user_id_fkey"
-            columns: ["user_id"]
-            isOneToOne: false
-            referencedRelation: "profiles_public"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       profiles_public: {
         Row: {
           activision_id: string | null
@@ -4552,6 +4505,7 @@ export type Database = {
           deaths: number
           kills: number
           map_number: number
+          player_key: string
           player_name: string
           team_id: string
           user_id: string
@@ -4637,6 +4591,34 @@ export type Database = {
           team_role: Database["public"]["Enums"]["member_role"]
           team_tag: string
           total_count: number
+        }[]
+      }
+      player_match_history: {
+        Args: { p_user_id: string }
+        Returns: {
+          deaths: number
+          kills: number
+          maps: number
+          match_id: string
+          opponent: string
+          scheduled_at: string
+          won: boolean
+        }[]
+      }
+      player_seasons: {
+        Args: { p_user_id: string }
+        Returns: {
+          deaths: number
+          kd: number
+          kills: number
+          map_wins: number
+          maps_played: number
+          season_id: string
+          season_name: string
+          team_id: string
+          team_name: string
+          team_tag: string
+          win_pct: number
         }[]
       }
       preseason_cancel_pairing: {
@@ -4831,21 +4813,23 @@ export type Database = {
       season_leaderboard: {
         Args: { p_season_id: string }
         Returns: {
-          activision_id: string
           avatar_url: string
-          avg_score: number
           calling_card: string
           deaths: number
           incomplete: boolean
           incomplete_reason: string
           kd: number
           kills: number
+          map_wins: number
           maps_played: number
-          plus_minus: number
+          name: string
+          player_key: string
           team_id: string
+          team_logo_url: string
           team_name: string
           team_tag: string
           user_id: string
+          win_pct: number
         }[]
       }
       series_from_maps: { Args: { p_match_id: string }; Returns: Json }
@@ -4878,6 +4862,29 @@ export type Database = {
           matches: number
           players: number
           teams: number
+        }[]
+      }
+      stat_lines: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          calling_card: string
+          deaths: number
+          kills: number
+          map_name: string
+          map_number: number
+          map_won: boolean
+          match_id: string
+          match_won: boolean
+          mode_name: string
+          name: string
+          opponent_id: string
+          player_key: string
+          scheduled_at: string
+          season_id: string
+          team_id: string
+          user_id: string
+          week: number
         }[]
       }
       stat_player_options: {
@@ -4941,6 +4948,22 @@ export type Database = {
           subs_open: number
         }[]
       }
+      team_player_stats: {
+        Args: { p_team_id: string }
+        Returns: {
+          avatar_url: string
+          calling_card: string
+          deaths: number
+          kd: number
+          kills: number
+          map_wins: number
+          maps_played: number
+          name: string
+          player_key: string
+          user_id: string
+          win_pct: number
+        }[]
+      }
       transfer_captaincy: {
         Args: { p_new_captain: string; p_team_id: string }
         Returns: undefined
@@ -4967,13 +4990,13 @@ export type Database = {
       week_top_players: {
         Args: { p_from: string; p_limit?: number; p_to: string }
         Returns: {
-          avg_score: number
           deaths: number
           discord_id: string
           kd: number
           kills: number
           maps: number
           name: string
+          player_key: string
           team_tag: string
           user_id: string
         }[]

@@ -152,13 +152,15 @@ export function useSeasonSchedule(seasonId?: MaybeRefOrGetter<string | null | un
 }
 
 // ---- Match detail ---------------------------------------------------------------
+/** One player's caster stat line on a map (shown once the result is confirmed). */
 export interface MapPlayerLine {
-  userId: string
+  key: string
+  /** Null for players who haven't signed in yet (no profile page). */
+  userId: string | null
   teamId: string
   name: string
   kills: number
   deaths: number
-  score: number
 }
 export interface MatchMapDetail {
   id: string
@@ -190,11 +192,10 @@ export function useMatchDetail(id: MaybeRefOrGetter<string | null | undefined>) 
       return
     }
 
-    const statsSelect = auth.isSignedIn
-      ? 'id, map_number, home_score, away_score, winner_team_id, mode:game_modes(name), map:maps(name), stats:player_map_stats(user_id, team_id, kills, deaths, score, profile:profiles(activision_id, discord_username))'
-      : 'id, map_number, home_score, away_score, winner_team_id, mode:game_modes(name), map:maps(name), stats:player_map_stats(user_id, team_id, kills, deaths, score, profile:profiles(activision_id))'
-    const [{ data: mm }, { data: subs }, { data: ci }, { data: d }] = await Promise.all([
-      supabase.from('match_maps').select(statsSelect).eq('match_id', matchId).order('map_number'),
+    const [{ data: mm }, { data: lines }, { data: subs }, { data: ci }, { data: d }] = await Promise.all([
+      supabase.from('match_maps').select('id, map_number, home_score, away_score, winner_team_id, mode:game_modes(name), map:maps(name)').eq('match_id', matchId).order('map_number'),
+      // Player stats come from casters and are public once the result is confirmed.
+      supabase.rpc('match_caster_stats', { p_match_id: matchId }),
       auth.isSignedIn
         ? supabase.from('report_submissions').select('team_id, screenshot_paths').eq('match_id', matchId)
         : Promise.resolve({ data: [] as { team_id: string; screenshot_paths: string[] }[] }),
@@ -212,7 +213,6 @@ export function useMatchDetail(id: MaybeRefOrGetter<string | null | undefined>) 
       winner_team_id: string | null
       mode: { name: string } | null
       map: { name: string } | null
-      stats: { user_id: string; team_id: string; kills: number; deaths: number; score: number; profile: { activision_id: string | null; discord_username?: string | null } | null }[]
     }[]).map((x) => ({
       id: x.id,
       number: x.map_number,
@@ -221,16 +221,17 @@ export function useMatchDetail(id: MaybeRefOrGetter<string | null | undefined>) 
       homeScore: x.home_score,
       awayScore: x.away_score,
       winnerTeamId: x.winner_team_id,
-      players: x.stats
+      players: (lines ?? [])
+        .filter((s) => s.map_number === x.map_number)
         .map((s) => ({
-          userId: s.user_id,
+          key: s.player_key,
+          userId: (s.user_id as string | null) ?? null,
           teamId: s.team_id,
-          name: playerName({ discordUsername: s.profile?.discord_username, activisionId: s.profile?.activision_id }),
+          name: s.player_name,
           kills: s.kills,
           deaths: s.deaths,
-          score: s.score,
         }))
-        .sort((a, b) => b.score - a.score),
+        .sort((a, b) => b.kills / Math.max(b.deaths, 1) - a.kills / Math.max(a.deaths, 1) || b.kills - a.kills),
     }))
 
     // Screenshots: RLS only returns submissions to the two teams and staff; show via signed URLs.

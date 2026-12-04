@@ -233,7 +233,7 @@ watch(match, (m) => {
               </header>
               <div v-if="m.players.length" class="overflow-x-auto">
                 <table class="w-full text-sm">
-                  <caption class="sr-only">Map {{ m.number }} scoreboard</caption>
+                  <caption class="sr-only">Map {{ m.number }} player stats, entered by the league's casters</caption>
                   <thead>
                     <tr class="border-b border-line">
                       <th scope="col" class="eyebrow px-4 py-2 text-left text-muted">Player</th>
@@ -241,17 +241,18 @@ watch(match, (m) => {
                       <th scope="col" class="eyebrow px-4 py-2 text-right text-muted">K</th>
                       <th scope="col" class="eyebrow px-4 py-2 text-right text-muted">D</th>
                       <th scope="col" class="eyebrow px-4 py-2 text-right text-muted">K/D</th>
-                      <th scope="col" class="eyebrow px-4 py-2 text-right text-muted">Score</th>
                     </tr>
                   </thead>
                   <tbody>
-                    <tr v-for="p in m.players" :key="p.userId" class="border-b border-line last:border-b-0">
-                      <td class="px-4 py-2"><RouterLink :to="`/players/${p.userId}`" class="link-hover">{{ p.name }}</RouterLink></td>
+                    <tr v-for="p in m.players" :key="p.key" class="border-b border-line last:border-b-0">
+                      <td class="px-4 py-2">
+                        <RouterLink v-if="p.userId" :to="`/players/${p.userId}`" class="link-hover">{{ p.name }}</RouterLink>
+                        <span v-else>{{ p.name }}</span>
+                      </td>
                       <td class="hidden px-4 py-2 text-muted sm:table-cell">{{ teamName(p.teamId) }}</td>
                       <td class="tnum px-4 py-2 text-right">{{ p.kills }}</td>
                       <td class="tnum px-4 py-2 text-right">{{ p.deaths }}</td>
                       <td class="tnum px-4 py-2 text-right">{{ kd(p.kills, p.deaths) }}</td>
-                      <td class="tnum px-4 py-2 text-right">{{ p.score.toLocaleString() }}</td>
                     </tr>
                   </tbody>
                 </table>

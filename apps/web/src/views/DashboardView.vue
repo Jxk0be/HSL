@@ -47,7 +47,7 @@ const changesLeft = computed(() => {
 
 const kd = computed(() => {
   const s = d.seasonLine.value
-  return s?.kd != null ? s.kd.toFixed(2) : '–'
+  return s?.kd != null ? Number(s.kd).toFixed(2) : '–'
 })
 
 async function answer(id: string, accept: boolean) {
@@ -269,8 +269,8 @@ const adminTiles = computed(() => {
           <dl class="mt-4 grid grid-cols-3 gap-3 text-center">
             <div><dt class="eyebrow text-faint">K/D</dt><dd class="tnum font-heading text-3xl">{{ kd }}</dd></div>
             <div>
-              <dt class="eyebrow text-faint">Avg score</dt>
-              <dd class="tnum font-heading text-3xl">{{ d.seasonLine.value?.avg_score != null ? Math.round(d.seasonLine.value.avg_score) : '–' }}</dd>
+              <dt class="eyebrow text-faint">Win %</dt>
+              <dd class="tnum font-heading text-3xl">{{ d.seasonLine.value ? `${Math.round(Number(d.seasonLine.value.win_pct))}%` : '–' }}</dd>
             </div>
             <div><dt class="eyebrow text-faint">Maps</dt><dd class="tnum font-heading text-3xl">{{ d.seasonLine.value?.maps_played ?? 0 }}</dd></div>
           </dl>

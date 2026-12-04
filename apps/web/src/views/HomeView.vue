@@ -12,6 +12,7 @@ import { site } from '@/config/site'
 import { homeContent as c } from '@/content/home'
 import { currentWeek, useSeasonSchedule } from '@/composables/useMatches'
 import { useLeaderboards, useStandings } from '@/composables/useStats'
+import { formatWinPct } from '@/lib/leaderboard'
 import { useLiveBroadcasts } from '@/composables/useBroadcasts'
 import { streamPlatform } from '@/lib/broadcast'
 import { formatLeagueTime, toZoned } from '@/lib/time'
@@ -79,7 +80,7 @@ const leaders = computed(() =>
   [
     { label: 'K/D', row: boards.value.kd[0], value: (boards.value.kd[0]?.kd ?? 0).toFixed(2) },
     { label: 'Kills', row: boards.value.kills[0], value: String(boards.value.kills[0]?.kills ?? 0) },
-    { label: 'Avg score', row: boards.value.avg_score[0], value: (boards.value.avg_score[0]?.avg_score ?? 0).toLocaleString() },
+    { label: 'Map win %', row: boards.value.win_pct[0], value: formatWinPct(boards.value.win_pct[0]?.win_pct ?? 0) },
   ].filter((l) => l.row),
 )
 </script>
@@ -240,7 +241,8 @@ const leaders = computed(() =>
                 <dt class="eyebrow text-muted">{{ l.label }}</dt>
                 <dd class="tnum mt-1 text-2xl font-bold text-text">{{ l.value }}</dd>
                 <dd class="mt-1 truncate text-xs">
-                  <RouterLink :to="`/players/${l.row?.user_id}`" class="link-hover">{{ l.row?.activision_id }}</RouterLink>
+                  <RouterLink v-if="l.row?.user_id" :to="`/players/${l.row.user_id}`" class="link-hover">{{ l.row.name }}</RouterLink>
+                  <span v-else>{{ l.row?.name }}</span>
                 </dd>
               </div>
             </dl>

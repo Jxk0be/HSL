@@ -225,7 +225,7 @@ async function postResult(ctx: Ctx, matchId: string) {
   const top = topPerformer(
     // deno-lint-ignore no-explicit-any
     ((stats ?? []) as any[]).map((s) => ({
-      userId: s.user_id ?? `name:${s.player_name}`,
+      userId: s.player_key,
       name: s.player_name,
       team: tagOf(s.team_id),
       kills: s.kills,

@@ -238,8 +238,9 @@ async function subBoards(db: SupabaseClient, channelId: string, siteUrl: string)
 }
 
 /**
- * Player of the Week for last week (Monday to Sunday, league time), posted once from Monday noon.
- * Nothing is posted for a week without confirmed results.
+ * Player of the Week for last week (Monday to Sunday, league time), posted once from Monday noon:
+ * best K/D from caster stats with 2+ maps, ties by kills. Nothing is posted for a week without
+ * confirmed caster stats. A sheet saved later redraws the post (the board hash changes).
  */
 async function potwBoards(db: SupabaseClient, channelId: string, siteUrl: string, now: Date): Promise<Desired[]> {
   if (!(await activeSeasons(db)).some((s) => s.status !== 'signups')) return []
@@ -261,7 +262,6 @@ async function potwBoards(db: SupabaseClient, channelId: string, siteUrl: string
     kills: r.kills,
     deaths: r.deaths,
     kd: Number(r.kd),
-    avgScore: r.avg_score,
   }))
   const payload = potwPost({ weekLabel: `Week of ${dayLabel(lastMonday)}`, players }, siteUrl)
   return payload ? [{ key: `potw:${lastMonday}`, channelId, payload, keep: true }] : []

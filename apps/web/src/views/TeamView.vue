@@ -16,7 +16,8 @@ import LeagueTime from '@/components/match/LeagueTime.vue'
 import { useTeam } from '@/composables/useTeams'
 import { useTeamDiscordPresence } from '@/composables/useDiscordPresence'
 import { useSeasonSchedule } from '@/composables/useMatches'
-import { useStandings, useTeamModeRecords, useTeamRecord } from '@/composables/useStats'
+import { useStandings, useTeamModeRecords, useTeamPlayerStats, useTeamRecord } from '@/composables/useStats'
+import TeamStatsPanel from '@/components/team/TeamStatsPanel.vue'
 import { useRecruitBoard } from '@/composables/useRecruiting'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import UiStatTile from '@/components/ui/UiStatTile.vue'
@@ -31,6 +32,7 @@ const isMine = computed(() => team.value && auth.team?.id === team.value.id)
 const { matches, loading: matchesLoading } = useSeasonSchedule()
 const { record, loading: recordLoading } = useTeamRecord(id)
 const { records: modeRecords, loading: modesLoading } = useTeamModeRecords(id)
+const { players: playerStats, loading: playerStatsLoading } = useTeamPlayerStats(id)
 
 const teamMatches = computed(() => matches.value.filter((m) => m.home.id === id.value || m.away.id === id.value))
 const done = (s: string) => s === 'confirmed' || s === 'forfeit'
@@ -60,6 +62,7 @@ const ready = useReady(
     loading.value ||
     matchesLoading.value ||
     recordLoading.value ||
+    playerStatsLoading.value ||
     modesLoading.value ||
     standingsLoading.value ||
     postsLoading.value ||
@@ -164,13 +167,7 @@ watch(team, (t) => {
               </div>
 
               <section v-else-if="active === 'stats'" aria-label="Stats">
-                <UiEmptyState v-if="!modeRecords.length" title="No stats yet" description="Mode records appear once matches are confirmed." />
-                <dl v-else class="chamfer relative grid grid-cols-2 gap-px overflow-hidden border border-line bg-line sm:grid-cols-3">
-                  <div v-for="r in modeRecords" :key="r.mode" class="bg-surface p-4">
-                    <dt class="eyebrow text-muted">{{ r.mode }}</dt>
-                    <dd class="tnum mt-1 font-heading text-2xl">{{ r.wins }}–{{ r.losses }}</dd>
-                  </div>
-                </dl>
+                <TeamStatsPanel :mode-records="modeRecords" :players="playerStats" />
               </section>
 
               <section v-else-if="active === 'recruiting'" aria-label="Recruiting">

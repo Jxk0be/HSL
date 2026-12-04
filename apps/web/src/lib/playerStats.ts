@@ -1,12 +1,11 @@
 /**
- * The player page's stats breakdown (public.player_breakdown): career totals, week-by-week trend,
+ * The player page's stats breakdown (public.player_breakdown, from caster stats): career totals, week-by-week trend,
  * modes, maps, best match. Aggregation happens in Postgres; these helpers only format.
  */
 export interface StatLine {
   maps: number
   kills: number
   deaths: number
-  avg_score: number
 }
 export interface WeekLine extends StatLine {
   week: number
@@ -24,7 +23,6 @@ export interface Breakdown {
     match_id: string
     kills: number
     deaths: number
-    score: number
     maps: number
     won: boolean | null
     scheduled_at: string
@@ -33,7 +31,7 @@ export interface Breakdown {
 }
 
 export const EMPTY_BREAKDOWN: Breakdown = {
-  career: { maps: 0, kills: 0, deaths: 0, avg_score: 0, map_wins: 0, matches: 0, wins: 0, losses: 0, mvps: 0, seasons: 0 },
+  career: { maps: 0, kills: 0, deaths: 0, map_wins: 0, matches: 0, wins: 0, losses: 0, mvps: 0, seasons: 0 },
   weeks: [],
   modes: [],
   maps: [],

@@ -30,7 +30,7 @@ const GROUPS: { title: string; fields: { key: keyof BotChannels; label: string; 
       { key: 'standings', label: '#standings', hint: 'One table per division, updated after every result.' },
       { key: 'schedule', label: '#match-schedule', hint: "This week's matches and results, one post per week." },
       { key: 'subs', label: '#sub-board', hint: "Teams short for a match. Free agents press I'm available; the captain is told." },
-      { key: 'potw', label: '#player-of-the-week', hint: "Monday at noon ET: last week's best average score (2+ maps), plus two mentions." },
+      { key: 'potw', label: '#player-of-the-week', hint: "Monday at noon ET: last week's best K/D from caster stats (2+ maps), plus two mentions." },
     ],
   },
   {

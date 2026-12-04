@@ -351,7 +351,7 @@ Bug on the site? Include the page, what you pressed, and a screenshot.
 
 ```
 # Player of the Week
-Every Monday at noon ET the bot posts last week's top performer: best average score with at least 2 maps played, plus two honorable mentions. Stats come from confirmed match reports only.
+Every Monday at noon ET the bot posts last week's top performer: best K/D with at least 2 maps played (ties go to kills), plus two honorable mentions. Stats are entered by the league's casters and count once a match result is confirmed.
 Full season stats: https://YOUR-SITE/leaderboard
 ```
 

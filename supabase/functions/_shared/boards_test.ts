@@ -90,10 +90,12 @@ Deno.test('volunteer notice pings only the captains', () => {
 })
 
 Deno.test('player of the week pings the winner only, and nothing without players', () => {
-  const p = (name: string, id: string | null) => ({ discordId: id, name, teamTag: 'AAA', maps: 6, kills: 120, deaths: 80, kd: 1.5, avgScore: 3400 })
+  const p = (name: string, id: string | null) => ({ discordId: id, name, teamTag: 'AAA', maps: 6, kills: 120, deaths: 80, kd: 1.5 })
   const post = potwPost({ weekLabel: 'Week of Mon, Jan 4', players: [p('ace', '9'), p('two', '8')] }, SITE)!
   assertEquals(post.allowed_mentions, { parse: [], users: ['9'] })
   assertEquals(post.embeds![0]!.title, 'Player of the Week: [AAA] ace')
+  assertEquals(post.embeds![0]!.description, 'Week of Mon, Jan 4: best K/D with at least 2 maps played.\n**1.50** K/D · 120 kills, 80 deaths · 6 maps')
+  assert(!JSON.stringify(post).includes('score'))
   assertEquals(potwPost({ weekLabel: 'x', players: [] }, SITE), null)
 })
 

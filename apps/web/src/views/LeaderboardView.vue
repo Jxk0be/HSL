@@ -19,7 +19,7 @@ import UiPodium from '@/components/ui/UiPodium.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import RankBadge from '@/components/players/RankBadge.vue'
 import { formatLeagueTime } from '@/lib/time'
-import { boardTeams, filterRows, formatKd, formatPlusMinus, type LeaderboardRow } from '@/lib/leaderboard'
+import { boardTeams, filterRows, formatKd, formatWinPct, playerLink, sortRows, type LeaderboardRow } from '@/lib/leaderboard'
 
 const { season: active, loading: activeLoading } = useActiveSeason()
 const { seasons, loading: seasonsLoading } = useLeaderboardSeasons()
@@ -40,24 +40,37 @@ const search = ref('')
 watch(seasonId, () => (team.value = 'all'))
 const teamOptions = computed(() => [
   { value: 'all', label: 'All players' },
-  { value: 'free', label: 'Free agents' },
+  { value: 'free', label: 'No team' },
   ...boardTeams(rows.value).map((t) => ({ value: t.id, label: `${t.tag} · ${t.name}` })),
 ])
-const shown = computed(() => filterRows(rows.value, { team: team.value || 'all', search: search.value }))
+// Default order: K/D, then kills. The table, the phone list and the podium share one sort.
+const sort = ref<TableSort | null>({ key: 'kd', dir: 'desc' })
+const shown = computed(() => sortRows(filterRows(rows.value, { team: team.value || 'all', search: search.value }), sort.value))
 const incompleteCount = computed(() => shown.value.filter((r) => r.incomplete).length)
 
-const sort = ref<TableSort | null>({ key: 'kills', dir: 'desc' })
 const columns: TableColumn[] = [
   { key: 'rank', label: '#', class: 'w-10 text-muted' },
-  { key: 'activision_id', label: 'Player', sortable: true, class: 'sticky left-0 z-10 bg-surface min-w-40' },
-  { key: 'team_tag', label: 'Current status', sortable: true },
-  { key: 'maps_played', label: 'Maps', sortable: true, numeric: true },
+  { key: 'name', label: 'Player', sortable: true, class: 'sticky left-0 z-10 bg-surface min-w-40' },
+  { key: 'team_tag', label: 'Team', sortable: true },
+  { key: 'maps_played', label: 'Maps Played', sortable: true, numeric: true },
   { key: 'kills', label: 'Kills', sortable: true, numeric: true },
   { key: 'deaths', label: 'Deaths', sortable: true, numeric: true },
   { key: 'kd', label: 'K/D', sortable: true, numeric: true },
-  { key: 'plus_minus', label: '+/-', sortable: true, numeric: true },
-  { key: 'avg_score', label: 'Avg score', sortable: true, numeric: true },
+  { key: 'win_pct', label: 'Win %', sortable: true, numeric: true },
 ]
+// Phones: K/D and Win % stay visible, the rest opens under the row.
+const openRow = ref<string | null>(null)
+const phoneSortOptions = [
+  { value: 'kd', label: 'K/D' },
+  { value: 'kills', label: 'Kills' },
+  { value: 'win_pct', label: 'Win %' },
+  { value: 'maps_played', label: 'Maps Played' },
+  { value: 'deaths', label: 'Deaths' },
+]
+const phoneSort = computed({
+  get: () => sort.value?.key ?? 'kd',
+  set: (key: string) => (sort.value = { key, dir: 'desc' }),
+})
 const asRow = (r: unknown) => r as LeaderboardRow
 
 type Tab = 'players' | 'teams' | 'champions'
@@ -70,44 +83,29 @@ const tabs = [
 
 // ---- Podium: the top 3 by whatever the table is sorted by -------------------------
 const statLabel: Record<string, string> = {
-  kills: 'Kills', deaths: 'Deaths', kd: 'K/D', plus_minus: '+/-', avg_score: 'Avg score', maps_played: 'Maps',
-  activision_id: 'Kills', team_tag: 'Kills',
+  kills: 'Kills', deaths: 'Deaths', kd: 'K/D', win_pct: 'Win %', maps_played: 'Maps Played',
 }
-const podiumKey = computed(() => {
-  const k = sort.value?.key ?? 'kills'
-  return ['activision_id', 'team_tag'].includes(k) ? 'kills' : k
-})
+// Sorting by name or team still ranks the podium by K/D.
+const podiumKey = computed(() => (sort.value && statLabel[sort.value.key] ? sort.value.key : 'kd'))
 function statValue(r: LeaderboardRow, key: string): string {
   if (key === 'kd') return formatKd(r.kd)
-  if (key === 'plus_minus') return formatPlusMinus(r.plus_minus)
-  if (key === 'avg_score') return r.avg_score?.toLocaleString() ?? '—'
+  if (key === 'win_pct') return formatWinPct(r.win_pct)
   return String(r[key] ?? 0)
 }
-const podiumRows = computed(() => {
-  const key = podiumKey.value
-  const asc = sort.value?.key === key && sort.value.dir === 'asc'
-  return [...shown.value]
-    .filter((r) => r.maps_played > 0)
-    .sort((a, b) => {
-      const av = a[key] as number | null
-      const bv = b[key] as number | null
-      if (av == null) return 1
-      if (bv == null) return -1
-      return asc ? av - bv : bv - av
-    })
-    .slice(0, 3)
-})
+const podiumRows = computed(() =>
+  sortRows(shown.value.filter((r) => r.maps_played > 0), { key: podiumKey.value, dir: sort.value?.key === podiumKey.value ? sort.value.dir : 'desc' }).slice(0, 3),
+)
 const podium = computed(() =>
   podiumRows.value.map((r) => ({
-    key: r.user_id,
-    name: r.activision_id ?? 'Unknown player',
-    meta: r.team_tag ?? 'Free agent',
-    to: `/players/${r.user_id}`,
+    key: r.player_key,
+    name: r.name,
+    meta: r.team_tag ?? 'No team',
+    to: playerLink(r) ?? undefined,
     card: r.calling_card ?? null,
     row: r,
   })),
 )
-const { ranks } = usePlayerRanks(() => podiumRows.value.map((r) => r.user_id))
+const { ranks } = usePlayerRanks(() => podiumRows.value.flatMap((r) => (r.user_id ? [r.user_id] : [])))
 
 // ---- Teams --------------------------------------------------------------------------
 const { rows: standings, loading: standingsLoading } = useStandings(seasonId, null)
@@ -147,7 +145,7 @@ const ready = useReady(
     <PageHeader eyebrow="Leaderboard" title="Rankings across players and teams" :description="`${seasonName ?? 'This season'}, from confirmed results. Click a column to sort.`" :pending="!ready">
       <template v-if="ready && tab === 'players'" #actions>
         <div class="w-full sm:w-64">
-          <UiInput v-model="search" label="Search players" type="search" placeholder="Activision ID" autocomplete="off" />
+          <UiInput v-model="search" label="Search players" type="search" placeholder="Name or team tag" autocomplete="off" />
         </div>
       </template>
     </PageHeader>
@@ -175,7 +173,7 @@ const ready = useReady(
       <UiSkeleton v-if="seasonsLoading || loading" :lines="10" />
       <UiEmptyState v-else-if="!seasonId" title="No season yet" description="The leaderboard fills in once matches are confirmed." />
       <p v-else-if="error" class="text-sm text-loss" role="alert">{{ error }}</p>
-      <UiEmptyState v-else-if="rows.length === 0" title="No stats yet" description="Players appear here as soon as their first match is confirmed." />
+      <UiEmptyState v-else-if="rows.length === 0" title="No stats yet" description="Players appear here once a caster has entered stats for a confirmed match." />
       <template v-else>
         <UiPodium v-if="podium.length" :entries="podium" :label="`Top 3 by ${statLabel[podiumKey]}`">
           <template #corner="{ entry }">
@@ -192,15 +190,62 @@ const ready = useReady(
             <p class="tnum mt-1 text-xs text-muted">{{ formatKd(entry.row.kd) }} K/D · {{ entry.row.maps_played }} maps</p>
           </template>
         </UiPodium>
-        <UiTable v-model:sort="sort" :columns="columns" :rows="shown" row-key="user_id" :caption="`${seasonName ?? 'Season'} player leaderboard`" sort-rows>
+        <!-- Phones: rank, player + team, K/D and Win %; tap a row for the rest. -->
+        <div class="flex flex-col gap-3 sm:hidden">
+          <UiSelect v-model="phoneSort" label="Sort by" :options="phoneSortOptions" />
+          <ol class="chamfer relative divide-y divide-line border border-line bg-surface" :aria-label="`${seasonName ?? 'Season'} player leaderboard`">
+            <li v-if="!shown.length" class="px-4 py-6 text-sm text-muted">No players match these filters.</li>
+            <li v-for="(r, i) in shown" :key="r.player_key">
+              <CardBackdrop :card="r.calling_card" still class="flex items-center gap-3 px-3 py-2.5">
+                <span class="tnum w-6 shrink-0 font-heading text-base text-muted">{{ i + 1 }}</span>
+                <span class="min-w-0 flex-1">
+                  <RouterLink v-if="playerLink(r)" :to="playerLink(r)!" class="block truncate font-medium link-hover">{{ r.name }}</RouterLink>
+                  <span v-else class="block truncate font-medium">{{ r.name }}</span>
+                  <span class="block truncate text-xs text-muted">{{ r.team_tag ?? 'No team' }}<template v-if="r.incomplete"> · Incomplete data</template></span>
+                </span>
+                <span class="text-right">
+                  <span class="tnum block font-semibold">{{ formatKd(r.kd) }}</span>
+                  <span class="eyebrow block text-faint">K/D</span>
+                </span>
+                <span class="w-14 text-right">
+                  <span class="tnum block font-semibold">{{ formatWinPct(r.win_pct) }}</span>
+                  <span class="eyebrow block text-faint">Win</span>
+                </span>
+                <button
+                  type="button"
+                  class="flex size-9 shrink-0 items-center justify-center text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
+                  :aria-expanded="openRow === r.player_key"
+                  :aria-controls="`lb-more-${i}`"
+                  :aria-label="`More stats for ${r.name}`"
+                  @click="openRow = openRow === r.player_key ? null : r.player_key"
+                >
+                  <span aria-hidden="true" class="transition-transform" :class="openRow === r.player_key ? 'rotate-180' : ''">▾</span>
+                </button>
+              </CardBackdrop>
+              <dl v-if="openRow === r.player_key" :id="`lb-more-${i}`" class="grid grid-cols-3 gap-2 border-t border-line bg-surface-2 px-3 py-2.5 text-sm">
+                <div><dt class="eyebrow text-faint">Maps Played</dt><dd class="tnum font-semibold">{{ r.maps_played }}</dd></div>
+                <div><dt class="eyebrow text-faint">Kills</dt><dd class="tnum font-semibold">{{ r.kills }}</dd></div>
+                <div><dt class="eyebrow text-faint">Deaths</dt><dd class="tnum font-semibold">{{ r.deaths }}</dd></div>
+                <div v-if="r.team_id" class="col-span-3">
+                  <dt class="sr-only">Team</dt>
+                  <dd><RouterLink :to="`/teams/${r.team_id}`" class="link text-xs">{{ r.team_name }}</RouterLink></dd>
+                </div>
+                <p v-if="r.incomplete && r.incomplete_reason" class="col-span-3 text-xs text-muted">{{ r.incomplete_reason }}</p>
+              </dl>
+            </li>
+          </ol>
+        </div>
+        <div class="hidden sm:block">
+        <UiTable v-model:sort="sort" :columns="columns" :rows="shown" row-key="player_key" :caption="`${seasonName ?? 'Season'} player leaderboard`">
           <template #cell-rank="{ index }"><span class="font-heading text-base">{{ index + 1 }}</span></template>
-          <template #cell-activision_id="{ row }">
+          <template #cell-name="{ row }">
             <CardBackdrop :card="asRow(row).calling_card" still class="-mx-2 -my-1 flex max-w-80 items-center gap-2.5 px-2 py-1">
-              <UiAvatar :src="asRow(row).avatar_url" :name="asRow(row).activision_id" size="xs" decorative />
+              <UiAvatar :src="asRow(row).avatar_url" :name="asRow(row).name" size="xs" decorative />
               <span class="min-w-0">
-                <RouterLink :to="`/players/${asRow(row).user_id}`" class="block truncate font-medium link-hover">
-                  {{ asRow(row).activision_id ?? 'Unknown player' }}
+                <RouterLink v-if="playerLink(asRow(row))" :to="playerLink(asRow(row))!" class="block truncate font-medium link-hover">
+                  {{ asRow(row).name }}
                 </RouterLink>
+                <span v-else class="block truncate font-medium">{{ asRow(row).name }}</span>
                 <span
                   v-if="asRow(row).incomplete"
                   class="mt-0.5 inline-flex items-center gap-1 border border-line-strong px-1.5 text-[0.65rem] font-semibold tracking-wide text-muted uppercase"
@@ -215,23 +260,22 @@ const ready = useReady(
             <RouterLink v-if="asRow(row).team_id" :to="`/teams/${asRow(row).team_id}`" class="font-medium link">
               {{ asRow(row).team_tag }}<span class="sr-only"> ({{ asRow(row).team_name }})</span>
             </RouterLink>
-            <span v-else class="text-muted">Free agent</span>
+            <span v-else class="text-muted">No team</span>
           </template>
           <template #cell-kills="{ row }"><span class="font-semibold text-text">{{ asRow(row).kills }}</span></template>
           <template #cell-kd="{ row }"><span class="font-semibold">{{ formatKd(asRow(row).kd) }}</span></template>
-          <template #cell-plus_minus="{ row }">
-            <span :class="asRow(row).plus_minus > 0 ? 'text-win' : asRow(row).plus_minus < 0 ? 'text-loss' : ''">{{ formatPlusMinus(asRow(row).plus_minus) }}</span>
-          </template>
-          <template #cell-avg_score="{ row }">{{ asRow(row).avg_score?.toLocaleString() ?? '—' }}</template>
+          <template #cell-win_pct="{ row }">{{ formatWinPct(asRow(row).win_pct) }}</template>
           <template #empty>No players match these filters.</template>
         </UiTable>
+        </div>
         <p class="text-xs text-muted">
           {{ shown.length }} {{ shown.length === 1 ? 'player' : 'players' }}.
           <template v-if="incompleteCount">
             <span class="font-semibold text-text">Incomplete data</span> means some of a player's numbers are missing or still being checked;
             hover it for the reason. Their totals cover the maps we have.
           </template>
-          K/D with no deaths is shown as kills.
+          Stats are entered by the league's casters and count once a result is confirmed. K/D with no deaths is shown as kills;
+          Win % is maps their team won out of maps they played. Team is the team they played the most maps for.
         </p>
       </template>
       </div>

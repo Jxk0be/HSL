@@ -10,10 +10,13 @@ declare
   v_order text;
   v_checks int := 0;
   x uuid;
+  i int := 0;
 begin
   foreach x in array u loop
+    i := i + 1;
     insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
-    values (x, 'authenticated', 'authenticated', x || '@test.hal', jsonb_build_object('provider_id', 'd-' || x, 'full_name', 'st' || left(x::text, 6)), now(), now());
+    values (x, 'authenticated', 'authenticated', x || '@test.hal',
+            jsonb_build_object('provider_id', '7' || lpad((floor(random() * 1e15))::bigint::text, 16, '0') || i, 'full_name', 'st' || left(x::text, 6)), now(), now());
   end loop;
   update public.profiles set cod_rank = 'gold', activision_id = 'st' || left(id::text, 6) || '#1234567' where id = any (u);
 
@@ -39,12 +42,15 @@ begin
   values (v_season, 2, v_b, v_c, now() - interval '1 day', now() - interval '1 day', 'confirmed', 2, 1, v_b) returning id into v_m3;
 
   -- Maps for A v B (3 maps) with player stats on map 1, and the deciding map of B v C.
-  insert into public.match_maps (match_id, map_number, mode_id, map_id, home_score, away_score) values (v_m1, 1, v_mode, v_map, 250, 200) returning id into v_mm;
+  insert into public.match_maps (match_id, map_number, mode_id, map_id, home_score, away_score, winner_team_id) values (v_m1, 1, v_mode, v_map, 250, 200, v_a) returning id into v_mm;
   insert into public.match_maps (match_id, map_number, mode_id, map_id, home_score, away_score) values
     (v_m1, 2, v_mode, v_map, 100, 250), (v_m1, 3, v_mode, v_map, 250, 240),
     (v_m3, 3, v_mode, v_map, 6, 5);
-  insert into public.player_map_stats (match_map_id, user_id, team_id, kills, deaths, score)
-  values (v_mm, u[1], v_a, 30, 20, 9000), (v_mm, u[2], v_b, 20, 30, 7000);
+  -- Caster stats on map 1 of A v B.
+  insert into public.caster_map_stats (match_id, map_number, team_id, discord_id, user_id, kills, deaths)
+  select v_m1, 1, v_a, discord_id, id, 30, 20 from public.profiles where id = u[1]
+  union all
+  select v_m1, 1, v_b, discord_id, id, 20, 30 from public.profiles where id = u[2];
 
   -- Standings: A 1-0 (+1), C 1-1 (+1: 2-0 forfeit win, 1-2 loss), B 1-1 (0), D 0-1 (-2).
   -- A and C tie on map diff; A is ahead on series wins.
@@ -58,14 +64,13 @@ begin
   end if;
   v_checks := v_checks + 2;
 
-  -- Player stats (confirmed values only), K/D and the 40% qualifier.
+  -- Player season line from caster stats (confirmed matches only): K/D and map win %.
   if not exists (
-    select 1 from public.player_season_stats_v
-     where user_id = u[1] and season_id = v_season and kills = 30 and deaths = 20 and kd = 1.50
-       and plus_minus = 10 and avg_score = 9000 and maps_played = 1 and team_maps_played = 3
-       and not qualifies  -- 1 of 3 team maps is under the 40% minimum
+    select 1 from public.player_seasons(u[1])
+     where season_id = v_season and kills = 30 and deaths = 20 and kd = 1.50
+       and maps_played = 1 and map_wins = 1 and win_pct = 100.0 and team_id = v_a
   ) then
-    raise exception 'FAIL: player stats wrong';
+    raise exception 'FAIL: player stats wrong %', (select json_agg(s) from public.player_seasons(u[1]) s);
   end if;
   v_checks := v_checks + 1;
 
@@ -79,7 +84,7 @@ begin
   perform set_config('request.jwt.claims', '', true);
   set local role anon;
   if not exists (select 1 from public.division_standings(v_season) where team_id = v_a)
-     or not exists (select 1 from public.player_season_stats_v where user_id = u[1]) then
+     or not exists (select 1 from public.player_seasons(u[1])) then
     raise exception 'FAIL: anon cannot read standings or stats';
   end if;
   reset role;

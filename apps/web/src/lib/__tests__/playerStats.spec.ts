@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { bestBy, formatKd, kd, percent, trendPoints } from '@/lib/playerStats'
 
-const line = (name: string, maps: number, kills: number, deaths: number) => ({ name, maps, kills, deaths, avg_score: 0, wins: 0 })
+const line = (name: string, maps: number, kills: number, deaths: number) => ({ name, maps, kills, deaths, wins: 0 })
 
 describe('player stats helpers', () => {
   it('formats K/D', () => {
@@ -24,8 +24,8 @@ describe('player stats helpers', () => {
 
   it('plots K/D per week with a fixed floor and room for big weeks', () => {
     const weeks = [
-      { week: 1, maps: 3, kills: 30, deaths: 30, avg_score: 0 },
-      { week: 2, maps: 3, kills: 75, deaths: 30, avg_score: 0 },
+      { week: 1, maps: 3, kills: 30, deaths: 30 },
+      { week: 2, maps: 3, kills: 75, deaths: 30 },
     ]
     const { points, max } = trendPoints(weeks, 100, 50, 0)
     expect(max).toBe(2.5)

@@ -1,47 +1,52 @@
 import { describe, expect, it } from 'vitest'
-import { boardTeams, filterRows, formatKd, formatPlusMinus, topBy, type LeaderboardRow } from '../leaderboard'
+import { boardTeams, filterRows, formatKd, formatWinPct, playerLink, sortRows, topBy, type LeaderboardRow } from '../leaderboard'
 
 const row = (over: Partial<LeaderboardRow>): LeaderboardRow => ({
+  player_key: 'u',
   user_id: 'u',
-  activision_id: 'Player',
+  name: 'Player',
   avatar_url: null,
   team_id: null,
   team_name: null,
   team_tag: null,
+  team_logo_url: null,
   maps_played: 1,
   kills: 10,
   deaths: 10,
   kd: 1,
-  plus_minus: 0,
-  avg_score: 1000,
+  map_wins: 0,
+  win_pct: 0,
   incomplete: false,
   incomplete_reason: null,
   ...over,
 })
 
 const rows = [
-  row({ user_id: 'a', activision_id: 'Face', team_id: 't1', team_tag: 'SNT', team_name: 'Saints', kills: 174, kd: 2.23 }),
-  row({ user_id: 'b', activision_id: 'recursion', kills: 88, kd: 4.63, maps_played: 2 }),
-  row({ user_id: 'c', activision_id: 'Kee', team_id: 't2', team_tag: 'ELO', team_name: 'Elo', kills: 146, kd: 1.27 }),
-  row({ user_id: 'd', activision_id: 'NoData', maps_played: 0, kills: 0, kd: null, avg_score: null, incomplete: true }),
+  row({ player_key: 'a', user_id: 'a', name: 'Face', team_id: 't1', team_tag: 'SNT', team_name: 'Saints', kills: 174, kd: 2.23, win_pct: 60 }),
+  row({ player_key: 'b', user_id: 'b', name: 'recursion', kills: 88, kd: 4.63, maps_played: 2, win_pct: 50 }),
+  row({ player_key: 'c', user_id: 'c', name: 'Kee', team_id: 't2', team_tag: 'ELO', team_name: 'Elo', kills: 146, kd: 1.27, win_pct: 75 }),
+  // Not signed in yet: no profile id.
+  row({ player_key: 'm:x', user_id: null, name: 'Guest', team_id: 't2', team_tag: 'ELO', team_name: 'Elo', kills: 40, kd: 1.27, win_pct: 75 }),
 ]
 
 describe('filterRows', () => {
-  it('filters by team, free agents and name', () => {
+  it('filters by team, no team and name or tag', () => {
     expect(filterRows(rows, { team: 'all', search: '' })).toHaveLength(4)
-    expect(filterRows(rows, { team: 't1', search: '' }).map((r) => r.user_id)).toEqual(['a'])
-    expect(filterRows(rows, { team: 'free', search: '' }).map((r) => r.user_id)).toEqual(['b', 'd'])
-    expect(filterRows(rows, { team: 'all', search: ' KE ' }).map((r) => r.user_id)).toEqual(['c'])
+    expect(filterRows(rows, { team: 't1', search: '' }).map((r) => r.player_key)).toEqual(['a'])
+    expect(filterRows(rows, { team: 'free', search: '' }).map((r) => r.player_key)).toEqual(['b'])
+    expect(filterRows(rows, { team: 'all', search: ' KE ' }).map((r) => r.player_key)).toEqual(['c'])
+    expect(filterRows(rows, { team: 'all', search: 'elo' }).map((r) => r.player_key)).toEqual(['c', 'm:x'])
   })
 })
 
 describe('topBy', () => {
-  it('ranks everyone with a value, with no minimum maps', () => {
-    expect(topBy(rows, 'kd', 3).map((r) => r.user_id)).toEqual(['b', 'a', 'c'])
-    expect(topBy(rows, 'kills', 2).map((r) => r.user_id)).toEqual(['a', 'c'])
+  it('ranks everyone with a value, ties by kills', () => {
+    expect(topBy(rows, 'kd', 3).map((r) => r.player_key)).toEqual(['b', 'a', 'c'])
+    expect(topBy(rows, 'kills', 2).map((r) => r.player_key)).toEqual(['a', 'c'])
+    expect(topBy(rows, 'win_pct', 2).map((r) => r.player_key)).toEqual(['c', 'm:x'])
   })
   it('leaves out players with no maps yet', () => {
-    expect(topBy(rows, 'avg_score', 10).some((r) => r.user_id === 'd')).toBe(false)
+    expect(topBy([...rows, row({ player_key: 'z', maps_played: 0, kd: 0 })], 'kd', 10).some((r) => r.player_key === 'z')).toBe(false)
   })
 })
 
@@ -49,11 +54,25 @@ describe('helpers', () => {
   it('lists the teams on the board by tag', () => {
     expect(boardTeams(rows).map((t) => t.tag)).toEqual(['ELO', 'SNT'])
   })
-  it('formats K/D and plus/minus', () => {
+  it('formats K/D and win %', () => {
     expect(formatKd(null)).toBe('—')
     expect(formatKd(4.6)).toBe('4.60')
-    expect(formatPlusMinus(5)).toBe('+5')
-    expect(formatPlusMinus(-3)).toBe('-3')
-    expect(formatPlusMinus(0)).toBe('0')
+    expect(formatWinPct(66.7)).toBe('66.7%')
+    expect(formatWinPct(100)).toBe('100.0%')
+  })
+  it('links only registered players', () => {
+    expect(playerLink(rows[0]!)).toBe('/players/a')
+    expect(playerLink(rows[3]!)).toBeNull()
+  })
+})
+
+describe('sortRows', () => {
+  it('sorts by K/D then kills by default', () => {
+    const tied = [row({ player_key: 'x', kd: 1.5, kills: 10 }), row({ player_key: 'y', kd: 1.5, kills: 30 }), row({ player_key: 'z', kd: 2, kills: 5 })]
+    expect(sortRows(tied, null).map((r) => r.player_key)).toEqual(['z', 'y', 'x'])
+  })
+  it('sorts text columns A to Z when ascending', () => {
+    expect(sortRows(rows, { key: 'name', dir: 'asc' }).map((r) => r.name)).toEqual(['Face', 'Guest', 'Kee', 'recursion'])
+    expect(sortRows(rows, { key: 'kills', dir: 'asc' }).map((r) => r.player_key)).toEqual(['m:x', 'b', 'c', 'a'])
   })
 })

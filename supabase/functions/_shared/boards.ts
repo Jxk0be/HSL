@@ -236,10 +236,10 @@ export interface WeekPlayer {
   kills: number
   deaths: number
   kd: number
-  avgScore: number
 }
 
-const statLine = (p: WeekPlayer) => `${p.kills}/${p.deaths} (**${p.kd.toFixed(2)}** K/D) · **${p.avgScore}** avg score · ${p.maps} maps`
+/** "**1.50** K/D · 120 kills, 80 deaths · 6 maps" (caster stats; ranked by K/D, then kills). */
+const statLine = (p: WeekPlayer) => `**${p.kd.toFixed(2)}** K/D · ${p.kills} kills, ${p.deaths} deaths · ${p.maps} maps`
 
 export function potwPost(d: { weekLabel: string; players: WeekPlayer[] }, siteUrl: string): MessagePayload | null {
   const [winner, ...rest] = d.players
@@ -252,7 +252,7 @@ export function potwPost(d: { weekLabel: string; players: WeekPlayer[] }, siteUr
       halEmbed({
         title: `Player of the Week: ${tag(winner)}${winner.name}`,
         url: `${siteUrl}/leaderboard`,
-        description: `${d.weekLabel}\n${statLine(winner)}`,
+        description: `${d.weekLabel}: best K/D with at least 2 maps played.\n${statLine(winner)}`,
         fields: rest.length
           ? [{ name: 'Honorable mentions', value: rest.map((p, i) => `${i + 2}. ${tag(p)}**${p.name}** · ${statLine(p)}`).join('\n') }]
           : undefined,
