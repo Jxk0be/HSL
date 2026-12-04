@@ -170,7 +170,7 @@ defineExpose({ reload: recruit.reload })
           <legend class="eyebrow text-muted">Roles</legend>
           <div class="flex flex-wrap gap-4 pt-1">
             <label v-for="r in FREE_AGENT_ROLES" :key="r" class="flex cursor-pointer items-center gap-2 text-sm">
-              <input v-model="form.roles" type="checkbox" :value="r" class="size-4 accent-[var(--color-accent)]" />
+              <input v-model="form.roles" type="checkbox" :value="r" class="size-4 accent-[var(--color-text)]" />
               {{ r === 'Flex' ? 'Flex (AR or SMG)' : r }}
             </label>
           </div>

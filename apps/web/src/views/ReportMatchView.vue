@@ -122,7 +122,7 @@ function discard() {
       <span class="sr-only">Loading the report form…</span>
       <div class="flex flex-col gap-4 border-b border-line pb-6">
         <div class="skeleton h-3 w-40 rounded-sm" />
-        <div class="flex items-center gap-4"><div class="skeleton size-12 rounded-lg" /><div class="skeleton h-8 w-24" /><div class="skeleton size-12 rounded-lg" /></div>
+        <div class="flex items-center gap-4"><div class="skeleton size-12" /><div class="skeleton h-8 w-24" /><div class="skeleton size-12" /></div>
       </div>
       <UiPageSkeleton variant="table" :count="8" />
     </div>
@@ -141,13 +141,13 @@ function discard() {
 
     <template v-else>
       <header class="flex flex-col gap-4 border-b border-line pb-6">
-        <p class="eyebrow text-accent">Report match · {{ weekLabel(match.week) }}</p>
+        <p class="eyebrow-line text-muted">Report match · {{ weekLabel(match.week) }}</p>
         <div class="flex flex-wrap items-center gap-x-6 gap-y-3">
           <span class="flex items-center gap-3">
             <TeamLogo :tag="match.home.tag" :name="match.home.name" :logo-url="match.home.logoUrl" decorative />
             <span class="font-heading text-2xl">{{ match.home.name }}</span>
           </span>
-          <span class="tnum font-heading text-3xl text-accent" aria-label="Series score">{{ series.home }} – {{ series.away }}</span>
+          <span class="tnum text-3xl font-bold text-text" aria-label="Series score">{{ series.home }} – {{ series.away }}</span>
           <span class="flex items-center gap-3">
             <TeamLogo :tag="match.away.tag" :name="match.away.name" :logo-url="match.away.logoUrl" decorative />
             <span class="font-heading text-2xl">{{ match.away.name }}</span>
@@ -156,7 +156,7 @@ function discard() {
         <p class="text-sm text-muted">
           Scheduled <LeagueTime :iso="match.scheduledAt" />. You’re reporting for
           <strong class="text-text">{{ mySide === 'home' ? match.home.name : match.away.name }}</strong>.
-          <RouterLink :to="`/matches/${match.id}`" class="text-accent hover:text-accent-strong">Match page</RouterLink>
+          <RouterLink :to="`/matches/${match.id}`" class="link">Match page</RouterLink>
         </p>
       </header>
 
@@ -181,10 +181,10 @@ function discard() {
       </UiEmptyState>
 
       <form v-else class="mt-6 flex flex-col gap-6" novalidate @submit.prevent="submit">
-        <div v-if="fromDiscord" class="rounded-md border border-accent-dim bg-accent-soft px-4 py-3 text-sm">
+        <div v-if="fromDiscord" class="border border-l-2 border-line border-l-text bg-surface-2 px-4 py-3 text-sm">
           Maps and screenshots came from your <strong>/report</strong> in Discord. Check them, enter the player stats and submit to finish your report.
         </div>
-        <div v-if="restoredDraft" class="flex flex-wrap items-center justify-between gap-3 rounded-md border border-accent-dim bg-accent-soft px-4 py-3 text-sm">
+        <div v-if="restoredDraft" class="flex flex-wrap items-center justify-between gap-3 border border-l-2 border-line border-l-text bg-surface-2 px-4 py-3 text-sm">
           <span>Restored your unsent draft from this device.</span>
           <UiButton size="sm" variant="ghost" @click="discard">Discard draft</UiButton>
         </div>
@@ -211,17 +211,17 @@ function discard() {
           @remove="removeMap(i)"
         />
 
-        <ul v-if="seriesIssues.length" id="series-issues" class="flex flex-col gap-1 rounded-md border border-loss/50 bg-loss-soft px-4 py-3 text-sm text-loss">
+        <ul v-if="seriesIssues.length" id="series-issues" class="flex flex-col gap-1 border border-loss/50 bg-loss-soft px-4 py-3 text-sm text-loss">
           <li v-for="msg in seriesIssues" :key="msg">{{ msg }}</li>
         </ul>
 
-        <div class="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur sm:mx-0 sm:rounded-md sm:border">
+        <div class="sticky bottom-0 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-line bg-bg/95 px-4 py-3 backdrop-blur sm:mx-0 sm:border">
           <span class="text-sm text-muted">
             Series <strong class="tnum text-text">{{ match.home.tag }} {{ series.home }} – {{ series.away }} {{ match.away.tag }}</strong>
           </span>
           <span class="flex gap-2">
             <UiButton variant="secondary" @click="saveDraft">Save draft</UiButton>
-            <UiButton type="submit" :loading="submitting">{{ submittedAt ? 'Resubmit report' : 'Submit report' }}</UiButton>
+            <UiButton type="submit" variant="accent" :loading="submitting">{{ submittedAt ? 'Resubmit report' : 'Submit report' }}</UiButton>
           </span>
         </div>
       </form>

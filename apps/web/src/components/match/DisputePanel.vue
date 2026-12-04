@@ -96,14 +96,14 @@ const images = computed(() =>
           Opened by {{ tag(dispute.teamId) }} <LeagueTime :iso="dispute.createdAt" />
         </p>
         <p class="whitespace-pre-line">{{ dispute.reason }}</p>
-        <p v-if="dispute.resolution" class="rounded-md border border-line bg-surface-2 px-3 py-2"><strong class="text-accent">Decision:</strong> {{ dispute.resolution }}</p>
+        <p v-if="dispute.resolution" class="border border-l-2 border-line border-l-text bg-surface-2 px-3 py-2"><strong class="text-text">Decision:</strong> {{ dispute.resolution }}</p>
 
         <div v-if="dispute.evidence.length" class="flex flex-col gap-2">
           <p class="eyebrow text-muted">Evidence <span class="normal-case tracking-normal">(teams and staff only)</span></p>
           <ScreenshotViewer v-if="images.length" :images="images" label="Dispute evidence" />
           <ul class="flex flex-col gap-1">
             <li v-for="e in dispute.evidence.filter((x) => x.url)" :key="e.id">
-              <a :href="e.url!" target="_blank" rel="noopener noreferrer" class="text-accent hover:text-accent-strong">{{ e.note || e.url }}</a>
+              <a :href="e.url!" target="_blank" rel="noopener noreferrer" class="link">{{ e.note || e.url }}</a>
             </li>
           </ul>
         </div>
@@ -111,7 +111,7 @@ const images = computed(() =>
         <section v-if="dispute.comments.length || canComment" aria-label="Dispute discussion" class="flex flex-col gap-2 border-t border-line pt-4">
           <p class="eyebrow text-muted">Discussion</p>
           <ol class="flex flex-col gap-2">
-            <li v-for="c in dispute.comments" :key="c.id" class="rounded-md border border-line bg-surface-2 px-3 py-2">
+            <li v-for="c in dispute.comments" :key="c.id" class="border border-line bg-surface-2 px-3 py-2">
               <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
                 <span class="font-medium text-text">{{ c.author }}</span>
                 <UiBadge v-if="c.staff" variant="accent">Staff</UiBadge>
@@ -150,7 +150,7 @@ const images = computed(() =>
         </label>
         <div class="flex flex-col gap-1.5">
           <span class="font-medium">Screenshots <span class="font-normal text-muted">(optional, up to 6)</span></span>
-          <input type="file" multiple :accept="ACCEPTED_IMAGE_TYPES.join(',')" aria-label="Add evidence screenshots" class="text-xs file:mr-3 file:rounded-md file:border file:border-line-strong file:bg-surface-2 file:px-3 file:py-1.5 file:text-text" @change="addFiles(($event.target as HTMLInputElement).files)" />
+          <input type="file" multiple :accept="ACCEPTED_IMAGE_TYPES.join(',')" aria-label="Add evidence screenshots" class="text-xs file:mr-3 file:border file:border-line-strong file:bg-surface-2 file:px-3 file:py-1.5 file:text-text" @change="addFiles(($event.target as HTMLInputElement).files)" />
           <ul v-if="form.files.length" class="text-xs text-muted">
             <li v-for="(f, i) in form.files" :key="i" class="flex items-center gap-2">
               {{ f.name }}

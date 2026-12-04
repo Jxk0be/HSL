@@ -27,10 +27,10 @@ export interface CallingCardDef {
 
 export const callingCards: CallingCardDef[] = [
   { id: 'the-order', name: 'The Order', rarity: 'legendary', description: 'The hood, the glow, the crown. Reserved for the ones who run the league.' },
-  { id: 'night-shift', name: 'Night Shift', rarity: 'epic', description: 'A red moon over the city and searchlights that never find you.' },
-  { id: 'grid-lock', name: 'Grid Lock', rarity: 'epic', description: 'An endless grid rolling toward a striped red sun.' },
+  { id: 'night-shift', name: 'Night Shift', rarity: 'epic', description: 'A gold moon over the city and searchlights that never find you.' },
+  { id: 'grid-lock', name: 'Grid Lock', rarity: 'epic', description: 'An endless grid rolling toward a banded gold sun.' },
   { id: 'ashfall', name: 'Ashfall', rarity: 'epic', description: 'Embers drifting up off a burnt ridge line.' },
-  { id: 'redline', name: 'Redline', rarity: 'rare', description: 'Full sprint, no brakes. Speed streaks in league red.' },
+  { id: 'redline', name: 'Redline', rarity: 'rare', description: 'Full sprint, no brakes. Speed streaks in league gold.' },
   { id: 'signal-lost', name: 'Signal Lost', rarity: 'rare', description: 'A corrupted broadcast that refuses to stay dead.' },
   { id: 'backdoor', name: 'Backdoor', rarity: 'rare', description: 'Circuit traces with a live signal running through them.' },
   { id: 'zeroed-in', name: 'Zeroed In', rarity: 'common', description: 'Range rings and a steady reticle. Every shot counted.' },

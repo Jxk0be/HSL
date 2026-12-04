@@ -81,7 +81,7 @@ async function submit() {
         rows="3"
         :maxlength="BIO_MAX"
         placeholder="Who you are, how you play, past teams…"
-        class="w-full rounded-md border border-line-strong bg-surface-2 px-3 py-2 text-sm text-text placeholder:text-faint focus:border-accent-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0"
+        class="w-full border border-line-strong bg-surface-2 px-3 py-2 text-sm text-text placeholder:text-faint focus:border-accent-dim focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-0"
       />
       <p class="tnum text-right text-xs text-muted">{{ form.bio.length }}/{{ BIO_MAX }}</p>
     </div>
@@ -96,16 +96,16 @@ async function submit() {
         <label
           v-for="c in PROFILE_COLORS"
           :key="c"
-          class="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm has-[:checked]:border-accent has-[:checked]:bg-accent-soft has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
-          :class="form.color === c ? 'border-accent' : 'border-line'"
+          class="flex cursor-pointer items-center gap-2 border px-3 py-1.5 text-sm has-[:checked]:border-text has-[:checked]:bg-surface-2 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
+          :class="form.color === c ? 'border-text' : 'border-line'"
         >
           <input v-model="form.color" type="radio" name="profile-color" :value="c" class="sr-only" />
           <span class="size-3.5 rounded-full" :style="{ background: profileColorVar(c) }" aria-hidden="true" />
           {{ PROFILE_COLOR_LABEL[c] }}
         </label>
         <label
-          class="flex cursor-pointer items-center gap-2 rounded-md border px-3 py-1.5 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
-          :class="!form.color ? 'border-accent bg-accent-soft' : 'border-line'"
+          class="flex cursor-pointer items-center gap-2 border px-3 py-1.5 text-sm has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-accent"
+          :class="!form.color ? 'border-text bg-surface-2' : 'border-line'"
         >
           <input v-model="form.color" type="radio" name="profile-color" value="" class="sr-only" />
           Default
@@ -126,7 +126,7 @@ async function submit() {
       />
     </fieldset>
 
-    <p v-if="failed" role="alert" class="rounded-md border border-loss/40 bg-loss-soft px-4 py-3 text-sm text-loss">{{ failed }}</p>
+    <p v-if="failed" role="alert" class="border border-loss/40 bg-loss-soft px-4 py-3 text-sm text-loss">{{ failed }}</p>
     <div class="flex justify-end">
       <UiButton type="submit" :loading="saving" :disabled="invalid">Save</UiButton>
     </div>

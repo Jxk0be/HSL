@@ -117,11 +117,11 @@ async function submit() {
         hint="The higher of your peak rank in the previous Call of Duty and your current rank. HSL is for Gold to Crimson; Iridescent needs an admin-approved exception (rules 2.8–2.9)."
         :error="show('rank')"
       />
-      <p v-if="rankNote" class="text-sm" :class="rankNote.ok ? 'text-win' : 'text-accent'" role="status">{{ rankNote.text }}</p>
+      <p v-if="rankNote" class="text-sm" :class="rankNote.ok ? 'text-win' : 'text-loss'" role="status">{{ rankNote.text }}</p>
     </div>
 
-    <fieldset class="flex flex-col gap-4 rounded-lg border border-line bg-surface-2/50 p-4 sm:p-5">
-      <legend class="eyebrow px-1 text-accent">Eligibility</legend>
+    <fieldset class="chamfer relative flex flex-col gap-4 border border-line bg-surface-2/50 p-4 sm:p-5">
+      <legend class="eyebrow px-1 text-muted">Eligibility</legend>
       <UiCheckbox
         v-model="form.adult"
         label="I am 18 or older"
@@ -140,7 +140,7 @@ async function submit() {
       />
     </fieldset>
 
-    <p v-if="profile.is_player === false" class="rounded-md border border-line bg-surface-2/50 px-4 py-3 text-sm text-muted">
+    <p v-if="profile.is_player === false" class="border border-line bg-surface-2/50 px-4 py-3 text-sm text-muted">
       This is a <strong class="text-text">staff-only account</strong>: you run the league but don't play, so you're not on the
       free agent list and can't join a team. Only an Admin can change this.
     </p>
@@ -156,7 +156,7 @@ async function submit() {
       "
     />
 
-    <p v-if="error" role="alert" class="rounded-md border border-loss/40 bg-loss-soft px-4 py-3 text-sm text-loss">
+    <p v-if="error" role="alert" class="border border-loss/40 bg-loss-soft px-4 py-3 text-sm text-loss">
       {{ error }}
     </p>
 

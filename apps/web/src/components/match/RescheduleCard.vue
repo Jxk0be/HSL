@@ -84,7 +84,7 @@ const STATUS: Record<RescheduleRequest['status'], { label: string; variant: 'win
 <template>
   <UiCard v-if="loaded && (pending || history.length || (captainOf && open))" eyebrow="Match time" title="Reschedule">
     <div class="flex flex-col gap-4 text-sm">
-      <div v-if="pending" class="rounded-md border border-accent-dim bg-accent-soft p-3">
+      <div v-if="pending" class="card-accent border border-line bg-surface-2 p-3">
         <p>
           <strong>{{ tag(pending.teamId) }}</strong> asked to move the match to
           <strong><LeagueTime :iso="pending.proposedAt" :timezone="timezone" /></strong>

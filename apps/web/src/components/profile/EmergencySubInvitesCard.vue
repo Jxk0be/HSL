@@ -23,13 +23,13 @@ async function answer(id: string, tag: string, accept: boolean) {
 <template>
   <UiCard v-if="requests.length" eyebrow="One match only" title="Emergency sub requests">
     <ul class="flex flex-col gap-3">
-      <li v-for="r in requests" :key="r.id" class="flex flex-wrap items-center gap-3 rounded-md border border-line bg-surface-2/50 p-3">
+      <li v-for="r in requests" :key="r.id" class="chamfer chamfer-sm relative flex flex-wrap items-center gap-3 border border-line bg-surface-2/50 p-3">
         <div class="min-w-0 flex-1">
           <p class="font-medium">
-            <RouterLink :to="`/teams/${r.team.id}`" class="hover:text-accent">{{ r.team.name }} [{{ r.team.tag }}]</RouterLink>
+            <RouterLink :to="`/teams/${r.team.id}`" class="link-hover">{{ r.team.name }} [{{ r.team.tag }}]</RouterLink>
           </p>
           <p class="text-xs text-muted">
-            <RouterLink :to="`/matches/${r.match.id}`" class="hover:text-accent">{{ r.match.home }} vs {{ r.match.away }}</RouterLink>,
+            <RouterLink :to="`/matches/${r.match.id}`" class="link-hover">{{ r.match.home }} vs {{ r.match.away }}</RouterLink>,
             {{ weekLabel(r.match.week).toLowerCase() }}, <LeagueTime :iso="r.match.scheduledAt" />
           </p>
           <p v-if="r.note" class="mt-1 text-sm">"{{ r.note }}"</p>

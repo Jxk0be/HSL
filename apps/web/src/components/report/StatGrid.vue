@@ -123,7 +123,7 @@ function onPaste(e: ClipboardEvent, row: number, fieldIndex: number) {
 </script>
 
 <template>
-  <div ref="grid" class="overflow-x-auto rounded-md border border-line">
+  <div ref="grid" class="chamfer relative overflow-x-auto border border-line">
     <table class="w-full min-w-[34rem] text-sm">
       <caption class="sr-only">Map {{ mapNumber }} player stats</caption>
       <thead>
@@ -135,7 +135,7 @@ function onPaste(e: ClipboardEvent, row: number, fieldIndex: number) {
       </thead>
       <tbody v-for="s in sections" :key="s.team.id">
         <tr>
-          <th colspan="5" scope="colgroup" class="border-b border-line bg-surface px-3 pt-3 pb-1 text-left font-heading text-xs tracking-wider text-accent">
+          <th colspan="5" scope="colgroup" class="border-b border-line bg-surface px-3 pt-3 pb-1 text-left font-heading text-xs tracking-wider text-muted">
             {{ s.team.tag }} <span class="text-muted">{{ s.team.name }}</span>
           </th>
         </tr>

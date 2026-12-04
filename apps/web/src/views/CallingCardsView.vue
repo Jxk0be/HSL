@@ -75,7 +75,7 @@ async function equip(id: CallingCardId | null) {
                 :label="c.name"
                 :name="auth.displayName"
                 :tag="auth.team?.tag"
-                :class="equipped?.id === c.id ? 'outline-2 outline-offset-2 outline-accent' : ''"
+                :class="equipped?.id === c.id ? 'outline-2 outline-offset-2 outline-text' : ''"
               />
             </div>
             <div class="flex flex-wrap items-start justify-between gap-x-4 gap-y-2">

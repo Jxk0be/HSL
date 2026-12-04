@@ -95,7 +95,7 @@ async function backIn(userId: string, name: string) {
 
     <div v-if="outPlayers.length" class="mt-3">
       <p class="eyebrow text-muted">Out for this match</p>
-      <ul class="mt-1 flex flex-col divide-y divide-line rounded-md border border-line">
+      <ul class="mt-1 flex flex-col divide-y divide-line border border-line">
         <li v-for="p in outPlayers" :key="p.userId" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-3 py-2 text-sm">
           <span class="min-w-32 flex-1"><span class="font-medium">{{ p.name }}</span><span v-if="p.reason" class="text-muted"> · {{ p.reason }}</span></span>
           <UiButton v-if="!anyApproved" size="sm" variant="ghost" :disabled="busy" @click="backIn(p.userId, p.name)">
@@ -106,7 +106,7 @@ async function backIn(userId: string, name: string) {
       <p v-if="anyApproved" class="mt-1 text-xs text-muted">A sub is approved, so players marked out can't be checked in for this match.</p>
     </div>
 
-    <ul v-if="requests.length" class="mt-4 flex flex-col divide-y divide-line rounded-md border border-line">
+    <ul v-if="requests.length" class="mt-4 flex flex-col divide-y divide-line border border-line">
       <li v-for="r in requests" :key="r.id" class="flex flex-wrap items-center gap-x-3 gap-y-2 px-3 py-2.5 text-sm">
         <span class="min-w-32 flex-1 font-medium">{{ r.player }}</span>
         <UiBadge :variant="STATE[r.state].variant">{{ STATE[r.state].label }}</UiBadge>
@@ -123,7 +123,7 @@ async function backIn(userId: string, name: string) {
         <fieldset v-if="markable.length" class="flex flex-col gap-1.5">
           <legend class="mb-1 text-sm font-medium">Who can't play?</legend>
           <label v-for="p in markable" :key="p.userId" class="flex items-center gap-2 text-sm">
-            <input v-model="markOut" type="checkbox" :value="p.userId" class="size-4 accent-[var(--color-accent)]" />
+            <input v-model="markOut" type="checkbox" :value="p.userId" class="size-4 accent-[var(--color-text)]" />
             {{ p.name }}
           </label>
           <UiInput v-if="markOut.length" v-model="reason" label="Why (shown to admins)" placeholder="e.g. Sick, working late" />
@@ -142,10 +142,10 @@ async function backIn(userId: string, name: string) {
             <label
               v-for="c in results"
               :key="c.id"
-              class="flex cursor-pointer items-center gap-3 rounded-md border px-3 py-2 text-sm"
-              :class="picked?.id === c.id ? 'border-accent bg-accent-soft' : 'border-line hover:border-line-strong'"
+              class="flex cursor-pointer items-center gap-3 border px-3 py-2 text-sm"
+              :class="picked?.id === c.id ? 'border-text bg-surface-2' : 'border-line hover:border-line-strong'"
             >
-              <input v-model="picked" type="radio" name="esub-player" :value="c" class="accent-[var(--color-accent)]" />
+              <input v-model="picked" type="radio" name="esub-player" :value="c" class="accent-[var(--color-text)]" />
               <span class="min-w-0 flex-1 truncate font-medium">{{ c.activisionId ?? 'Free agent' }}</span>
               <span class="text-xs text-muted">{{ [c.role, c.platform].filter(Boolean).join(' · ') }}</span>
             </label>

@@ -57,7 +57,7 @@ const equippedCard = computed(() => callingCardById(auth.profile?.calling_card))
       <!-- Identity -->
       <aside class="flex flex-col gap-6">
         <UiCard>
-          <CardBackdrop :card="auth.profile?.calling_card" wash="soft" class="-m-2 flex items-center gap-4 rounded-lg p-2">
+          <CardBackdrop :card="auth.profile?.calling_card" wash="soft" class="-m-2 flex items-center gap-4 p-2">
             <UiAvatar :src="auth.avatarUrl" :name="auth.displayName" size="lg" decorative />
             <div class="min-w-0">
               <p class="truncate font-heading text-2xl">{{ auth.displayName }}</p>

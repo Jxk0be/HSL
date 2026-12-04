@@ -117,7 +117,7 @@ const STATUS: Record<TimeProposal['status'], { label: string; variant: 'win' | '
         <LeagueTime :iso="playBy" />.
       </p>
 
-      <div v-if="pending" class="rounded-md border border-accent-dim bg-accent-soft p-3">
+      <div v-if="pending" class="card-accent border border-line bg-surface-2 p-3">
         <p>
           <strong>{{ tag(pending.teamId) }}</strong> proposed
           <strong><LeagueTime :iso="pending.proposedAt" /></strong>
@@ -125,7 +125,7 @@ const STATUS: Record<TimeProposal['status'], { label: string; variant: 'win' | '
         </p>
         <div v-if="captainOf" class="mt-3 flex flex-wrap gap-2">
           <template v-if="myTurn">
-            <UiButton size="sm" :loading="busy" @click="respond(pending, true)">Accept</UiButton>
+            <UiButton size="sm" variant="accent" :loading="busy" @click="respond(pending, true)">Accept</UiButton>
             <UiButton size="sm" variant="secondary" :disabled="busy" @click="respond(pending, false)">Decline</UiButton>
           </template>
           <UiButton v-else size="sm" variant="ghost" :disabled="busy" @click="cancel(pending)">Withdraw</UiButton>
@@ -169,7 +169,7 @@ const STATUS: Record<TimeProposal['status'], { label: string; variant: 'win' | '
         <template v-else>
           Less than 24 hours left: if no time is agreed by the deadline, a team that didn't propose a time before now forfeits, and if neither did, {{ neitherOutcome }}.
         </template>
-        <RouterLink to="/rules#6" class="text-accent hover:text-accent-strong">Rule 6</RouterLink>
+        <RouterLink to="/rules#6" class="link">Rule 6</RouterLink>
       </p>
 
       <ul v-if="history.length" class="flex flex-col gap-1.5 text-xs text-muted">

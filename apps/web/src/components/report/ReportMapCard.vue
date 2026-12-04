@@ -77,13 +77,13 @@ const players = computed({
 <template>
   <section
     :aria-labelledby="`map-${number}-title`"
-    class="rounded-lg border bg-surface p-4 sm:p-5"
+    class="chamfer relative border bg-surface p-4 sm:p-5"
     :class="issues.length ? 'border-loss/50' : 'border-line'"
   >
     <header class="flex flex-wrap items-center justify-between gap-2">
       <h2 :id="`map-${number}-title`" class="font-heading text-xl">
         Map {{ number }}
-        <span v-if="winner" class="ml-2 text-sm text-accent">{{ winner }} win</span>
+        <span v-if="winner" class="ml-2 text-sm font-semibold text-win">{{ winner }} win</span>
       </h2>
       <UiButton v-if="removable" variant="danger" size="sm" @click="emit('remove')">Remove map {{ number }}</UiButton>
     </header>
@@ -138,17 +138,17 @@ const players = computed({
     <div class="mt-5">
       <p class="text-sm font-medium">Scoreboard screenshots <span class="text-muted">(required, up to {{ MAX_SCREENSHOTS }})</span></p>
       <div
-        class="mt-2 flex flex-wrap items-stretch gap-3 rounded-md border border-dashed p-3 transition-colors"
-        :class="dragging ? 'border-accent bg-accent-soft' : 'border-line-strong'"
+        class="mt-2 flex flex-wrap items-stretch gap-3 border border-dashed p-3 transition-colors"
+        :class="dragging ? 'border-text bg-surface-2' : 'border-line-strong'"
         @dragover.prevent="dragging = true"
         @dragleave="dragging = false"
         @drop.prevent="onDrop"
       >
         <figure v-for="path in model.screenshots" :key="path" class="relative">
           <a v-if="previews[path]" :href="previews[path]" target="_blank" rel="noopener" class="block">
-            <img :src="previews[path]" :alt="`Map ${number} screenshot`" class="h-20 w-32 rounded-sm border border-line object-cover" />
+            <img :src="previews[path]" :alt="`Map ${number} screenshot`" class="h-20 w-32 border border-line object-cover" />
           </a>
-          <span v-else class="grid h-20 w-32 place-items-center rounded-sm border border-line text-xs text-muted">Uploaded</span>
+          <span v-else class="grid h-20 w-32 place-items-center border border-line text-xs text-muted">Uploaded</span>
           <button
             type="button"
             class="absolute -top-2 -right-2 grid size-6 place-items-center rounded-full border border-line-strong bg-surface-3 text-xs hover:border-loss hover:text-loss focus-visible:outline-2 focus-visible:outline-accent"

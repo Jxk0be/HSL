@@ -36,7 +36,7 @@ const streaks = computed(() => {
     w: 60 + r() * 220,
     h: 1.5 + r() * (i % 4 === 0 ? 7 : 3),
     x: r() * 600,
-    red: r() < 0.45,
+    gold: r() < 0.45,
     dur: 1.6 + r() * 2.4,
     delay: -r() * 4,
     o: 0.35 + r() * 0.6,
@@ -50,7 +50,7 @@ const glitch = computed(() => {
     y: r() * 160,
     w: 20 + r() * 180,
     h: 2 + r() * 10,
-    fill: r() < 0.3 ? 'var(--cc-red)' : r() < 0.6 ? '#f2f2f2' : '#5a5a60',
+    fill: r() < 0.3 ? 'var(--cc-gold)' : r() < 0.6 ? '#ece7de' : '#5a5a60',
     o: 0.08 + r() * 0.35,
     dur: 0.6 + r() * 2.2,
     delay: -r() * 3,
@@ -77,12 +77,12 @@ const skyline = computed(() => {
     buildings.push({ x, w, h: 30 + r() * 85 })
     x += w + r() * 4
   }
-  const windows: { x: number; y: number; red: boolean }[] = []
+  const windows: { x: number; y: number; gold: boolean }[] = []
   for (const b of buildings) {
     for (let wy = 160 - b.h + 8; wy < 152; wy += 9) {
       for (let wx = b.x + 4; wx < b.x + b.w - 5; wx += 7) {
         const p = r()
-        if (p < 0.22) windows.push({ x: wx, y: wy, red: p < 0.03 })
+        if (p < 0.22) windows.push({ x: wx, y: wy, gold: p < 0.03 })
       }
     }
   }
@@ -105,8 +105,8 @@ function blob(cx: number, cy: number, rx: number, ry: number, k: number): string
   return `M${pts.join('L')}Z`
 }
 const contours = computed(() => [
-  ...Array.from({ length: 11 }, (_, k) => ({ d: blob(440, 86, 26 + k * 24, 14 + k * 12, k), red: k === 4 })),
-  ...Array.from({ length: 6 }, (_, k) => ({ d: blob(110, 30, 18 + k * 20, 10 + k * 11, k + 3), red: false })),
+  ...Array.from({ length: 11 }, (_, k) => ({ d: blob(440, 86, 26 + k * 24, 14 + k * 12, k), gold: k === 4 })),
+  ...Array.from({ length: 6 }, (_, k) => ({ d: blob(110, 30, 18 + k * 20, 10 + k * 11, k + 3), gold: false })),
 ])
 
 /** Pointy-top hexagon outline centered at (cx, cy), radius 20. */
@@ -143,7 +143,7 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
 <template>
   <div
     class="cc overflow-hidden bg-[#0b0b0d]"
-    :class="[backdrop ? 'pointer-events-none absolute inset-0' : '@container relative aspect-[15/4] w-full rounded-lg border border-line', still ? 'cc-still' : '']"
+    :class="[backdrop ? 'pointer-events-none absolute inset-0' : '@container chamfer relative aspect-[15/4] w-full border border-line', still ? 'cc-still' : '']"
     :role="backdrop ? undefined : 'img'"
     :aria-label="backdrop ? undefined : ariaLabel"
     :aria-hidden="backdrop ? 'true' : undefined"
@@ -163,13 +163,13 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
         <defs>
           <linearGradient :id="id('o-bg')" x1="0" x2="1">
             <stop offset="0" stop-color="#070708" />
-            <stop offset="0.55" stop-color="#140608" />
-            <stop offset="1" stop-color="#2a070b" />
+            <stop offset="0.55" stop-color="#15130f" />
+            <stop offset="1" stop-color="#2a2418" />
           </linearGradient>
           <radialGradient :id="id('o-glow')" cx="0.78" cy="0.5" r="0.45">
-            <stop offset="0" stop-color="var(--cc-red)" stop-opacity="0.75" />
-            <stop offset="0.6" stop-color="var(--cc-red)" stop-opacity="0.12" />
-            <stop offset="1" stop-color="var(--cc-red)" stop-opacity="0" />
+            <stop offset="0" stop-color="var(--cc-gold)" stop-opacity="0.75" />
+            <stop offset="0.6" stop-color="var(--cc-gold)" stop-opacity="0.12" />
+            <stop offset="1" stop-color="var(--cc-gold)" stop-opacity="0" />
           </radialGradient>
           <linearGradient :id="id('o-shine')" x1="0" x2="1">
             <stop offset="0" stop-color="#fff" stop-opacity="0" />
@@ -180,13 +180,13 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
         <rect width="600" height="160" :fill="url('o-bg')" />
         <rect width="600" height="160" :fill="url('diag')" />
         <circle class="cc-pulse" cx="468" cy="80" r="120" :fill="url('o-glow')" />
-        <g stroke="var(--cc-red)" fill="none" opacity="0.55">
+        <g stroke="var(--cc-gold)" fill="none" opacity="0.55">
           <circle cx="468" cy="80" r="70" stroke-width="1" />
           <circle class="cc-spin" cx="468" cy="80" r="82" stroke-width="2" stroke-dasharray="4 14" />
           <circle cx="468" cy="80" r="96" stroke-width="0.6" opacity="0.6" />
         </g>
         <image :href="emblemUrl" x="398" y="10" width="140" height="140" preserveAspectRatio="xMidYMid meet" />
-        <path d="M0 0 H600 V2 H0Z M0 158 H600 V160 H0Z" fill="var(--cc-red)" opacity="0.9" />
+        <path d="M0 0 H600 V2 H0Z M0 158 H600 V160 H0Z" fill="var(--cc-gold)" opacity="0.9" />
         <rect class="cc-sweep" x="-200" width="140" height="160" :fill="url('o-shine')" transform="skewX(-20)" />
         <rect width="600" height="160" :fill="url('scan')" />
       </g>
@@ -196,13 +196,13 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
         <defs>
           <linearGradient :id="id('n-sky')" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#060609" />
-            <stop offset="0.7" stop-color="#160a0e" />
-            <stop offset="1" stop-color="#2b0c12" />
+            <stop offset="0.7" stop-color="#16140f" />
+            <stop offset="1" stop-color="#2a2418" />
           </linearGradient>
           <radialGradient :id="id('n-moon')" cx="0.4" cy="0.4" r="0.7">
-            <stop offset="0" stop-color="#ff7a83" />
-            <stop offset="0.6" stop-color="var(--cc-red)" />
-            <stop offset="1" stop-color="#7a0f17" />
+            <stop offset="0" stop-color="#e7c778" />
+            <stop offset="0.6" stop-color="var(--cc-gold)" />
+            <stop offset="1" stop-color="#6b5627" />
           </radialGradient>
           <linearGradient :id="id('n-beam')" x1="0" y1="1" x2="0" y2="0">
             <stop offset="0" stop-color="#fff" stop-opacity="0.22" />
@@ -211,7 +211,7 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
         </defs>
         <rect width="600" height="160" :fill="url('n-sky')" />
         <circle v-for="(s, i) in stars" :key="i" class="cc-twinkle" :style="{ animationDelay: `${-i * 0.37}s` }" :cx="s.x" :cy="s.y" :r="s.rad" fill="#fff" :opacity="s.o" />
-        <circle cx="470" cy="62" r="70" fill="var(--cc-red)" opacity="0.12" />
+        <circle cx="470" cy="62" r="70" fill="var(--cc-gold)" opacity="0.12" />
         <circle cx="470" cy="62" r="44" :fill="url('n-moon')" />
         <polygon class="cc-beam" style="transform-origin: 250px 160px" points="244,160 256,160 300,-20 200,-20" :fill="url('n-beam')" />
         <polygon class="cc-beam cc-beam-b" style="transform-origin: 540px 160px" points="534,160 546,160 600,-20 500,-20" :fill="url('n-beam')" />
@@ -223,8 +223,8 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
           :y="w.y"
           width="3"
           height="4"
-          :fill="w.red ? 'var(--cc-red)' : '#d9c9a8'"
-          :opacity="w.red ? 0.9 : 0.55"
+          :fill="w.gold ? 'var(--cc-gold)' : '#ece7de'"
+          :opacity="w.gold ? 0.9 : 0.55"
         />
         <rect width="600" height="160" :fill="url('scan')" />
       </g>
@@ -234,11 +234,11 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
         <defs>
           <linearGradient :id="id('g-sky')" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stop-color="#070709" />
-            <stop offset="1" stop-color="#3a0a10" />
+            <stop offset="1" stop-color="#2e2819" />
           </linearGradient>
           <linearGradient :id="id('g-sun')" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#ff8a92" />
-            <stop offset="1" stop-color="var(--cc-red)" />
+            <stop offset="0" stop-color="#e7c778" />
+            <stop offset="1" stop-color="var(--cc-gold)" />
           </linearGradient>
           <mask :id="id('g-cuts')">
             <rect width="600" height="160" fill="#fff" />
@@ -248,14 +248,14 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
         </defs>
         <rect width="600" height="100" :fill="url('g-sky')" />
         <circle cx="430" cy="100" r="64" :fill="url('g-sun')" :mask="url('g-cuts')" />
-        <rect y="99" width="600" height="61" fill="#0a0507" />
-        <g :clip-path="url('g-floor')" stroke="var(--cc-red)" stroke-width="1" opacity="0.8">
+        <rect y="99" width="600" height="61" fill="#0c0b09" />
+        <g :clip-path="url('g-floor')" stroke="var(--cc-gold)" stroke-width="1" opacity="0.8">
           <line v-for="x in gridVerticals" :key="x" x1="300" y1="100" :x2="x * 1.6 - 180" y2="160" />
           <g class="cc-grid">
             <line v-for="y in gridHorizontals" :key="y" x1="0" :y1="y" x2="600" :y2="y" />
           </g>
         </g>
-        <line x1="0" y1="100" x2="600" y2="100" stroke="#ff8a92" stroke-width="1.5" />
+        <line x1="0" y1="100" x2="600" y2="100" stroke="#e7c778" stroke-width="1.5" />
         <rect width="600" height="160" :fill="url('scan')" />
       </g>
 
@@ -263,20 +263,20 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
       <g v-else-if="card === 'ashfall'">
         <defs>
           <linearGradient :id="id('a-sky')" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#0a0809" />
-            <stop offset="1" stop-color="#3b0d10" />
+            <stop offset="0" stop-color="#0c0b0a" />
+            <stop offset="1" stop-color="#2c2619" />
           </linearGradient>
           <radialGradient :id="id('a-glow')" cx="0.72" cy="0.95" r="0.75">
-            <stop offset="0" stop-color="#ff5a2a" stop-opacity="0.9" />
-            <stop offset="0.45" stop-color="var(--cc-red)" stop-opacity="0.35" />
-            <stop offset="1" stop-color="#ff5a2a" stop-opacity="0" />
+            <stop offset="0" stop-color="#d5a945" stop-opacity="0.9" />
+            <stop offset="0.45" stop-color="var(--cc-gold)" stop-opacity="0.35" />
+            <stop offset="1" stop-color="#d5a945" stop-opacity="0" />
           </radialGradient>
         </defs>
         <rect width="600" height="160" :fill="url('a-sky')" />
         <rect width="600" height="160" :fill="url('a-glow')" />
-        <polygon points="0,160 0,110 60,90 120,105 190,70 250,95 320,60 390,92 450,75 520,98 600,80 600,160" fill="#22100f" />
-        <polyline points="0,110 60,90 120,105 190,70 250,95 320,60 390,92 450,75 520,98 600,80" fill="none" stroke="#ff6a3a" stroke-opacity="0.55" stroke-width="1.2" />
-        <polygon points="0,160 0,130 80,118 150,128 230,104 300,124 380,110 460,126 540,108 600,120 600,160" fill="#0c0809" />
+        <polygon points="0,160 0,110 60,90 120,105 190,70 250,95 320,60 390,92 450,75 520,98 600,80 600,160" fill="#1d1a14" />
+        <polyline points="0,110 60,90 120,105 190,70 250,95 320,60 390,92 450,75 520,98 600,80" fill="none" stroke="#e7c778" stroke-opacity="0.55" stroke-width="1.2" />
+        <polygon points="0,160 0,130 80,118 150,128 230,104 300,124 380,110 460,126 540,108 600,120 600,160" fill="#0b0a09" />
         <circle
           v-for="(e, i) in embers"
           :key="i"
@@ -285,7 +285,7 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
           :cx="e.cx"
           :cy="e.cy"
           :r="e.rad"
-          :fill="i % 3 === 0 ? '#ffb15a' : 'var(--cc-red)'"
+          :fill="i % 3 === 0 ? '#ece7de' : 'var(--cc-gold)'"
         />
         <rect width="600" height="160" :fill="url('scan')" />
       </g>
@@ -295,7 +295,7 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
         <defs>
           <linearGradient :id="id('r-bg')" x1="0" x2="1">
             <stop offset="0" stop-color="#050506" />
-            <stop offset="1" stop-color="#1d0609" />
+            <stop offset="1" stop-color="#1a1712" />
           </linearGradient>
         </defs>
         <rect width="600" height="160" :fill="url('r-bg')" />
@@ -309,12 +309,12 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
             :y="s.y"
             :width="s.w"
             :height="s.h"
-            :fill="s.red ? 'var(--cc-red)' : '#8a8a92'"
+            :fill="s.gold ? 'var(--cc-gold)' : '#8a8a92'"
             :opacity="s.o"
           />
         </g>
-        <path d="M600 0 L470 160 H430 L560 0Z" fill="var(--cc-red)" opacity="0.85" />
-        <path d="M545 0 L415 160 H400 L530 0Z" fill="var(--cc-red)" opacity="0.45" />
+        <path d="M600 0 L470 160 H430 L560 0Z" fill="var(--cc-gold)" opacity="0.85" />
+        <path d="M545 0 L415 160 H400 L530 0Z" fill="var(--cc-gold)" opacity="0.45" />
         <rect width="600" height="160" :fill="url('scan')" />
       </g>
 
@@ -335,9 +335,9 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
           :opacity="b.o"
         />
         <g style="font-family: var(--font-display)" font-size="64" font-weight="700" text-anchor="end" letter-spacing="4">
-          <text class="cc-jitter-a" x="590" y="96" fill="var(--cc-red)" opacity="0.85">HELL SENT</text>
-          <text class="cc-jitter-b" x="590" y="96" fill="#5ee6ff" opacity="0.35">HELL SENT</text>
-          <text x="588" y="94" fill="#f2f2f2" opacity="0.9">HELL SENT</text>
+          <text class="cc-jitter-a" x="590" y="96" fill="var(--cc-gold)" opacity="0.85">HELL SENT</text>
+          <text class="cc-jitter-b" x="590" y="96" fill="#a29d95" opacity="0.35">HELL SENT</text>
+          <text x="588" y="94" fill="#ece7de" opacity="0.9">HELL SENT</text>
         </g>
         <rect class="cc-roll" y="-20" width="600" height="14" fill="#fff" opacity="0.06" />
       </g>
@@ -349,21 +349,21 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
         <g fill="none" stroke="#2c2f33" stroke-width="2">
           <path v-for="(d, i) in circuitPaths" :key="i" :d="d" />
         </g>
-        <g fill="none" stroke="var(--cc-red)" stroke-width="2.5" stroke-linecap="round">
+        <g fill="none" stroke="var(--cc-gold)" stroke-width="2.5" stroke-linecap="round">
           <path class="cc-signal" :d="circuitPaths[1]" />
           <path class="cc-signal cc-signal-b" :d="circuitPaths[4]" />
           <path class="cc-signal cc-signal-c" :d="circuitPaths[3]" />
         </g>
         <g v-for="([x, y], i) in circuitNodes" :key="i">
           <circle :cx="x" :cy="y" r="5" fill="#08090a" stroke="#3a3e44" stroke-width="2" />
-          <circle v-if="i % 3 === 0" class="cc-pulse" :cx="x" :cy="y" r="2" fill="var(--cc-red)" />
+          <circle v-if="i % 3 === 0" class="cc-pulse" :cx="x" :cy="y" r="2" fill="var(--cc-gold)" />
         </g>
         <rect x="470" y="48" width="70" height="56" rx="3" fill="#0f1012" stroke="#3a3e44" />
         <g stroke="#3a3e44">
           <line v-for="i in 6" :key="`t${i}`" :x1="474 + i * 9" y1="44" :x2="474 + i * 9" y2="48" />
           <line v-for="i in 6" :key="`b${i}`" :x1="474 + i * 9" y1="104" :x2="474 + i * 9" y2="108" />
         </g>
-        <text x="505" y="81" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="var(--cc-red)">HSL-0x1</text>
+        <text x="505" y="81" text-anchor="middle" font-family="ui-monospace, monospace" font-size="11" fill="var(--cc-gold)">HSL-0x1</text>
       </g>
 
       <!-- ===== Zeroed In (common) ===== -->
@@ -395,7 +395,7 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
           <line v-for="i in 8" :key="i" :x1="470 + i * 14" y1="76" :x2="470 + i * 14" y2="84" />
           <line v-for="i in 4" :key="`v${i}`" x1="466" :y1="80 + i * 14" x2="474" :y2="80 + i * 14" />
         </g>
-        <circle class="cc-pulse" cx="470" cy="80" r="3.5" fill="var(--cc-red)" />
+        <circle class="cc-pulse" cx="470" cy="80" r="3.5" fill="var(--cc-gold)" />
         <g font-family="ui-monospace, monospace" font-size="9" fill="#9a9aa2">
           <text x="565" y="74">200m</text>
           <text x="476" y="150">WIND 0.0</text>
@@ -406,10 +406,10 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
       <g v-else-if="card === 'contour'">
         <rect width="600" height="160" fill="#0b0b0d" />
         <g fill="none" stroke-width="1">
-          <path v-for="(c, i) in contours" :key="i" :d="c.d" :stroke="c.red ? 'var(--cc-red)' : '#4a4a52'" :stroke-opacity="c.red ? 0.95 : 0.6" />
+          <path v-for="(c, i) in contours" :key="i" :d="c.d" :stroke="c.gold ? 'var(--cc-gold)' : '#4a4a52'" :stroke-opacity="c.gold ? 0.95 : 0.6" />
         </g>
-        <circle class="cc-pulse" cx="440" cy="86" r="4" fill="var(--cc-red)" />
-        <circle cx="440" cy="86" r="10" fill="none" stroke="var(--cc-red)" stroke-opacity="0.6" />
+        <circle class="cc-pulse" cx="440" cy="86" r="4" fill="var(--cc-gold)" />
+        <circle cx="440" cy="86" r="10" fill="none" stroke="var(--cc-gold)" stroke-opacity="0.6" />
         <g font-family="ui-monospace, monospace" font-size="9" fill="#7a7a82">
           <text x="452" y="82">OBJ · HP 3</text>
           <text x="590" y="152" text-anchor="end">N 40.7128 · W 74.0060</text>
@@ -427,9 +427,9 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
             <stop offset="1" stop-color="#18181b" />
           </linearGradient>
           <linearGradient :id="id('h-shine')" x1="0" x2="1">
-            <stop offset="0" stop-color="var(--cc-red)" stop-opacity="0" />
-            <stop offset="0.5" stop-color="var(--cc-red)" stop-opacity="0.45" />
-            <stop offset="1" stop-color="var(--cc-red)" stop-opacity="0" />
+            <stop offset="0" stop-color="var(--cc-gold)" stop-opacity="0" />
+            <stop offset="0.5" stop-color="var(--cc-gold)" stop-opacity="0.45" />
+            <stop offset="1" stop-color="var(--cc-gold)" stop-opacity="0" />
           </linearGradient>
           <mask :id="id('h-mask')"><rect width="600" height="160" :fill="url('h-hex')" /></mask>
         </defs>
@@ -438,7 +438,7 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
         <g :mask="url('h-mask')">
           <rect class="cc-sweep" x="-200" width="160" height="160" :fill="url('h-shine')" transform="skewX(-20)" />
         </g>
-        <path d="M600 0 V160 H540 L600 100Z" fill="var(--cc-red)" opacity="0.7" />
+        <path d="M600 0 V160 H540 L600 100Z" fill="var(--cc-gold)" opacity="0.7" />
       </g>
     </svg>
 
@@ -447,8 +447,8 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
     <div v-if="name && !backdrop" class="absolute bottom-0 left-0 flex max-w-[65%] items-end gap-[1.2cqw] p-[2.4cqw]" aria-hidden="true">
       <span class="h-[7cqw] w-[0.6cqw] shrink-0 bg-brand" />
       <span class="min-w-0 leading-none">
-        <span v-if="tag" class="block font-heading text-[2.6cqw] tracking-[0.2em] text-accent uppercase">[{{ tag }}]</span>
-        <span class="block truncate font-heading text-[5.4cqw] text-white uppercase drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">{{ name }}</span>
+        <span v-if="tag" class="block font-heading text-[2.6cqw] tracking-[0.2em] text-text/70 uppercase">[{{ tag }}]</span>
+        <span class="block truncate font-heading text-[5.4cqw] text-text uppercase drop-shadow-[0_2px_6px_rgba(0,0,0,0.8)]">{{ name }}</span>
       </span>
     </div>
   </div>
@@ -456,7 +456,7 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
 
 <style scoped>
 .cc {
-  --cc-red: #d91f2b;
+  --cc-gold: #d5a945;
 }
 .cc-pulse {
   animation: cc-pulse 3s ease-in-out infinite;
