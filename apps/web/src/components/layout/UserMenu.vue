@@ -7,6 +7,7 @@ import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
+import { useMyNextMatch } from '@/composables/useMatches'
 
 const auth = useAuthStore()
 const router = useRouter()
@@ -15,6 +16,7 @@ const open = ref(false)
 const root = useTemplateRef<HTMLElement>('root')
 const trigger = useTemplateRef<HTMLButtonElement>('trigger')
 const id = useId()
+const { matchId: myMatchId } = useMyNextMatch()
 
 onClickOutside(root, () => (open.value = false))
 onKeyStroke('Escape', () => {
@@ -89,6 +91,14 @@ async function logout() {
         </RouterLink>
         <RouterLink class="block px-4 py-2 text-sm text-muted hover:bg-surface-3 hover:text-text" to="/my-team" @click="open = false">
           My Team
+        </RouterLink>
+        <RouterLink
+          v-if="myMatchId"
+          class="block px-4 py-2 text-sm text-muted hover:bg-surface-3 hover:text-text"
+          :to="`/matches/${myMatchId}`"
+          @click="open = false"
+        >
+          My match
         </RouterLink>
         <RouterLink
           v-if="auth.isStaff"

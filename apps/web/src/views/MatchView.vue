@@ -57,6 +57,8 @@ const canReport = computed(() => {
 /** The viewer's team when they captain or co-captain one side of this match. */
 const captainOf = computed(() => (mySide.value && (auth.team?.isCaptain || auth.team?.isCoCaptain) ? (auth.team?.id ?? null) : null))
 /** Staff who can act here (not on either team). */
+/** Team members see the match-time card (proposals, reschedules) first while the match is still to play. */
+const schedulingFirst = computed(() => Boolean(mySide.value && match.value && ['scheduled', 'checkin_open'].includes(match.value.status)))
 const neutralStaff = computed(() => auth.isAdmin && !mySide.value)
 const iReported = computed(() =>
   Boolean(reportStatus.value && (mySide.value === 'home' ? reportStatus.value.homeReportedAt : reportStatus.value.awayReportedAt)),
@@ -252,8 +254,12 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
           <p v-if="dispute.resolution" class="mt-3 text-sm"><strong class="text-text">Decision:</strong> {{ dispute.resolution }}</p>
         </UiCard>
 
-        <MatchTimeCard v-if="match.playBy" :match="match" :captain-of="captainOf" @changed="reload()" />
-        <RescheduleCard v-else-if="match.stage !== 'preseason'" accent="neutral" :match="match" :captain-of="captainOf" @changed="reload()" />
+        <MatchTimeCard v-if="match.playBy" :class="{ '-order-1': schedulingFirst }" :match="match" :captain-of="captainOf" @changed="reload()" />
+        <RescheduleCard
+          v-else-if="match.stage !== 'preseason'"
+          :class="{ '-order-1': schedulingFirst }"
+          accent="neutral"
+          :match="match" :captain-of="captainOf" @changed="reload()" />
         <UiCard v-else-if="captainOf" eyebrow="Match time" title="Preseason match">
           <p class="text-sm text-muted">
             To move it, propose a new time on <RouterLink to="/my-team" class="link">My team</RouterLink> or with

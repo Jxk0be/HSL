@@ -5,6 +5,7 @@ import { compressImage } from '@/lib/image'
 import { playerName } from '@/lib/players'
 import type { DisputeCategory } from '@/lib/reschedule'
 import { useAuthStore } from '@/stores/auth'
+import { useRealtime } from '@/composables/useRealtime'
 import type { Database, Json } from '@/types/database'
 
 type Result<T = void> = { ok: true; value: T } | { ok: false; message: string }
@@ -87,6 +88,8 @@ export function useMatchTimeProposals(matchId: MaybeRefOrGetter<string | null | 
     proposals.value = (data ?? []).map((p) => ({ id: p.id, teamId: p.team_id, proposedAt: p.proposed_at, status: p.status, createdAt: p.created_at }))
     loading.value = false
   }
+  // Proposals and answers made in Discord (/schedule, the Accept/Decline buttons) show up live.
+  useRealtime('match-time-proposals', [{ table: 'match_time_proposals' }], () => void load())
   watch(
     () => toValue(matchId),
     () => {
@@ -109,6 +112,8 @@ export function useMatchReschedules(matchId: MaybeRefOrGetter<string | null | un
   }
   /** True once the first load has finished (cards stay hidden until then instead of flashing). */
   const loaded = ref(false)
+  // Requests and answers made in Discord (/reschedule, the Accept/Decline buttons) show up live.
+  useRealtime('match-reschedules', [{ table: 'reschedule_requests' }], () => void load())
   watch(() => toValue(matchId), async () => {
     await load()
     loaded.value = true
@@ -145,6 +150,7 @@ export function useTeamRequests(teamId: MaybeRefOrGetter<string | null | undefin
     }))
     loading.value = false
   }
+  useRealtime('team-reschedules', [{ table: 'reschedule_requests' }], () => void load())
   watch(() => toValue(teamId), load, { immediate: true })
   return { requests, loading, reload: load }
 }
