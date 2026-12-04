@@ -13,7 +13,7 @@ This app is a copy of the Blackhat Invitational League (BIL) app, made in Dec 20
 - Unregistered people are tracked by Discord ID (server_members cache, needs the Server Members Intent). Their stats and imported roster spots attach to their profile when they first sign in.
 - New design system (see the Web app section); BIL's look must not be reused.
 
-Build status: step 1 (copy and rebrand) and step 2 (Supabase project set up, all migrations and SQL tests green) are done. Everything below "Web app (as built)" and "Database (as built)" still describes the BIL behavior this app started from (for example: "HSL Admin" is the only staff Discord role so far, captains still enter player stats, and the look is still BIL's) until the later steps change it and update this file.
+Build status: step 1 (copy and rebrand), step 2 (Supabase project set up, all migrations and SQL tests green) and step 3 (new Discord application and bot, Discord login on localhost) are done. Everything below "Web app (as built)" and "Database (as built)" still describes the BIL behavior this app started from (for example: "HSL Admin" is the only staff Discord role so far, captains still enter player stats, and the look is still BIL's) until the later steps change it and update this file.
 
 Write all copy (site, bot messages, docs, database error messages) in American English: color, canceled, favorite, honorable, -ize. The match status value stays `cancelled` in the database and code.
 
@@ -33,7 +33,9 @@ Write all copy (site, bot messages, docs, database error messages) in American E
   Browser key: the publishable key (`sb_publishable_…`, in `apps/web/.env.local` and root `.env`, both gitignored); the service role key is pasted by the owner. Types (`pnpm db:types`) come out in the newer generator format (`ComputedFields`, `NonNullable<Json>`, `Args: Record<PropertyKey, never>`).
   Advisor baseline: SECURITY DEFINER WARNs (anon/authenticated can execute) are the RPC design; "RLS enabled, no policy" INFO is the service-role-only tables; "unused index" INFO until there's traffic. Anything else is new and gets fixed.
 - Hosting: Netlify (SPA). Site URL: TODO(owner): not created yet (build step 13); until then `VITE_SITE_URL` and the `SITE_URL` function secret stay empty / localhost. The GitHub repo can be private: nothing on the site or in the bot links to it or fetches from it.
-- Discord server invite: `VITE_DISCORD_INVITE_URL` = https://discord.gg/PZsWkKef2s (set to never expire). New Discord application and bot: build step 3.
+- Discord server invite: `VITE_DISCORD_INVITE_URL` = https://discord.gg/PZsWkKef2s (set to never expire).
+- Discord application and bot (step 3, Dec 3, 2026): a new application "Hell Sent League" (never BIL's). Server Members Intent on (Message Content off), not a public bot, in the HSL server with permissions integer `361063771154` (invite URL and the permission list in `docs/DEPLOY.md`). Interactions Endpoint URL `https://scyhqkkyuvtdojxyffzj.supabase.co/functions/v1/discord-interactions` verified; all three functions deployed; Edge Function secrets `DISCORD_APP_ID`, `DISCORD_PUBLIC_KEY`, `DISCORD_BOT_TOKEN`, `DISCORD_GUILD_ID`, `SITE_URL` (`http://localhost:5174` until deploy) and Vault `discord_sync_url` / `discord_sync_secret` are set; 10 guild commands registered. No channel ids yet (step 12), so channel posts are skipped until then.
+- Supabase Auth: Discord provider on, scopes `identify email` (requested by the app). Site URL `http://localhost:5174`, redirect `http://localhost:5174/auth/callback`. TODO(owner): at deploy add the real site URL and `<site>/auth/callback`.
 - Brand accent for the new design system (build step 5): #D5A945 (gold).
 
 ## League

@@ -29,19 +29,19 @@ Node 22 and pnpm (from `package.json` `packageManager`) are picked automatically
 
 | Name | Value | Status |
 |---|---|---|
-| `DISCORD_APP_ID` | Discord Developer Portal → HSL → Application ID | Not set yet (step 3) |
-| `DISCORD_PUBLIC_KEY` | Developer Portal → General Information → Public Key | Not set yet (step 3) |
-| `DISCORD_BOT_TOKEN` | Developer Portal → Bot → Token | Not set yet (step 3) |
-| `DISCORD_GUILD_ID` | Your server ID (Developer Mode → right-click server → Copy Server ID) | Not set yet (step 3) |
-| `SITE_URL` | Same as `VITE_SITE_URL` | **Set to your local address today. Change it to the Netlify URL after the first deploy**, or Discord links point at localhost |
+| `DISCORD_APP_ID` | Discord Developer Portal → HSL → Application ID | Set (step 3, Dec 3, 2026) |
+| `DISCORD_PUBLIC_KEY` | Developer Portal → General Information → Public Key | Set (step 3) |
+| `DISCORD_BOT_TOKEN` | Developer Portal → Bot → Token (about 70 characters, three dot-separated parts; not the OAuth2 Client Secret) | Set (step 3) |
+| `DISCORD_GUILD_ID` | Your server ID (Developer Mode → right-click server → Copy Server ID) | Set (step 3) |
+| `SITE_URL` | Same as `VITE_SITE_URL` | Set to `http://localhost:5174` (step 3). TODO(owner): **change it to the Netlify URL after the first deploy** (step 13), or Discord links point at localhost |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Provided by Supabase automatically | Automatic |
 
 ### Supabase Vault (Database → Vault)
 
 | Name | Value | Status |
 |---|---|---|
-| `discord_sync_url` | `https://scyhqkkyuvtdojxyffzj.supabase.co/functions/v1/discord-sync` | Not set yet (step 3; the scheduler URL is derived from it) |
-| `discord_sync_secret` | Random secret shared by the database and the functions | Not set yet (step 3; generated in the database; never put it in a migration) |
+| `discord_sync_url` | `https://scyhqkkyuvtdojxyffzj.supabase.co/functions/v1/discord-sync` | Set (step 3, `supabase/snippets/setup_discord_sync.sql`; the scheduler URL is derived from it) |
+| `discord_sync_secret` | Random secret shared by the database and the functions | Set (step 3; generated in the database; never put it in a migration) |
 
 ### GitHub (repo → Settings → Secrets and variables → Actions → Secrets tab → **Repository secrets**)
 
@@ -61,6 +61,14 @@ These let GitHub Actions lint the database, apply migrations and deploy the Edge
 
 Channel IDs for the ten bot channels (see `docs/discord-server-text.md`, step 7).
 
+### Discord and login state (step 3, Dec 3, 2026)
+
+- New Discord application "Hell Sent League" (not BIL's). Bot: Server Members Intent on, Message Content and Presence off, Public Bot off. Invited to the HSL server with scopes `bot applications.commands` and permissions integer `361063771154` (View Channels, Manage Roles, Manage Channels, Kick Members, Send Messages, Send Messages in Threads, Create Private Threads, Manage Threads, Manage Messages, Embed Links, Attach Files, Read Message History, Mention Everyone, Move Members, Connect): `https://discord.com/oauth2/authorize?client_id=<DISCORD_APP_ID>&scope=bot+applications.commands&permissions=361063771154`.
+- Interactions Endpoint URL set and verified by Discord; `/ping` answers in the server. 10 guild commands registered (`/ping, /link, /help, /lfg, /8s, /schedule, /reschedule, /preseason, /report, /dispute`).
+- All three functions deployed; Edge Function secrets and both Vault secrets set.
+- Supabase Auth: Discord provider on (OAuth2 Client ID and Secret from the portal; the app requests `identify email`). Site URL `http://localhost:5174`, Redirect URLs `http://localhost:5174/auth/callback`. TODO(owner): at deploy (step 13) set Site URL to the real site and add `https://<site>/auth/callback` (keep the localhost one).
+- Setting the Edge Function secrets without pasting them anywhere: fill `.env`, then `npx supabase secrets set --project-ref scyhqkkyuvtdojxyffzj --env-file .env` (the CLI skips the `SUPABASE_*` lines) and `npx supabase secrets set --project-ref scyhqkkyuvtdojxyffzj SITE_URL=<url>`.
+
 ### Database state (step 2, Dec 3, 2026)
 
 The Supabase project (`scyhqkkyuvtdojxyffzj`, "Hell Sent League", us-east-1, Postgres 17, PostgREST 17.1) has every migration applied with `npx supabase db push --remote` from a linked CLI (`npx supabase link --project-ref scyhqkkyuvtdojxyffzj`; the CLI v3 links and pushes with its login token, no database password needed). Every SQL test in `supabase/tests` passes there. Extensions `pg_cron`, `pg_net` (schema `extensions`) and Vault are on; buckets `screenshots` (private), `team-logos`, `season-media`, `map-media` (public) exist with their policies; the 7 pg_cron jobs are scheduled (they do nothing useful until the Vault secrets exist in step 3). The CLI v3 targets the local stack by default: always pass `--remote` (`db push --remote`, `db query --remote=scyhqkkyuvtdojxyffzj -f supabase/tests/<file>.sql`).
@@ -76,9 +84,9 @@ Advisor baseline (expected, not to fix): security WARNs for SECURITY DEFINER fun
    - Supabase Edge Function secret `SITE_URL`: the same URL.
    - Supabase → Authentication → URL Configuration: **Site URL** = the site URL; **Redirect URLs** add `https://<your-site>/auth/callback` (keep `http://localhost:5174/auth/callback` for local development).
 4. **Discord Developer Portal → HSL:**
-   - General Information → **Interactions Endpoint URL**: `https://scyhqkkyuvtdojxyffzj.supabase.co/functions/v1/discord-interactions` (Discord sends a test request; it must save without errors).
+   - General Information → **Interactions Endpoint URL**: `https://scyhqkkyuvtdojxyffzj.supabase.co/functions/v1/discord-interactions` (Discord sends a test request; it must save without errors). Already set and verified in step 3; it doesn't change at deploy.
    - OAuth2 → Redirects: `https://scyhqkkyuvtdojxyffzj.supabase.co/auth/v1/callback` (Supabase's Discord login callback; already set if login works locally).
-5. **Slash commands:** `pnpm commands:register` (from the repo root, with `.env` filled in). It should print `/ping, /link, /help, /lfg, /reschedule, /report, /dispute`.
+5. **Slash commands:** `pnpm commands:register` (from the repo root, with `.env` filled in). Already done in step 3; rerun only if commands changed. It prints `Registered 10 commands: /ping, /link, /help, /lfg, /8s, /schedule, /reschedule, /preseason, /report, /dispute`.
 6. **Owner:** log in on the live site with Discord, then run `supabase/snippets/make_owner.sql` in the SQL editor for your account.
 7. **Channels:** Admin → Discord → Channels: paste the channel IDs (ten league channels plus the three 8s ones). Then press **Resync Discord** once. The full server setup, in order, is in `docs/discord-server-text.md`.
 8. **Check:** Admin → Health shows no errors and every scheduled job as `succeeded` after a few minutes. In Discord, `/ping` answers "HSL bot online."
@@ -92,7 +100,7 @@ Push to `main`. Netlify rebuilds the site; GitHub Actions runs the checks, appli
 - Manual function deploy, if ever needed (from the repo root):
 
 ```
-npx supabase functions deploy discord-interactions discord-scheduler discord-sync --no-verify-jwt --project-ref scyhqkkyuvtdojxyffzj --use-api
+npx supabase functions deploy discord-interactions discord-scheduler discord-sync --no-verify-jwt --project-ref scyhqkkyuvtdojxyffzj --use-api --yes
 ```
 
 New slash commands or changed command options need `pnpm commands:register` again.
