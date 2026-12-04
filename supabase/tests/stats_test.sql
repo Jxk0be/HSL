@@ -30,27 +30,27 @@ begin
   insert into public.game_modes (name) values ('HP ' || gen_random_uuid()) returning id into v_mode;
   insert into public.maps (name) values ('Map ' || gen_random_uuid()) returning id into v_map;
 
-  -- A beats B 3-1; C beats D by forfeit; B beats C 3-2.
+  -- Best of 3: A beats B 2-1; C beats D by forfeit (2-0); B beats C 2-1.
   insert into public.matches (season_id, week, home_team_id, away_team_id, default_at, scheduled_at, status, home_series, away_series, winner_team_id)
-  values (v_season, 1, v_a, v_b, now() - interval '3 days', now() - interval '3 days', 'confirmed', 3, 1, v_a) returning id into v_m1;
+  values (v_season, 1, v_a, v_b, now() - interval '3 days', now() - interval '3 days', 'confirmed', 2, 1, v_a) returning id into v_m1;
   insert into public.matches (season_id, week, home_team_id, away_team_id, default_at, scheduled_at, status, forfeit_team_id, winner_team_id)
   values (v_season, 1, v_c, v_d, now() - interval '3 days', now() - interval '3 days', 'forfeit', v_d, v_c) returning id into v_m2;
   insert into public.matches (season_id, week, home_team_id, away_team_id, default_at, scheduled_at, status, home_series, away_series, winner_team_id)
-  values (v_season, 2, v_b, v_c, now() - interval '1 day', now() - interval '1 day', 'confirmed', 3, 2, v_b) returning id into v_m3;
+  values (v_season, 2, v_b, v_c, now() - interval '1 day', now() - interval '1 day', 'confirmed', 2, 1, v_b) returning id into v_m3;
 
-  -- Maps for A v B (4 maps) with player stats on map 1, and the deciding map of B v C.
+  -- Maps for A v B (3 maps) with player stats on map 1, and the deciding map of B v C.
   insert into public.match_maps (match_id, map_number, mode_id, map_id, home_score, away_score) values (v_m1, 1, v_mode, v_map, 250, 200) returning id into v_mm;
   insert into public.match_maps (match_id, map_number, mode_id, map_id, home_score, away_score) values
-    (v_m1, 2, v_mode, v_map, 6, 3), (v_m1, 3, v_mode, v_map, 100, 250), (v_m1, 4, v_mode, v_map, 250, 240),
-    (v_m3, 5, v_mode, v_map, 6, 5);
+    (v_m1, 2, v_mode, v_map, 100, 250), (v_m1, 3, v_mode, v_map, 250, 240),
+    (v_m3, 3, v_mode, v_map, 6, 5);
   insert into public.player_map_stats (match_map_id, user_id, team_id, kills, deaths, score)
   values (v_mm, u[1], v_a, 30, 20, 9000), (v_mm, u[2], v_b, 20, 30, 7000);
 
-  -- Standings: A 1-0 (+2), C 1-1 (+2: 3-0 forfeit win, 2-3 loss), B 1-1 (-1), D 0-1 (-3).
-  -- A and C tie on wins and map diff; A is ahead on deciding-map rounds (+10 vs -1).
+  -- Standings: A 1-0 (+1), C 1-1 (+1: 2-0 forfeit win, 1-2 loss), B 1-1 (0), D 0-1 (-2).
+  -- A and C tie on map diff; A is ahead on series wins.
   select string_agg(tag || ':' || wins || '-' || losses || ':' || map_diff, ' ' order by rank) into v_order
     from public.division_standings(v_season) where team_id in (v_a, v_b, v_c, v_d);
-  if v_order <> 'AA:1-0:2 CC:1-1:2 BB:1-1:-1 DD:0-1:-3' then
+  if v_order <> 'AA:1-0:1 CC:1-1:1 BB:1-1:0 DD:0-1:-2' then
     raise exception 'FAIL: standings order %', v_order;
   end if;
   if (select last5 from public.division_standings(v_season) where team_id = v_c) <> array['L', 'W'] then
@@ -62,15 +62,15 @@ begin
   if not exists (
     select 1 from public.player_season_stats_v
      where user_id = u[1] and season_id = v_season and kills = 30 and deaths = 20 and kd = 1.50
-       and plus_minus = 10 and avg_score = 9000 and maps_played = 1 and team_maps_played = 4
-       and not qualifies  -- 1 of 4 team maps is under the 40% minimum
+       and plus_minus = 10 and avg_score = 9000 and maps_played = 1 and team_maps_played = 3
+       and not qualifies  -- 1 of 3 team maps is under the 40% minimum
   ) then
     raise exception 'FAIL: player stats wrong';
   end if;
   v_checks := v_checks + 1;
 
-  -- Mode record: A won 3 of 4 maps against B.
-  if not exists (select 1 from public.team_mode_records_v where team_id = v_a and mode_id = v_mode and wins = 3 and losses = 1) then
+  -- Mode record: A won 2 of 3 maps against B.
+  if not exists (select 1 from public.team_mode_records_v where team_id = v_a and mode_id = v_mode and wins = 2 and losses = 1) then
     raise exception 'FAIL: mode record wrong';
   end if;
   v_checks := v_checks + 1;

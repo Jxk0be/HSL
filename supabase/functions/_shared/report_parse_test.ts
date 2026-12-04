@@ -22,18 +22,28 @@ Deno.test('names match exactly or by a unique prefix, in any case', () => {
   assertEquals(matchName('Nuketown', maps).error?.startsWith('"Nuketown" isn\'t one of'), true)
 })
 
-Deno.test('a clean 3-1 parses', () => {
-  const r = parseReportLines(['Hardpoint | Vista | 250-187', 'snd / rio / 6-3', 'ctl, rio, 2:3', 'hp | vault | 250 - 249', ''], data)
+Deno.test('a clean 2-1 parses', () => {
+  const r = parseReportLines(['Hardpoint | Vista | 250-187', 'snd / rio / 3-6', 'ctl, rio, 3:2'], data)
   assertEquals(r.ok, true)
   if (r.ok) {
     assertEquals(r.maps.map((m) => [m.mode_id, m.map_id, m.home_score, m.away_score]), [
       ['hp', 'v', 250, 187],
-      ['snd', 'r', 6, 3],
-      ['ctl', 'r', 2, 3],
-      ['hp', 'vb', 250, 249],
+      ['snd', 'r', 3, 6],
+      ['ctl', 'r', 3, 2],
     ])
-    assertEquals(seriesOf(r.maps), { home: 3, away: 1 })
+    assertEquals(seriesOf(r.maps), { home: 2, away: 1 })
   }
+})
+
+Deno.test('fixed modes: "Map | score" is enough, and another mode is refused', () => {
+  const slots = [modes[0]!, modes[2]!, modes[1]!]
+  const r = parseReportLines(['Vista | 250-187', 'rio | 1-3', 'snd | rio | 6-2'], { ...data, slots })
+  assertEquals(r.ok, true)
+  if (r.ok) assertEquals(r.maps.map((m) => m.mode_id), ['hp', 'ctl', 'snd'])
+  const wrong = parseReportLines(['snd | vista | 6-3', 'rio | 3-1'], { ...data, slots })
+  assertEquals(!wrong.ok && wrong.errors[0], 'Map 1: map 1 is always Hardpoint, not Search and Destroy.')
+  const short = parseReportLines(['vista | 250-1', 'rio | 3-1'], data)
+  assertEquals(!short.ok && short.errors[0]!.startsWith('Map 1: write it as "Mode | Map'), true)
 })
 
 Deno.test('errors name the line and the reason', () => {
@@ -49,12 +59,14 @@ Deno.test('errors name the line and the reason', () => {
 })
 
 Deno.test('series maths: unfinished, played after the decider, gaps', () => {
-  const unfinished = parseReportLines(['hp|vista|250-1', 'hp|vista|1-250', 'hp|vista|250-1'], data)
-  assertEquals(!unfinished.ok && unfinished.errors[0], "The series isn't finished (2-1): one team needs 3 map wins.")
-  const extra = parseReportLines(['hp|vista|250-1', 'hp|vista|250-1', 'hp|vista|250-1', 'hp|vista|250-1'], data)
-  assertEquals(!extra.ok && extra.errors[0], 'Map 4: played after the series was decided. Remove it.')
-  const gap = parseReportLines(['hp|vista|250-1', '', 'hp|vista|250-1', 'hp|vista|250-1'], data)
+  const unfinished = parseReportLines(['hp|vista|250-1', 'hp|vista|1-250'], data)
+  assertEquals(!unfinished.ok && unfinished.errors[0], "The series isn't finished (1-1): one team needs 2 map wins.")
+  const extra = parseReportLines(['hp|vista|250-1', 'hp|vista|250-1', 'hp|vista|250-1'], data)
+  assertEquals(!extra.ok && extra.errors[0], 'Map 3: played after the series was decided. Remove it.')
+  const gap = parseReportLines(['hp|vista|250-1', '', 'hp|vista|250-1'], data)
   assertEquals(!gap.ok && gap.errors[0], 'Map 2: empty. Fill in every map up to the last one played.')
-  const format = parseReportLines(['Hardpoint Vista 250-187', 'hp|vista|1-0', 'hp|vista|1-0'], data)
+  const one = parseReportLines(['hp|vista|250-1'], data)
+  assertEquals(!one.ok && one.errors[0], 'A series is at least 2 maps: fill in maps 1 to 2.')
+  const format = parseReportLines(['Hardpoint Vista 250-187', 'hp|vista|1-0'], data)
   assertEquals(!format.ok && format.errors[0]!.startsWith('Map 1: write it as'), true)
 })

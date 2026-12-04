@@ -1123,6 +1123,7 @@ export type Database = {
           created_at: string
           id: string
           name: string
+          series_slot: number | null
           sort_order: number
           updated_at: string
         }
@@ -1132,6 +1133,7 @@ export type Database = {
           created_at?: string
           id?: string
           name: string
+          series_slot?: number | null
           sort_order?: number
           updated_at?: string
         }
@@ -1140,6 +1142,7 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+          series_slot?: number | null
           sort_order?: number
           updated_at?: string
         }
@@ -4572,6 +4575,9 @@ export type Database = {
         }[]
       }
       series_from_maps: { Args: { p_match_id: string }; Returns: Json }
+      series_max_maps: { Args: Record<PropertyKey, never>; Returns: number }
+      series_mode_for: { Args: { p_n: number }; Returns: string }
+      series_wins_needed: { Args: Record<PropertyKey, never>; Returns: number }
       set_broadcast: {
         Args: { p_live: boolean; p_match_id: string; p_url?: string }
         Returns: undefined

@@ -126,7 +126,7 @@ const dates = computed(() => {
 const chips = computed(() => {
   const s = season.value
   if (!s) return []
-  return [phaseLabel(phase.value ?? ''), site.gameShort, site.teamSize, 'Bo5', `Top-${s.playoff_teams} playoffs`, 'Free entry']
+  return [phaseLabel(phase.value ?? ''), site.gameShort, site.teamSize, 'Bo3', `Top-${s.playoff_teams} playoffs`, 'Free entry']
 })
 
 // ---- Share ------------------------------------------------------------------------

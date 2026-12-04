@@ -6,7 +6,7 @@ import PublicLogNotice from './PublicLogNotice.vue'
 import { useGameData } from '@/composables/useGameData'
 import { adminResults, loadResultMaps, type ResultMap } from '@/composables/useAdmin'
 import { useToast } from '@/composables/useToast'
-import { parseStat, seriesState } from '@/lib/reporting'
+import { SERIES_MAX_MAPS, SERIES_MIN_MAPS, parseStat, seriesState, slotModes } from '@/lib/reporting'
 
 /** Set a match's maps and series directly (overturning a result). Player stats on kept maps stay. */
 const props = defineProps<{
@@ -26,7 +26,19 @@ watch(open, async (v) => {
   if (!v || !props.match) return
   void game.load()
   rows.value = await loadResultMaps(props.match.id)
-  while (rows.value.length < 3) rows.value.push(blank())
+  while (rows.value.length < SERIES_MIN_MAPS) rows.value.push(blank())
+})
+
+// Map numbers with a fixed mode (series_slot) always use it.
+const fixed = computed(() => slotModes(game.modes.value))
+watch([fixed, () => rows.value.length], () => {
+  rows.value.forEach((r, i) => {
+    const slot = fixed.value[i]
+    if (slot && r.mode_id !== slot.id) {
+      if (r.map_id && !game.legal.value.has(`${r.map_id}:${slot.id}`)) r.map_id = ''
+      r.mode_id = slot.id
+    }
+  })
 })
 
 const series = computed(() => seriesState(rows.value.map((r) => ({ homeScore: r.home_score, awayScore: r.away_score }))))
@@ -64,7 +76,8 @@ async function save() {
         <span class="col-span-2 self-center font-heading text-sm text-muted sm:col-span-1">Map {{ i + 1 }}</span>
         <label class="flex flex-col gap-1 text-xs">
           <span class="text-muted">Mode</span>
-          <select v-model="r.mode_id" class="h-9 border border-line-strong bg-surface-2 px-2 text-sm focus-visible:outline-2 focus-visible:outline-accent">
+          <span v-if="fixed[i]" class="flex h-9 items-center border border-line bg-surface-2 px-2 text-sm font-semibold">{{ fixed[i]!.name }}</span>
+          <select v-else v-model="r.mode_id" class="h-9 border border-line-strong bg-surface-2 px-2 text-sm focus-visible:outline-2 focus-visible:outline-accent">
             <option value="">Mode…</option>
             <option v-for="m in game.modes.value" :key="m.id" :value="m.id">{{ m.name }}</option>
           </select>
@@ -86,8 +99,8 @@ async function save() {
         </label>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <UiButton size="sm" variant="secondary" :disabled="rows.length >= 5" @click="rows.push(blank())">Add map</UiButton>
-        <UiButton size="sm" variant="ghost" :disabled="rows.length <= 3" @click="rows.pop()">Remove last map</UiButton>
+        <UiButton size="sm" variant="secondary" :disabled="rows.length >= SERIES_MAX_MAPS" @click="rows.push(blank())">Add map</UiButton>
+        <UiButton size="sm" variant="ghost" :disabled="rows.length <= SERIES_MIN_MAPS" @click="rows.pop()">Remove last map</UiButton>
         <span class="tnum ml-auto text-sm">Series {{ match.home.tag }} {{ series.home }} – {{ series.away }} {{ match.away.tag }}</span>
       </div>
       <PublicLogNotice />

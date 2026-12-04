@@ -48,6 +48,8 @@ declare
   v_json jsonb;
   v_checks int := 0;
 begin
+  -- Throwaway modes below; the real fixed-mode slots are tested in reporting_test.
+  update public.game_modes set series_slot = null;
   foreach x in array u loop
     insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     values (x, 'authenticated', 'authenticated', x || '@test.hal', jsonb_build_object('provider_id', 'd-' || x, 'full_name', 'ad' || left(x::text, 6)), now(), now());
@@ -88,11 +90,11 @@ begin
   -- (Captains report maps only since step 7; the 'players' key in pg_temp.rep is ignored.)
   perform set_config('request.jwt.claims', json_build_object('sub', u[1], 'role', 'authenticated')::text, true);
   set local role authenticated;
-  perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_a, v_a, v_b, ha, hb, array[250, 200, 6, 3, 250, 100], v_mode, v_map));
-  perform public.submit_report(v_m2, pg_temp.rep(v_m2, v_a, v_a, v_b, ha, hb, array[250, 200, 6, 3, 250, 100], v_mode, v_map));
+  perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_a, v_a, v_b, ha, hb, array[250, 200, 6, 3], v_mode, v_map));
+  perform public.submit_report(v_m2, pg_temp.rep(v_m2, v_a, v_a, v_b, ha, hb, array[250, 200, 6, 3], v_mode, v_map));
   perform set_config('request.jwt.claims', json_build_object('sub', u[5], 'role', 'authenticated')::text, true);
-  perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_b, v_a, v_b, ha, hb, array[250, 210, 6, 3, 250, 100], v_mode, v_map));
-  perform public.submit_report(v_m2, pg_temp.rep(v_m2, v_b, v_a, v_b, ha, hb, array[250, 200, 6, 4, 250, 100], v_mode, v_map));
+  perform public.submit_report(v_m1, pg_temp.rep(v_m1, v_b, v_a, v_b, ha, hb, array[250, 210, 6, 3], v_mode, v_map));
+  perform public.submit_report(v_m2, pg_temp.rep(v_m2, v_b, v_a, v_b, ha, hb, array[250, 200, 6, 4], v_mode, v_map));
   reset role;
   if (select status from public.matches where id = v_m1) <> 'disputed' or (select status from public.matches where id = v_m2) <> 'disputed' then
     raise exception 'FAIL: setup statuses wrong';
@@ -143,7 +145,7 @@ begin
   end if;
   v_checks := v_checks + 1;
 
-  -- Resolve the score mismatch: last one on match 1, so it confirms 3-0.
+  -- Resolve the score mismatch: last one on match 1, so it confirms 2-0.
   begin
     perform public.resolve_mismatch(v_mis, 'custom', 'abc');
     raise exception 'FAIL: non-numeric score accepted';
@@ -153,7 +155,7 @@ begin
   if (v_json ->> 'remaining')::int <> 0 or v_json ->> 'status' <> 'confirmed' then
     raise exception 'FAIL: resolving the last mismatch should confirm: %', v_json;
   end if;
-  if not exists (select 1 from public.matches where id = v_m1 and home_series = 3 and away_series = 0 and result_source = 'admin')
+  if not exists (select 1 from public.matches where id = v_m1 and home_series = 2 and away_series = 0 and result_source = 'admin')
      or (select away_score from public.match_maps where match_id = v_m1 and map_number = 1) <> 210 then
     raise exception 'FAIL: match 1 not finalized correctly';
   end if;
@@ -176,15 +178,13 @@ begin
   end if;
   v_checks := v_checks + 1;
 
-  -- Overturn match 1 to 3-2 for the away side? (3 home wins needed to be valid; give away 3 of 5.)
+  -- Overturn match 1 to 2-1 for the away side.
   perform public.admin_set_result(v_m1, jsonb_build_array(
     jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 100),
     jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 1, 'away_score', 6),
-    jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 100),
-    jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 1, 'away_score', 6),
     jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 5, 'away_score', 6)));
-  if not exists (select 1 from public.matches where id = v_m1 and home_series = 2 and away_series = 3 and winner_team_id = v_b)
-     or (select count(*) from public.match_maps where match_id = v_m1) <> 5 then
+  if not exists (select 1 from public.matches where id = v_m1 and home_series = 1 and away_series = 2 and winner_team_id = v_b)
+     or (select count(*) from public.match_maps where match_id = v_m1) <> 3 then
     raise exception 'FAIL: overturn wrong';
   end if;
   -- Forfeit, then clear.
@@ -199,7 +199,6 @@ begin
     raise exception 'FAIL: switching the forfeit left counts wrong';
   end if;
   perform public.admin_set_result(v_m3, jsonb_build_array(
-    jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 100),
     jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 100),
     jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 100)));
   if (select forfeit_count from public.teams where id = v_a) <> 0 then

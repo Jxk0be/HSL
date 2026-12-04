@@ -144,7 +144,7 @@ watch(match, (m) => {
               <p class="text-muted"><LeagueTime :iso="match.scheduledAt" /></p>
               <UiCountdown v-if="!final && upcoming" :to="match.scheduledAt" ended-label="Match time" />
             </template>
-            <p v-if="match.status === 'forfeit' && match.doubleForfeit" class="text-sm text-loss">Double forfeit: no time agreed by the deadline, a 0–3 loss for both teams.</p>
+            <p v-if="match.status === 'forfeit' && match.doubleForfeit" class="text-sm text-loss">Double forfeit: no time agreed by the deadline, a 0–2 loss for both teams.</p>
           </div>
 
           <!-- Map strip -->

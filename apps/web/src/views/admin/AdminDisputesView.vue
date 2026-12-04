@@ -66,7 +66,7 @@ function editResult(r: DisputeRow) {
 // Forfeit
 async function forfeit(r: DisputeRow, teamId: string) {
   const team = teamOf(r, teamId)
-  if (!window.confirm(`Record a forfeit by ${team.name}? The other team wins 3–0 in the standings.`)) return
+  if (!window.confirm(`Record a forfeit by ${team.name}? The other team wins 2–0 in the standings.`)) return
   const res = await adminResults.forfeit(r.matchId, teamId)
   if (res.ok) {
     toast.success(`Forfeit by ${team.tag} recorded.`)

@@ -18,6 +18,8 @@ const props = defineProps<{
   issues: string[]
   /** Shown on maps after the series was decided. */
   removable: boolean
+  /** This map number's fixed mode (game_modes.series_slot); the mode can't be changed. */
+  fixedMode?: GameMode | null
 }>()
 
 const emit = defineEmits<{
@@ -82,7 +84,11 @@ function removeShot(path: string) {
     </header>
 
     <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <label class="flex flex-col gap-1.5 text-sm">
+      <div v-if="fixedMode" class="flex flex-col gap-1.5 text-sm">
+        <span class="font-medium">Mode</span>
+        <span class="flex h-10 items-center border border-line bg-surface-2 px-3 font-semibold">{{ fixedMode.name }}</span>
+      </div>
+      <label v-else class="flex flex-col gap-1.5 text-sm">
         <span class="font-medium">Mode</span>
         <select
           :value="model.modeId"

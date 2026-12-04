@@ -212,7 +212,7 @@ Then the restrictions:
 
 ```
 # Welcome to the Hell Sent League 🕶️
-A free-entry, NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to Crimson** players. Controller only, 18+. Best-of-5 series twice a week, and it costs nothing to play.
+A free-entry, NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to Crimson** players. Controller only, 18+. Best-of-3 series (Hardpoint, Hijack, Search & Destroy) twice a week, and it costs nothing to play.
 
 ## Get set up (2 minutes)
 **1.** Log in on the site with Discord: https://YOUR-SITE/login
@@ -267,8 +267,8 @@ Every staff action is public on the audit log: https://YOUR-SITE/audit-log
 • Short-handed? Mark who's out on the match page and request up to 2 emergency subs who aren't on a team (4.3).
 
 **Matches**
-• You pick the time. Every Monday the bot opens a matchup channel with your opponent; a captain proposes a time with `/schedule` and the other captain accepts. Every match is a best-of-5 (5.3, 6.1–6.3).
-• Deadline: the match has to start by Sunday 7:00 PM Eastern. No agreed time = forfeit: the team that never proposed one loses 3–0, or both teams forfeit if neither (or both) did. Playoffs work the same, with a deadline per round; if neither team schedules, the higher seed advances (6.6, 6.8).
+• You pick the time. Every Monday the bot opens a matchup channel with your opponent; a captain proposes a time with `/schedule` and the other captain accepts. Every match is a best-of-3: Hardpoint, Hijack, then Search & Destroy if it’s 1–1 (5.3, 8.2, 6.1–6.3).
+• Deadline: the match has to start by Sunday 7:00 PM Eastern. No agreed time = forfeit: the team that never proposed one loses 2–0, or both teams forfeit if neither (or both) did. Playoffs work the same, with a deadline per round; if neither team schedules, the higher seed advances (6.6, 6.8).
 • Check in 15 minutes before: the captain picks exactly 4 players. 15 min late = lose map 1, 30 min late = lose the series (7.2–7.3).
 
 **After the match**

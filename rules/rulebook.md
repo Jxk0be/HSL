@@ -93,7 +93,7 @@ Recent changes:
 
 **5.2** A season has a 2-week preseason, an 8-week regular season with 2 matches per week, and a playoff for the top 8 teams lasting 2 weeks, followed by the offseason.
 
-**5.3** Every match is a best-of-5 series. The higher seed picks first, and picks alternate after that.
+**5.3** Every match is a best-of-3 series: the first team to win 2 maps wins. The modes are played in a fixed order (8.2). The higher seed picks the first map, and picks alternate after that.
 
 **5.4** Standings are ranked by series wins.
 
@@ -122,8 +122,8 @@ Recent changes:
 **6.5** An agreed time can be moved the same way, with a new proposal the other team accepts, until 1 hour before it starts. Otherwise the agreed time stands.
 
 **6.6** If no time is agreed by the deadline, the match is not played and is recorded as a forfeit:
-- If only one team proposed a time at least 24 hours before the deadline, the other team forfeits and the proposing team wins 3–0.
-- If neither team did, or both did, both teams forfeit and each takes a 0–3 loss. In the playoffs, the higher seed advances instead and only the lower seed forfeits.
+- If only one team proposed a time at least 24 hours before the deadline, the other team forfeits and the proposing team wins 2–0.
+- If neither team did, or both did, both teams forfeit and each takes a 0–2 loss. In the playoffs, the higher seed advances instead and only the lower seed forfeits.
 - Every team that forfeits this way gets a forfeit toward the limit in 12.2.
 
 **6.7** Staff may set or change a match time when both captains ask, or when something outside the teams' control (such as a game or server outage) gets in the way.
@@ -151,7 +151,7 @@ Recent changes:
 
 **8.1** HSL follows the current CDL ruleset and Gentlemen's Agreement (GA) list for Modern Warfare 4, as updated during the season.
 
-**8.2** Mode order for a best-of-5: to be published by league staff.
+**8.2** Mode order for every series: map 1 is Hardpoint, map 2 is Hijack and map 3 is Search and Destroy. Map 3 is played only when the series is tied 1–1.
 
 **8.3** The modes are Hardpoint, Search and Destroy and Hijack. The maps played in each mode are listed on the [Map pool](/maps) page, which league staff keep up to date. 8s use the same pool.
 

@@ -164,14 +164,14 @@ describe('standings with forfeits', () => {
     { id: 'b', name: 'B' },
     { id: 'c', name: 'C' },
   ]
-  it('counts a forfeit as 3–0 and a double forfeit as a 0–3 loss for both', () => {
+  it('counts a forfeit as 2–0 and a double forfeit as a 0–2 loss for both', () => {
     const rows = computeStandings(ts, [
       { homeTeamId: 'a', awayTeamId: 'b', winnerTeamId: 'a', forfeitTeamId: 'b', maps: [] },
       { homeTeamId: 'b', awayTeamId: 'c', winnerTeamId: null, doubleForfeit: true, maps: [] },
     ])
     const by = (id: string) => rows.find((r) => r.teamId === id)!
-    expect([by('a').wins, by('a').mapDiff]).toEqual([1, 3])
-    expect([by('b').played, by('b').losses, by('b').mapDiff]).toEqual([2, 2, -6])
-    expect([by('c').played, by('c').losses, by('c').mapDiff]).toEqual([1, 1, -3])
+    expect([by('a').wins, by('a').mapDiff]).toEqual([1, 2])
+    expect([by('b').played, by('b').losses, by('b').mapDiff]).toEqual([2, 2, -4])
+    expect([by('c').played, by('c').losses, by('c').mapDiff]).toEqual([1, 1, -2])
   })
 })

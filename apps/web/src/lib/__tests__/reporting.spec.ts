@@ -10,6 +10,7 @@ import {
   screenshotPath,
   seriesState,
   seriesWinner,
+  slotModes,
   toPayload,
   validateReport,
   type ReportMap,
@@ -20,57 +21,74 @@ function filledMap(homeScore: number, awayScore: number, n: number, shots = true
 }
 
 describe('seriesState and mapsNeeded', () => {
-  it('counts map wins and when the series was decided', () => {
+  it('counts map wins and when the series was decided (best-of-3)', () => {
     const s = seriesState([
       { homeScore: 250, awayScore: 200 },
-      { homeScore: 3, awayScore: 6 },
-      { homeScore: 250, awayScore: 100 },
+      { homeScore: 3, awayScore: 4 },
       { homeScore: 6, awayScore: 5 },
     ])
-    expect(s).toEqual({ home: 3, away: 1, decidedAt: 3, finished: true })
+    expect(s).toEqual({ home: 2, away: 1, decidedAt: 2, finished: true })
   })
 
-  it('shows 3 maps to start, one more while undecided, never more than 5', () => {
-    expect(mapsNeeded([])).toBe(3)
-    expect(mapsNeeded([{ homeScore: 1, awayScore: 0 }, { homeScore: 0, awayScore: 1 }, { homeScore: 1, awayScore: 0 }])).toBe(4)
-    const fourPlayed = [
-      { homeScore: 1, awayScore: 0 },
-      { homeScore: 0, awayScore: 1 },
-      { homeScore: 1, awayScore: 0 },
-      { homeScore: 0, awayScore: 1 },
+  it('shows 2 maps to start, a third while undecided, never more than 3', () => {
+    expect(mapsNeeded([])).toBe(2)
+    expect(mapsNeeded([{ homeScore: 1, awayScore: 0 }, { homeScore: 0, awayScore: 1 }])).toBe(3)
+    expect(mapsNeeded([{ homeScore: 1, awayScore: 0 }, { homeScore: 1, awayScore: 0 }])).toBe(2)
+    expect(
+      mapsNeeded([
+        { homeScore: 1, awayScore: 0 },
+        { homeScore: 0, awayScore: 1 },
+        { homeScore: 1, awayScore: 0 },
+      ]),
+    ).toBe(3)
+  })
+})
+
+describe('slotModes', () => {
+  it('lists the fixed mode for each map number, active modes only', () => {
+    const modes = [
+      { id: 'snd', name: 'Search & Destroy', active: true, seriesSlot: 3 },
+      { id: 'hp', name: 'Hardpoint', active: true, seriesSlot: 1 },
+      { id: 'old', name: 'Control', active: false, seriesSlot: 2 },
     ]
-    expect(mapsNeeded(fourPlayed)).toBe(5)
-    expect(mapsNeeded([{ homeScore: 1, awayScore: 0 }, { homeScore: 1, awayScore: 0 }, { homeScore: 1, awayScore: 0 }])).toBe(3)
+    expect(slotModes(modes).map((m) => m?.id ?? null)).toEqual(['hp', null, 'snd'])
   })
 })
 
 describe('validateReport', () => {
-  it('accepts a complete 3-0, with or without screenshots', () => {
-    expect(validateReport([filledMap(250, 200, 1), filledMap(6, 3, 2), filledMap(250, 100, 3)])).toEqual([])
-    expect(validateReport([filledMap(250, 200, 1, false), filledMap(6, 3, 2, false), filledMap(250, 100, 3, false)])).toEqual([])
+  it('accepts a complete 2-0 or 2-1, with or without screenshots', () => {
+    expect(validateReport([filledMap(250, 200, 1), filledMap(6, 3, 2)])).toEqual([])
+    expect(validateReport([filledMap(250, 200, 1, false), filledMap(3, 4, 2, false), filledMap(6, 2, 3, false)])).toEqual([])
   })
 
   it('flags unfinished series, ties, missing picks and maps after the decider', () => {
     const tie = filledMap(5, 5, 2)
-    const blank = { ...filledMap(250, 100, 3), modeId: '', mapId: '' }
+    const blank = { ...filledMap(100, 250, 3), modeId: '', mapId: '' }
     const issues = validateReport([filledMap(250, 200, 1), tie, blank])
     expect(issues.map((i) => i.message)).toEqual(
       expect.arrayContaining([
-        'The series isn’t finished: one team needs 3 map wins.',
+        'The series isn’t finished: one team needs 2 map wins.',
         'A map can’t end in a tie.',
         'Choose a mode.',
         'Choose a map.',
       ]),
     )
 
-    const extra = validateReport([filledMap(1, 0, 1), filledMap(1, 0, 2), filledMap(1, 0, 3), filledMap(1, 0, 4)])
-    expect(extra).toContainEqual({ map: 3, message: 'This map was played after the series was decided. Remove it.' })
+    const extra = validateReport([filledMap(1, 0, 1), filledMap(1, 0, 2), filledMap(1, 0, 3)])
+    expect(extra).toContainEqual({ map: 2, message: 'This map was played after the series was decided. Remove it.' })
+    expect(validateReport([filledMap(1, 0, 1)]).map((i) => i.message)).toContain('A series is 2 to 3 maps.')
+  })
+
+  it('requires each map number’s fixed mode', () => {
+    const fixed = [{ id: 'hp', name: 'Hardpoint' }, null, null]
+    expect(validateReport([filledMap(250, 200, 1), filledMap(6, 3, 2)], fixed)).toContainEqual({ map: 0, message: 'Map 1 is always Hardpoint.' })
+    expect(validateReport([{ ...filledMap(250, 200, 1), modeId: 'hp' }, filledMap(6, 3, 2)], fixed)).toEqual([])
   })
 
   it('caps screenshots per map', () => {
     const m = filledMap(250, 200, 1)
     m.screenshots = Array.from({ length: 7 }, (_, i) => screenshotPath('M', 'H', 1, i))
-    expect(validateReport([m, filledMap(1, 0, 2), filledMap(1, 0, 3)]).map((i) => i.message)).toContain('At most 6 screenshots.')
+    expect(validateReport([m, filledMap(1, 0, 2)]).map((i) => i.message)).toContain('At most 6 screenshots.')
   })
 })
 
@@ -78,8 +96,8 @@ describe('seriesWinner', () => {
   const home = { name: 'Alpha' }
   const away = { name: 'Bravo' }
   it('names the winner with their score first once decided', () => {
-    expect(seriesWinner([filledMap(1, 0, 1), filledMap(0, 1, 2), filledMap(0, 1, 3), filledMap(0, 1, 4)], home, away)).toBe('Bravo 3–1')
-    expect(seriesWinner([filledMap(1, 0, 1), filledMap(1, 0, 2), filledMap(1, 0, 3)], home, away)).toBe('Alpha 3–0')
+    expect(seriesWinner([filledMap(1, 0, 1), filledMap(0, 1, 2), filledMap(0, 1, 3)], home, away)).toBe('Bravo 2–1')
+    expect(seriesWinner([filledMap(1, 0, 1), filledMap(1, 0, 2)], home, away)).toBe('Alpha 2–0')
     expect(seriesWinner([filledMap(1, 0, 1), filledMap(0, 1, 2)], home, away)).toBeNull()
   })
 })

@@ -13,7 +13,7 @@ import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
 import { useGameData } from '@/composables/useGameData'
 import { useReport } from '@/composables/useReport'
 import { useToast } from '@/composables/useToast'
-import { emptyMap, mapsNeeded, seriesState, seriesWinner, validateReport } from '@/lib/reporting'
+import { SERIES_MIN_MAPS, SERIES_WINS, emptyMap, mapsNeeded, seriesState, seriesWinner, slotModes, validateReport } from '@/lib/reporting'
 
 const route = useRoute()
 const toast = useToast()
@@ -44,13 +44,29 @@ watch(
   },
 )
 
+// Each map number with a fixed mode (map 1 Hardpoint, map 2 Hijack, map 3 S&D) gets it filled in.
+const fixedModes = computed(() => slotModes(game.modes.value))
+watch(
+  [fixedModes, () => maps.value.length],
+  () => {
+    maps.value.forEach((m, i) => {
+      const slot = fixedModes.value[i]
+      if (slot && m.modeId !== slot.id) {
+        const keepMap = m.mapId && game.legal.value.has(`${m.mapId}:${slot.id}`)
+        maps.value[i] = { ...m, modeId: slot.id, mapId: keepMap ? m.mapId : '' }
+      }
+    })
+  },
+  { immediate: true },
+)
+
 const series = computed(() => seriesState(maps.value))
 const winnerLine = computed(() => (match.value ? seriesWinner(maps.value, match.value.home, match.value.away) : null))
 const showIssues = ref(false)
-const issues = computed(() => (sides.value ? validateReport(maps.value) : []))
+const issues = computed(() => (sides.value ? validateReport(maps.value, fixedModes.value) : []))
 const issuesFor = (i: number) => (showIssues.value ? issues.value.filter((x) => x.map === i).map((x) => x.message) : [])
 const seriesIssues = computed(() => (showIssues.value ? issues.value.filter((x) => x.map === -1).map((x) => x.message) : []))
-const removable = (i: number) => series.value.finished && i > series.value.decidedAt && i >= 3
+const removable = (i: number) => series.value.finished && i > series.value.decidedAt && i >= SERIES_MIN_MAPS
 
 function removeMap(i: number) {
   maps.value.splice(i, 1)
@@ -206,6 +222,7 @@ function discard() {
           :uploading="uploading === i"
           :issues="issuesFor(i)"
           :removable="removable(i)"
+          :fixed-mode="fixedModes[i] ?? null"
           @upload="upload(i, $event)"
           @remove="removeMap(i)"
         />
@@ -218,7 +235,7 @@ function discard() {
         >
           <span class="eyebrow-line text-muted">Series winner</span>
           <span v-if="winnerLine" class="tnum font-heading text-xl text-text">{{ winnerLine }}</span>
-          <span v-else class="text-sm text-muted">Not decided yet: one team needs 3 map wins.</span>
+          <span v-else class="text-sm text-muted">Not decided yet: one team needs {{ SERIES_WINS }} map wins.</span>
         </div>
 
         <ul v-if="seriesIssues.length" id="series-issues" class="flex flex-col gap-1 border border-loss/50 bg-loss-soft px-4 py-3 text-sm text-loss">

@@ -72,9 +72,9 @@ const columns = [
   { key: 'last', label: 'Last', hideOnMobile: true },
 ] as const
 const rows = [
-  { rank: 1, team: 'Seraphim', tag: 'SRPH', wins: 6, losses: 1, mapDiff: 11, last: { s: 3, o: 1 } },
+  { rank: 1, team: 'Seraphim', tag: 'SRPH', wins: 6, losses: 1, mapDiff: 11, last: { s: 2, o: 1 } },
   { rank: 2, team: 'Halo Theory', tag: 'HALO', wins: 5, losses: 2, mapDiff: 6, last: { s: 1, o: 3 } },
-  { rank: 3, team: 'Gatekeepers', tag: 'GATE', wins: 4, losses: 3, mapDiff: 2, last: { s: 3, o: 2 } },
+  { rank: 3, team: 'Gatekeepers', tag: 'GATE', wins: 4, losses: 3, mapDiff: 2, last: { s: 2, o: 0 } },
   { rank: 4, team: 'Nimbus', tag: 'NMB', wins: 1, losses: 6, mapDiff: -9, last: { s: 0, o: 3 } },
 ]
 
@@ -129,7 +129,7 @@ function sgMatch(id: string, over: Partial<MatchCardData>): MatchCardData {
   }
 }
 const sgMatches: MatchCardData[] = [
-  sgMatch('m1', { status: 'confirmed', scheduledAt: sgPast, homeSeries: 3, awaySeries: 1, winnerTeamId: 't1', vodUrl: 'https://twitch.tv/videos/1' }),
+  sgMatch('m1', { status: 'confirmed', scheduledAt: sgPast, homeSeries: 2, awaySeries: 1, winnerTeamId: 't1', vodUrl: 'https://twitch.tv/videos/1' }),
   sgMatch('m2', { home: { ...sgTeams[2] }, away: { ...sgTeams[3] }, broadcastLive: true, broadcastUrl: 'https://twitch.tv/hsl', status: 'live' }),
   sgMatch('m3', { home: { ...sgTeams[1] }, away: { ...sgTeams[2] }, timeTbd: true, playBy: sgSoon }),
 ]
@@ -139,8 +139,8 @@ const sgStandings: StandingRow[] = sgTeams.map((t, i) => ({
   last5: ['W', 'W', 'L', 'W', 'L'].slice(i), needs_admin_decision: i === 3,
 }))
 const sgBracket: BracketMatchIn[] = [
-  { id: 'p1', round: 1, scheduledAt: sgPast, status: 'confirmed', home: { ...sgTeams[0] }, away: { ...sgTeams[3] }, homeSeries: 3, awaySeries: 0, winnerTeamId: 't1' },
-  { id: 'p2', round: 1, scheduledAt: sgPast, status: 'confirmed', home: { ...sgTeams[1] }, away: { ...sgTeams[2] }, homeSeries: 2, awaySeries: 3, winnerTeamId: 't3' },
+  { id: 'p1', round: 1, scheduledAt: sgPast, status: 'confirmed', home: { ...sgTeams[0] }, away: { ...sgTeams[3] }, homeSeries: 2, awaySeries: 0, winnerTeamId: 't1' },
+  { id: 'p2', round: 1, scheduledAt: sgPast, status: 'confirmed', home: { ...sgTeams[1] }, away: { ...sgTeams[2] }, homeSeries: 1, awaySeries: 2, winnerTeamId: 't3' },
   { id: 'p3', round: 2, scheduledAt: sgSoon, status: 'scheduled', home: { ...sgTeams[0] }, away: { ...sgTeams[2] }, homeSeries: null, awaySeries: null, winnerTeamId: null },
 ]
 const sgTeamCard: TeamSummary = {
@@ -212,7 +212,7 @@ const sgTeamCard: TeamSummary = {
           <div class="chamfer relative flex flex-col gap-4 border border-line bg-surface p-6">
             <div>
               <p class="eyebrow text-faint">Body · Manrope</p>
-              <p class="mt-2">Teams of four starters play two best-of-five series a week.</p>
+              <p class="mt-2">Teams of four starters play two best-of-three series a week.</p>
               <p class="mt-1 text-sm text-muted">Muted supporting text for details.</p>
             </div>
             <div>
@@ -276,9 +276,9 @@ const sgTeamCard: TeamSummary = {
           <UiBadge variant="live">Live</UiBadge>
           <PlatformBadge platform="playstation" />
           <PlatformBadge platform="pc" />
-          <ScoreChip :score="3" :opponent="1" />
-          <ScoreChip :score="2" :opponent="3" />
-          <ScoreChip :score="0" :opponent="3" result="FF" />
+          <ScoreChip :score="2" :opponent="1" />
+          <ScoreChip :score="1" :opponent="2" />
+          <ScoreChip :score="0" :opponent="2" result="FF" />
         </div>
       </section>
 

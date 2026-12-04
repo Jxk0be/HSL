@@ -85,8 +85,6 @@ export const COMMANDS: CommandDefinition[] = [
       { type: 11, name: 'shot1', description: 'Map 1 screenshot (optional)', required: false },
       { type: 11, name: 'shot2', description: 'Map 2 screenshot', required: false },
       { type: 11, name: 'shot3', description: 'Map 3 screenshot', required: false },
-      { type: 11, name: 'shot4', description: 'Map 4 screenshot', required: false },
-      { type: 11, name: 'shot5', description: 'Map 5 screenshot', required: false },
     ],
   },
   {

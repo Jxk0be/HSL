@@ -4,7 +4,17 @@
  *
  * Captains report map results only (mode, map, scores, optional screenshots). Player stats come
  * from casters; PlayerRow, kd, parseStat and parsePastedRow are kept for StatGrid (casters).
+ *
+ * Every series is a best-of-3 (series_wins_needed() / series_max_maps() in SQL). Each map number
+ * can have a fixed mode (game_modes.series_slot): map 1 Hardpoint, map 2 Hijack, map 3 S&D.
  */
+
+/** Map wins needed to take a series (best-of-3). Mirrors public.series_wins_needed(). */
+export const SERIES_WINS = 2
+/** Most maps a series can have. Mirrors public.series_max_maps(). */
+export const SERIES_MAX_MAPS = 3
+/** Fewest maps a finished series can have. */
+export const SERIES_MIN_MAPS = SERIES_WINS
 
 export const PLAYERS_PER_SIDE = 4
 export const MAX_SCREENSHOTS = 6
@@ -50,7 +60,7 @@ export function emptyMap(): ReportMap {
 export interface SeriesState {
   home: number
   away: number
-  /** Index of the map that decided the series (someone reached 3), or -1. */
+  /** Index of the map that decided the series (someone reached SERIES_WINS), or -1. */
   decidedAt: number
   finished: boolean
 }
@@ -64,17 +74,22 @@ export function seriesState(maps: Pick<ReportMap, 'homeScore' | 'awayScore'>[]):
     if (m.homeScore == null || m.awayScore == null || m.homeScore === m.awayScore) return
     if (m.homeScore > m.awayScore) home++
     else away++
-    if (decidedAt < 0 && (home === 3 || away === 3)) decidedAt = i
+    if (decidedAt < 0 && (home === SERIES_WINS || away === SERIES_WINS)) decidedAt = i
   })
   return { home, away, decidedAt, finished: decidedAt >= 0 }
 }
 
-/** How many map cards the form should show: at least 3, one more while undecided, max 5. */
+/** How many map cards the form should show: at least 2, one more while undecided, max 3. */
 export function mapsNeeded(maps: Pick<ReportMap, 'homeScore' | 'awayScore'>[]): number {
   const s = seriesState(maps)
-  if (s.finished) return Math.max(3, s.decidedAt + 1)
+  if (s.finished) return Math.max(SERIES_MIN_MAPS, s.decidedAt + 1)
   const played = maps.filter((m) => m.homeScore != null && m.awayScore != null).length
-  return Math.min(5, Math.max(3, played + 1))
+  return Math.min(SERIES_MAX_MAPS, Math.max(SERIES_MIN_MAPS, played + 1))
+}
+
+/** The fixed mode for each map number (index 0 = map 1), from game_modes.series_slot; null = any mode. */
+export function slotModes<T extends { active: boolean; seriesSlot: number | null }>(modes: T[]): (T | null)[] {
+  return Array.from({ length: SERIES_MAX_MAPS }, (_, i) => modes.find((m) => m.active && m.seriesSlot === i + 1) ?? null)
 }
 
 export function kd(kills: number | null, deaths: number | null): string {
@@ -114,19 +129,26 @@ export interface ReportIssue {
   message: string
 }
 
-/** Everything that would stop submit_report from accepting the report. */
-export function validateReport(maps: ReportMap[]): ReportIssue[] {
+/**
+ * Everything that would stop submit_report from accepting the report. `fixed` is slotModes():
+ * the mode each map number must be played on (null = any).
+ */
+export function validateReport(maps: ReportMap[], fixed: ({ id: string; name: string } | null)[] = []): ReportIssue[] {
   const issues: ReportIssue[] = []
-  if (maps.length < 3 || maps.length > 5) issues.push({ map: -1, message: 'A series is 3 to 5 maps.' })
+  if (maps.length < SERIES_MIN_MAPS || maps.length > SERIES_MAX_MAPS) {
+    issues.push({ map: -1, message: `A series is ${SERIES_MIN_MAPS} to ${SERIES_MAX_MAPS} maps.` })
+  }
   const s = seriesState(maps)
-  if (!s.finished) issues.push({ map: -1, message: 'The series isn’t finished: one team needs 3 map wins.' })
+  if (!s.finished) issues.push({ map: -1, message: `The series isn’t finished: one team needs ${SERIES_WINS} map wins.` })
   if (s.finished && s.decidedAt < maps.length - 1) {
     issues.push({ map: s.decidedAt + 1, message: 'This map was played after the series was decided. Remove it.' })
   }
 
   maps.forEach((m, i) => {
     const add = (message: string) => issues.push({ map: i, message })
+    const slot = fixed[i]
     if (!m.modeId) add('Choose a mode.')
+    else if (slot && m.modeId !== slot.id) add(`Map ${i + 1} is always ${slot.name}.`)
     if (!m.mapId) add('Choose a map.')
     if (m.homeScore == null || m.awayScore == null) add('Enter both scores.')
     else if (m.homeScore === m.awayScore) add('A map can’t end in a tie.')
@@ -168,7 +190,7 @@ export function fromSubmission(row: { maps: unknown; screenshot_paths: string[] 
   }))
 }
 
-/** "Series winner: Team X 3–1" for the live summary; null until a team has 3 map wins. */
+/** "Series winner: Team X 2–1" for the live summary; null until a team has SERIES_WINS map wins. */
 export function seriesWinner(
   maps: Pick<ReportMap, 'homeScore' | 'awayScore'>[],
   home: { name: string },

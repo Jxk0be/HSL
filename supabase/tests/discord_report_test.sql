@@ -12,6 +12,8 @@ declare
   x uuid;
   v_checks int := 0;
 begin
+  -- Throwaway modes below; the real fixed-mode slots are tested in reporting_test.
+  update public.game_modes set series_slot = null;
   foreach x in array u loop
     insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     values (x, 'authenticated', 'authenticated', x || '@test.hal', jsonb_build_object('provider_id', 'd-' || x, 'full_name', 'dr' || left(x::text, 6)), now(), now());
@@ -82,11 +84,11 @@ begin
   insert into public.maps (name) values ('Map ' || gen_random_uuid()) returning id into v_map;
   insert into public.map_modes (map_id, mode_id) values (v_map, v_mode);
   select jsonb_build_object('maps', jsonb_agg(jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 100)))
-    into v_report from generate_series(1, 3);
+    into v_report from generate_series(1, 2);
   v_status := public.submit_report_as(u[1], v_m, v_report, 'discord');
   if v_status <> 'awaiting_reports'
      or not exists (select 1 from public.report_submissions where match_id = v_m and team_id = v_a and submitted_by = u[1]
-                     and source = 'discord' and home_series = 3 and away_series = 0) then
+                     and source = 'discord' and home_series = 2 and away_series = 0) then
     raise exception 'FAIL: bot report not saved for the captain';
   end if;
   begin

@@ -1,8 +1,14 @@
 /**
- * Parses /report modal lines like "Hardpoint | Vista | 250-187" (home score first). Pure and
- * tested in report_parse_test.ts. Mirrors the site's series rules (src/lib/reporting.ts) and
- * submit_report(): 3 to 5 maps, first to 3, nothing after the decider, no ties, map legal in mode.
+ * Parses /report modal lines like "Hardpoint | Vista | 250-187" (home score first). When a map
+ * number has a fixed mode (game_modes.series_slot), "Vista | 250-187" is enough. Pure and tested
+ * in report_parse_test.ts. Mirrors the site's series rules (src/lib/reporting.ts) and
+ * submit_report(): best-of-3 (2 to 3 maps, first to 2), nothing after the decider, no ties, map
+ * legal in mode, each map number's fixed mode.
  */
+
+/** Map wins needed (public.series_wins_needed()) and the most maps (public.series_max_maps()). */
+export const SERIES_WINS = 2
+export const SERIES_MAX_MAPS = 3
 
 export interface NamedItem {
   id: string
@@ -48,7 +54,7 @@ export function matchName(input: string, items: NamedItem[]): { item?: NamedItem
 
 export function parseReportLines(
   lines: string[],
-  data: { modes: NamedItem[]; maps: NamedItem[]; legal: Set<string> },
+  data: { modes: NamedItem[]; maps: NamedItem[]; legal: Set<string>; slots?: (NamedItem | null)[] },
 ): ParseResult {
   const errors: string[] = []
   const maps: ParsedMap[] = []
@@ -58,7 +64,8 @@ export function parseReportLines(
   while (last >= 0 && !filled[last]) last--
   const used = filled.slice(0, last + 1)
 
-  if (used.length < 3) errors.push('A series is at least 3 maps: fill in maps 1 to 3.')
+  if (used.length < SERIES_WINS) errors.push(`A series is at least ${SERIES_WINS} maps: fill in maps 1 to ${SERIES_WINS}.`)
+  if (used.length > SERIES_MAX_MAPS) errors.push(`A series is at most ${SERIES_MAX_MAPS} maps.`)
 
   used.forEach((line, i) => {
     const n = i + 1
@@ -66,14 +73,23 @@ export function parseReportLines(
       errors.push(`Map ${n}: empty. Fill in every map up to the last one played.`)
       return
     }
+    const slot = data.slots?.[i] ?? null
     const parts = line.split(/\s*[|/,]\s*/).filter((p) => p !== '')
-    if (parts.length !== 3) {
-      errors.push(`Map ${n}: write it as "Mode | Map | home-away", e.g. "Hardpoint | Vista | 250-187".`)
+    if (parts.length !== 3 && !(slot && parts.length === 2)) {
+      errors.push(
+        slot
+          ? `Map ${n}: write it as "Map | home-away", e.g. "Vista | 250-187" (map ${n} is always ${slot.name}).`
+          : `Map ${n}: write it as "Mode | Map | home-away", e.g. "Hardpoint | Vista | 250-187".`,
+      )
       return
     }
-    const [modeIn, mapIn, scoreIn] = parts as [string, string, string]
+    const [modeIn, mapIn, scoreIn] = (parts.length === 2 ? [slot!.name, ...parts] : parts) as [string, string, string]
     const score = /^(\d{1,6})\s*[-–:x]\s*(\d{1,6})$/i.exec(scoreIn)
     const mode = matchName(modeIn, data.modes)
+    if (slot && mode.item && mode.item.id !== slot.id) {
+      errors.push(`Map ${n}: map ${n} is always ${slot.name}, not ${mode.item.name}.`)
+      return
+    }
     const map = matchName(mapIn, data.maps)
     if (mode.error) errors.push(`Map ${n}: mode ${mode.error}.`)
     if (map.error) errors.push(`Map ${n}: map ${map.error}.`)
@@ -96,11 +112,11 @@ export function parseReportLines(
     let h = 0
     let a = 0
     maps.forEach((m) => {
-      if (h === 3 || a === 3) errors.push(`Map ${m.number}: played after the series was decided. Remove it.`)
+      if (h === SERIES_WINS || a === SERIES_WINS) errors.push(`Map ${m.number}: played after the series was decided. Remove it.`)
       if (m.home_score > m.away_score) h++
       else a++
     })
-    if (h < 3 && a < 3) errors.push(`The series isn't finished (${h}-${a}): one team needs 3 map wins.`)
+    if (h < SERIES_WINS && a < SERIES_WINS) errors.push(`The series isn't finished (${h}-${a}): one team needs ${SERIES_WINS} map wins.`)
   }
   return errors.length ? { ok: false, errors } : { ok: true, maps }
 }

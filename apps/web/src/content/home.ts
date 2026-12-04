@@ -7,7 +7,7 @@ export const homeContent = {
   facts: [
     { label: 'Entry', value: 'Free' },
     { label: 'Ranks', value: 'Gold – Crimson' },
-    { label: 'Format', value: 'Best of 5' },
+    { label: 'Format', value: 'Best of 3' },
     { label: 'Match times', value: 'You pick · by Sun 7 PM ET' },
   ],
   /** Logged-out landing hero. */
@@ -18,7 +18,7 @@ export const homeContent = {
   },
   /** "How the league works" grid; `to` is a site path, `discord` links to the invite. */
   features: [
-    { icon: 'season', title: 'Season format', body: 'Preseason, eight weeks of Bo5 series twice a week, then a top-8 playoff.', to: '/season' },
+    { icon: 'season', title: 'Season format', body: 'Preseason, eight weeks of Bo3 series twice a week, then a top-8 playoff.', to: '/season' },
     { icon: 'teams', title: 'Teams & free agents', body: 'Build a squad of four starters and three subs, or get scouted off the free agent board.', to: '/teams' },
     { icon: 'matches', title: 'Your schedule', body: 'Each week you get a channel with your opponent and pick the time together. Play by Sunday night, check in 15 minutes out.', to: '/rules#6' },
     { icon: 'leaderboard', title: 'Verified results', body: 'Both captains report every map. Results count when the two reports agree, and casters record the player stats.', to: '/leaderboard' },

@@ -35,7 +35,7 @@ export interface MatchCardData {
   awaySeries: number | null
   winnerTeamId: string | null
   forfeitTeamId: string | null
-  /** Both teams forfeited (no time agreed by the deadline): a 0-3 loss each. */
+  /** Both teams forfeited (no time agreed by the deadline): a 0-2 loss each. */
   doubleForfeit: boolean
   broadcastLive: boolean
   broadcastUrl: string | null

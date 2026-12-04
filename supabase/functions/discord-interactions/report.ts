@@ -1,5 +1,5 @@
 /**
- * /report match:<autocomplete> shot1..shot5:<optional attachments> → a modal with one line per map
+ * /report match:<autocomplete> shot1..shot3:<optional attachments> → a modal with one line per map
  * ("Mode | Map | home-away") → submit_report_as(captain, match, maps, 'discord'): the same report
  * the site sends (maps only; captains don't report player stats, casters do). Screenshot k is
  * copied to map k's folder. report_drafts is no longer written (old rows stay unused).
@@ -7,7 +7,7 @@
 import { ephemeral, type DiscordAttachment, type Handler } from '../_shared/interactions.ts'
 import { halEmbed, noticeEmbed } from '../_shared/embeds.ts'
 import { adminClient } from '../_shared/supabase.ts'
-import { parseReportLines, seriesOf } from '../_shared/report_parse.ts'
+import { SERIES_MAX_MAPS, SERIES_WINS, parseReportLines, seriesOf } from '../_shared/report_parse.ts'
 import { formatLeague } from '../_shared/time.ts'
 
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
@@ -43,26 +43,38 @@ export const reportAutocomplete: Handler = {
   },
 }
 
-function modal(match: Reportable, prefill: string[]) {
+type Named = { id: string; name: string }
+const MAP_NUMBERS = Array.from({ length: SERIES_MAX_MAPS }, (_, i) => i + 1)
+
+/** The fixed mode for each map number (game_modes.series_slot), index 0 = map 1. */
+async function loadSlots(db: ReturnType<typeof adminClient>): Promise<(Named | null)[]> {
+  const { data } = await db.from('game_modes').select('id, name, series_slot').eq('active', true).not('series_slot', 'is', null)
+  return MAP_NUMBERS.map((n) => (data ?? []).find((m) => m.series_slot === n) ?? null)
+}
+
+function modal(match: Reportable, prefill: string[], slots: (Named | null)[]) {
   const scoreOrder = `${match.home_tag}-${match.away_tag}`
   return {
     custom_id: `report:submit:${match.match_id}`,
     title: `Report ${match.home_tag} vs ${match.away_tag}`.slice(0, 45),
-    components: [1, 2, 3, 4, 5].map((n) => ({
-      type: 1,
-      components: [
-        {
-          type: 4,
-          custom_id: `map${n}`,
-          label: `Map ${n}: mode | map | ${scoreOrder} score`.slice(0, 45),
-          style: 1,
-          required: n <= 3,
-          max_length: 100,
-          placeholder: n === 1 ? 'Hardpoint | Vista | 250-187' : n <= 3 ? 'Mode | Map | home-away' : 'Only if the series went this far',
-          ...(prefill[n - 1] ? { value: prefill[n - 1] } : {}),
-        },
-      ],
-    })),
+    components: MAP_NUMBERS.map((n) => {
+      const slot = slots[n - 1]
+      return {
+        type: 1,
+        components: [
+          {
+            type: 4,
+            custom_id: `map${n}`,
+            label: (slot ? `Map ${n} ${slot.name}: map | ${scoreOrder}` : `Map ${n}: mode | map | ${scoreOrder} score`).slice(0, 45),
+            style: 1,
+            required: n <= SERIES_WINS,
+            max_length: 100,
+            placeholder: n > SERIES_WINS ? 'Only if the series went this far' : slot ? 'Map | home-away, e.g. Lotus | 250-187' : 'Mode | Map | home-away',
+            ...(prefill[n - 1] ? { value: prefill[n - 1] } : {}),
+          },
+        ],
+      }
+    }),
   }
 }
 
@@ -79,7 +91,7 @@ export const reportCommand: Handler = {
     // Screenshots arrive with the command; keep them until the modal comes back.
     const resolved = interaction.data?.resolved?.attachments ?? {}
     const shots = options
-      .filter((o) => /^shot[1-5]$/.test(o.name))
+      .filter((o) => /^shot[1-3]$/.test(o.name))
       .sort((a, b) => a.name.localeCompare(b.name))
       .map((o) => resolved[String(o.value)])
       .filter((a): a is DiscordAttachment => Boolean(a))
@@ -96,14 +108,19 @@ export const reportCommand: Handler = {
 
     // Prefill from this team's earlier report for this match, if any.
     const { data: draft } = await db.from('report_submissions').select('maps').eq('match_id', matchId).eq('team_id', match.team_id).maybeSingle()
+    const slots = await loadSlots(db)
     let prefill: string[] = []
     if (draft && Array.isArray(draft.maps) && draft.maps.length) {
       const [{ data: modes }, { data: maps }] = await Promise.all([db.from('game_modes').select('id, name'), db.from('maps').select('id, name')])
       const nameOf = (list: { id: string; name: string }[] | null, id: string) => list?.find((x) => x.id === id)?.name ?? ''
       // deno-lint-ignore no-explicit-any
-      prefill = (draft.maps as any[]).map((m) => `${nameOf(modes, m.mode_id)} | ${nameOf(maps, m.map_id)} | ${m.home_score}-${m.away_score}`)
+      prefill = (draft.maps as any[]).map((m, i) =>
+        slots[i]?.id === m.mode_id
+          ? `${nameOf(maps, m.map_id)} | ${m.home_score}-${m.away_score}`
+          : `${nameOf(modes, m.mode_id)} | ${nameOf(maps, m.map_id)} | ${m.home_score}-${m.away_score}`,
+      )
     }
-    return { kind: 'modal', data: modal(match, prefill) }
+    return { kind: 'modal', data: modal(match, prefill, slots) }
   },
 }
 
@@ -114,7 +131,7 @@ export const reportModal: Handler = {
     const rows = (interaction.data?.components ?? []) as any[]
     const values: Record<string, string> = {}
     for (const row of rows) for (const c of row.components ?? []) values[c.custom_id] = c.value ?? ''
-    const lines = [1, 2, 3, 4, 5].map((n) => values[`map${n}`] ?? '')
+    const lines = MAP_NUMBERS.map((n) => values[`map${n}`] ?? '')
 
     return {
       kind: 'deferred',
@@ -128,15 +145,17 @@ export const reportModal: Handler = {
         const { data: pending } = await db.from('pending_discord_reports').select('attachments').eq('discord_user_id', user.id).eq('match_id', matchId).maybeSingle()
         if (!pending) return { embeds: [noticeEmbed('This report form expired. Run /report again.', 'error')] }
 
-        const [{ data: modes }, { data: maps }, { data: legal }] = await Promise.all([
+        const [{ data: modes }, { data: maps }, { data: legal }, slots] = await Promise.all([
           db.from('game_modes').select('id, name').eq('active', true),
           db.from('maps').select('id, name').eq('active', true),
           db.from('map_modes').select('map_id, mode_id'),
+          loadSlots(db),
         ])
         const parsed = parseReportLines(lines, {
           modes: modes ?? [],
           maps: maps ?? [],
           legal: new Set((legal ?? []).map((x) => `${x.map_id}:${x.mode_id}`)),
+          slots,
         })
         if (!parsed.ok) {
           return {
@@ -147,7 +166,7 @@ export const reportModal: Handler = {
                   '',
                   'What you entered (copy and fix):',
                   '```',
-                  ...lines.filter((l, i) => l.trim() || i < 3).map((l, i) => `${i + 1}. ${l.trim() || '(empty)'}`),
+                  ...lines.filter((l, i) => l.trim() || i < SERIES_WINS).map((l, i) => `${i + 1}. ${l.trim() || '(empty)'}`),
                   '```',
                 ].join('\n').slice(0, 4000),
                 'error',

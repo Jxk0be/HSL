@@ -162,7 +162,7 @@ export function resultMessage(
         halEmbed({
           title: `${m.home.tag} vs ${m.away.tag} · ${weekLabel(m.week)}`,
           url: matchUrl(siteUrl, m.id),
-          description: `**Double forfeit:** ${m.home.name} and ${m.away.name} didn't agree on a time by the deadline, so both take a 0–3 loss.
+          description: `**Double forfeit:** ${m.home.name} and ${m.away.name} didn't agree on a time by the deadline, so both take a 0–2 loss.
 [Match page](${matchUrl(siteUrl, m.id)})`,
         }),
       ],

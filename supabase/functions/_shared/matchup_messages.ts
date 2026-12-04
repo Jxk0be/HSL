@@ -280,8 +280,8 @@ export function unplayedTeamNotice(m: MuMatch, outcome: UnplayedOutcome, forTeam
     outcome.kind === 'double'
       ? 'Neither team proposed a time in time (or both did and none was agreed), so **both teams forfeit**.'
       : outcome.kind === 'seed'
-        ? `Neither team proposed a time in time (or both did and none was agreed), so the higher seed, **${outcome.winner.name}**, advances 3–0.`
-        : `**${outcome.loser.name}** never proposed a time, so they forfeit and **${outcome.winner.name}** wins 3–0.`
+        ? `Neither team proposed a time in time (or both did and none was agreed), so the higher seed, **${outcome.winner.name}**, advances 2–0.`
+        : `**${outcome.loser.name}** never proposed a time, so they forfeit and **${outcome.winner.name}** wins 2–0.`
   const lines = [`No time was agreed for **${m.home.name}** vs **${m.away.name}** (${roundLabel(m)}) by the deadline. ${why}`]
   if (lost) {
     lines.push(

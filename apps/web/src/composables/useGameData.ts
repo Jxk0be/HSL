@@ -8,6 +8,8 @@ export interface GameMode {
   name: string
   sortOrder: number
   active: boolean
+  /** Fixed series map number (1 = map 1 of every series), or null. */
+  seriesSlot: number | null
 }
 export interface GameMap {
   id: string
@@ -32,11 +34,11 @@ export function useGameData() {
   async function load() {
     loading.value = true
     const [m, mp, mm] = await Promise.all([
-      supabase.from('game_modes').select('id, name, sort_order, active').order('sort_order').order('name'),
+      supabase.from('game_modes').select('id, name, sort_order, active, series_slot').order('sort_order').order('name'),
       supabase.from('maps').select('id, name, active, image_url').order('name'),
       supabase.from('map_modes').select('map_id, mode_id'),
     ])
-    modes.value = (m.data ?? []).map((x) => ({ id: x.id, name: x.name, sortOrder: x.sort_order, active: x.active }))
+    modes.value = (m.data ?? []).map((x) => ({ id: x.id, name: x.name, sortOrder: x.sort_order, active: x.active, seriesSlot: x.series_slot }))
     maps.value = (mp.data ?? []).map((x) => ({ id: x.id, name: x.name, active: x.active, imageUrl: x.image_url }))
     legal.value = new Set((mm.data ?? []).map((x) => `${x.map_id}:${x.mode_id}`))
     loading.value = false
@@ -115,7 +117,7 @@ export function useGameData() {
     load,
     addMode: (name: string) =>
       run(() => supabase.from('game_modes').insert({ name: name.trim(), sort_order: modes.value.length + 1 }), TAKEN),
-    updateMode: (id: string, patch: { name?: string; active?: boolean; sort_order?: number }) =>
+    updateMode: (id: string, patch: { name?: string; active?: boolean; sort_order?: number; series_slot?: number | null }) =>
       run(() => supabase.from('game_modes').update(patch).eq('id', id), TAKEN),
     addMap: (name: string) => run(() => supabase.from('maps').insert({ name: name.trim() }), TAKEN),
     updateMap: (id: string, patch: { name?: string; active?: boolean }) =>
