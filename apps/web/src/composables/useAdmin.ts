@@ -477,6 +477,8 @@ export interface ContentTeam {
   rosterSize: number
   forfeits: number
   logoUrl: string | null
+  bannerUrl: string | null
+  description: string | null
 }
 
 async function runWrite(busy: { value: boolean }, p: PromiseLike<{ data?: unknown; error: { code?: string; message: string } | null }>, after: () => Promise<void>, recusedMessage?: string): Promise<Result> {
@@ -506,7 +508,7 @@ export function useContentTeams(seasonId: MaybeRefOrGetter<string | null | undef
     const [{ data }, { data: divs }] = await Promise.all([
       supabase
         .from('teams')
-        .select('id, name, tag, status, division_id, forfeit_count, logo_url, members:team_members(left_at, is_emergency)')
+        .select('id, name, tag, status, division_id, forfeit_count, logo_url, banner_url, description, members:team_members(left_at, is_emergency)')
         .eq('season_id', id)
         .order('name'),
       supabase.from('divisions').select('id, name').eq('season_id', id).order('tier'),
@@ -521,11 +523,13 @@ export function useContentTeams(seasonId: MaybeRefOrGetter<string | null | undef
       rosterSize: t.members.filter((m) => !m.left_at && !m.is_emergency).length,
       forfeits: t.forfeit_count,
       logoUrl: t.logo_url,
+      bannerUrl: t.banner_url,
+      description: t.description,
     }))
     loading.value = false
   }
 
-  const update = (teamId: string, patch: { name?: string; tag?: string; status?: ContentTeam['status']; division_id?: string | null }) =>
+  const update = (teamId: string, patch: { name?: string; tag?: string; description?: string | null; status?: ContentTeam['status']; division_id?: string | null }) =>
     runWrite(busy, supabase.from('teams').update(patch).eq('id', teamId).select('id'), load, RECUSED)
 
   /**

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue'
+import { computed, ref } from 'vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
 import RecusedNotice from '@/components/admin/RecusedNotice.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
@@ -7,15 +7,19 @@ import TeamLogo from '@/components/ui/TeamLogo.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiModal from '@/components/ui/UiModal.vue'
+import TeamBannerField from '@/components/team/TeamBannerField.vue'
+import TeamIdentityForm from '@/components/team/TeamIdentityForm.vue'
 import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
 import { useReady } from '@/composables/useReady'
 import { useContentTeams, useRecusal, type ContentTeam } from '@/composables/useAdmin'
+import { useTeamActions } from '@/composables/useTeamActions'
 import { useToast } from '@/composables/useToast'
+import type { TeamIdentity } from '@/lib/teams'
 
 const props = defineProps<{ seasonId: string }>()
 const toast = useToast()
 const c = useContentTeams(() => props.seasonId)
-const { teams, divisions, loading, busy } = c
+const { teams, loading, busy } = c
 // Latched: later reloads (after an action, realtime) keep the content instead of re-showing the skeleton.
 const ready = useReady(() => loading.value)
 const { isRecused } = useRecusal()
@@ -32,23 +36,63 @@ async function apply(t: ContentTeam, patch: Parameters<typeof c.update>[1], succ
   else toast.error(r.message)
 }
 
+// Edit: the same name / tag / logo / description form and banner field captains use on My Team.
+// Staff go through the same RLS (can_staff_team), so recused staff can't save; the row hides Edit for them anyway.
+const actions = useTeamActions()
 const editOpen = ref(false)
-const editing = ref<ContentTeam | null>(null)
-const form = reactive({ name: '', tag: '' })
+const editingId = ref<string | null>(null)
+// Read from the list so the modal shows the new logo/banner after each reload.
+const editing = computed(() => teams.value.find((t) => t.id === editingId.value) ?? null)
+const editInitial = computed(() =>
+  editing.value
+    ? { name: editing.value.name, tag: editing.value.tag, logoUrl: editing.value.logoUrl, description: editing.value.description }
+    : undefined,
+)
+const editError = ref<string | null>(null)
 function edit(t: ContentTeam) {
-  editing.value = t
-  form.name = t.name
-  form.tag = t.tag
+  editingId.value = t.id
+  editError.value = null
   editOpen.value = true
 }
-async function saveEdit() {
+async function saveEdit(v: TeamIdentity) {
   const t = editing.value
   if (!t) return
-  const r = await c.update(t.id, { name: form.name.trim(), tag: form.tag.trim() })
-  if (r.ok) {
-    toast.success('Team saved. Its Discord role and channel are renamed to match.')
-    editOpen.value = false
-  } else toast.error(r.message)
+  editError.value = null
+  if (v.name !== t.name || v.tag !== t.tag || v.description !== t.description) {
+    const r = await c.update(t.id, { name: v.name, tag: v.tag, description: v.description })
+    if (!r.ok) {
+      editError.value = r.message
+      return
+    }
+  }
+  if (v.logo) {
+    const up = await actions.uploadLogo(t.id, v.logo)
+    if (!up.ok) {
+      editError.value = up.message ?? 'Could not upload the logo.'
+      return
+    }
+  }
+  await c.reload()
+  toast.success(
+    v.name !== t.name || v.tag !== t.tag ? 'Team saved. Its Discord role and channels are renamed to match.' : 'Team saved.',
+  )
+  editOpen.value = false
+}
+async function uploadBanner(file: File) {
+  const t = editing.value
+  if (!t) return
+  const r = await actions.uploadBanner(t.id, file)
+  if (!r.ok) return toast.error(r.message ?? 'Could not upload the banner.')
+  await c.reload()
+  toast.success('Banner updated.')
+}
+async function removeBanner() {
+  const t = editing.value
+  if (!t) return
+  const r = await actions.updateTeam(t.id, { banner_url: null })
+  if (!r.ok) return toast.error(r.message ?? 'Could not remove the banner.')
+  await c.reload()
+  toast.success('Banner removed.')
 }
 
 // Delete: every player becomes a free agent; teams with matches are kept as "removed".
@@ -89,16 +133,6 @@ async function confirmDelete() {
         <UiBadge :variant="t.status === 'approved' ? 'win' : t.status === 'removed' ? 'loss' : 'accent'">{{ t.status }}</UiBadge>
         <RecusedNotice v-if="isRecused(t.id)" />
         <span v-else class="flex flex-wrap items-center gap-1.5">
-          <select
-            :value="t.divisionId ?? ''"
-            class="h-8 border border-line-strong bg-surface-2 px-2 text-xs"
-            :aria-label="`Division for ${t.name}`"
-            :disabled="busy"
-            @change="apply(t, { division_id: ($event.target as HTMLSelectElement).value || null }, 'Division updated.')"
-          >
-            <option value="">No division</option>
-            <option v-for="d in divisions" :key="d.id" :value="d.id">{{ d.name }}</option>
-          </select>
           <UiButton size="sm" variant="ghost" @click="edit(t)">Edit</UiButton>
           <UiButton v-if="t.status === 'removed' && t.rosterSize > 0" size="sm" variant="secondary" :disabled="busy" @click="apply(t, { status: 'approved' }, `${t.name} restored.`)">Restore</UiButton>
           <UiButton v-if="t.status !== 'removed' || t.rosterSize > 0" size="sm" variant="danger" :disabled="busy" @click="askDelete(t)">Delete</UiButton>
@@ -107,15 +141,26 @@ async function confirmDelete() {
     </ul>
 
     <UiModal v-model="editOpen" :title="editing ? `Edit ${editing.name}` : 'Edit team'">
-      <form class="flex flex-col gap-4" @submit.prevent="saveEdit">
-        <UiInput v-model="form.name" label="Name" required />
-        <UiInput v-model="form.tag" label="Tag" hint="2–5 letters or numbers, capitals kept as typed" required />
+      <div v-if="editing" class="flex flex-col gap-6">
+        <TeamIdentityForm
+          :initial="editInitial"
+          submit-label="Save team"
+          :busy="busy || actions.busy.value"
+          :server-error="editError"
+          @submit="saveEdit"
+        />
+        <section class="flex flex-col gap-3 border-t border-line pt-5" aria-labelledby="edit-team-banner">
+          <h3 id="edit-team-banner" class="eyebrow-line text-muted">Banner</h3>
+          <TeamBannerField
+            :banner-url="editing.bannerUrl"
+            :busy="actions.busy.value"
+            @upload="uploadBanner"
+            @remove="removeBanner"
+          />
+          <p class="text-xs text-muted">The banner saves as soon as you pick it.</p>
+        </section>
         <PublicLogNotice />
-        <div class="flex justify-end gap-2">
-          <UiButton variant="ghost" @click="editOpen = false">Cancel</UiButton>
-          <UiButton type="submit" :loading="busy">Save</UiButton>
-        </div>
-      </form>
+      </div>
     </UiModal>
 
     <UiModal v-model="deleteOpen" :title="deleting ? `Delete ${deleting.name}?` : 'Delete team?'">
