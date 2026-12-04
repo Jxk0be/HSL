@@ -22,6 +22,7 @@ import ReplayCard from '@/components/match/ReplayCard.vue'
 import MapScoreboard from '@/components/match/MapScoreboard.vue'
 import ResultEditorModal from '@/components/admin/ResultEditorModal.vue'
 import { forfeitScore } from '@/lib/reporting'
+import { mapArt } from '@/lib/mapArt'
 import { useMatchDetail } from '@/composables/useMatches'
 import { useReportStatus } from '@/composables/useReport'
 import { useAuthStore } from '@/stores/auth'
@@ -85,6 +86,12 @@ const teamName = (teamId: string) =>
 watch(match, (m) => {
   if (m) document.title = `${m.home.tag} vs ${m.away.tag} · ${site.shortName}`
 })
+
+/** The small map art for a hero map tile (bundled small size when there is one). */
+function tileArt(m: { map: string; mapImageUrl: string | null }) {
+  const a = mapArt({ name: m.map, imageUrl: m.mapImageUrl })
+  return a ? (a.srcSm ?? a.src) : null
+}
 </script>
 
 <template>
@@ -157,23 +164,46 @@ watch(match, (m) => {
             <li
               v-for="m in maps"
               :key="m.id"
-              class="chamfer relative flex w-full items-center gap-4 border bg-bg/60 px-4 py-3 sm:w-auto sm:min-w-64 sm:gap-5 sm:px-5 sm:py-4"
+              class="chamfer relative isolate flex w-full items-center gap-4 overflow-hidden border bg-bg/60 px-4 py-3 [text-shadow:0_1px_8px_rgb(0_0_0/0.85)] sm:w-auto sm:min-w-64 sm:gap-5 sm:px-5 sm:py-4"
               :class="m.winnerTeamId ? 'border-line-strong [--chamfer-line:var(--color-line-strong)]' : 'border-line'"
             >
+              <!-- The map's art behind the tile, like the scoreboards below, washed dark so the scores stay readable. -->
+              <template v-if="tileArt(m)">
+                <img
+                  :src="tileArt(m)!"
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  class="absolute inset-0 -z-20 size-full object-cover grayscale-[0.35]"
+                />
+                <div class="absolute inset-0 -z-10 bg-gradient-to-r from-bg/90 via-bg/70 to-bg/85" aria-hidden="true" />
+              </template>
               <span class="tnum font-heading text-lg text-faint sm:text-xl">{{ m.number }}</span>
               <span class="min-w-0 flex-1">
                 <span class="block font-heading text-base leading-tight sm:text-lg">{{ m.map }}</span>
                 <span class="block text-xs text-muted sm:text-sm">{{ m.mode }}</span>
               </span>
-              <span
+              <p
                 v-if="m.homeScore !== null"
-                class="tnum flex items-baseline gap-1.5 font-heading text-2xl sm:text-3xl"
+                class="flex items-end gap-2"
                 :aria-label="`${match.home.tag} ${m.homeScore}, ${match.away.tag} ${m.awayScore}`"
               >
-                <span :class="m.winnerTeamId === match.home.id ? 'text-text' : 'text-faint'">{{ m.homeScore }}</span>
-                <span class="text-lg text-faint sm:text-xl" aria-hidden="true">–</span>
-                <span :class="m.winnerTeamId === match.away.id ? 'text-text' : 'text-faint'">{{ m.awayScore }}</span>
-              </span>
+                <span class="flex flex-col items-end gap-1" aria-hidden="true">
+                  <span class="flex items-center gap-1.5">
+                    <TeamLogo :tag="match.home.tag" :logo-url="match.home.logoUrl" size="sm" decorative />
+                    <span class="eyebrow" :class="m.winnerTeamId === match.home.id ? 'text-text' : 'text-muted'">{{ match.home.tag }}</span>
+                  </span>
+                  <span class="tnum font-heading text-2xl leading-none sm:text-3xl" :class="m.winnerTeamId === match.home.id ? 'text-text' : 'text-faint'">{{ m.homeScore }}</span>
+                </span>
+                <span class="tnum pb-0.5 font-heading text-lg leading-none text-faint sm:text-xl" aria-hidden="true">–</span>
+                <span class="flex flex-col items-start gap-1" aria-hidden="true">
+                  <span class="flex items-center gap-1.5">
+                    <TeamLogo :tag="match.away.tag" :logo-url="match.away.logoUrl" size="sm" decorative />
+                    <span class="eyebrow" :class="m.winnerTeamId === match.away.id ? 'text-text' : 'text-muted'">{{ match.away.tag }}</span>
+                  </span>
+                  <span class="tnum font-heading text-2xl leading-none sm:text-3xl" :class="m.winnerTeamId === match.away.id ? 'text-text' : 'text-faint'">{{ m.awayScore }}</span>
+                </span>
+              </p>
             </li>
           </ol>
 
