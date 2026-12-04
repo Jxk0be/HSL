@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardTeams, filterRows, formatKd, formatWinPct, playerLink, sortRows, topBy, type LeaderboardRow } from '../leaderboard'
+import { boardTeams, filterRows, formatKd, formatWinPct, minMapsToRank, playerLink, sortRows, splitRanked, topBy, type LeaderboardRow } from '../leaderboard'
 
 const row = (over: Partial<LeaderboardRow>): LeaderboardRow => ({
   player_key: 'u',
@@ -47,6 +47,26 @@ describe('topBy', () => {
   })
   it('leaves out players with no maps yet', () => {
     expect(topBy([...rows, row({ player_key: 'z', maps_played: 0, kd: 0 })], 'kd', 10).some((r) => r.player_key === 'z')).toBe(false)
+  })
+})
+
+describe('minimum maps to be ranked', () => {
+  const withMost = (n: number) => [row({ player_key: 'lead', maps_played: n }), row({ player_key: 'one', maps_played: 1, kd: 9 })]
+  it('is half the most maps played, rounded up, at most 5', () => {
+    expect(minMapsToRank(withMost(3))).toBe(2)
+    expect(minMapsToRank(withMost(6))).toBe(3)
+    expect(minMapsToRank(withMost(9))).toBe(5)
+    expect(minMapsToRank(withMost(30))).toBe(5)
+    expect(minMapsToRank([])).toBe(1)
+  })
+  it('splits the board and keeps one-map players off the top lists', () => {
+    const r = withMost(6)
+    expect(splitRanked(r, minMapsToRank(r)).unranked.map((x) => x.player_key)).toEqual(['one'])
+    expect(topBy(r, 'kd', 5).map((x) => x.player_key)).toEqual(['lead'])
+  })
+  it('always ranks players with 5+ maps', () => {
+    const r = [row({ player_key: 'lead', maps_played: 16 }), row({ player_key: 'five', maps_played: 5 })]
+    expect(splitRanked(r, minMapsToRank(r)).ranked).toHaveLength(2)
   })
 })
 

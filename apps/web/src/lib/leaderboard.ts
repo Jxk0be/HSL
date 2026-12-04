@@ -1,7 +1,8 @@
 /**
  * Player leaderboard helpers. Rows come from the season_leaderboard() database function: one row
  * per player with caster stats in the season's confirmed, non-preseason matches (registered or
- * not). There is no minimum-maps rule: every player is ranked on what they've played.
+ * not). Players are ranked only once they've played enough maps (minMapsToRank); the rest are
+ * listed apart as "not ranked yet".
  */
 export interface LeaderboardRow extends Record<string, unknown> {
   /** Profile id when registered, otherwise an opaque key (never a Discord id). */
@@ -32,6 +33,24 @@ export interface LeaderboardRow extends Record<string, unknown> {
 
 export type LeaderboardKey = 'kd' | 'kills' | 'win_pct'
 
+/** Players with this many maps are always ranked, however many maps the leader has played. */
+export const ALWAYS_RANKED_MAPS = 5
+
+/**
+ * Maps a player needs to be ranked: half the most maps anyone on the board has played, rounded up
+ * (3 → 2, 6 → 3), but never more than ALWAYS_RANKED_MAPS. Pass the whole season's rows, not a
+ * filtered view, so the bar doesn't move with the filters.
+ */
+export function minMapsToRank(rows: readonly LeaderboardRow[]): number {
+  const most = rows.reduce((n, r) => Math.max(n, r.maps_played), 0)
+  return Math.max(1, Math.min(ALWAYS_RANKED_MAPS, Math.ceil(most / 2)))
+}
+
+/** Ranked players (enough maps) and the rest, in the order given. */
+export function splitRanked(rows: readonly LeaderboardRow[], min: number): { ranked: LeaderboardRow[]; unranked: LeaderboardRow[] } {
+  return { ranked: rows.filter((r) => r.maps_played >= min), unranked: rows.filter((r) => r.maps_played < min) }
+}
+
 /** "all", "free" (no team) or a team id. */
 export type LeaderboardTeamFilter = string
 
@@ -45,10 +64,11 @@ export function filterRows(rows: readonly LeaderboardRow[], opts: { team: Leader
   })
 }
 
-/** Top players for one stat (players without a value are left out). */
+/** Top ranked players for one stat (too few maps or no value: left out). Pass the whole season's rows. */
 export function topBy(rows: readonly LeaderboardRow[], key: LeaderboardKey, limit: number): LeaderboardRow[] {
+  const min = minMapsToRank(rows)
   return rows
-    .filter((r) => r.maps_played > 0 && r[key] != null)
+    .filter((r) => r.maps_played >= min && r[key] != null)
     .sort((a, b) => (b[key] as number) - (a[key] as number) || b.kills - a.kills)
     .slice(0, limit)
 }

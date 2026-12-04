@@ -19,7 +19,7 @@ import UiPodium from '@/components/ui/UiPodium.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import RankBadge from '@/components/players/RankBadge.vue'
 import { formatLeagueTime } from '@/lib/time'
-import { boardTeams, filterRows, formatKd, formatWinPct, playerLink, sortRows, type LeaderboardRow } from '@/lib/leaderboard'
+import { ALWAYS_RANKED_MAPS, boardTeams, filterRows, formatKd, formatWinPct, minMapsToRank, playerLink, sortRows, splitRanked, type LeaderboardRow } from '@/lib/leaderboard'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
@@ -87,7 +87,11 @@ const teamOptions = computed(() => [
 ])
 // Default order: K/D, then kills. The table, the phone list and the podium share one sort.
 const sort = ref<TableSort | null>({ key: 'kd', dir: 'desc' })
-const shown = computed(() => sortRows(filterRows(rows.value, { team: team.value || 'all', search: search.value }), sort.value))
+// Only players with enough maps are ranked (half the leader's maps, rounded up; 5+ always counts).
+const minMaps = computed(() => minMapsToRank(rows.value))
+const split = computed(() => splitRanked(filterRows(rows.value, { team: team.value || 'all', search: search.value }), minMaps.value))
+const shown = computed(() => sortRows(split.value.ranked, sort.value))
+const notRanked = computed(() => sortRows(split.value.unranked, { key: 'maps_played', dir: 'desc' }))
 const incompleteCount = computed(() => shown.value.filter((r) => r.incomplete).length)
 
 const columns: TableColumn[] = [
@@ -319,8 +323,29 @@ const ready = useReady(
           <template #empty>No players match these filters.</template>
         </UiTable>
         </div>
+        <details v-if="notRanked.length" class="chamfer group relative border border-line bg-surface">
+          <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
+            <span>
+              <span class="eyebrow-line text-muted">Not ranked yet ({{ notRanked.length }})</span>
+              <span class="mt-1 block text-xs text-muted">Fewer than {{ minMaps }} {{ minMaps === 1 ? 'map' : 'maps' }} played this season.</span>
+            </span>
+            <span aria-hidden="true" class="text-muted transition-transform group-open:rotate-180">▾</span>
+          </summary>
+          <ul class="divide-y divide-line border-t border-line">
+            <li v-for="r in notRanked" :key="r.player_key" class="flex items-center gap-3 px-4 py-2.5 text-sm">
+              <span class="min-w-0 flex-1">
+                <RouterLink v-if="playerLink(r)" :to="playerLink(r)!" class="block truncate font-medium link-hover">{{ r.name }}</RouterLink>
+                <span v-else class="block truncate font-medium">{{ r.name }}</span>
+                <span class="block truncate text-xs text-muted">{{ r.team_tag ?? 'No team' }}</span>
+              </span>
+              <span class="tnum text-xs text-muted">{{ r.maps_played }} {{ r.maps_played === 1 ? 'map' : 'maps' }} · {{ r.kills }}–{{ r.deaths }} · {{ formatKd(r.kd) }} K/D</span>
+            </li>
+          </ul>
+        </details>
         <p class="text-xs text-muted">
-          {{ shown.length }} {{ shown.length === 1 ? 'player' : 'players' }}.
+          {{ shown.length }} ranked {{ shown.length === 1 ? 'player' : 'players' }}.
+          To be ranked, a player needs at least half as many maps as the player with the most this season ({{ minMaps }} right now);
+          {{ ALWAYS_RANKED_MAPS }} maps always counts.
           <template v-if="incompleteCount">
             <span class="font-semibold text-text">Incomplete data</span> means some of a player's numbers are missing or still being checked;
             hover it for the reason. Their totals cover the maps we have.
