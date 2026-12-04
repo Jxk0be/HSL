@@ -343,9 +343,8 @@ const ready = useReady(
           </ul>
         </details>
         <p class="text-xs text-muted">
-          {{ shown.length }} ranked {{ shown.length === 1 ? 'player' : 'players' }}.
-          To be ranked, a player needs at least half as many maps as the player with the most this season ({{ minMaps }} right now);
-          {{ ALWAYS_RANKED_MAPS }} maps always counts.
+          Everyone with {{ minMaps }}+ {{ minMaps === 1 ? 'map' : 'maps' }} is ranked ({{ shown.length }} {{ shown.length === 1 ? 'player' : 'players' }}):
+          the bar is half the most maps anyone has played this season, rounded up, and never more than {{ ALWAYS_RANKED_MAPS }}.
           <template v-if="incompleteCount">
             <span class="font-semibold text-text">Incomplete data</span> means some of a player's numbers are missing or still being checked;
             hover it for the reason. Their totals cover the maps we have.
