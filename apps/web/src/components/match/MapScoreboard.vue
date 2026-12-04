@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import type { MatchMapDetail, MatchTeam } from '@/composables/useMatches'
 import { mapArt } from '@/lib/mapArt'
+import { shortGamertag } from '@/lib/players'
 
 /**
  * One map of a match: a header with the map's art behind it (mode, map, score), then the caster
@@ -94,8 +95,8 @@ const titleId = computed(() => `map-${props.map.number}`)
             </tr>
             <tr v-for="p in g.players" :key="p.key" class="border-b border-line last:border-b-0">
               <th scope="row" class="px-4 py-2 text-left font-normal sm:px-6">
-                <RouterLink v-if="p.userId" :to="`/players/${p.userId}`" class="link-hover">{{ p.name }}</RouterLink>
-                <span v-else>{{ p.name }}</span>
+                <RouterLink v-if="p.userId" :to="`/players/${p.userId}`" class="link-hover" :title="p.name">{{ shortGamertag(p.name) }}</RouterLink>
+                <span v-else :title="p.name">{{ shortGamertag(p.name) }}</span>
               </th>
               <td class="tnum px-4 py-2 text-right">{{ p.kills }}</td>
               <td class="tnum px-4 py-2 text-right">{{ p.deaths }}</td>

@@ -10,3 +10,9 @@ export const FREE_AGENT_ROLES = ['AR', 'SMG', 'Flex'] as const
 export type FreeAgentRole = (typeof FREE_AGENT_ROLES)[number]
 
 export const PAGE_SIZE = 30
+
+/** An Activision ID without its "#1234567" number, for tight spaces like scoreboards ("cowboy27#8440967" → "cowboy27"). */
+export function shortGamertag(name: string): string {
+  const short = name.replace(/#\d+$/, '').trim()
+  return short || name
+}
