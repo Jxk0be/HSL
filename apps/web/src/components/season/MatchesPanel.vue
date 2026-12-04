@@ -121,10 +121,10 @@ const ready = useReady(() => props.loading)
           <h3 class="eyebrow-line mb-3 text-faint">{{ n.day }}</h3>
           <!-- Phones: compact rows. Larger screens: cards. -->
           <ul class="flex flex-col gap-2 sm:hidden">
-            <li v-for="m in n.list" :key="m.id"><MatchCard :match="m" layout="row" /></li>
+            <li v-for="m in n.list" :key="m.id"><MatchCard :match="m" layout="row" :for-team="team || null" /></li>
           </ul>
           <ul class="hidden gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3">
-            <li v-for="m in n.list" :key="m.id"><MatchCard :match="m" /></li>
+            <li v-for="m in n.list" :key="m.id"><MatchCard :match="m" :for-team="team || null" /></li>
           </ul>
         </section>
       </div>

@@ -1,8 +1,12 @@
 <script setup lang="ts">
 import UiBadge from '@/components/ui/UiBadge.vue'
+import { computed } from 'vue'
 import type { MatchCardData } from '@/composables/useMatches'
+import { teamOutcome } from '@/lib/matchOutcome'
 
-defineProps<{ match: MatchCardData }>()
+/** `forTeam`: when the list is filtered to one team, a settled match shows Win / Loss for that team instead of Final. */
+const props = defineProps<{ match: MatchCardData; forTeam?: string | null }>()
+const outcome = computed(() => teamOutcome(props.match, props.forTeam))
 
 const labels: Record<MatchCardData['status'], string> = {
   scheduled: 'Scheduled',
@@ -19,7 +23,9 @@ const labels: Record<MatchCardData['status'], string> = {
 <template>
   <span class="inline-flex flex-wrap items-center gap-1.5">
     <UiBadge v-if="match.broadcastLive" variant="live">Live</UiBadge>
+    <UiBadge v-if="outcome" :variant="outcome.won ? 'win' : 'loss'">{{ outcome.label }}</UiBadge>
     <UiBadge
+      v-else
       :variant="
         match.status === 'confirmed' ? 'win'
         : match.status === 'disputed' || match.status === 'forfeit' || match.status === 'cancelled' ? 'loss'

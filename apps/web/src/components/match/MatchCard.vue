@@ -5,6 +5,7 @@ import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from './LeagueTime.vue'
 import MatchStatus from './MatchStatus.vue'
 import { forfeitScore } from '@/lib/reporting'
+import { teamOutcome } from '@/lib/matchOutcome'
 import type { MatchCardData } from '@/composables/useMatches'
 
 const props = withDefaults(
@@ -13,6 +14,8 @@ const props = withDefaults(
     compact?: boolean
     /** 'card' (default) or a one-line 'row', like a ticker item. */
     layout?: 'card' | 'row'
+    /** The team the list is filtered to: settled matches show Win / Loss for it. */
+    forTeam?: string | null
   }>(),
   { layout: 'card' },
 )
@@ -24,10 +27,12 @@ const score = (side: 'home' | 'away') => {
   return side === 'home' ? m.homeSeries : m.awaySeries
 }
 const won = (side: 'home' | 'away') => final.value && props.match.winnerTeamId === props.match[side].id
+const outcome = computed(() => teamOutcome(props.match, props.forTeam))
 const label = computed(() => {
   const m = props.match
   const s = final.value ? `, final ${score('home')} to ${score('away')}` : ''
-  return `${m.home.name} versus ${m.away.name}${s}`
+  const o = outcome.value ? `, ${outcome.value.label.toLowerCase()}` : ''
+  return `${m.home.name} versus ${m.away.name}${s}${o}`
 })
 </script>
 
@@ -57,6 +62,13 @@ const label = computed(() => {
       <TeamLogo :tag="match.away.tag" :logo-url="match.away.logoUrl" size="sm" decorative />
       <span class="truncate font-heading" :class="final && !won('away') ? 'text-muted' : ''">{{ match.away.tag }}</span>
     </span>
+    <span
+      v-if="outcome"
+      class="w-5 shrink-0 text-center font-heading text-sm"
+      :class="outcome.won ? 'text-win' : 'text-loss'"
+      :title="outcome.label"
+      aria-hidden="true"
+    >{{ outcome.won ? 'W' : 'L' }}</span>
     <span v-if="match.broadcastLive" class="shrink-0 bg-live px-1.5 py-0.5 font-heading text-[10px] tracking-wider text-on-accent">LIVE</span>
     <RouterLink :to="`/matches/${match.id}`" class="ring-focus absolute inset-0">
       <span class="sr-only">{{ label }}</span>
@@ -76,7 +88,7 @@ const label = computed(() => {
         <template v-if="match.timeTbd">Time TBD, by <LeagueTime :iso="match.scheduledAt" /></template>
         <LeagueTime v-else :iso="match.scheduledAt" />
       </span>
-      <MatchStatus :match="match" />
+      <MatchStatus :match="match" :for-team="forTeam" />
     </div>
 
     <div class="flex flex-col gap-2">
