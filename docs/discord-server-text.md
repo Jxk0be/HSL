@@ -152,6 +152,12 @@ that channel too.
 
 Then the restrictions:
 
+> **The HSL server gives everyone a "Community" role right after they join** (onboarding). Treat
+> Community as the real "everyone": put every @everyone ✗ below on **Community** as well (a ✓ on
+> any role in a channel beats an @everyone ✗). Never give Community a channel ✓ for Send Messages
+> in a read-only channel. The bot's own channels (team, matchup, match day, archive, preseason) deny
+> View Channel to @everyone and never mention Community, so Community can't see them: leave them be.
+
 - **🔒 read-only channels** (#start-here, #rules, #announcements, everything in LEAGUE, #sub-board,
   #disputes): @everyone → **Send Messages ✗**, **Create Public Threads ✗**. The bot still posts
   thanks to its ✓ above, and the #sub-board buttons still work. In #disputes keep **Send Messages in
