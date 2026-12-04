@@ -81,9 +81,14 @@ export function useSchedulingDesk(seasonId: MaybeRefOrGetter<string | null | und
       loading.value = false
       return
     }
-    const { data, error: err } = await supabase.rpc('scheduling_desk', { p_season_id: s })
+    // scheduling_desk has no best_of column: read it from matches (5 only for the grand final and its reset).
+    const [{ data, error: err }, { data: bo }] = await Promise.all([
+      supabase.rpc('scheduling_desk', { p_season_id: s }),
+      supabase.from('matches').select('id, best_of').eq('season_id', s).neq('best_of', 3),
+    ])
     error.value = err ? dbErrorMessage(err) : null
-    rows.value = (data ?? []).map(toRow)
+    const bestOf = new Map((bo ?? []).map((m) => [m.id, m.best_of]))
+    rows.value = (data ?? []).map((r) => ({ ...toRow(r), bestOf: bestOf.get(r.match_id) ?? 3 }))
     loading.value = false
   }
 

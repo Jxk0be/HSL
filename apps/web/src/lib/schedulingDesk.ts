@@ -3,7 +3,7 @@
  * predicted deadline outcome and the forfeit drawer's consequence summary. Tested in
  * __tests__/schedulingDesk.spec.ts.
  */
-import { SERIES_WINS } from './reporting'
+import { winsNeeded } from './reporting'
 
 export interface DeskTeam {
   id: string
@@ -41,6 +41,8 @@ export interface DeskRow {
   divisionName: string | null
   stage: 'regular' | 'playoff' | 'preseason'
   playoffRound: number | null
+  /** matches.best_of: 3, or 5 for the playoff grand final and its reset. Missing = 3. */
+  bestOf?: number
   week: number
   status: string
   timeTbd: boolean
@@ -130,13 +132,15 @@ export function doubleForfeitBlock(r: Pick<DeskRow, 'stage'>): string | null {
 /** Plain-language lines for the forfeit drawer. */
 export function forfeitConsequences(r: DeskRow, side: ForfeitSide): string[] {
   const lines: string[] = []
-  const score = `${0}–${SERIES_WINS}`
+  // A forfeit is a clean sweep: 2–0 in a best-of-3, 3–0 in the best-of-5 grand final.
+  const wins = winsNeeded(r.bestOf ?? 3)
+  const score = `0–${wins}`
   if (side === 'both') {
     lines.push(`Both teams lose ${score}. Nobody gets the win.`)
   } else {
     const loser = r[side]
     const winner = side === 'home' ? r.away : r.home
-    lines.push(`${loser.name} loses ${score}; ${winner.name} wins ${SERIES_WINS}–0.`)
+    lines.push(`${loser.name} loses ${score}; ${winner.name} wins ${wins}–0.`)
   }
   if (isSettled(r) && r.status !== 'cancelled') lines.push('This replaces the current result.')
   for (const team of ['home', 'away'] as const) {

@@ -87,6 +87,9 @@ describe('forfeits', () => {
     ])
     expect(forfeitConsequences(row({ status: 'confirmed', timeTbd: false }), 'both')[1]).toBe('This replaces the current result.')
   })
+  it('scores a grand final (best of 5) forfeit 3–0', () => {
+    expect(forfeitConsequences(row({ stage: 'playoff', bestOf: 5 }), 'home')[0]).toBe('Saints loses 0–3; Wolves wins 3–0.')
+  })
   it('refuses double forfeits outside the regular season', () => {
     expect(doubleForfeitBlock(row())).toBeNull()
     expect(doubleForfeitBlock(row({ stage: 'playoff' }))).toMatch(/needs a winner/)
