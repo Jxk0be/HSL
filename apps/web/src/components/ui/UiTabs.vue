@@ -12,6 +12,8 @@ const props = withDefaults(
     variant?: 'underline' | 'pill'
     /** Keep the selected tab in the URL hash (#value). */
     hashSync?: boolean
+    /** Hide the tab list when there's only one tab (the panel still renders). */
+    hideSingle?: boolean
   }>(),
   { variant: 'underline' },
 )
@@ -63,6 +65,7 @@ const tabId = (v: string) => `${id}-tab-${v}`
 <template>
   <div>
     <div
+      v-if="!(hideSingle && tabs.length <= 1)"
       role="tablist"
       :aria-label="label"
       class="flex overflow-x-auto [scrollbar-width:none]"

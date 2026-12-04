@@ -239,7 +239,6 @@ const adminTiles = computed(() => {
               <p class="text-sm text-muted">
                 <span class="tnum">{{ d.standing.value ? `${d.standing.value.wins}–${d.standing.value.losses}` : '0–0' }}</span>
                 <template v-if="d.standing.value"> · #{{ d.standing.value.rank }} in standings</template>
-                <template v-if="d.team.value?.division"> · {{ d.team.value.division }}</template>
               </p>
             </div>
             <UiButton to="/my-team" variant="secondary" size="sm">My team</UiButton>

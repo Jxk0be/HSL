@@ -30,7 +30,7 @@ const anyTies = computed(() => rows.value.some((r) => r.needs_admin_decision))
 
 <template>
   <UiLoadGate :ready="ready" class="flex flex-col gap-10" variant="table" label="Loading standings…">
-    <UiTabs v-model="division" label="Divisions" :tabs="tabs" variant="pill">
+    <UiTabs v-model="division" label="Divisions" :tabs="tabs" variant="pill" hide-single>
       <UiSkeleton v-if="loading" :lines="8" />
       <UiEmptyState v-else-if="rows.length === 0" title="No teams yet" description="Approved teams appear here once signups close." />
       <template v-else>

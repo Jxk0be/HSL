@@ -168,21 +168,6 @@ export function useSeasonAdmin() {
     return r
   }
 
-  /** Premier (tier 1) and Contender (tier 2), for more than 16 approved teams. */
-  async function splitDivisions(): Promise<Result> {
-    if (!season.value) return { ok: false, message: 'No season.' }
-    const seasonId = season.value.id
-    const existing = new Set(divisions.value.map((d) => d.name.toLowerCase()))
-    const rows = [
-      { season_id: seasonId, name: 'Premier', tier: 1 },
-      { season_id: seasonId, name: 'Contender', tier: 2 },
-    ].filter((d) => !existing.has(d.name.toLowerCase()))
-    if (rows.length === 0) return { ok: true }
-    const r = await run(() => supabase.from('divisions').insert(rows))
-    if (r.ok) await loadDivisions(seasonId)
-    return r
-  }
-
   /** Staff writes to a team; RLS hides teams the staff member plays on, so 0 rows means recused. */
   async function updateTeam(teamId: string, patch: { status?: AdminTeam['status']; division_id?: string | null; review_note?: string | null }): Promise<Result> {
     busy.value = true
@@ -214,7 +199,6 @@ export function useSeasonAdmin() {
     createSeason,
     addDivision,
     renameDivision,
-    splitDivisions,
     updateTeam,
   }
 }

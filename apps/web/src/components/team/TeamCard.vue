@@ -38,7 +38,7 @@ defineEmits<{ interest: [postId: string] }>()
             <RouterLink :to="`/teams/${team.id}`" class="link-hover">{{ team.name }}</RouterLink>
           </h3>
           <p class="mt-0.5 text-sm text-muted">
-            <span class="font-heading text-text">{{ team.tag }}</span><template v-if="team.division"> · {{ team.division }}</template>
+            <span class="font-heading text-text">{{ team.tag }}</span>
           </p>
         </div>
         <p v-if="record" class="tnum shrink-0 font-heading text-2xl" :aria-label="`Record ${record.wins} wins, ${record.losses} losses`">

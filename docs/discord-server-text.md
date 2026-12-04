@@ -75,7 +75,7 @@ bot makes those in step 8.
 |                     | #rules 🔒                        | ✍️                                                                                 | —                     |
 |                     | #announcements 🔒                | staff + 🤖 season posts, "Now live"                                                | #announcements        |
 | **LEAGUE**          | #team-rosters 🔒                 | 🤖 one post per approved team                                                      | #team-rosters         |
-|                     | #standings 🔒                    | 🤖 one table per division                                                          | #standings            |
+|                     | #standings 🔒                    | 🤖 the league table                                                                | #standings            |
 |                     | #match-schedule 🔒               | 🤖 one post per week                                                               | #match-schedule       |
 |                     | #results 🔒                      | 🤖 confirmed results                                                               | #results              |
 |                     | #player-of-the-week 🔒           | 🤖 Mondays at noon ET                                                              | #player-of-the-week   |
@@ -365,7 +365,7 @@ Full season stats: https://YOUR-SITE/leaderboard
 | #rules              | Short version here, official rulebook on the site.                                                                                     |
 | #announcements      | League news from staff and the bot.                                                                                                    |
 | #team-rosters       | Every approved team, kept up to date by the bot.                                                                                       |
-| #standings          | Live division tables. Updated after every confirmed result.                                                                            |
+| #standings          | The live league table. Updated after every confirmed result.                                                                          |
 | #match-schedule     | This week's matches in your time zone, with results as they land.                                                                      |
 | #results            | Confirmed results, posted by the bot. Wrong? Captains /dispute in your team channel.                                                   |
 | #player-of-the-week | Monday noon ET: last week's top performer.                                                                                             |

@@ -107,7 +107,6 @@ const review = (teamId: string, approve: boolean, note: string | null) =>
             :busy="busy"
             @add="(n) => result(admin.addDivision(n), 'Division added.')"
             @rename="(id, n) => result(admin.renameDivision(id, n), 'Division renamed.')"
-            @split="result(admin.splitDivisions(), 'Premier and Contender created.')"
             @assign="(t, d) => result(admin.updateTeam(t, { division_id: d }), 'Team placed.')"
           />
           <ScheduleGenerator v-else-if="active === 'schedule'" :season="season" :divisions="divisions" :teams="approved" :can-edit="auth.isAdmin" />

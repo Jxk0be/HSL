@@ -52,7 +52,6 @@ export function rosterBoard(t: RosterTeam, siteUrl: string): MessagePayload {
       halEmbed({
         title: `[${t.tag}] ${t.name}`,
         url: `${siteUrl}/teams/${t.id}`,
-        description: t.division ? `Division: **${t.division}**` : undefined,
         thumbnail: t.logoUrl ? { url: t.logoUrl } : undefined,
         fields,
       }),
@@ -99,12 +98,11 @@ export function standingsBoard(
     allowed_mentions: NO_PINGS,
     embeds: [
       halEmbed({
-        title: `${d.divisionName} standings`,
+        title: `${d.seasonName} standings`,
         url: `${siteUrl}/standings`,
         description: d.rows.length
           ? `${standingsTable(d.rows, d.playoffTeams)}${d.playoffTeams ? `Top ${d.playoffTeams} make the playoffs (line above).` : ''}`
-          : 'No teams in this division yet.',
-        fields: [{ name: 'Season', value: d.seasonName, inline: true }],
+          : 'No teams yet.',
       }),
     ],
   }

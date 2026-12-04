@@ -388,7 +388,7 @@ const ready = useReady(
             :key="`${c.season_id}-${c.team_id}`"
             class="chamfer card-accent texture-crack relative border border-line bg-surface p-6 [--card-accent:var(--color-text)] [--chamfer-line:rgb(236_231_222/0.35)]"
           >
-            <p class="eyebrow-line text-faint">{{ c.season_name }}<template v-if="c.division_name"> · {{ c.division_name }}</template></p>
+            <p class="eyebrow-line text-faint">{{ c.season_name }}</p>
             <div class="mt-4 flex items-center gap-4">
               <TeamLogo :tag="c.team_tag" :logo-url="c.logo_url" size="xl" decorative />
               <div class="min-w-0">

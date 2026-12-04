@@ -35,7 +35,7 @@ export interface HubDivision {
   teams: number
 }
 
-/** Teams a single division holds (rule: up to 16, then split). */
+/** Teams the league holds: one division of up to 16 (rule 5.1). */
 export const DIVISION_CAPACITY = 16
 
 /**
@@ -86,7 +86,7 @@ export function useSeasonHub(seasonId: MaybeRefOrGetter<string | null | undefine
     loading.value = false
   }
 
-  const capacity = computed(() => DIVISION_CAPACITY * Math.max(1, divisions.value.length))
+  const capacity = computed(() => DIVISION_CAPACITY)
 
   watch(() => toValue(seasonId), load, { immediate: true })
   return { season, seasons, divisions, approvedTeams, capacity, loading, notFound, reload: load }

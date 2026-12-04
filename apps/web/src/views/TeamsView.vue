@@ -25,23 +25,16 @@ const search = ref('')
 const filter = ref<string>('all')
 const recruiting = computed(() => new Set(posts.value.map((p) => p.teamId)))
 
-const divisions = computed(() => {
-  const seen = new Map<string, string>()
-  for (const t of teams.value) if (t.divisionId && t.division) seen.set(t.divisionId, t.division)
-  return [...seen].map(([value, label]) => ({ value, label }))
-})
 const tabs = computed(() => [
   { value: 'all', label: 'All', count: teams.value.length },
   { value: 'recruiting', label: 'Recruiting', count: recruiting.value.size },
-  ...divisions.value,
 ])
 
 const shown = computed(() => {
   const q = search.value.trim().toLowerCase()
   return teams.value.filter(
     (t) =>
-      (filter.value === 'all' ||
-        (filter.value === 'recruiting' ? recruiting.value.has(t.id) : t.divisionId === filter.value)) &&
+      (filter.value === 'all' || recruiting.value.has(t.id)) &&
       (!q || t.name.toLowerCase().includes(q) || t.tag.toLowerCase().includes(q)),
   )
 })

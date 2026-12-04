@@ -89,7 +89,7 @@ Recent changes:
 
 ## 5. Season Format
 
-**5.1** Up to 16 teams play in one division. If more than 16 teams register, the league splits into a Premier division and a Contender division, and staff place teams in each.
+**5.1** The league has one division of up to 16 teams.
 
 **5.2** A season has a 2-week preseason, an 8-week regular season with 2 matches per week, and a playoff for the top 8 teams lasting 2 weeks, followed by the offseason.
 

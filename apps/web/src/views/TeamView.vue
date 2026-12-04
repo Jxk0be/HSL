@@ -110,7 +110,7 @@ watch(team, (t) => {
         <div class="relative mx-auto flex max-w-7xl flex-col gap-6 px-4 pt-16 pb-8 sm:flex-row sm:items-end sm:px-6 sm:pt-28">
           <span class="self-start ring-4 ring-bg sm:self-end"><TeamLogo :tag="team.tag" :name="team.name" :logo-url="team.logoUrl" size="xl" decorative /></span>
           <div class="min-w-0 flex-1">
-            <p class="eyebrow-line text-faint">{{ team.seasonName }}<template v-if="team.division"> · {{ team.division }}</template></p>
+            <p class="eyebrow-line text-faint">{{ team.seasonName }}</p>
             <h1 id="team-name" class="title-xl mt-3 break-words">{{ team.name }}</h1>
             <p class="mt-3 flex flex-wrap gap-2">
               <UiBadge variant="outline">{{ team.tag }}</UiBadge>

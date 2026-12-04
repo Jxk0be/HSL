@@ -13,7 +13,6 @@ const props = defineProps<{ divisions: Division[]; teams: AdminTeam[]; canEdit: 
 const emit = defineEmits<{
   add: [name: string]
   rename: [id: string, name: string]
-  split: []
   assign: [teamId: string, divisionId: string | null]
 }>()
 
@@ -23,7 +22,6 @@ const options = computed(() => [
   { value: '', label: 'Unassigned' },
   ...props.divisions.map((d) => ({ value: d.id, label: d.name })),
 ])
-const needsSplit = computed(() => props.teams.length > 16)
 
 function add() {
   if (!newName.value.trim()) return
@@ -65,10 +63,6 @@ const { isRecused } = useRecusal()
         <UiInput v-model="newName" label="New division" placeholder="Premier" />
         <UiButton type="submit" size="sm" :disabled="busy || !newName.trim()">Add</UiButton>
       </form>
-      <div v-if="canEdit && needsSplit" class="mt-6 card-accent border border-line bg-surface p-4 text-sm">
-        <p>{{ teams.length }} approved teams: more than 16, so the rules call for two divisions.</p>
-        <UiButton size="sm" class="mt-3" :disabled="busy" @click="emit('split')">Create Premier and Contender</UiButton>
-      </div>
     </section>
 
     <section aria-labelledby="div-teams">

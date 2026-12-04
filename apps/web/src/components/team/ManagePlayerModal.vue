@@ -97,7 +97,7 @@ function remove() {
         Remove <strong class="text-text">{{ p.name }}</strong> from the roster? They go back on the
         free agent list.
         <template v-if="removalCounts"> This uses one of your season's roster changes.</template>
-        A dropped player can't join another team in your division for 24 hours.
+        A dropped player can't join another team for 24 hours.
       </p>
       <div class="mt-5 flex justify-end gap-2">
         <UiButton variant="ghost" @click="confirming = null">Back</UiButton>

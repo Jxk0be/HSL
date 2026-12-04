@@ -259,14 +259,6 @@ watch(
                       </li>
                     </ul>
                   </UiCard>
-                  <UiCard v-if="hub.divisions.value.length" accent="neutral" title="Divisions">
-                    <ul class="flex flex-col divide-y divide-line">
-                      <li v-for="d in hub.divisions.value" :key="d.id" class="flex items-center justify-between py-2.5">
-                        <span class="font-heading text-lg">{{ d.name }}</span>
-                        <span class="tnum text-sm text-muted">{{ d.teams }} teams</span>
-                      </li>
-                    </ul>
-                  </UiCard>
                 </div>
                 <div class="flex flex-col gap-6">
                   <UiCard accent="neutral" title="Season settings">

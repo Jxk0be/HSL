@@ -215,7 +215,6 @@ const lockDate = computed(() =>
             <UiBadge v-if="team.status === 'pending'" variant="accent">Awaiting approval</UiBadge>
             <UiBadge v-else-if="team.status === 'approved'" variant="win">Approved</UiBadge>
             <UiBadge v-else variant="loss">Removed</UiBadge>
-            <UiBadge v-if="team.division">{{ team.division }}</UiBadge>
           </div>
         </div>
         <p
@@ -325,7 +324,7 @@ const lockDate = computed(() =>
           <p class="text-sm text-muted">
             You'll go back on the free agent list.
             <template v-if="changesCount"> This uses one of the team's season roster changes.</template>
-            You can't join or create another team in this division for 24 hours.
+            You can't join or create another team for 24 hours.
           </p>
           <template #footer>
             <UiButton variant="ghost" @click="leaveOpen = false">Stay</UiButton>
