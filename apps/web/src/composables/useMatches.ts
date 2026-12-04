@@ -167,6 +167,8 @@ export interface MatchMapDetail {
   number: number
   mode: string
   map: string
+  /** Admin-uploaded map art (maps.image_url); bundled art is the fallback (lib/mapArt). */
+  mapImageUrl: string | null
   homeScore: number | null
   awayScore: number | null
   winnerTeamId: string | null
@@ -193,7 +195,7 @@ export function useMatchDetail(id: MaybeRefOrGetter<string | null | undefined>) 
     }
 
     const [{ data: mm }, { data: lines }, { data: subs }, { data: ci }, { data: d }] = await Promise.all([
-      supabase.from('match_maps').select('id, map_number, home_score, away_score, winner_team_id, mode:game_modes(name), map:maps(name)').eq('match_id', matchId).order('map_number'),
+      supabase.from('match_maps').select('id, map_number, home_score, away_score, winner_team_id, mode:game_modes(name), map:maps(name, image_url)').eq('match_id', matchId).order('map_number'),
       // Player stats come from casters and are public once the result is confirmed.
       supabase.rpc('match_caster_stats', { p_match_id: matchId }),
       auth.isSignedIn
@@ -212,12 +214,13 @@ export function useMatchDetail(id: MaybeRefOrGetter<string | null | undefined>) 
       away_score: number | null
       winner_team_id: string | null
       mode: { name: string } | null
-      map: { name: string } | null
+      map: { name: string; image_url: string | null } | null
     }[]).map((x) => ({
       id: x.id,
       number: x.map_number,
       mode: x.mode?.name ?? 'Mode',
       map: x.map?.name ?? 'Map',
+      mapImageUrl: x.map?.image_url ?? null,
       homeScore: x.home_score,
       awayScore: x.away_score,
       winnerTeamId: x.winner_team_id,

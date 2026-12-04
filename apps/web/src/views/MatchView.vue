@@ -19,6 +19,7 @@ import MatchTimeCard from '@/components/match/MatchTimeCard.vue'
 import CheckInCard from '@/components/match/CheckInCard.vue'
 import EmergencySubCard from '@/components/match/EmergencySubCard.vue'
 import ReplayCard from '@/components/match/ReplayCard.vue'
+import MapScoreboard from '@/components/match/MapScoreboard.vue'
 import ResultEditorModal from '@/components/admin/ResultEditorModal.vue'
 import { forfeitScore } from '@/lib/reporting'
 import { useMatchDetail } from '@/composables/useMatches'
@@ -80,7 +81,6 @@ const series = (side: 'home' | 'away') => {
 }
 const teamName = (teamId: string) =>
   match.value ? (match.value.home.id === teamId ? match.value.home.name : match.value.away.name) : ''
-const kd = (k: number, d: number) => (d === 0 ? k.toFixed(2) : (k / d).toFixed(2))
 
 watch(match, (m) => {
   if (m) document.title = `${m.home.tag} vs ${m.away.tag} · ${site.shortName}`
@@ -237,43 +237,7 @@ watch(match, (m) => {
             :description="final ? 'This result was recorded without map details.' : 'Map scores appear once both captains report and the result is confirmed.'"
           />
           <div v-else class="flex flex-col gap-4">
-            <article v-for="m in maps" :key="m.id" class="chamfer relative overflow-hidden border border-line bg-surface" :aria-labelledby="`map-${m.number}`">
-              <header class="flex flex-wrap items-center gap-3 border-b border-line px-4 py-3">
-                <span class="tnum text-sm text-faint">{{ String(m.number).padStart(2, '0') }}</span>
-                <h3 :id="`map-${m.number}`" class="flex-1 font-heading text-lg">{{ m.mode }} · {{ m.map }}</h3>
-                <span v-if="m.homeScore !== null" class="tnum font-heading text-lg">
-                  <span :class="(m.homeScore ?? 0) > (m.awayScore ?? 0) ? 'text-text' : 'text-faint'">{{ m.homeScore }}</span>
-                  <span class="text-faint"> – </span>
-                  <span :class="(m.awayScore ?? 0) > (m.homeScore ?? 0) ? 'text-text' : 'text-faint'">{{ m.awayScore }}</span>
-                </span>
-              </header>
-              <div v-if="m.players.length" class="overflow-x-auto">
-                <table class="w-full text-sm">
-                  <caption class="sr-only">Map {{ m.number }} player stats, entered by the league's casters</caption>
-                  <thead>
-                    <tr class="border-b border-line">
-                      <th scope="col" class="eyebrow px-4 py-2 text-left text-muted">Player</th>
-                      <th scope="col" class="eyebrow hidden px-4 py-2 text-left text-muted sm:table-cell">Team</th>
-                      <th scope="col" class="eyebrow px-4 py-2 text-right text-muted">K</th>
-                      <th scope="col" class="eyebrow px-4 py-2 text-right text-muted">D</th>
-                      <th scope="col" class="eyebrow px-4 py-2 text-right text-muted">K/D</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    <tr v-for="p in m.players" :key="p.key" class="border-b border-line last:border-b-0">
-                      <td class="px-4 py-2">
-                        <RouterLink v-if="p.userId" :to="`/players/${p.userId}`" class="link-hover">{{ p.name }}</RouterLink>
-                        <span v-else>{{ p.name }}</span>
-                      </td>
-                      <td class="hidden px-4 py-2 text-muted sm:table-cell">{{ teamName(p.teamId) }}</td>
-                      <td class="tnum px-4 py-2 text-right">{{ p.kills }}</td>
-                      <td class="tnum px-4 py-2 text-right">{{ p.deaths }}</td>
-                      <td class="tnum px-4 py-2 text-right">{{ kd(p.kills, p.deaths) }}</td>
-                    </tr>
-                  </tbody>
-                </table>
-              </div>
-            </article>
+            <MapScoreboard v-for="m in maps" :key="m.id" :map="m" :home="match.home" :away="match.away" />
           </div>
         </section>
 
