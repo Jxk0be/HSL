@@ -21,7 +21,7 @@ Nothing secret ever goes in a `VITE_` variable: those are compiled into the publ
 | `VITE_SUPABASE_URL` | `https://scyhqkkyuvtdojxyffzj.supabase.co` | Public |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase → Project Settings → API Keys → publishable key | Public by design; RLS protects the data |
 | `VITE_DISCORD_INVITE_URL` | `https://discord.gg/PZsWkKef2s` | Set the invite to never expire in Discord |
-| `VITE_SITE_URL` | TODO(owner): HSL site URL, not created yet (Netlify site, later your domain) | No trailing slash. Used for share previews |
+| `VITE_SITE_URL` | `https://thehellsentleague.netlify.app` (later your domain) | No trailing slash. Used for share previews |
 | `VITE_DISCORD_GUILD_ID` | Same value as `DISCORD_GUILD_ID` (right-click the server → Copy Server ID) | Optional. "Open in Discord" links on Admin → Scheduling |
 
 Node 22 and pnpm (from `package.json` `packageManager`) are picked automatically.
@@ -34,7 +34,7 @@ Node 22 and pnpm (from `package.json` `packageManager`) are picked automatically
 | `DISCORD_PUBLIC_KEY` | Developer Portal → General Information → Public Key | Set (step 3) |
 | `DISCORD_BOT_TOKEN` | Developer Portal → Bot → Token (about 70 characters, three dot-separated parts; not the OAuth2 Client Secret) | Set (step 3) |
 | `DISCORD_GUILD_ID` | Your server ID (Developer Mode → right-click server → Copy Server ID) | Set (step 3) |
-| `SITE_URL` | Same as `VITE_SITE_URL` | Set to `http://localhost:5174` (step 3). TODO(owner): **change it to the Netlify URL after the first deploy** (step 13), or Discord links point at localhost |
+| `SITE_URL` | Same as `VITE_SITE_URL` | Set to `https://thehellsentleague.netlify.app` (Dec 4, 2026) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Provided by Supabase automatically | Automatic |
 
 ### Supabase Vault (Database → Vault)
@@ -68,7 +68,7 @@ Channel IDs for the ten bot channels (see `docs/discord-server-text.md`, step 7)
 - Interactions Endpoint URL set and verified by Discord; `/ping` answers in the server. 10 guild commands registered (`/ping, /link, /help, /lfg, /8s, /schedule, /reschedule, /preseason, /report, /dispute`).
 - All three functions deployed; Edge Function secrets and both Vault secrets set.
 - Owner: cowboy27 (via `supabase/snippets/make_owner.sql`). TODO(owner): make the second owner the same way once they have signed in.
-- Supabase Auth: Discord provider on (OAuth2 Client ID and Secret from the portal; the app requests `identify email`). Site URL `http://localhost:5174`, Redirect URLs `http://localhost:5174/auth/callback`. TODO(owner): at deploy (step 13) set Site URL to the real site and add `https://<site>/auth/callback` (keep the localhost one).
+- Supabase Auth: Discord provider on (OAuth2 Client ID and Secret from the portal; the app requests `identify email`). Site URL `http://localhost:5174`, Redirect URLs `http://localhost:5174/auth/callback`. At deploy: Site URL `https://thehellsentleague.netlify.app`, and add `https://thehellsentleague.netlify.app/auth/callback` (keep the localhost one).
 - Setting the Edge Function secrets without pasting them anywhere: fill `.env`, then `npx supabase secrets set --project-ref scyhqkkyuvtdojxyffzj --env-file .env` (the CLI skips the `SUPABASE_*` lines) and `npx supabase secrets set --project-ref scyhqkkyuvtdojxyffzj SITE_URL=<url>`.
 
 ### Database state (step 2, Dec 3, 2026)
