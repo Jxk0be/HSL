@@ -151,7 +151,7 @@ const lockDate = computed(() =>
     <PageHeader
       :eyebrow="team ? team.seasonName : 'Captain'"
       :title="team?.name ?? auth.team?.name ?? 'My Team'"
-      :description="auth.team ? undefined : 'Create a team for this season, or wait for a captain to invite you.'"
+      :description="auth.team ? undefined : season?.status === 'signups' ? 'Create a team for this season, or wait for a captain to invite you.' : 'Wait for a captain to invite you, or post as a free agent.'"
     >
       <template v-if="ready && team" #actions>
         <UiButton :to="`/teams/${team.id}`" variant="secondary" size="sm">Public page</UiButton>
@@ -184,8 +184,10 @@ const lockDate = computed(() =>
         <UiEmptyState
           v-else-if="season.status !== 'signups'"
           title="Team registration is closed"
-          description="New teams can only register during signups. You can still join a team if a captain invites you."
+          description="New teams can only register during signups. Post as a free agent or check teams that are recruiting, and join when a captain invites you."
         >
+          <UiButton to="/free-agents">Post as a free agent</UiButton>
+          <UiButton to="/teams-recruiting" variant="secondary">Teams recruiting</UiButton>
           <UiButton to="/profile" variant="secondary">See my invites</UiButton>
         </UiEmptyState>
         <div v-else class="grid gap-6 lg:grid-cols-[1fr_22rem]">

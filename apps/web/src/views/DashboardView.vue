@@ -183,7 +183,7 @@ const adminTiles = computed(() => {
             <div class="mt-4 flex flex-wrap gap-2">
               <UiButton to="/free-agents">{{ d.faPost.value?.active ? 'View the board' : 'Post as a free agent' }}</UiButton>
               <UiButton to="/teams-recruiting" variant="secondary">Teams recruiting</UiButton>
-              <UiButton v-if="auth.canPlay" to="/my-team" variant="ghost">Create a team</UiButton>
+              <UiButton v-if="auth.canPlay && d.season.value?.status === 'signups'" to="/my-team" variant="ghost">Create a team</UiButton>
             </div>
           </UiCard>
         </div>

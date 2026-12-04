@@ -22,10 +22,13 @@ import { useTeamDiscordPresence } from '@/composables/useDiscordPresence'
 import TeamDiscordAlert from '@/components/team/TeamDiscordAlert.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import { useAuthStore } from '@/stores/auth'
+import { useActiveSeason } from '@/composables/useActiveSeason'
 import { useToast } from '@/composables/useToast'
 import { PLATFORM_OPTIONS } from '@/lib/validation/profile'
 
 const auth = useAuthStore()
+/** Teams can only be created during signups (the database enforces it too). */
+const { season: activeSeason } = useActiveSeason()
 const toast = useToast()
 const invites = useMyInvites()
 const esubs = useMyEmergencySubRequests()
@@ -104,7 +107,7 @@ const equippedCard = computed(() => callingCardById(auth.profile?.calling_card))
           <div v-else class="text-sm text-muted">
             <p>You're not on a team yet.</p>
             <div class="mt-4 flex flex-wrap gap-2">
-              <UiButton to="/my-team" size="sm">Create a team</UiButton>
+              <UiButton v-if="activeSeason?.status === 'signups'" to="/my-team" size="sm">Create a team</UiButton>
               <UiButton to="/free-agents" size="sm" variant="secondary">Free agents</UiButton>
             </div>
           </div>

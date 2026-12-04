@@ -173,7 +173,7 @@ Stored `staff_roles` values stay owner / admin / caster (and `audit_log.actor_ro
 - Route meta `player: true` (My Team, Report, Reschedules) needs a complete profile and no active ban. `AccountNotice` shows a site-wide banned or "finish your profile" bar.
 - Owner bootstrap: run `supabase/snippets/make_owner.sql` once after your first login.
 - Teams (step 6):
-  - Teams can only be created while the season is in `signups` (staff are exempt), and only by players with a complete profile.
+  - Teams can only be created while the season is in `signups` (staff are exempt), and only by players with a complete profile (`teams_require_complete_profile`). Once the season is regular/playoffs the site shows no "Create a team" button (My Team, Profile, Dashboard); My Team points players to free agent posts, teams recruiting and their invites instead.
   - Only the captain picks the co-captain. `transfer_captaincy(team, user)` hands the team to another rostered player; the old captain stays on the roster and can then leave.
   - Logos go to the `team-logos` bucket at `{team_id}/logo-<timestamp>.<ext>` (PNG, JPG or WebP, 1 MB max), with the public URL stored in `teams.logo_url`.
   - Data access lives in `useActiveSeason`, `useTeamList`/`useTeam` (roster mapped to `RosterPlayer`), `useTeamActions` (every captain/player action, errors translated by `dbErrorMessage` in `src/lib/errors.ts`), `useMyInvites`/`useTeamInvites` and `useFreeAgentSearch`. That last one strips PostgREST/LIKE metacharacters before building the `or()` filter.
