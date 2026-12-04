@@ -15,6 +15,9 @@ import {
   UNKNOWN_CHANNEL,
   UNKNOWN_MESSAGE,
 } from './discord.ts'
+
+/** Discord's "Invalid Form Body" (a field it refuses, e.g. a link button's URL). */
+const INVALID_FORM_BODY = 50035
 import { boardHash } from './boards.ts'
 import {
   disputeAlert,
@@ -156,7 +159,8 @@ const siteUrl = () => (Deno.env.get('SITE_URL') ?? '').replace(/\/+$/, '')
  * join, leave and new match calls it straight away. Its message id lives in discord_boards.
  */
 export async function bumpQueueBoard(db: SupabaseClient, channelId: string): Promise<boolean> {
-  const payload = queueBoard(await loadQueue(db), siteUrl())
+  const queue = await loadQueue(db)
+  const payload = queueBoard(queue, siteUrl())
   const hash = await boardHash(payload)
   const { data: row } = await db
     .from('discord_boards')
@@ -176,8 +180,18 @@ export async function bumpQueueBoard(db: SupabaseClient, channelId: string): Pro
 
   let messageId = plan.keepId
   if (messageId && messageId === stored && row?.content_hash === hash) return false
-  if (messageId) await editMessage(channelId, messageId, payload)
-  else messageId = (await sendMessage(channelId, payload)).id
+  // Discord refuses link buttons to some addresses (Invalid Form Body): use a text link instead.
+  const write = async (p: typeof payload) => {
+    if (messageId) await editMessage(channelId, messageId, p)
+    else messageId = (await sendMessage(channelId, p)).id
+  }
+  try {
+    await write(payload)
+  } catch (err) {
+    if (discordErrorCode(err) !== INVALID_FORM_BODY) throw err
+    console.warn('8s queue: Discord refused the site link button, using a text link', err)
+    await write(queueBoard(queue, siteUrl(), { linkButton: false }))
+  }
   await db.from('discord_boards').upsert({
     key: QUEUE_KEY,
     channel_id: channelId,

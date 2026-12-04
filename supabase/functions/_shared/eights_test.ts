@@ -27,12 +27,16 @@ Deno.test('queue board lists players, shows the count and has join / leave / lea
   assertEquals(queueBoard([]).embeds![0]!.fields![0]!.value, 'Nobody yet. Be the first.')
 })
 
-Deno.test("queue board links the site's 8s page only for an https site", () => {
+Deno.test("queue board links the site's 8s page: a button, or a text link when buttons are refused", () => {
   // deno-lint-ignore no-explicit-any
-  const link = (url: string) => (queueBoard([], url).components as any[])[0].components.find((b: any) => b.style === 5)
-  assertEquals(link('https://hsl.gg/')?.url, 'https://hsl.gg/8s')
-  assertEquals(link('http://localhost:5174'), undefined)
-  assertEquals(link(''), undefined)
+  const link = (p: ReturnType<typeof queueBoard>) => (p.components as any[])[0].components.find((b: any) => b.style === 5)
+  assertEquals(link(queueBoard([], 'https://hsl.gg/'))?.url, 'https://hsl.gg/8s')
+  assertEquals(link(queueBoard([], 'http://localhost:5174'))?.url, 'http://localhost:5174/8s')
+  assertEquals(link(queueBoard([], '')), undefined)
+  const text = queueBoard([], 'http://localhost:5174', { linkButton: false })
+  assertEquals(link(text), undefined)
+  assert(text.embeds![0]!.description!.includes('[See 8s on the site](http://localhost:5174/8s)'))
+  assert(!queueBoard([], 'https://hsl.gg').embeds![0]!.description!.includes('See 8s on the site'))
 })
 
 Deno.test('the queue post stays the newest message: keep it if it is, else repost and clear old copies', () => {

@@ -130,23 +130,27 @@ export const QUEUE_TITLE = '8s queue'
 
 /**
  * The queue post in #lf-8s. The bot keeps it the newest message in the channel (planQueueBump), so
- * it is short. The site link only shows for an https site (Discord refuses some local addresses).
+ * it is short. The site's /8s page is a link button; with `linkButton: false` (Discord refused the
+ * button's address, e.g. a local one) it's a text link in the post instead.
  */
-export function queueBoard(queue: EightsPlayer[], siteUrl = ''): MessagePayload {
+export function queueBoard(queue: EightsPlayer[], siteUrl = '', opts: { linkButton?: boolean } = {}): MessagePayload {
+  const page = /^https?:\/\//.test(siteUrl) ? `${siteUrl.replace(/\/+$/, '')}/8s` : null
+  const asButton = page !== null && opts.linkButton !== false
   const list = queue.length ? queue.map((p, i) => `${i + 1}. ${who(p)}`).join('\n') : 'Nobody yet. Be the first.'
   const buttons: unknown[] = [
     button(3, 'Join queue', 'eights:join'),
     button(4, 'Leave queue', 'eights:leave'),
     button(2, 'Leaderboard', 'eights:board'),
   ]
-  if (/^https:\/\//.test(siteUrl)) buttons.push({ type: 2, style: 5, label: '8s on the site', url: `${siteUrl.replace(/\/+$/, '')}/8s` })
+  if (asButton) buttons.push({ type: 2, style: 5, label: '8s on the site', url: page })
   return {
     embeds: [
       halEmbed({
         title: `${QUEUE_TITLE} · ${queue.length}/${QUEUE_SIZE}`,
         description:
           `Press **Join queue**, then hop in **🔊 8s Waiting Room**. At ${QUEUE_SIZE} you vote on how teams are made ` +
-          `(Balanced, Random or Captains) and the mode. Spots expire after 2 hours. \`/8s join\` and \`/8s leave\` work too.`,
+          `(Balanced, Random or Captains) and the mode. Spots expire after 2 hours. \`/8s join\` and \`/8s leave\` work too.` +
+          (page && !asButton ? `\n[See 8s on the site](${page}): live matches, results and the leaderboard.` : ''),
         fields: [{ name: `In the queue (${queue.length}/${QUEUE_SIZE})`, value: list }],
       }),
     ],
