@@ -24,8 +24,8 @@ begin
   end if;
   update public.seasons set status = 'signups', roster_lock_at = null where id = v_season;
 
-  insert into public.teams (season_id, name, tag, captain_id, status) values (v_season, 'Dis A ' || left(gen_random_uuid()::text, 4), 'DBA', u[1], 'approved') returning id into v_a;
-  insert into public.teams (season_id, name, tag, captain_id, status) values (v_season, 'Dis B ' || left(gen_random_uuid()::text, 4), 'DBB', u[3], 'approved') returning id into v_b;
+  insert into public.teams (season_id, name, tag, captain_id, status) values (v_season, 'Dis A ' || left(gen_random_uuid()::text, 4), 'DBA', u[1], 'pending') returning id into v_a;
+  insert into public.teams (season_id, name, tag, captain_id, status) values (v_season, 'Dis B ' || left(gen_random_uuid()::text, 4), 'DBB', u[3], 'pending') returning id into v_b;
   insert into public.teams (season_id, name, tag, captain_id, status) values (v_season, 'Dis C ' || left(gen_random_uuid()::text, 4), 'DBC', u[5], 'approved') returning id into v_c;
   insert into public.team_members (team_id, user_id, role) values (v_a, u[2], 'sub'), (v_b, u[4], 'sub'), (v_c, u[6], 'sub');
   update public.teams set co_captain_id = u[2] where id = v_a;
@@ -49,7 +49,19 @@ begin
   end loop;
   v_checks := v_checks + 1;
 
-  -- Captain, no matches: deleted, both players free agents, audit entry written.
+  -- Approved teams can't be disbanded (they stay in the league so someone can take them over).
+  perform set_config('request.jwt.claims', json_build_object('sub', u[5], 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  begin
+    perform public.disband_team(v_c);
+    raise exception 'FAIL: an approved team was disbanded';
+  exception when raise_exception then
+    if sqlerrm not like 'Approved teams can''t be disbanded%' then raise; end if;
+  end;
+  reset role;
+  v_checks := v_checks + 1;
+
+  -- Captain of a pending team, no matches: deleted, both players free agents, audit entry written.
   perform set_config('request.jwt.claims', json_build_object('sub', u[1], 'role', 'authenticated')::text, true);
   set local role authenticated;
   v_json := public.disband_team(v_a);
@@ -66,7 +78,7 @@ begin
   end if;
   v_checks := v_checks + 3;
 
-  -- Captain, with matches: removed, roster emptied, players free agents, matches kept.
+  -- Captain of a pending team with matches: removed, roster emptied, players free agents, matches kept.
   perform set_config('request.jwt.claims', json_build_object('sub', u[3], 'role', 'authenticated')::text, true);
   set local role authenticated;
   v_json := public.disband_team(v_b);

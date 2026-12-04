@@ -9,6 +9,7 @@ import UiInput from '@/components/ui/UiInput.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import TeamBannerField from '@/components/team/TeamBannerField.vue'
 import TeamIdentityForm from '@/components/team/TeamIdentityForm.vue'
+import StaffRosterModal from '@/components/admin/content/StaffRosterModal.vue'
 import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
 import { useReady } from '@/composables/useReady'
 import { useContentTeams, useRecusal, type ContentTeam } from '@/composables/useAdmin'
@@ -95,6 +96,14 @@ async function removeBanner() {
   toast.success('Banner removed.')
 }
 
+// Roster: add / remove / captain, straight from the Control center.
+const rosterOpen = ref(false)
+const rosterTeam = ref<ContentTeam | null>(null)
+function openRoster(t: ContentTeam) {
+  rosterTeam.value = t
+  rosterOpen.value = true
+}
+
 // Delete: every player becomes a free agent; teams with matches are kept as "removed".
 const deleteOpen = ref(false)
 const deleting = ref<ContentTeam | null>(null)
@@ -133,7 +142,8 @@ async function confirmDelete() {
         <UiBadge :variant="t.status === 'approved' ? 'win' : t.status === 'removed' ? 'loss' : 'accent'">{{ t.status }}</UiBadge>
         <RecusedNotice v-if="isRecused(t.id)" />
         <span v-else class="flex flex-wrap items-center gap-1.5">
-          <UiButton size="sm" variant="ghost" @click="edit(t)">Edit</UiButton>
+          <UiButton size="sm" variant="ghost" @click="edit(t)">Edit<span class="sr-only"> {{ t.name }}</span></UiButton>
+          <UiButton v-if="t.status !== 'removed'" size="sm" variant="secondary" @click="openRoster(t)">Roster<span class="sr-only"> of {{ t.name }}</span></UiButton>
           <UiButton v-if="t.status === 'removed' && t.rosterSize > 0" size="sm" variant="secondary" :disabled="busy" @click="apply(t, { status: 'approved' }, `${t.name} restored.`)">Restore</UiButton>
           <UiButton v-if="t.status !== 'removed' || t.rosterSize > 0" size="sm" variant="danger" :disabled="busy" @click="askDelete(t)">Delete</UiButton>
         </span>
@@ -162,6 +172,8 @@ async function confirmDelete() {
         <PublicLogNotice />
       </div>
     </UiModal>
+
+    <StaffRosterModal v-model="rosterOpen" :team-id="rosterTeam?.id ?? null" :team-name="rosterTeam?.name ?? ''" @changed="c.reload()" />
 
     <UiModal v-model="deleteOpen" :title="deleting ? `Delete ${deleting.name}?` : 'Delete team?'">
       <div v-if="deleting" class="flex flex-col gap-4 text-sm">

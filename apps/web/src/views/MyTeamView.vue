@@ -275,8 +275,16 @@ const lockDate = computed(() =>
               <UiButton variant="danger" size="sm" @click="leaveOpen = true">Leave team</UiButton>
             </div>
             <div v-else class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-              <p class="text-xs text-muted">To leave, make another player captain first, or disband the team.</p>
-              <UiButton variant="danger" size="sm" @click="disbandOpen = true">Disband team</UiButton>
+              <template v-if="team.status === 'approved'">
+                <p class="text-xs text-muted">
+                  To leave, make another player captain first. Approved teams stay in the league with their record, so they
+                  can't be disbanded; ask an Admin or Staff member if you need to step away.
+                </p>
+              </template>
+              <template v-else>
+                <p class="text-xs text-muted">To leave, make another player captain first, or disband the team.</p>
+                <UiButton variant="danger" size="sm" @click="disbandOpen = true">Disband team</UiButton>
+              </template>
             </div>
           </UiCard>
 

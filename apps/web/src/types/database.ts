@@ -4339,6 +4339,14 @@ export type Database = {
         Args: { p_body: string; p_dispute_id: string }
         Returns: string
       }
+      admin_add_player: {
+        Args: {
+          p_role?: Database["public"]["Enums"]["member_role"]
+          p_team_id: string
+          p_user_id: string
+        }
+        Returns: Database["public"]["Enums"]["member_role"]
+      }
       admin_clear_result: { Args: { p_match_id: string }; Returns: undefined }
       admin_delete_team: { Args: { p_team_id: string }; Returns: Json }
       admin_extend_deadline: {

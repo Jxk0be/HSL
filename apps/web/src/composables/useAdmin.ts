@@ -808,3 +808,24 @@ export function useRankExceptions() {
   void load()
   return { rows, loading, busy, setException, reload: load }
 }
+
+// ---- Staff roster control ------------------------------------------------------------
+/**
+ * Admin/Staff roster actions on a team they're not on: add any player (no invite, no roster-change
+ * count), pick the captain. Removing players (captain included), roles and co-captain go through
+ * useTeamActions, which the database lets Staff use too. Recusal and the audit log apply.
+ */
+export function useStaffRoster() {
+  const busy = ref(false)
+  async function run<T>(p: PromiseLike<{ data: unknown; error: { code?: string; message: string } | null }>): Promise<Result<T>> {
+    busy.value = true
+    const r = await rpcResult<T>(p)
+    busy.value = false
+    return r
+  }
+  const addPlayer = (teamId: string, userId: string, role: 'starter' | 'sub' | null = null) =>
+    run<'starter' | 'sub'>(supabase.rpc('admin_add_player', { p_team_id: teamId, p_user_id: userId, ...(role ? { p_role: role } : {}) }))
+  const setCaptain = (teamId: string, userId: string) =>
+    run<void>(supabase.rpc('admin_set_team_captain', { p_team_id: teamId, p_user_id: userId }))
+  return { busy, addPlayer, setCaptain }
+}
