@@ -391,7 +391,7 @@ const ready = useReady(
             </template>
             <template #cell-win_pct="{ row }">{{ asTeam(row).win_pct }}%</template>
           </UiTable>
-          <p class="text-xs text-muted">Regular season only. Ranked by series win % (series won out of series played), then map differential: the same order that seeds the playoffs.</p>
+          <p class="text-xs text-muted">Regular season only. Ranked by series win % (series won out of series played), then map differential: the same order that seeds the playoffs. Forfeits count: a win (2–0) for the other team and a loss (0–2) for the team that forfeited.</p>
         </template>
       </div>
 
