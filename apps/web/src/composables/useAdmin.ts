@@ -34,6 +34,10 @@ export interface AdminOverview {
   pending_teams: number
   unreported_past_24h: number
   matches_this_week: number
+  /** Team-scheduled matches with no agreed time, deadline this league week or earlier. */
+  needs_time?: number
+  /** Of those, deadline already passed (the deadline job settles them within 5 minutes). */
+  past_deadline?: number
 }
 
 export function useAdminOverview() {

@@ -24,6 +24,7 @@ const groups = computed(() => {
       links: [
         { to: '/admin', label: 'Overview', show: auth.isStaff, exact: true },
         { to: '/admin/season', label: 'Season & schedule', show: auth.isAdmin, count: o?.pending_teams },
+        { to: '/admin/scheduling', label: 'Scheduling', show: auth.isAdmin, count: o?.needs_time },
         { to: '/admin/preseason', label: 'Preseason', show: auth.isAdmin },
         { to: '/admin/maps', label: 'Modes & maps', show: auth.isAdmin },
         { to: '/admin/announcements', label: 'Announcements', show: auth.isAdmin },

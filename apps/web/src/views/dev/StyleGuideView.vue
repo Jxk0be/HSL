@@ -30,6 +30,10 @@ import PlayoffBracket from '@/components/stats/PlayoffBracket.vue'
 import TeamCard from '@/components/team/TeamCard.vue'
 import CallingCard from '@/components/cards/CallingCard.vue'
 import CasterStatSide from '@/components/caster/CasterStatSide.vue'
+import DeskMatchCard from '@/components/admin/scheduling/DeskMatchCard.vue'
+import ForfeitDrawer from '@/components/admin/scheduling/ForfeitDrawer.vue'
+import DeskTimeModal from '@/components/admin/scheduling/DeskTimeModal.vue'
+import type { DeskRow } from '@/lib/schedulingDesk'
 import type { StatPlayerOption } from '@/composables/useCaster'
 import type { StatLine } from '@/lib/casterStats'
 import { callingCards } from '@/config/callingCards'
@@ -155,6 +159,20 @@ const sgBracket: BracketMatchIn[] = [
   { id: 'p2', round: 1, scheduledAt: sgPast, status: 'confirmed', home: { ...sgTeams[1] }, away: { ...sgTeams[2] }, homeSeries: 1, awaySeries: 2, winnerTeamId: 't3' },
   { id: 'p3', round: 2, scheduledAt: sgSoon, status: 'scheduled', home: { ...sgTeams[0] }, away: { ...sgTeams[2] }, homeSeries: null, awaySeries: null, winnerTeamId: null },
 ]
+const sgDeskTeam = (i: number, forfeits = 0) => ({ id: sgTeams[i]!.id, name: sgTeams[i]!.name, tag: sgTeams[i]!.tag, logoUrl: null, forfeits, tried: false })
+const sgDeskBase: DeskRow = {
+  id: 'd1', divisionId: null, divisionName: null, stage: 'regular', playoffRound: null, week: 3, status: 'scheduled', timeTbd: true,
+  scheduledAt: sgSoon, playBy: sgSoon, doubleForfeit: false, forfeitTeamId: null, winnerTeamId: null, homeSeries: null, awaySeries: null,
+  home: sgDeskTeam(0), away: sgDeskTeam(1, 1), proposalCount: 2, outcome: 'away_forfeits', reschedule: null, channelId: '1', recused: false,
+  pending: { id: 'p1', teamId: 't1', proposedAt: sgSoon, createdAt: new Date(Date.now() - 3 * 3600_000).toISOString(), by: 'Kairo' },
+}
+const sgDesk: DeskRow[] = [
+  sgDeskBase,
+  { ...sgDeskBase, id: 'd2', home: sgDeskTeam(2), away: sgDeskTeam(3), timeTbd: false, pending: null, outcome: null, proposalCount: 1, recused: true },
+]
+const sgDeskOpen = ref(false)
+const sgTimeOpen = ref(false)
+const sgDeskSubmit = async () => ({ ok: false, message: 'Sample only: nothing is saved.' })
 const sgTeamCard: TeamSummary = {
   id: 't1', name: 'Seraphs', tag: 'SRPH', logoUrl: null, bannerUrl: null, status: 'approved', division: 'Premier', divisionId: 'd1', rosterSize: 6,
   starters: [{ avatarUrl: null, name: 'Kairo' }, { avatarUrl: null, name: 'Lumen' }, { avatarUrl: null, name: 'Vex' }, { avatarUrl: null, name: 'Nine' }],
@@ -453,6 +471,11 @@ const sgTeamCard: TeamSummary = {
         <div class="mt-6"><PlayoffBracket :matches="sgBracket" :seeds="{ t1: 1, t2: 2, t3: 3, t4: 4 }" :size="4" season-name="Season 1" :loading="false" /></div>
         <div class="mt-6 max-w-xl">
           <CasterStatSide v-model="sgStatLines" match-id="sample" :map-number="1" side="home" :team="{ tag: 'SRPH', name: 'Seraphim' }" :roster="sgStatRoster" :taken="new Set(sgStatLines.map((l) => l.key).filter(Boolean))" />
+        </div>
+        <div class="mt-6 flex flex-col gap-3">
+          <DeskMatchCard v-for="d in sgDesk" :key="d.id" :match="d" @forfeit="sgDeskOpen = true" @set-time="sgTimeOpen = true" @extend="sgTimeOpen = true" />
+          <ForfeitDrawer v-model="sgDeskOpen" :match="sgDesk[0] ?? null" :submit="sgDeskSubmit" />
+          <DeskTimeModal v-model="sgTimeOpen" :match="sgDesk[0] ?? null" mode="time" :submit="sgDeskSubmit" />
         </div>
         <div class="mt-6 grid gap-3 sm:grid-cols-2">
           <CallingCard v-for="c in callingCards" :key="c.id" :card="c.id" name="Kairo" tag="SRPH" :label="c.name" />

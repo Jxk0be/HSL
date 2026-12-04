@@ -329,3 +329,81 @@ export function unplayedAdminNotice(
     ],
   }
 }
+
+/** Admin → Scheduling actions (outbox `match_staff_action`), as queued by the database. */
+export type StaffAction =
+  | { action: 'time_set'; reason: string; at: string; moved: boolean }
+  | { action: 'deadline_extended'; reason: string; playBy: string }
+  | { action: 'forfeit'; reason: string; side: 'home' | 'away' | 'both'; overturned: boolean }
+
+/** Reads the outbox payload; null when it's malformed. */
+export function parseStaffAction(p: Record<string, unknown>): StaffAction | null {
+  const reason = typeof p.reason === 'string' ? p.reason : ''
+  if (p.action === 'time_set' && typeof p.at === 'string') return { action: 'time_set', reason, at: p.at, moved: p.moved === true }
+  if (p.action === 'deadline_extended' && typeof p.play_by === 'string') return { action: 'deadline_extended', reason, playBy: p.play_by }
+  if (p.action === 'forfeit' && (p.side === 'home' || p.side === 'away' || p.side === 'both'))
+    return { action: 'forfeit', reason, side: p.side, overturned: p.overturned === true }
+  return null
+}
+
+/**
+ * The staff decision, in the matchup channel (forTeam null) and each team channel (forTeam set,
+ * with that team's forfeit count after a forfeit).
+ */
+export function staffActionNotice(
+  m: MuMatch,
+  a: StaffAction,
+  forTeam: { team: MuTeam; forfeits: number } | null,
+  siteUrl: string,
+): MessagePayload {
+  const url = matchUrl(siteUrl, m.id)
+  const vs = `**${m.home.name}** vs **${m.away.name}** (${roundLabel(m)})`
+  const decision = `**Staff decision:** ${a.reason || 'no reason given'}`
+  let title: string
+  let color: number | undefined
+  const lines: string[] = []
+  if (a.action === 'time_set') {
+    title = a.moved ? 'Staff moved the match' : 'Staff set the match time'
+    color = HAL_WIN
+    lines.push(
+      `${vs} starts ${discordTime(a.at)} (${discordTime(a.at, 'R')}).`,
+      decision,
+      '',
+      'Any time that was waiting for an answer is closed. Reminders and the check-in button land in your team channels; check-in opens 15 minutes before the start.',
+    )
+  } else if (a.action === 'deadline_extended') {
+    title = 'Deadline extended'
+    lines.push(
+      `${vs} now has to **start by ${discordTime(a.playBy)}** (${discordTime(a.playBy, 'R')}).`,
+      decision,
+      '',
+      'Captains and co-captains: agree on a time and propose it with **/schedule**.',
+    )
+  } else {
+    const loser = a.side === 'home' ? m.home : a.side === 'away' ? m.away : null
+    const winner = a.side === 'home' ? m.away : a.side === 'away' ? m.home : null
+    title = loser ? `Forfeit: ${loser.tag}` : 'Double forfeit'
+    const lost = !loser || (forTeam !== null && forTeam.team.id === loser.id)
+    color = forTeam === null ? undefined : lost ? HAL_LOSS : HAL_WIN
+    lines.push(
+      loser && winner
+        ? `${vs}: staff recorded a forfeit by **${loser.name}**. **${winner.name}** wins 2–0.`
+        : `${vs}: staff recorded a **double forfeit**. Both teams lose 0–2.`,
+      decision,
+    )
+    if (a.overturned) lines.push('This replaces the earlier result.')
+    if (forTeam && lost && m.stage !== 'preseason') {
+      lines.push(
+        '',
+        forTeam.forfeits >= 2
+          ? `This is **forfeit ${forTeam.forfeits}** for ${forTeam.team.name} this season. Under rule 12.2 a team with 2 forfeits is removed from the league; admins will be in touch.`
+          : `This is forfeit ${forTeam.forfeits} of 2 for ${forTeam.team.name} this season. A second forfeit removes the team from the league (rule 12.2).`,
+      )
+    }
+  }
+  lines.push('', `[Match page](${url})`)
+  return {
+    allowed_mentions: NO_PINGS,
+    embeds: [halEmbed({ title, url, ...(color === undefined ? {} : { color }), description: lines.join('\n') })],
+  }
+}

@@ -8,6 +8,8 @@
  *       proposed: post it with Accept/Decline (pinging the other team's captains)
  *       answered: redraw it; announce an accept, or a decline unless quiet (withdrawn/replaced/expired)
  *   match_unplayed {match_id}   deadline passed with no time: team channels + #admin-only
+ *   match_staff_action {match_id, action, reason, ...}   Admin → Scheduling (set time, extend
+ *       deadline, forfeit): the matchup channel and both team channels, once per outbox row
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { discordErrorCode, editMessage, sendMessage, UNKNOWN_CHANNEL, UNKNOWN_MESSAGE, type MessagePayload } from './discord.ts'
@@ -17,6 +19,8 @@ import { withAdminPing } from './admin_alerts.ts'
 import {
   deadlineReminder,
   dueDeadlineReminder,
+  parseStaffAction,
+  staffActionNotice,
   timeDeclinedNotice,
   timeProposalMessage,
   timeSetNotice,
@@ -246,6 +250,30 @@ export async function announceUnplayed(db: SupabaseClient, matchId: string, site
   const payload = unplayedAdminNotice(m, outcome, counts, siteUrl)
   // Ping admins only when a team reached the removal limit; otherwise it's just a record.
   await postClaimed(db, m.id, null, 'unplayed_admin', adminChannel, counts.some((c) => c.count >= 2) ? withAdminPing(payload, staffRole) : payload)
+}
+
+// ---- Staff decisions (Admin → Scheduling) ---------------------------------------------------
+
+/**
+ * Posts a staff action in the matchup channel (no pings) and both team channels. Team channels
+ * ping the roster for a new time or a forfeit, and the captains for an extended deadline. Claimed
+ * per outbox row (`staff:<id>`), so a retry never posts twice.
+ */
+export async function announceStaffAction(db: SupabaseClient, outboxId: number, payload: Record<string, unknown>, siteUrl: string) {
+  const a = parseStaffAction(payload)
+  if (!a) return
+  const m = await loadMuMatch(db, String(payload.match_id ?? ''))
+  if (!m) return
+  const kind = `staff:${outboxId}`
+  // Fixed-time matches have no deadline; the builders only print it for an extension.
+  const mu = { ...m, playBy: m.playBy ?? m.scheduledAt }
+  if (m.channelId) await postClaimed(db, m.id, null, kind, m.channelId, staffActionNotice(mu, a, null, siteUrl))
+  for (const team of [m.home, m.away]) {
+    if (!team.channelId) continue
+    const ping = a.action === 'deadline_extended' ? team.captainDiscordIds : await loadRosterDiscordIds(db, team.id)
+    const notice = staffActionNotice(mu, a, { team, forfeits: team.forfeitCount }, siteUrl)
+    await postClaimed(db, m.id, team.id, kind, team.channelId, withMentions(notice, ping))
+  }
 }
 
 /** Claim in bot_events, post, record; a refused post releases the claim so a retry can post it. */

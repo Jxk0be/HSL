@@ -8,6 +8,8 @@ export const site = {
   discordInviteUrl: import.meta.env.VITE_DISCORD_INVITE_URL,
   /** #lf-8s channel link for the /8s page (falls back to the invite). */
   discordEightsUrl: import.meta.env.VITE_DISCORD_EIGHTS_URL || import.meta.env.VITE_DISCORD_INVITE_URL,
+  /** HSL Discord server id (optional): channel links are https://discord.com/channels/<guild>/<channel>. */
+  discordGuildId: import.meta.env.VITE_DISCORD_GUILD_ID || '',
   leagueTimezone: 'America/New_York',
   /** Season hub copy and the fixed format facts (the rest comes from season settings). */
   game: 'Call of Duty: Modern Warfare 4',

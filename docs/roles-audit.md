@@ -32,6 +32,7 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 | Rank exceptions | `set_rank_exception` | Admin + Staff | Admin + Staff |
 | Content: matches (insert/update/delete), match_maps, player_map_stats, report_submissions, checkins, penalties, free agent posts, recruit posts (`recruit_remove`), team logos | RLS + functions | Admin + Staff | Admin + Staff |
 | Results and forfeits: `admin_set_result`, `admin_clear_result`, `admin_forfeit` | `can_staff_match` | Admin + Staff | Admin + Staff |
+| Scheduling desk: `scheduling_desk`, `match_time_history` (read); `admin_set_match_time`, `admin_extend_deadline`, `admin_forfeit_match` (write, reason required, audited) | `is_admin` (reads, with a `recused` flag); `desk_match_for_update` = `is_admin` + `can_staff_match` (writes) | Admin + Staff | Admin + Staff |
 | Players and bans: `ban_player`, `admin_remove_account`, `admin_kick_from_discord`, stat flags | `is_admin` + `account_action_block` | Admin + Staff | Admin + Staff |
 | Team delete | `admin_delete_team` | Admin + Staff | Admin + Staff |
 | Schedule and playoff generation | `create_matches` | Admin + Staff | Admin + Staff |
@@ -54,7 +55,7 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 
 ## Not built yet (nothing blocks them)
 
-- Scheduling desk (step 10): will use `can_staff_match` like the other match functions.
+- Scheduling desk (step 10): done; writes use `can_staff_match` like the other match functions (tested in `scheduling_desk_test.sql`).
 
 ## Audit log labels
 

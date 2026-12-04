@@ -39,6 +39,13 @@ const tiles = computed(() => {
   return [
     { label: 'Matches with mismatches', value: o.open_mismatch_matches, hint: `${o.open_mismatch_fields} fields to settle`, to: '/admin/mismatches', alert: o.open_mismatch_matches > 0 },
     { label: 'Open disputes', value: o.open_disputes, hint: 'Reason, evidence, decision', to: '/admin/disputes', alert: o.open_disputes > 0 },
+    {
+      label: 'Needs a time / past deadline',
+      value: o.needs_time ?? 0,
+      hint: o.past_deadline ? `${o.past_deadline} past the deadline` : 'No agreed time, deadline this week',
+      to: '/admin/scheduling',
+      alert: (o.past_deadline ?? 0) > 0,
+    },
     { label: 'Roster requests', value: o.pending_roster_requests, hint: 'Emergency subs and fixes', to: '/admin/rosters', alert: o.pending_roster_requests > 0 },
     { label: 'Teams to approve', value: o.pending_teams, hint: 'Season → Team approvals', to: '/admin/season', alert: o.pending_teams > 0 },
     { label: 'Unreported 24h+', value: o.unreported_past_24h, hint: 'No accepted result yet', to: '/admin/content', alert: o.unreported_past_24h > 0 },

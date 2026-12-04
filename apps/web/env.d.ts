@@ -8,6 +8,8 @@ interface ImportMetaEnv {
   readonly VITE_DISCORD_EIGHTS_URL?: string
   /** Public site URL, e.g. https://example.netlify.app (Open Graph tags, Discord links). */
   readonly VITE_SITE_URL?: string
+  /** HSL Discord server id, for "Open in Discord" channel links (optional). */
+  readonly VITE_DISCORD_GUILD_ID?: string
 }
 interface ImportMeta {
   readonly env: ImportMetaEnv

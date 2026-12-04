@@ -22,6 +22,7 @@ Nothing secret ever goes in a `VITE_` variable: those are compiled into the publ
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Supabase → Project Settings → API Keys → publishable key | Public by design; RLS protects the data |
 | `VITE_DISCORD_INVITE_URL` | `https://discord.gg/PZsWkKef2s` | Set the invite to never expire in Discord |
 | `VITE_SITE_URL` | TODO(owner): HSL site URL, not created yet (Netlify site, later your domain) | No trailing slash. Used for share previews |
+| `VITE_DISCORD_GUILD_ID` | Same value as `DISCORD_GUILD_ID` (right-click the server → Copy Server ID) | Optional. "Open in Discord" links on Admin → Scheduling |
 
 Node 22 and pnpm (from `package.json` `packageManager`) are picked automatically.
 

@@ -124,8 +124,12 @@ function guideParts(kind: ChannelKind, siteUrl: string): { title: string; descri
             value: `Mismatches, disputes, rosters and results are handled on the [admin panel](${siteUrl}/admin), so every decision is in the public audit log.`,
           },
           {
+            name: 'Match times',
+            value: `[Admin → Scheduling](${siteUrl}/admin/scheduling) lists every match time, proposal and reschedule request. Set a time, extend a deadline or record a forfeit there (a reason is required); the bot posts the decision in the matchup channel and both team channels.`,
+          },
+          {
             name: 'Recusal',
-            value: 'Never act on a match or team you are rostered on. Another admin handles it; the database enforces this (14.3–14.4).',
+            value: 'Never act on a match or team you are rostered on. Another admin handles it; the database enforces this (13.3–13.4).',
           },
           ANYWHERE,
         ],

@@ -200,6 +200,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'casting', redirect: '/caster' },
       { path: 'mismatches', name: 'admin-mismatches', component: () => import('@/views/admin/AdminMismatchesView.vue'), meta: { title: 'Mismatch Queue', staff: 'admin' } },
       { path: 'mismatches/:matchId', name: 'admin-mismatch', component: () => import('@/views/admin/AdminMismatchDetailView.vue'), meta: { title: 'Settle mismatches', staff: 'admin' } },
+      { path: 'scheduling', name: 'admin-scheduling', component: () => import('@/views/admin/AdminSchedulingView.vue'), meta: { title: 'Scheduling', staff: 'admin' } },
       { path: 'disputes', name: 'admin-disputes', component: () => import('@/views/admin/AdminDisputesView.vue'), meta: { title: 'Disputes', staff: 'admin' } },
       { path: 'rosters', name: 'admin-rosters', component: () => import('@/views/admin/AdminRostersView.vue'), meta: { title: 'Roster Approvals', staff: 'admin' } },
       { path: 'season', name: 'admin-season', component: () => import('@/views/admin/AdminSeasonView.vue'), meta: { title: 'Season & Schedule', staff: 'admin' } },

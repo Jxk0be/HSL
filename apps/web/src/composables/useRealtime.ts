@@ -7,7 +7,7 @@ import { supabase } from '@/lib/supabase'
  */
 export function useRealtime(
   name: string,
-  tables: { table: 'matches' | 'match_maps'; filter?: string }[],
+  tables: { table: 'matches' | 'match_maps' | 'match_time_proposals' | 'reschedule_requests'; filter?: string }[],
   onChange: () => void,
   debounceMs = 400,
 ) {

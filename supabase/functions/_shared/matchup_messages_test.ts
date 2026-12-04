@@ -3,6 +3,8 @@ import {
   deadlineReminder,
   dueDeadlineReminder,
   matchupIntro,
+  parseStaffAction,
+  staffActionNotice,
   parseTimeInput,
   scheduleDays,
   shouldOpenMatchup,
@@ -111,4 +113,40 @@ Deno.test('no-show notices name who forfeits and flag the 2-forfeit limit', () =
   assert((matchupIntro({ ...M, stage: 'playoff' }, SITE).embeds?.[0]?.description ?? '').includes('higher seed advances'))
   const admin = unplayedAdminNotice(M, { kind: 'double' }, [{ team: A, count: 2 }, { team: B, count: 1 }], SITE).embeds?.[0]?.description ?? ''
   assert(admin.includes('Alpha reached 2 forfeits'))
+})
+
+Deno.test('staff actions parse from the outbox payload', () => {
+  assertEquals(parseStaffAction({ action: 'time_set', at: PLAY_BY, moved: true, reason: 'Agreed' }), { action: 'time_set', reason: 'Agreed', at: PLAY_BY, moved: true })
+  assertEquals(parseStaffAction({ action: 'deadline_extended', play_by: PLAY_BY, reason: 'x' }), { action: 'deadline_extended', reason: 'x', playBy: PLAY_BY })
+  assertEquals(parseStaffAction({ action: 'forfeit', side: 'both', reason: 'x' }), { action: 'forfeit', reason: 'x', side: 'both', overturned: false })
+  assertEquals(parseStaffAction({ action: 'forfeit', side: 'nobody' }), null)
+  assertEquals(parseStaffAction({ action: 'time_set' }), null)
+})
+
+Deno.test('staff notices carry the decision and the forfeit count', () => {
+  const desc = (p: ReturnType<typeof staffActionNotice>) => p.embeds?.[0]?.description ?? ''
+  const title = (p: ReturnType<typeof staffActionNotice>) => p.embeds?.[0]?.title ?? ''
+
+  const set = staffActionNotice(M, { action: 'time_set', reason: 'Both captains agreed', at: PLAY_BY, moved: false }, null, SITE)
+  assertEquals(title(set), 'Staff set the match time')
+  assert(desc(set).includes('**Staff decision:** Both captains agreed'))
+  assertEquals(set.allowed_mentions?.parse, [])
+
+  const ext = staffActionNotice(M, { action: 'deadline_extended', reason: 'Server outage', playBy: PLAY_BY }, null, SITE)
+  assertEquals(title(ext), 'Deadline extended')
+  assert(desc(ext).includes('/schedule'))
+
+  const ff = { action: 'forfeit', reason: 'No show', side: 'away', overturned: true } as const
+  const loser = staffActionNotice(M, ff, { team: B, forfeits: 2 }, SITE)
+  assertEquals(title(loser), 'Forfeit: BRV')
+  assert(desc(loser).includes('**Alpha** wins 2–0'))
+  assert(desc(loser).includes('replaces the earlier result'))
+  assert(desc(loser).includes('**forfeit 2**'))
+  const winner = staffActionNotice(M, ff, { team: A, forfeits: 0 }, SITE)
+  assert(!desc(winner).includes('forfeit 0'))
+
+  const dbl = staffActionNotice(M, { action: 'forfeit', reason: 'Neither showed', side: 'both', overturned: false }, { team: A, forfeits: 1 }, SITE)
+  assertEquals(title(dbl), 'Double forfeit')
+  assert(desc(dbl).includes('Both teams lose 0–2'))
+  assert(desc(dbl).includes('forfeit 1 of 2'))
 })

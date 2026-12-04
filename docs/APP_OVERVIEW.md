@@ -121,6 +121,7 @@ App shell: skip link, rotating **Live banner**, a fixed **icon rail** on desktop
 ### Admin panel (`/admin`, a grouped "Control center" column next to the rail on desktop with queue-count badges, tabs on phones)
 - **Overview**: stat tiles for pending work (red when non-zero) and the next 24 hours of matches with their check-in state.
 - **Casting desk** (casters + admins): claim, go live with a link, end, replay link.
+- **Scheduling** (Admin + Staff): every regular-season and playoff match with its deadline, pending proposal, agreed time, predicted no-show outcome, reschedule state and history; filters by week, division, status and team. Set a time, extend a deadline or record a forfeit (one team or, in the regular season, both) through a confirm drawer with a required reason; each action is audited and posted by the bot in the matchup and team channels.
 - **Mismatch queue** + detail page: side-by-side map values with any screenshots; pick home / away / custom (keys 1, 2, E, N). Settling the last mismatch confirms the match if the maps add up.
 - **Disputes**: open disputes with evidence and comments; resolve/reopen with a decision.
 - **Roster approvals**: emergency sub approvals, Iridescent rank exceptions.

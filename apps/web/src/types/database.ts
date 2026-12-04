@@ -4058,9 +4058,17 @@ export type Database = {
       }
       admin_clear_result: { Args: { p_match_id: string }; Returns: undefined }
       admin_delete_team: { Args: { p_team_id: string }; Returns: Json }
+      admin_extend_deadline: {
+        Args: { p_match_id: string; p_play_by: string; p_reason: string }
+        Returns: undefined
+      }
       admin_forfeit: {
         Args: { p_forfeit_team_id: string; p_match_id: string }
         Returns: undefined
+      }
+      admin_forfeit_match: {
+        Args: { p_match_id: string; p_reason: string; p_side: string }
+        Returns: Json
       }
       admin_health: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_kick_from_discord: {
@@ -4072,6 +4080,10 @@ export type Database = {
       admin_remove_account: {
         Args: { p_kick?: boolean; p_reason?: string; p_user: string }
         Returns: Json
+      }
+      admin_set_match_time: {
+        Args: { p_at: string; p_match_id: string; p_reason: string }
+        Returns: undefined
       }
       admin_set_result: {
         Args: { p_maps: Json; p_match_id: string }
@@ -4232,7 +4244,60 @@ export type Database = {
         Args: { p_matches: Json; p_replace?: boolean; p_season_id: string }
         Returns: number
       }
+      deadline_outcome: {
+        Args: {
+          p_away_tried: boolean
+          p_home_tried: boolean
+          p_stage: Database["public"]["Enums"]["match_stage"]
+        }
+        Returns: string
+      }
       delete_team_core: { Args: { p_team_id: string }; Returns: Json }
+      desk_audit: {
+        Args: { p_action: string; p_match_id: string; p_new: Json; p_old: Json }
+        Returns: undefined
+      }
+      desk_close_pending: { Args: { p_match_id: string }; Returns: undefined }
+      desk_match_for_update: {
+        Args: { p_match_id: string; p_reason: string }
+        Returns: {
+          away_series: number | null
+          away_team_id: string
+          broadcast_by: string | null
+          broadcast_live: boolean
+          broadcast_started_at: string | null
+          broadcast_url: string | null
+          confirmed_at: string | null
+          created_at: string
+          default_at: string
+          discord_match_channel_closed_at: string | null
+          discord_match_channel_id: string | null
+          division_id: string | null
+          double_forfeit: boolean
+          forfeit_team_id: string | null
+          home_series: number | null
+          home_team_id: string
+          id: string
+          play_by: string | null
+          playoff_round: number | null
+          result_source: Database["public"]["Enums"]["result_source"] | null
+          scheduled_at: string
+          season_id: string
+          stage: Database["public"]["Enums"]["match_stage"]
+          status: Database["public"]["Enums"]["match_status"]
+          time_tbd: boolean
+          updated_at: string
+          vod_url: string | null
+          week: number
+          winner_team_id: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "matches"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
       disband_team: { Args: { p_team_id: string }; Returns: Json }
       discord_presence_sweep: { Args: { p_limit?: number }; Returns: number }
       discord_scheduler_tick: {
@@ -4530,9 +4595,31 @@ export type Database = {
         Returns: undefined
       }
       match_settled: { Args: { p_match_id: string }; Returns: boolean }
+      match_time_history: {
+        Args: { p_match_id: string }
+        Returns: {
+          by_name: string
+          created_at: string
+          id: string
+          kind: string
+          proposed_at: string
+          responded_at: string
+          responded_by_name: string
+          status: Database["public"]["Enums"]["reschedule_status"]
+          team_id: string
+          team_tag: string
+        }[]
+      }
       match_time_problem: {
         Args: { p_at: string; p_match_id: string; p_min_lead?: string }
         Returns: string
+      }
+      match_tried_flags: {
+        Args: { p_match_id: string }
+        Returns: {
+          away_tried: boolean
+          home_tried: boolean
+        }[]
       }
       my_discord_presence: {
         Args: Record<PropertyKey, never>
@@ -4808,6 +4895,45 @@ export type Database = {
           team_id: string
           time_tbd: boolean
           week: number
+        }[]
+      }
+      scheduling_desk: {
+        Args: { p_season_id: string; p_week?: number }
+        Returns: {
+          away_forfeits: number
+          away_logo_url: string
+          away_name: string
+          away_series: number
+          away_tag: string
+          away_team_id: string
+          away_tried: boolean
+          default_at: string
+          discord_match_channel_id: string
+          division_id: string
+          division_name: string
+          double_forfeit: boolean
+          forfeit_team_id: string
+          home_forfeits: number
+          home_logo_url: string
+          home_name: string
+          home_series: number
+          home_tag: string
+          home_team_id: string
+          home_tried: boolean
+          match_id: string
+          pending_proposal: Json
+          play_by: string
+          playoff_round: number
+          predicted_outcome: string
+          proposal_count: number
+          recused: boolean
+          reschedule: Json
+          scheduled_at: string
+          stage: Database["public"]["Enums"]["match_stage"]
+          status: Database["public"]["Enums"]["match_status"]
+          time_tbd: boolean
+          week: number
+          winner_team_id: string
         }[]
       }
       season_leaderboard: {

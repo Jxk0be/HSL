@@ -49,7 +49,7 @@ import { dueKinds, scanWindow, type Kind } from './plan.ts'
 import { deleteLfgMessage, publishLfg } from '../_shared/lfg_sync.ts'
 import { deleteRecruitMessage, notifyInterest, publishRecruit } from '../_shared/recruit_sync.ts'
 import { syncMatchdayChannels } from '../_shared/matchday_flow.ts'
-import { announceUnplayed, finishTimeProposal, postTimeProposal, runDeadlineReminders } from '../_shared/matchup_flow.ts'
+import { announceStaffAction, announceUnplayed, finishTimeProposal, postTimeProposal, runDeadlineReminders } from '../_shared/matchup_flow.ts'
 import { refreshDiscordProfiles } from '../_shared/discord_profile.ts'
 import { finishRescheduleRequest, postRescheduleRequest } from '../_shared/reschedule_flow.ts'
 import { closeDisputeThread, ensureDisputeThread, postDisputeComment, reopenDisputeThread } from '../_shared/dispute_flow.ts'
@@ -96,6 +96,7 @@ const HANDLED = [
   'preseason_channel_removed',
   'match_time_proposal',
   'match_unplayed',
+  'match_staff_action',
 ]
 const MAX_ATTEMPTS = 5
 
@@ -410,6 +411,10 @@ async function handleOutbox(ctx: Ctx, row: { id: number; type: string; payload: 
     case 'match_unplayed':
       await announceUnplayed(ctx.db, matchId, ctx.siteUrl, ctx.channels.admin, ctx.staffRole)
       bump(ctx, 'unplayed')
+      return
+    case 'match_staff_action':
+      await announceStaffAction(ctx.db, row.id, p, ctx.siteUrl)
+      bump(ctx, 'staff_action')
       return
     case 'mismatch_opened': {
       if (!ctx.channels.admin) return
