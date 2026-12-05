@@ -64,16 +64,23 @@ export async function loadEightsMatch(db: SupabaseClient, id: string): Promise<L
     .select(
       'id, number, status, winner, map_name, mode_name, channel_id, message_id, vote_ends_at, resolved_by, ' +
         'team_method, captain_a, captain_b, pick_number, pick_ends_at, ' +
-        'players:eights_players(user_id, team, rating_before, rating_change, profile:profiles(activision_id, discord_username, discord_id, elo:eights_ratings(rating))), ' +
-        'reports:eights_reports(user_id, winner), votes:eights_votes(mode_id), team_votes:eights_team_votes(method), ' +
-        'cancels:eights_cancel_requests(user_id)',
+        'players:eights_players(user_id, team, rating_before, rating_change, profile:profiles(activision_id, discord_username, discord_id, elo:eights_ratings(rating)))',
     )
     .eq('id', id)
     .maybeSingle()
   if (error) throw error
   if (!data) return null
+  // Reports, votes and cancel requests reference eights_players (match_id, user_id), not
+  // eights_matches, so PostgREST can't embed them here: read them by match_id instead.
+  const [reports, votes, teamVotes, cancels] = await Promise.all([
+    db.from('eights_reports').select('user_id, winner').eq('match_id', id),
+    db.from('eights_votes').select('mode_id').eq('match_id', id),
+    db.from('eights_team_votes').select('method').eq('match_id', id),
+    db.from('eights_cancel_requests').select('user_id').eq('match_id', id),
+  ])
+  for (const r of [reports, votes, teamVotes, cancels]) if (r.error) throw r.error
   // deno-lint-ignore no-explicit-any
-  const m = data as any
+  const m = { ...(data as any), reports: reports.data, votes: votes.data, team_votes: teamVotes.data, cancels: cancels.data }
   // deno-lint-ignore no-explicit-any
   const players = (m.players ?? []) as any[]
   const teamOf = new Map(players.map((p) => [p.user_id as string, p.team as Team]))
@@ -284,6 +291,23 @@ export async function startMatch(db: SupabaseClient, matchId: string, channels: 
   }
   if (m.status === 'live') await moveTeams(db, matchId, channels)
   return m
+}
+
+/**
+ * Unsettled matches with no post (the first post failed): post them now, then move the players if
+ * the teams are final. Matches younger than 30s are left to the join handler that is posting them.
+ */
+export async function postMissingMatches(db: SupabaseClient, channels: ChannelSettings): Promise<number> {
+  if (!channels.eights) return 0
+  const { data, error } = await db
+    .from('eights_matches')
+    .select('id')
+    .is('message_id', null)
+    .in('status', ['voting', 'drafting', 'live', 'disputed'])
+    .lt('created_at', new Date(Date.now() - 30_000).toISOString())
+  if (error) throw error
+  for (const row of data ?? []) await startMatch(db, row.id as string, channels)
+  return data?.length ?? 0
 }
 
 /** Pings HSL Staff in #admin-only with buttons to settle the match. */

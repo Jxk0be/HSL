@@ -18,7 +18,7 @@ import { postAllGuides, siteUrl } from './guides.ts'
 import { postAnnouncementNow, postCustomAnnouncement, previewAnnouncements } from '../_shared/announcement_flow.ts'
 import type { AnnouncementKey } from '../_shared/announcements.ts'
 import { emptyStats, ensureSettings, fullResync, kickFromDiscord, logError, removeTeamDiscord, stripLeagueRoles, syncTeam, syncUser, type SyncEnv } from './sync.ts'
-import { advanceMatch, bumpQueueBoard } from '../_shared/eights_flow.ts'
+import { advanceMatch, bumpQueueBoard, postMissingMatches } from '../_shared/eights_flow.ts'
 import { loadChannels } from '../_shared/match_data.ts'
 import { syncServerMembers } from '../_shared/members_sync.ts'
 
@@ -222,6 +222,8 @@ Deno.serve(async (req) => {
           for (const id of (body.match_ids as string[] | undefined) ?? []) {
             await advanceMatch(env.db, id, channels).catch((err) => logError(env.db, action, { match_id: id }, err))
           }
+          // Console only, like the bump below: this runs every 15s.
+          await postMissingMatches(env.db, channels).catch((err) => console.error('8s missing match post failed', err))
           if (channels.eights) {
             // Not logged to discord_sync_errors: this runs every 15s and would flood it. The
             // scheduler's 5-minute board pass runs the same bump and logs a failure there.

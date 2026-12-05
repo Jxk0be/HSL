@@ -243,7 +243,14 @@ export const MISSING_PERMISSIONS = 50013
  * message, and for the two permission errors a plain fix.
  */
 export function describeDiscordError(err: unknown): string {
-  if (!(err instanceof Error)) return String(err)
+  if (!(err instanceof Error)) {
+    // Supabase errors are plain objects ({ code, message, details, hint }), not Error instances.
+    if (err && typeof err === 'object' && 'message' in err) {
+      const e = err as { code?: unknown; message?: unknown; details?: unknown }
+      return [e.code ? `${String(e.code)}: ` : '', String(e.message), e.details ? ` (${String(e.details)})` : ''].join('')
+    }
+    return String(err)
+  }
   if (!(err instanceof DiscordError)) return err.message
   const code = discordErrorCode(err)
   const body = err.body && typeof err.body === 'object' ? (err.body as { message?: unknown }) : null
