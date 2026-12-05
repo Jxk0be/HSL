@@ -29,7 +29,7 @@ function add() {
   newName.value = ''
 }
 
-/** Admins never place their own team (rule 13.3); the database refuses it too. */
+/** Staff never place their own team (rule 13.3; Admins are exempt); the database refuses it too. */
 const { isRecused } = useRecusal()
 </script>
 

@@ -59,13 +59,14 @@ const captainOf = computed(() => (mySide.value && (auth.team?.isCaptain || auth.
 /** Staff who can act here (not on either team). */
 /** Team members see the match-time card (proposals, reschedules) first while the match is still to play. */
 const schedulingFirst = computed(() => Boolean(mySide.value && match.value && ['scheduled', 'checkin_open'].includes(match.value.status)))
-const neutralStaff = computed(() => auth.isAdmin && !mySide.value)
+/** Staff not on either team, or any Admin (Admins are never recused). */
+const neutralStaff = computed(() => auth.isAdmin && (auth.isOwner || !mySide.value))
 const iReported = computed(() =>
   Boolean(reportStatus.value && (mySide.value === 'home' ? reportStatus.value.homeReportedAt : reportStatus.value.awayReportedAt)),
 )
 
 const final = computed(() => match.value?.status === 'confirmed' || match.value?.status === 'forfeit')
-/** Admin and Staff (not on either team) can override the scores; the server re-checks recusal. */
+/** Admins, and Staff not on either team, can override the scores; the server re-checks recusal. */
 const canOverride = computed(() => neutralStaff.value && Boolean(match.value) && match.value?.status !== 'cancelled')
 const overrideOpen = ref(false)
 /** Check-in is the one card that can need the viewer's action right now (gold accent). */

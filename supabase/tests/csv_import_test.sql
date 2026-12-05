@@ -211,12 +211,15 @@ begin
   update public.imported_players set note = 'dupe? · Maybe the same person as Echo (similar names)' where id = p4;
   perform set_config('request.jwt.claims', json_build_object('sub', u[1], 'role', 'authenticated')::text, true);
   set local role authenticated;
-  -- u1 is now on team 2: recused there, but free to merge teamless players (p4 map 1, p5 map 2).
+  -- u1 is now on team 2 but, as an Admin, never recused (owner decision, Dec 5, 2026): team 2's
+  -- captain change is refused only because u3 isn't on its roster. Merging teamless players
+  -- (p4 map 1, p5 map 2) is fine.
   begin
     perform public.admin_link_imported_player(p2, u[3]); -- p2 is on team 1: fine
     perform public.admin_set_team_captain(t2, u[3]);
-    raise exception 'FAIL: recused Admin set team 2''s captain';
-  exception when insufficient_privilege then null;
+    raise exception 'FAIL: set a captain who is not on the roster';
+  exception when raise_exception then
+    if sqlerrm not like 'The captain must be on the roster%' then raise; end if;
   end;
   perform public.admin_merge_imported_players(p4, p5);
   reset role;

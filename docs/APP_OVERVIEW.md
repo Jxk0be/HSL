@@ -15,7 +15,7 @@ The product has two halves that share one database:
 
 Core principles that shape everything:
 - **Every permission is enforced in Postgres** (RLS + SECURITY DEFINER functions). The UI and bot only mirror checks for convenience.
-- **Staff can never act on a match involving their own team** ("recusal"), enforced in the database, including for the owner.
+- **Staff and Casters can never act on a match involving their own team** ("recusal"), enforced in the database. Admins are exempt (Dec 5, 2026): every Admin plays, and their actions stay in the public audit log.
 - **Public audit log:** every staff write is recorded (actor, action, table, row, old → new, time) and anyone can read it, with private fields stripped.
 - **Double-entry reporting:** both captains report every map (mode, map, score); matching reports confirm automatically, differences go to an admin queue. Player stats come from casters.
 - **Game data is data:** modes, maps and Gentlemen's Agreements are admin-editable tables, never hard-coded.
@@ -82,7 +82,7 @@ The rulebook (`rules/rulebook.md`, 14 sections: General, Eligibility, Teams and 
 | **Player** | Profile, free agent post, accept invites, leave team, volunteer as sub, play 8s. |
 | **Staff-only account** | `profiles.is_player = false`: staff who don't play. Excluded from every player gate, directory and free-agent list. |
 
-Recusal: `can_staff_match(match)` = admin and not a party to the match; `can_staff_team(team)` likewise. Every staff RPC re-checks this and raises `Recused: …`. The UI greys out recused items.
+Recusal: `can_staff_match(match)` = Admin, or Staff not a party to the match; `can_staff_team(team)` likewise. Every staff RPC re-checks this and raises `Recused: …`. The UI greys out recused items.
 
 ---
 

@@ -362,13 +362,15 @@ begin
   reset role;
   v_checks := v_checks + 2;
 
-  -- The owner is recused too once they join a team.
+  -- Admins (stored role owner) are never recused, even once they join a team (owner decision,
+  -- Dec 5, 2026); Staff on a team still are (checked above).
   insert into public.team_members (team_id, user_id) values (v_team_b, v_owner);
   perform set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
   set local role authenticated;
   update public.matches set week = 3 where id = v_match;
   get diagnostics v_rows = row_count;
-  if v_rows <> 0 then raise exception 'FAIL: rostered owner edited their own match'; end if;
+  if v_rows <> 1 then raise exception 'FAIL: rostered Admin could not edit their own match'; end if;
+  update public.matches set week = 2 where id = v_match; -- back, so later summaries read week 2
   reset role;
   v_checks := v_checks + 1;
 

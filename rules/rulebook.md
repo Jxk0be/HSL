@@ -6,6 +6,7 @@ Effective: December 3, 2026
 
 Recent changes:
 
+- **Dec 5, 2026** Admins may now act on matches and teams they play on; Staff and Casters are still recused (13.3–13.4).
 - **Dec 4, 2026** Removed the age and input-device requirements; section 2 rewritten (2.1–2.6).
 - **Dec 3, 2026** Rulebook adopted.
 
@@ -256,9 +257,9 @@ Recent changes:
 
 **13.2** The league owner's team plays in HSL.
 
-**13.3** Staff never take staff actions on a match or team involving a team they are rostered on. This covers results, stats, mismatches, disputes, check-ins, reschedules, roster decisions and penalties. The league database enforces it, so a rostered staff member cannot override it.
+**13.3** Staff (and Casters) never take staff actions on a match or team involving a team they are rostered on. This covers results, stats, mismatches, disputes, check-ins, reschedules, roster decisions and penalties. The league database enforces it, so a rostered Staff member cannot override it. Admins are exempt: they may act on any match or team, including their own, and every such action is public under 13.5.
 
-**13.4** Another admin handles anything involving a staff member's own team.
+**13.4** Another Admin or Staff member handles anything involving a Staff member's own team.
 
 **13.5** Every staff action is recorded in the public audit log on the website, with who did it, what changed and when. Private information (emails, Discord IDs, dispute evidence) is never shown there.
 

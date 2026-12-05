@@ -87,8 +87,14 @@ begin
   if (select captain_id from public.teams where id = v_team) <> p3 then raise exception 'FAIL: set captain'; end if;
   v_checks := v_checks + 3;
 
-  -- 7. Recusal: the owner is on this team and can't add or remove players on it.
+  -- 7. Recusal: Staff on this team can't add or remove players on it. The Admin on it can
+  -- (Admins are never recused, owner decision Dec 5, 2026).
   perform set_config('request.jwt.claims', json_build_object('sub', own, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  if not public.can_staff_team(v_team) then raise exception 'FAIL: Admin on the team is recused'; end if;
+  reset role;
+  insert into public.team_members (team_id, user_id, role) values (v_team, st, 'sub');
+  perform set_config('request.jwt.claims', json_build_object('sub', st, 'role', 'authenticated')::text, true);
   set local role authenticated;
   begin
     perform public.admin_add_player(v_team, cap);
@@ -113,7 +119,7 @@ begin
     if sqlerrm not like 'No roster changes left%' then raise; end if;
   end;
   reset role;
-  v_checks := v_checks + 1;
+  v_checks := v_checks + 2;
 
   raise exception 'ALL TESTS PASSED (% checks)', v_checks;
 end;

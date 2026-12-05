@@ -21,7 +21,9 @@ export function useRecusal() {
   const auth = useAuthStore()
   const myTeamId = computed(() => auth.team?.id ?? null)
   return {
-    isRecused: (...teamIds: (string | null | undefined)[]) => Boolean(myTeamId.value && teamIds.includes(myTeamId.value)),
+    // Admins (stored role owner) are never recused (owner decision, Dec 5, 2026); Staff are.
+    isRecused: (...teamIds: (string | null | undefined)[]) =>
+      !auth.isOwner && Boolean(myTeamId.value && teamIds.includes(myTeamId.value)),
   }
 }
 

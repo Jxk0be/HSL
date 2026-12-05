@@ -80,18 +80,15 @@ begin
   reset role;
   v_checks := v_checks + 3;
 
-  -- 2. The recused Admin sees A's match flagged and can't touch it.
+  -- 2. Admins are never recused (owner decision, Dec 5, 2026): the Admin on team A sees A's match
+  -- unflagged. (Staff recusal through desk_match_for_update is can_staff_match, covered by
+  -- staff_roster_test and leaderboard_hidden_test.)
   perform set_config('request.jwt.claims', json_build_object('sub', u[1], 'role', 'authenticated')::text, true);
   set local role authenticated;
-  if not (select recused from public.scheduling_desk(v_season) where match_id = m_tbd) then
-    raise exception 'FAIL: Admin on team A should be recused';
+  if (select recused from public.scheduling_desk(v_season) where match_id = m_tbd) then
+    raise exception 'FAIL: Admin on team A should not be recused';
   end if;
-  begin
-    perform public.admin_set_match_time(m_tbd, now() + interval '1 day', 'Agreed in DMs');
-    raise exception 'FAIL: recused Admin set a time';
-  exception when insufficient_privilege then
-    if sqlerrm not like 'Recused%' then raise exception 'FAIL: recusal message: %', sqlerrm; end if;
-  end;
+  if not public.can_staff_match(m_tbd) then raise exception 'FAIL: Admin on team A cannot staff its match'; end if;
   reset role;
   v_checks := v_checks + 2;
 

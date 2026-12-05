@@ -13,7 +13,7 @@ import { useRecusal } from '@/composables/useAdmin'
 defineProps<{ pending: AdminTeam[]; busy: boolean }>()
 const emit = defineEmits<{ review: [teamId: string, approve: boolean, note: string | null] }>()
 
-/** Admins never review their own team (rule 13.3); the database refuses it too. */
+/** Staff never review their own team (rule 13.3; Admins are exempt); the database refuses it too. */
 const { isRecused } = useRecusal()
 const denying = ref<AdminTeam | null>(null)
 const open = ref(false)

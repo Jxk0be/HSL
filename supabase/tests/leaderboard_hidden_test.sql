@@ -98,14 +98,19 @@ begin
   end if;
   v_checks := v_checks + 3;
 
-  -- 3. Recusal: the Admin on team A can't hide a teammate.
-  perform set_config('request.jwt.claims', json_build_object('sub', a1, 'role', 'authenticated')::text, true);
+  -- 3. Recusal: Staff on team A can't hide a teammate; the Admin on team A can (Admins are never
+  -- recused, owner decision Dec 5, 2026).
+  insert into public.team_members (team_id, user_id) values (v_ta, st);
+  perform set_config('request.jwt.claims', json_build_object('sub', st, 'role', 'authenticated')::text, true);
   set local role authenticated;
   begin
     perform public.admin_hide_from_leaderboard(a2::text, 'x');
-    raise exception 'FAIL: recused Admin hid a teammate';
+    raise exception 'FAIL: recused Staff hid a teammate';
   exception when insufficient_privilege then null;
   end;
+  perform set_config('request.jwt.claims', json_build_object('sub', a1, 'role', 'authenticated')::text, true);
+  perform public.admin_hide_from_leaderboard(a2::text, 'x');
+  perform public.admin_unhide_from_leaderboard(a2::text);
   -- 4. A server member and an imported player: hidden, and still hidden once they have an account.
   perform public.admin_hide_from_leaderboard(v_gkey, 'Banned');
   perform public.admin_hide_from_leaderboard('i:' || v_imp, 'Banned');

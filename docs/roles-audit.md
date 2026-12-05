@@ -1,7 +1,7 @@
 # Staff permission audit (build step 4, Dec 3, 2026)
 
 Labels: stored `owner` = **Admin**, stored `admin` = **Staff**, `caster` = **Caster**.
-`is_owner()` = Admin only. `is_admin()` = Admin or Staff. `can_staff_match` / `can_staff_team` = `is_admin()` plus recusal.
+`is_owner()` = Admin only. `is_admin()` = Admin or Staff. `can_staff_match` / `can_staff_team` = `is_admin()` plus recusal; Admins (owner) are exempt from recusal since Dec 5, 2026 (migration `admins_not_recused`).
 Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body and RLS policy that calls
 `is_owner`, `is_admin`, `is_staff`, `has_role` or `can_staff_*`, plus the Edge Function gates.
 

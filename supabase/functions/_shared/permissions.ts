@@ -18,7 +18,7 @@ export function permissionsFor(db: SupabaseClient, userId: string) {
     isCaptainOf: (teamId: string) => check('is_captain_of_for', { p_team_id: teamId }),
     isOnTeam: (teamId: string) => check('is_on_team_for', { p_team_id: teamId }),
     isPartyToMatch: (matchId: string) => check('is_party_to_match_for', { p_match_id: matchId }),
-    /** Admin AND not on either team in the match (recusal). */
+    /** Admin, or Staff not on either team in the match (recusal; Admins are exempt). */
     canStaffMatch: (matchId: string) => check('can_staff_match_for', { p_match_id: matchId }),
     canStaffTeam: (teamId: string) => check('can_staff_team_for', { p_team_id: teamId }),
   }
