@@ -2,7 +2,7 @@
 
 How to build the Hell Sent League server from scratch and connect it to the bot and the
 site, in order. Part 1 is the walkthrough; parts 2–4 are copy-paste text and reference.
-Each text block is one Discord message (under the 2000-character limit). Replace `https://YOUR-SITE`
+Each text block is one Discord message (under the 2000-character limit). Replace `https://thehellsentleague.netlify.app`
 with the live site URL and `#channel` placeholders with real channel mentions.
 
 The website rulebook is the official version. The #rules summary quotes it by section number;
@@ -221,12 +221,12 @@ Then the restrictions:
 A free-entry, NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to Crimson** players. Controller only, 18+. Best-of-3 series (Hardpoint, Hijack, Search & Destroy) twice a week, and it costs nothing to play.
 
 ## Get set up (2 minutes)
-**1.** Log in on the site with Discord: https://YOUR-SITE/login
+**1.** Log in on the site with Discord: https://thehellsentleague.netlify.app/login
 **2.** Finish your profile: Activision ID, platform, your rank (the higher of your peak last CoD and your current rank), and the 18+ and controller confirmations.
 **3.** Done. Your roles here update by themselves: **Free Agent** until you join a team, then your team's role and private text + voice channels.
 
 ## Find a team
-• Free agents: press **Post as free agent** on the pinned message in #free-agents. It also shows on https://YOUR-SITE/free-agents
+• Free agents: press **Post as free agent** on the pinned message in #free-agents. It also shows on https://thehellsentleague.netlify.app/free-agents
 • Captains: post what you need from **My team → Looking for players** (it shows in #teams-recruiting), invite from the site, or press **Invite to team** on a #free-agents card.
 • Players: press **I'm interested** on a #teams-recruiting card and the captains get a ping.
 • Starting a team? Create it on the site while signups are open. It's approved once you have 4 players.
@@ -234,7 +234,7 @@ A free-entry, NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to 
 ## Around the server
 📋 #team-rosters · 🏆 #standings · 📅 #match-schedule · ✅ #results · ⭐ #player-of-the-week
 🆘 #sub-board: teams short for a match. Not on a team? Press **I'm available**.
-🎮 #lf-8s: casual 8s. Press **Join queue**, wait in 🔊 8s Waiting Room, and the bot picks the teams. Then vote on the mode; the map comes from https://YOUR-SITE/maps
+🎮 #lf-8s: casual 8s. Press **Join queue**, wait in 🔊 8s Waiting Room, and the bot picks the teams. Then vote on the mode; the map comes from https://thehellsentleague.netlify.app/maps
 
 Stuck? Type `/help` in any channel.
 ```
@@ -257,8 +257,8 @@ Breaking these can mean a warning, a mute, or removal from the server and the le
 
 ```
 # League rules: the short version
-The full rulebook is the official version: https://YOUR-SITE/rules
-Every staff action is public on the audit log: https://YOUR-SITE/audit-log
+The full rulebook is the official version: https://thehellsentleague.netlify.app/rules
+Every staff action is public on the audit log: https://thehellsentleague.netlify.app/audit-log
 
 **Eligibility**
 • 18+, North America only, controller only on every platform. PC players may be asked to screen-share (2.1–2.4).
@@ -272,6 +272,12 @@ Every staff action is public on the audit log: https://YOUR-SITE/audit-log
 • A player must be on the roster 24 hours before a match to play in it (4.2).
 • Short-handed? Mark who's out on the match page and request up to 2 emergency subs who aren't on a team (4.3).
 
+```
+
+### #rules: message 2b (league rules, continued)
+
+```
+# League rules: matches
 **Matches**
 • You pick the time. Every Monday the bot opens a matchup channel with your opponent; a captain proposes a time with `/schedule` and the other captain accepts. Every match is a best-of-3: Hardpoint, Hijack, then Search & Destroy if it’s 1–1 (5.3, 8.2, 6.1–6.3).
 • Standings rank by series win %. The top 8 make a double-elimination playoff; the grand final is a best-of-5 with a bracket reset (5.4, 5.8).
@@ -288,7 +294,7 @@ Every staff action is public on the audit log: https://YOUR-SITE/audit-log
 
 ```
 # In-game rules (GAs) and lobby settings
-Full list: https://YOUR-SITE/rules (section 8) · Map pool: https://YOUR-SITE/maps
+Full list: https://thehellsentleague.netlify.app/rules (section 8) · Map pool: https://thehellsentleague.netlify.app/maps
 
 **Weapons** (nothing else is allowed) (8.4)
 • AR: HAN 86 · SMG: VEL 46
@@ -319,9 +325,9 @@ Breaking a GA costs your team the map unless the rulebook lists another penalty 
 Teams looking for a starter or a sub. The bot posts them here.
 
 **Players:** press **I'm interested** on a card. The team's captains get a ping in their team channel, and if they want you the invite comes to your DMs and your profile with Accept / Decline.
-**Captains:** post from **My team → Looking for players** on the site: https://YOUR-SITE/my-team. One post per team; edit it there. It comes down by itself once the spot is filled.
+**Captains:** post from **My team → Looking for players** on the site: https://thehellsentleague.netlify.app/my-team. One post per team; edit it there. It comes down by itself once the spot is filled.
 
-All posts are also on https://YOUR-SITE/teams-recruiting. Not seeing a fit? Press **Post as free agent** in #free-agents so captains can find you.
+All posts are also on https://thehellsentleague.netlify.app/teams-recruiting. Not seeing a fit? Press **Post as free agent** in #free-agents so captains can find you.
 ```
 
 ### #sub-board (pin this)
@@ -359,7 +365,7 @@ Bug on the site? Include the page, what you pressed, and a screenshot.
 ```
 # Player of the Week
 Every Monday at noon ET the bot posts last week's top performer: best K/D with at least 2 maps played (ties go to kills), plus two honorable mentions. Stats are entered by the league's casters and count once a match result is confirmed.
-Full season stats: https://YOUR-SITE/leaderboard
+Full season stats: https://thehellsentleague.netlify.app/leaderboard
 ```
 
 ---
