@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import UiCard from '@/components/ui/UiCard.vue'
 import EightsTierMark from './EightsTierMark.vue'
-import { IRIDESCENT_MIN_GAMES, IRIDESCENT_SPOTS, PLACEMENT_GAMES, START_RATING, TIERS, tierRange, type TierId } from '@/lib/eightsTiers'
+import { IRIDESCENT_MIN_GAMES, IRIDESCENT_SPOTS, PLACEMENT_GAMES, START_RATING, TIERS, tierById, tierRange, type TierId } from '@/lib/eightsTiers'
 
 /** The 8s skill tiers explained: each band with its Elo range and how many players are in it. */
 defineProps<{ counts: Record<TierId, number>; placing: number }>()
@@ -20,14 +20,14 @@ const gamesText = PLACEMENT_GAMES === 1 ? 'their first confirmed game' : `they'v
 
     <ol class="chamfer relative mt-4 grid grid-cols-2 gap-px overflow-hidden border border-line bg-line sm:grid-cols-4 lg:grid-cols-7">
       <li v-for="t in TIERS" :key="t.id" class="flex flex-col gap-2 bg-surface p-3" :class="t.id === 'iridescent' ? 'card-accent' : ''">
-        <EightsTierMark :tier="t" bare />
-        <span class="font-heading text-lg" :class="t.id === 'iridescent' ? 'text-accent' : 'text-text'">{{ t.name }}</span>
+        <EightsTierMark :tier="t" bare :size="40" />
+        <span class="font-heading text-lg" :style="{ color: t.color }">{{ t.name }}</span>
         <span class="tnum text-xs text-muted">{{ tierRange(t) }}</span>
         <span class="tnum text-xs text-faint">{{ counts[t.id] }} {{ counts[t.id] === 1 ? 'player' : 'players' }}</span>
       </li>
       <!-- Fills the last cell of the 2-column grid on phones (7 tiers + this = 8). -->
       <li class="flex flex-col gap-2 bg-surface p-3 sm:hidden">
-        <EightsTierMark :tier="null" bare />
+        <EightsTierMark :tier="null" bare :size="40" />
         <span class="font-heading text-lg text-muted">Unranked</span>
         <span class="text-xs text-muted">{{ PLACEMENT_GAMES === 1 ? 'No games yet' : `Under ${PLACEMENT_GAMES} games` }}</span>
         <span class="tnum text-xs text-faint">{{ placing }} {{ placing === 1 ? 'player' : 'players' }}</span>
@@ -49,7 +49,7 @@ const gamesText = PLACEMENT_GAMES === 1 ? 'their first confirmed game' : `they'v
         </dd>
       </div>
       <div>
-        <dt class="eyebrow text-accent">Iridescent</dt>
+        <dt class="eyebrow" :style="{ color: tierById('iridescent').color }">Iridescent</dt>
         <dd class="mt-1 text-muted">
           Held by the top {{ IRIDESCENT_SPOTS }} players by Elo with at least {{ IRIDESCENT_MIN_GAMES }} games. It's always someone's, and you
           have to keep winning to hold it.

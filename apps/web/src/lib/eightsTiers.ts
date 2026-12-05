@@ -16,6 +16,10 @@ export interface Tier {
   min: number | null
   /** Highest Elo in the band (null = no ceiling). */
   max: number | null
+  /** Text color for the tier name (AA on every surface, 4.8:1 or better). */
+  color: string
+  /** Light-to-dark fill for the tinted emblem (and the Iridescent name). */
+  fill: string
 }
 
 export const START_RATING = 1000
@@ -24,14 +28,24 @@ export const PLACEMENT_GAMES = 1
 export const IRIDESCENT_SPOTS = 3
 export const IRIDESCENT_MIN_GAMES = 10
 
+const shade = (light: string, mid: string, dark: string) => `linear-gradient(180deg, ${light} 0%, ${mid} 55%, ${dark} 100%)`
+
 export const TIERS: readonly Tier[] = [
-  { id: 'bronze', name: 'Bronze', level: 1, min: null, max: 799 },
-  { id: 'silver', name: 'Silver', level: 2, min: 800, max: 899 },
-  { id: 'gold', name: 'Gold', level: 3, min: 900, max: 999 },
-  { id: 'platinum', name: 'Platinum', level: 4, min: 1000, max: 1099 },
-  { id: 'diamond', name: 'Diamond', level: 5, min: 1100, max: 1199 },
-  { id: 'crimson', name: 'Crimson', level: 6, min: 1200, max: null },
-  { id: 'iridescent', name: 'Iridescent', level: 7, min: null, max: null },
+  { id: 'bronze', name: 'Bronze', level: 1, min: null, max: 799, color: '#C98A5B', fill: shade('#E8B58C', '#C98A5B', '#7A4A2A') },
+  { id: 'silver', name: 'Silver', level: 2, min: 800, max: 899, color: '#BFC5CE', fill: shade('#F4F6F8', '#BFC5CE', '#6E7580') },
+  { id: 'gold', name: 'Gold', level: 3, min: 900, max: 999, color: '#D5A945', fill: shade('#F3D98A', '#D5A945', '#8A6A1E') },
+  { id: 'platinum', name: 'Platinum', level: 4, min: 1000, max: 1099, color: '#6FD0C6', fill: shade('#C4F2EC', '#6FD0C6', '#2F7F78') },
+  { id: 'diamond', name: 'Diamond', level: 5, min: 1100, max: 1199, color: '#7DB2FF', fill: shade('#D3E5FF', '#7DB2FF', '#3A63C4') },
+  { id: 'crimson', name: 'Crimson', level: 6, min: 1200, max: null, color: '#EE5D6C', fill: shade('#FF9AA4', '#EE5D6C', '#8E1F2C') },
+  {
+    id: 'iridescent',
+    name: 'Iridescent',
+    level: 7,
+    min: null,
+    max: null,
+    color: '#D99BF0',
+    fill: 'linear-gradient(135deg, #7DE2FF 0%, #D99BF0 35%, #FFB6A0 65%, #F3D98A 100%)',
+  },
 ]
 
 const byId = new Map(TIERS.map((t) => [t.id, t]))
