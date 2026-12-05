@@ -74,7 +74,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   /** False for non-playing accounts (league staff who don't play; only an Admin can switch it). */
   const isPlayer = computed(() => profile.value?.is_player !== false)
-  // Staff-only accounts skip the player setup (Activision ID, 18+ and controller confirmations).
+  // Staff-only accounts skip the player setup (Activision ID, platform and rank).
   // A player who has set everything up (rank included) is onboarded even if their rank can't play
   // in the league yet; canPlay / rankStatus say whether it can (rules 2.8–2.9).
   const isOnboarded = computed(() => !isPlayer.value || hasFinishedSetup(profile.value))

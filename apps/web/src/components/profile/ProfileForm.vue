@@ -30,8 +30,6 @@ const form = reactive({
   activisionId: '',
   platform: '' as Platform | '',
   rank: '' as CodRank | '',
-  adult: false,
-  controller: false,
   freeAgent: true,
 })
 const touched = ref(false)
@@ -40,8 +38,6 @@ function reset(p: MyProfile) {
   form.activisionId = p.activision_id ?? ''
   form.platform = p.platform ?? ''
   form.rank = p.cod_rank ?? ''
-  form.adult = Boolean(p.age_confirmed_at)
-  form.controller = Boolean(p.controller_confirmed_at)
   form.freeAgent = p.is_free_agent
 }
 watch(() => props.profile, reset, { immediate: true })
@@ -51,8 +47,6 @@ const errors = computed(() => ({
   platform: form.platform ? null : 'Choose your platform.',
   // Staff-only accounts don't play, so they don't need a rank.
   rank: form.rank || props.profile.is_player === false ? null : 'Choose your rank.',
-  adult: form.adult ? null : 'You must be 18 or older to play in HSL.',
-  controller: form.controller ? null : 'HSL is controller only on every platform.',
 }))
 /** What the chosen rank means (an approved Iridescent exception carries over while the rank stays the same). */
 const rankNote = computed(() => {
@@ -72,14 +66,11 @@ async function submit() {
   touched.value = true
   if (!valid.value || !form.platform) return
   const p = props.profile
-  const now = new Date().toISOString() // the server replaces these with its own timestamp
   const ok = await save({
     activision_id: form.activisionId,
     platform: form.platform,
     ...(form.rank ? { cod_rank: form.rank } : {}),
     is_free_agent: props.onTeam ? p.is_free_agent : form.freeAgent,
-    ...(p.age_confirmed_at ? {} : { age_confirmed_at: now }),
-    ...(p.controller_confirmed_at ? {} : { controller_confirmed_at: now }),
   })
   if (ok) emit('saved')
 }
@@ -119,26 +110,6 @@ async function submit() {
       />
       <p v-if="rankNote" class="text-sm" :class="rankNote.ok ? 'text-win' : 'text-loss'" role="status">{{ rankNote.text }}</p>
     </div>
-
-    <fieldset class="chamfer relative flex flex-col gap-4 border border-line bg-surface-2/50 p-4 sm:p-5">
-      <legend class="eyebrow px-1 text-muted">Eligibility</legend>
-      <UiCheckbox
-        v-model="form.adult"
-        label="I am 18 or older"
-        required
-        :disabled="Boolean(profile.age_confirmed_at)"
-        :description="profile.age_confirmed_at ? 'Confirmed.' : undefined"
-        :error="show('adult')"
-      />
-      <UiCheckbox
-        v-model="form.controller"
-        label="I play with a controller"
-        required
-        :disabled="Boolean(profile.controller_confirmed_at)"
-        :description="profile.controller_confirmed_at ? 'Confirmed. HSL is controller only on every platform.' : 'HSL is controller only on every platform. PC is allowed with a controller.'"
-        :error="show('controller')"
-      />
-    </fieldset>
 
     <p v-if="profile.is_player === false" class="border border-line bg-surface-2/50 px-4 py-3 text-sm text-muted">
       This is a <strong class="text-text">staff-only account</strong>: you run the league but don't play, so you're not on the

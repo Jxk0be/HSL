@@ -1,6 +1,6 @@
 /** Home page copy. Keep league facts in step with CLAUDE.md and rules/rulebook.md. */
 export const homeContent = {
-  eyebrow: 'Call of Duty · NA · Controller · Gold to Crimson',
+  eyebrow: 'Call of Duty · NA · Gold to Crimson',
   headline: 'One league. Every map matters.',
   intro: 'Follow the standings, match results, and player performances as the HSL season unfolds.',
   status: 'Season 1 · Signups open soon',
@@ -12,7 +12,7 @@ export const homeContent = {
   ],
   /** Logged-out landing hero. */
   hero: {
-    eyebrow: 'Invite-only · NA · Controller',
+    eyebrow: 'Invite-only · NA · Free entry',
     headline: ['One league.', 'Every map matters.'],
     intro: 'Follow the standings, match results, and player performances as the HSL season unfolds.',
   },

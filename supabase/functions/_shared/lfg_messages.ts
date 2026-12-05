@@ -13,7 +13,7 @@ export interface LfgPost {
   note: string | null
 }
 
-const PLATFORM: Record<string, string> = { playstation: 'PlayStation', xbox: 'Xbox', pc: 'PC (controller)' }
+const PLATFORM: Record<string, string> = { playstation: 'PlayStation', xbox: 'Xbox', pc: 'PC' }
 
 export function lfgPostMessage(p: LfgPost, siteUrl: string): MessagePayload {
   const fields = [

@@ -5,7 +5,7 @@ export type Platform = Database['public']['Enums']['platform']
 export const PLATFORM_OPTIONS: readonly { value: Platform; label: string }[] = [
   { value: 'playstation', label: 'PlayStation' },
   { value: 'xbox', label: 'Xbox' },
-  { value: 'pc', label: 'PC (with a controller)' },
+  { value: 'pc', label: 'PC' },
 ]
 
 /** Mirrors the profiles_activision_id_format check constraint: Name#1234567, loosely. */
@@ -71,8 +71,6 @@ export const RANK_STATUS_TEXT: Record<Exclude<RankStatus, 'eligible' | 'missing'
 export interface OnboardingFields {
   activision_id: string | null
   platform: Platform | null
-  age_confirmed_at: string | null
-  controller_confirmed_at: string | null
   cod_rank: CodRank | null
   rank_exception_at: string | null
 }
@@ -80,7 +78,7 @@ export interface OnboardingFields {
 /** Every setup field filled in (rank included, whatever it is): the onboarding step is done. */
 export function hasFinishedSetup(p: OnboardingFields | null | undefined): boolean {
   if (!p) return false
-  return Boolean(p.activision_id && p.platform && p.age_confirmed_at && p.controller_confirmed_at && p.cod_rank)
+  return Boolean(p.activision_id && p.platform && p.cod_rank)
 }
 
 /** Mirrors public.is_profile_complete(): set up and with a rank that can play in the league. */

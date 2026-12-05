@@ -66,7 +66,7 @@ async function login() {
           {{ busy ? 'Opening Discord…' : 'Continue with Discord' }}
         </button>
         <p class="mt-6 text-xs leading-relaxed text-muted">
-          You must be 18 or older, play on a controller and live in North America.
+          You must live in North America and be ranked Gold to Crimson.
           <RouterLink to="/rules#2" class="link">Eligibility rules</RouterLink>.
           We use your Discord name, avatar and ID; your email stays private.
         </p>

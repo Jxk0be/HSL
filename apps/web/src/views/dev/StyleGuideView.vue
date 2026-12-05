@@ -367,7 +367,7 @@ const sgTeamCard: TeamSummary = {
             :options="[
               { value: 'playstation', label: 'PlayStation' },
               { value: 'xbox', label: 'Xbox' },
-              { value: 'pc', label: 'PC (controller)' },
+              { value: 'pc', label: 'PC' },
             ]"
           />
           <UiInput v-model="search" label="Search players" placeholder="Discord or Activision name" error="No players match that name.">
@@ -379,7 +379,7 @@ const sgTeamCard: TeamSummary = {
             </template>
           </UiInput>
           <div class="sm:col-span-3">
-            <UiCheckbox v-model="agree" label="I'm 18 or older" description="Required to play in the league." required />
+            <UiCheckbox v-model="agree" label="List me as a free agent" description="Captains can find and invite you." />
           </div>
         </div>
       </section>

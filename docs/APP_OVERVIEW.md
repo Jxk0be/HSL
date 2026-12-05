@@ -6,7 +6,7 @@ A complete description of the website and Discord bot as copied from the BIL app
 
 ## 1. What it is
 
-Hell Sent League (HSL, casually "HSL"; formerly Hell Sent League, HSL) is a free, invite-style competitive **Call of Duty: Modern Warfare 4** league for **North American, controller-only, 18+ players ranked Gold to Crimson**. Entry is free and there is no prize money.
+Hell Sent League (HSL, casually "HSL"; formerly Hell Sent League, HSL) is a free, invite-style competitive **Call of Duty: Modern Warfare 4** league for **North American players ranked Gold to Crimson**. Entry is free and there is no prize money.
 
 The product has two halves that share one database:
 
@@ -47,7 +47,7 @@ The database is built from ~64 additive, timestamp-named migrations. Generated S
 
 The rulebook (`rules/rulebook.md`, 14 sections: General, Eligibility, Teams and Rosters, Substitutes, Season Format, Scheduling and Reschedules, Match Day, Game Settings/Maps/GAs, Reporting and Stats, Disputes, Conduct and Integrity, Penalties, League Staff and Conflicts of Interest, Changes) is the source of truth. The software enforces:
 
-**Eligibility.** 18+ (confirmed at signup), controller only (PC allowed with controller; admins may ask for a live screen-share), NA only. Rank bracket Gold–Crimson: each player sets `cod_rank` (higher of previous-CoD peak and current). Iridescent players need an admin-approved exception; Top 250 and below Gold are ineligible. A profile is "complete" only with an Activision ID (`Name#1234567`, unique ignoring case), platform, 18+ and controller confirmations, and an eligible rank.
+**Eligibility.** NA only, any platform (no age or input-device requirement). Rank bracket Gold–Crimson: each player sets `cod_rank` (higher of previous-CoD peak and current). Iridescent players need an admin-approved exception; Top 250 and below Gold are ineligible. A profile is "complete" only with an Activision ID (`Name#1234567`, unique ignoring case), platform, 18+ and controller confirmations, and an eligible rank.
 
 **Season format.** One division of up to 16 teams (the league will never split; the data model still has a divisions table with the one division). Optional preseason → 8-week regular season, 2 matches/week (default Tue & Thu 9:00 PM ET, stored as season settings) → top-8 playoffs over 2 weeks (1v8, 4v5, 2v7, 3v6) → offseason. Series are best-of-3 with a fixed mode order (map 1 Hardpoint, map 2 Hijack, map 3 Search & Destroy; `game_modes.series_slot`); higher seed picks the first map, picks alternate.
 
@@ -114,7 +114,7 @@ App shell: skip link, rotating **Live banner**, a fixed **icon rail** on desktop
 
 ### Signed-in pages
 - **Dashboard** (`/dashboard`): next-match hero with the right action (check in / report / watch), a to-do list (team invites with inline accept/decline, emergency-sub requests, reschedule requests, matches to report, open disputes, profile or rank problems), team snapshot (record, standing, roster, roster changes, roster-lock countdown), my season stats, season progress and latest results. Staff-only accounts see admin queue tiles.
-- **Onboarding** (`/onboarding`) and **My Profile** (`/profile`): profile form (Activision ID, platform, rank, 18+ and controller confirmations), customization (bio, role, color, socials), free agent post, pending team invites, emergency-sub invites, "list me as a free agent" toggle.
+- **Onboarding** (`/onboarding`) and **My Profile** (`/profile`): profile form (Activision ID, platform, rank), customization (bio, role, color, socials), free agent post, pending team invites, emergency-sub invites, "list me as a free agent" toggle.
 - **My Team** (`/my-team`): create a team (name, 2–5 char tag that keeps case, logo upload ≤1 MB PNG/JPG/WebP) or manage it (including a 3:1 team banner): roster with starter/sub roles, invite search, co-captain, transfer captaincy, remove/leave, disband, description, recruiting post with interested players, preseason card, requests panel (reschedules), pending-approval/denial note.
 - **Report match** (`/report/:matchId`): the double-entry form. Per-map mode/map/score, optional screenshot upload (compressed in browser to WebP ≤1920px), a live "Series winner" summary, draft autosave, status panel showing whether the opponent has reported and which fields differ (never their values before settlement).
 

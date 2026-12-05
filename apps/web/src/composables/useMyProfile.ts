@@ -22,7 +22,7 @@ type ProfileUpdate = Pick<
   | 'calling_card'
 >
 
-/** Save the signed-in player's own profile. Confirmation timestamps are stamped by the server. */
+/** Save the signed-in player's own profile. */
 export function useMyProfile() {
   const auth = useAuthStore()
   const saving = ref(false)

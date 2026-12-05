@@ -6,6 +6,7 @@ Effective: December 3, 2026
 
 Recent changes:
 
+- **Dec 4, 2026** Removed the age and input-device requirements; section 2 rewritten (2.1–2.6).
 - **Dec 3, 2026** Rulebook adopted.
 
 ## 1. General
@@ -20,24 +21,22 @@ Recent changes:
 
 **1.5** Entry is free. There are no fees at any point in the season.
 
-<!-- TODO(owner): review the eligibility rules for HSL (age, controller only, NA only, rank bracket 2.8–2.10). -->
-
 ## 2. Eligibility
 
 > [!IMPORTANT]
-> You must be 18 or older to play in HSL, and HSL is controller only on every platform. You confirm both when you set up your profile, and you can't withdraw either confirmation. HSL is for Gold to Crimson players (2.8–2.9).
+> HSL is for players in North America ranked Gold to Crimson (2.8–2.9). Set up your player profile before you join or create a team.
 
-**2.1** Players must be 18 or older.
+**2.1** HSL is open to players in North America only.
 
-**2.2** HSL is open to players in North America only.
+**2.2** Players can play on PlayStation, Xbox or PC.
 
-**2.3** Controller only, on every platform. PC players are allowed if they play with a controller.
+**2.3** You log in with Discord. Each player uses one Discord account for HSL.
 
-**2.4** Admins may ask a PC player for a live screen-share during a match.
+**2.4** You must set up your player profile before joining or creating a team: your Activision ID, your platform and your rank (2.8).
 
-**2.5** You log in with Discord and must set up your player profile before joining or creating a team: your Activision ID, your platform, your rank (2.8), and the confirmations in 2.1 and 2.3.
+**2.5** Your Activision ID must be your real, current ID.
 
-**2.6** Your Activision ID must be your real, current ID. Each Activision ID can be registered to only one HSL account.
+**2.6** Each Activision ID can be registered to only one HSL account.
 
 **2.7** Players who are banned may not play, captain or join a team until the ban ends.
 
@@ -235,7 +234,7 @@ Recent changes:
 
 **11.1** Cheating devices and software: the team is banned for the season and the player is banned permanently.
 
-**11.2** Exploits (unintended game behaviour that gives an unfair advantage): the offending team loses the map.
+**11.2** Exploits (unintended game behavior that gives an unfair advantage): the offending team loses the map.
 
 **11.3** Conduct violations (such as harassment, hate speech or threats): suspension or ban, at the admins' discretion.
 

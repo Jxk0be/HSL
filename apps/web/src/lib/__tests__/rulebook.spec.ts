@@ -11,7 +11,7 @@ Effective: November 20, 2026
 ## 1. General
 
 > [!IMPORTANT]
-> Be 18+.
+> Be in North America.
 
 **1.1** First rule with a [link](https://example.com) and <script>alert(1)</script>.
 
@@ -47,7 +47,7 @@ describe('parseRulebook', () => {
   it('splits rules, callouts and lists', () => {
     const blocks = book.sections[0]!.blocks
     expect(blocks.map((b) => b.kind)).toEqual(['callout', 'rule', 'rule', 'callout'])
-    expect(blocks[0]).toMatchObject({ kind: 'callout', variant: 'important', text: 'Be 18+.' })
+    expect(blocks[0]).toMatchObject({ kind: 'callout', variant: 'important', text: 'Be in North America.' })
     expect(blocks[3]).toMatchObject({ kind: 'callout', variant: 'note' })
     const tiebreak = blocks[2]
     expect(tiebreak?.kind === 'rule' && tiebreak.list?.items.map((i) => i.text)).toEqual([

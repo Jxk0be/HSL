@@ -58,11 +58,9 @@ async function openPostForm(userId: string, siteUrl: string): Promise<Reply> {
       .eq('id', userId)
       .not('activision_id', 'is', null)
       .not('platform', 'is', null)
-      .not('age_confirmed_at', 'is', null)
-      .not('controller_confirmed_at', 'is', null)
       .maybeSingle()
     if (setupDone.data && typeof reason === 'string') return ephemeral(`${reason} [My profile](${siteUrl}/profile)`, 'error')
-    return ephemeral(`Finish your profile first (Activision ID, platform, rank and age): [set it up on the site](${siteUrl}/onboarding).`, 'error')
+    return ephemeral(`Finish your profile first (Activision ID, platform and rank): [set it up on the site](${siteUrl}/onboarding).`, 'error')
   }
   if (onTeam?.length) {
     return ephemeral(`You’re on a team, so you can’t post as a free agent. [My team](${siteUrl}/my-team)`, 'error')

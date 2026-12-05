@@ -33,16 +33,13 @@ describe('isProfileComplete', () => {
   const base = {
     activision_id: 'Kairo#1234567',
     platform: 'playstation' as const,
-    age_confirmed_at: '2026-01-01T00:00:00Z',
-    controller_confirmed_at: '2026-01-01T00:00:00Z',
     cod_rank: 'gold' as const,
     rank_exception_at: null,
   }
 
   it('needs every console field', () => {
     expect(isProfileComplete(base)).toBe(true)
-    expect(isProfileComplete({ ...base, controller_confirmed_at: null })).toBe(false)
-    expect(isProfileComplete({ ...base, age_confirmed_at: null })).toBe(false)
+    expect(isProfileComplete({ ...base, platform: null })).toBe(false)
     expect(isProfileComplete(null)).toBe(false)
   })
 

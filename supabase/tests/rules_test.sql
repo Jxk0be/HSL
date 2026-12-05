@@ -39,11 +39,11 @@ begin
             jsonb_build_object('provider_id', 'd-' || u, 'full_name', 'user ' || left(u::text, 8)),
             now(), now());
   end loop;
-  -- Everyone onboarded except p6 (no controller confirmation yet).
+  -- Everyone onboarded except p6 (no platform yet, and no old-style confirmation stamp).
   update public.profiles set cod_rank = 'gold', activision_id = 'p' || left(id::text, 8) || '#1234567', age_confirmed_at = now(),
                              controller_confirmed_at = now(), platform = 'playstation'
    where id = any (array[v_owner, v_admin_on_a, v_admin, v_caster, v_cap_a, v_cap_b] || v_p);
-  update public.profiles set controller_confirmed_at = null where id = v_p[6];
+  update public.profiles set platform = null, controller_confirmed_at = null where id = v_p[6];
 
   -- 1. Signing up makes you a free agent.
   if (select count(*) from public.profiles
@@ -259,7 +259,8 @@ begin
     if sqlerrm like 'FAIL%' then raise; end if;
     if sqlerrm not like 'Finish your profile%' then raise exception 'FAIL: unexpected error for incomplete join: %', sqlerrm; end if;
   end;
-  -- Completing onboarding: the server stamps the time, whatever the client sends.
+  -- Completing onboarding (platform). Old confirmation stamps stay set-once and server-stamped.
+  update public.profiles set platform = 'playstation' where id = v_p[6];
   update public.profiles set controller_confirmed_at = '2000-01-01' where id = v_p[6];
   if (select controller_confirmed_at < now() - interval '1 minute' from public.profiles where id = v_p[6]) then
     raise exception 'FAIL: client chose its own confirmation timestamp';

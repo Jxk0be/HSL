@@ -218,11 +218,11 @@ Then the restrictions:
 
 ```
 # Welcome to the Hell Sent League 🕶️
-A free-entry, NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to Crimson** players. Controller only, 18+. Best-of-3 series (Hardpoint, Hijack, Search & Destroy) twice a week, and it costs nothing to play.
+A free-entry, NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to Crimson** players. Best-of-3 series (Hardpoint, Hijack, Search & Destroy) twice a week, and it costs nothing to play.
 
 ## Get set up (2 minutes)
 **1.** Log in on the site with Discord: https://thehellsentleague.netlify.app/login
-**2.** Finish your profile: Activision ID, platform, your rank (the higher of your peak last CoD and your current rank), and the 18+ and controller confirmations.
+**2.** Finish your profile: Activision ID, platform, and your rank (the higher of your peak last CoD and your current rank).
 **3.** Done. Your roles here update by themselves: **Free Agent** until you join a team, then your team's role and private text + voice channels.
 
 ## Find a team
@@ -261,7 +261,7 @@ The full rulebook is the official version: https://thehellsentleague.netlify.app
 Every staff action is public on the audit log: https://thehellsentleague.netlify.app/audit-log
 
 **Eligibility**
-• 18+, North America only, controller only on every platform. PC players may be asked to screen-share (2.1–2.4).
+• North America only. PlayStation, Xbox or PC (2.1–2.2).
 • One account per Activision ID. Cheating devices = player banned permanently, team banned for the season (2.6, 11.1).
 • Gold to Crimson only: the higher of your peak rank last CoD and your current rank. Iridescent needs an admin-approved exception; Bronze, Silver and Top 250 can't play. 8s are open to everyone (2.8–2.10).
 

@@ -6,7 +6,7 @@ defineProps<{ platform: Platform | null }>()
 const labels: Record<Platform, { short: string; long: string }> = {
   playstation: { short: 'PS', long: 'PlayStation' },
   xbox: { short: 'XB', long: 'Xbox' },
-  pc: { short: 'PC', long: 'PC (controller)' },
+  pc: { short: 'PC', long: 'PC' },
 }
 </script>
 
