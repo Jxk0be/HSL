@@ -229,7 +229,7 @@ A free-entry, NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to 
 • Free agents: press **Post as free agent** on the pinned message in #free-agents. It also shows on https://thehellsentleague.netlify.app/free-agents
 • Captains: post what you need from **My team → Looking for players** (it shows in #teams-recruiting), invite from the site, or press **Invite to team** on a #free-agents card.
 • Players: press **I'm interested** on a #teams-recruiting card and the captains get a ping.
-• Starting a team? Create it on the site while signups are open. It's approved once you have 4 players.
+• New teams can only register while signups are open. Mid-season, join a team through an invite.
 
 ## Around the server
 📋 #team-rosters · 🏆 #standings · 📅 #match-schedule · ✅ #results · ⭐ #player-of-the-week
