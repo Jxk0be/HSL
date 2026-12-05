@@ -234,7 +234,8 @@ A free-entry, NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to 
 ## Around the server
 📋 #team-rosters · 🏆 #standings · 📅 #match-schedule · ✅ #results · ⭐ #player-of-the-week
 🆘 #sub-board: teams short for a match. Not on a team? Press **I'm available**.
-🎮 #lf-8s: casual 8s. Press **Join queue**, wait in 🔊 8s Waiting Room, and the bot picks the teams. Then vote on the mode; the map comes from https://thehellsentleague.netlify.app/maps
+⏰ Match times: every Monday the bot opens a matchup channel for each match. Captains pick a time with `/schedule` or on the match page.
+🎮 #lf-8s: casual 8s. Press **Join queue** and wait in 🔊 8s Waiting Room. At 8 players everyone votes on the mode and how teams are made (balanced by Elo, random or a captains' draft), then the bot moves you into your team's voice channel.
 
 Stuck? Type `/help` in any channel.
 ```
