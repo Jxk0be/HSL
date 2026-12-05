@@ -1,3 +1,5 @@
+import { CARD_RATIO } from './callingCardArt'
+
 /**
  * Shrinks an image in the browser before upload: longest side at most `maxSide` px, re-encoded as
  * WebP (JPEG where the browser can't encode WebP). Scoreboards stay readable at 1920px and drop
@@ -27,3 +29,63 @@ export async function compressImage(file: File, maxSide = 1920, quality = 0.85):
 }
 
 export const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
+
+/**
+ * Calling card sizes (15:4, like the SVG cards' 600×160 viewBox). The large file covers the widest
+ * place a card shows (the full-bleed player page hero, 1280–1920 CSS px under a dark wash) and the
+ * card frame on retina screens; the small one is for list rows, the account menu and phones at 1×–2×.
+ * Both are WebP at q 0.82: about 120–250 KB and 35–70 KB for photo-like art.
+ */
+export const CARD_SIZES = { large: { width: 1920, height: 512 }, small: { width: 960, height: 256 } } as const
+
+async function encodeCanvas(canvas: HTMLCanvasElement, quality: number): Promise<{ blob: Blob; ext: string }> {
+  const encode = (type: string) => new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, type, quality))
+  const webp = await encode('image/webp')
+  if (webp && webp.type === 'image/webp') return { blob: webp, ext: 'webp' }
+  const jpeg = await encode('image/jpeg')
+  if (!jpeg) throw new Error('Could not encode the image')
+  return { blob: jpeg, ext: 'jpg' }
+}
+
+/** The 15:4 crop of a `w`×`h` image, centered, with `focusY` (0 top … 1 bottom) for tall images. */
+export function bannerCrop(w: number, h: number, focusY = 0.5): { sx: number; sy: number; sw: number; sh: number } {
+  if (w / h > CARD_RATIO) {
+    const sw = Math.round(h * CARD_RATIO)
+    return { sx: Math.round((w - sw) / 2), sy: 0, sw, sh: h }
+  }
+  const sh = Math.round(w / CARD_RATIO)
+  const f = Math.min(1, Math.max(0, focusY))
+  return { sx: 0, sy: Math.round((h - sh) * f), sw: w, sh }
+}
+
+/**
+ * Turns an upload into a calling card: crops it to 15:4 (centered; `focusY` picks the band of a tall
+ * image), then renders the large and small WebP files. Never upscales past the source; `soft` is true
+ * when the source crop is narrower than the large size, so the form can warn about blur.
+ */
+export async function renderCallingCard(
+  file: File,
+  focusY = 0.5,
+): Promise<{ large: { blob: Blob; ext: string }; small: { blob: Blob; ext: string }; soft: boolean }> {
+  const bitmap = await createImageBitmap(file)
+  const crop = bannerCrop(bitmap.width, bitmap.height, focusY)
+  const draw = (maxWidth: number) => {
+    const width = Math.min(maxWidth, crop.sw)
+    const height = Math.round(width / CARD_RATIO)
+    const canvas = document.createElement('canvas')
+    canvas.width = width
+    canvas.height = height
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Canvas is not available')
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(bitmap, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height)
+    return canvas
+  }
+  try {
+    const large = await encodeCanvas(draw(CARD_SIZES.large.width), 0.82)
+    const small = await encodeCanvas(draw(CARD_SIZES.small.width), 0.8)
+    return { large, small, soft: crop.sw < CARD_SIZES.large.width }
+  } finally {
+    bitmap.close()
+  }
+}

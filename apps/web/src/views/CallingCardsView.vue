@@ -5,22 +5,28 @@ import CallingCard from '@/components/cards/CallingCard.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
-import { callingCardById, callingCards, rarityLabel, type CallingCardId, type CallingCardRarity } from '@/config/callingCards'
+import { rarityLabel, type CallingCardRarity } from '@/config/callingCards'
+import { useCallingCards } from '@/composables/useCallingCards'
 import { useMyProfile } from '@/composables/useMyProfile'
+import { useReady } from '@/composables/useReady'
+import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
 const toast = useToast()
 const { save } = useMyProfile()
+// Uploaded cards (Control center) first, newest first; then the built-in designs.
+const { pickable, resolve, loading } = useCallingCards()
+const ready = useReady(() => loading.value)
 
 type Filter = 'all' | CallingCardRarity
 const filter = ref<Filter>('all')
 const tabs = computed(() => [
-  { value: 'all', label: `All ${callingCards.length}` },
+  { value: 'all', label: `All ${pickable.value.length}` },
   ...(['legendary', 'epic', 'rare', 'common'] as const).map((r) => ({ value: r, label: rarityLabel[r] })),
 ])
-const shown = computed(() => callingCards.filter((c) => filter.value === 'all' || c.rarity === filter.value))
+const shown = computed(() => pickable.value.filter((c) => filter.value === 'all' || c.rarity === filter.value))
 
 const rarityBadge: Record<CallingCardRarity, 'accent' | 'win' | 'outline' | 'neutral'> = {
   legendary: 'accent',
@@ -29,16 +35,17 @@ const rarityBadge: Record<CallingCardRarity, 'accent' | 'win' | 'outline' | 'neu
   common: 'neutral',
 }
 
-const equipped = computed(() => callingCardById(auth.profile?.calling_card))
+const equipped = computed(() => resolve(auth.profile?.calling_card))
 /** The card being saved, so only its button spins. */
-const busy = ref<CallingCardId | 'none' | null>(null)
+const busy = ref<string | null>(null)
 
-async function equip(id: CallingCardId | null) {
+async function equip(id: string | null) {
   busy.value = id ?? 'none'
   const ok = await save({ calling_card: id })
   busy.value = null
-  if (!ok) return toast.error('Could not save your calling card. Try again.')
-  toast.success(id ? `${callingCardById(id)?.name} equipped. It shows on your player page.` : 'Calling card removed.')
+  // An uploaded card can be deactivated or deleted while the page is open; the database refuses it then.
+  if (!ok) return toast.error('Could not save your calling card. It may no longer be available; refresh and try again.')
+  toast.success(id ? `${resolve(id)?.name} equipped. It shows on your player page.` : 'Calling card removed.')
 }
 </script>
 
@@ -57,21 +64,26 @@ async function equip(id: CallingCardId | null) {
       <section aria-labelledby="equipped-title" class="flex flex-col gap-3">
         <h2 id="equipped-title" class="eyebrow-line text-faint">Equipped</h2>
         <div v-if="equipped" class="flex flex-col gap-3 lg:max-w-[calc(50%-0.75rem)]">
-          <CallingCard :card="equipped.id" :label="equipped.name" :name="auth.displayName" :tag="auth.team?.tag" />
+          <CallingCard :card="equipped.id" :image="equipped.image" :label="equipped.name" :name="auth.displayName" :tag="auth.team?.tag" />
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <p class="font-heading text-lg">{{ equipped.name }}</p>
+            <p class="font-heading text-lg">
+              {{ equipped.name }}
+              <span v-if="!equipped.active" class="ml-1 align-middle text-xs font-normal text-muted normal-case">(retired: you keep it, but it's no longer in the list)</span>
+            </p>
             <UiButton size="sm" variant="ghost" :loading="busy === 'none'" :disabled="busy !== null" @click="equip(null)">Remove</UiButton>
           </div>
         </div>
         <p v-else class="text-sm text-muted">Nothing equipped yet. Pick a card below.</p>
       </section>
 
+      <UiLoadGate :ready="ready" variant="cards">
       <UiTabs v-model="filter" :tabs="tabs" label="Filter by rarity" variant="pill">
         <ul class="grid grid-cols-1 gap-6 pt-2 lg:grid-cols-2">
           <li v-for="c in shown" :key="c.id" class="flex flex-col gap-3">
             <div class="relative">
               <CallingCard
                 :card="c.id"
+                :image="c.image"
                 :label="c.name"
                 :name="auth.displayName"
                 :tag="auth.team?.tag"
@@ -84,7 +96,7 @@ async function equip(id: CallingCardId | null) {
                   {{ c.name }}
                   <UiBadge :variant="rarityBadge[c.rarity]">{{ rarityLabel[c.rarity] }}</UiBadge>
                 </h3>
-                <p class="text-sm text-muted">{{ c.description }}</p>
+                <p v-if="c.description" class="text-sm text-muted">{{ c.description }}</p>
               </div>
               <UiButton v-if="equipped?.id === c.id" size="sm" variant="secondary" disabled>Equipped</UiButton>
               <UiButton v-else size="sm" :loading="busy === c.id" :disabled="busy !== null" @click="equip(c.id)">
@@ -94,6 +106,7 @@ async function equip(id: CallingCardId | null) {
           </li>
         </ul>
       </UiTabs>
+      </UiLoadGate>
     </div>
   </div>
 </template>

@@ -1,15 +1,26 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, useId, useTemplateRef } from 'vue'
+import { useElementSize } from '@vueuse/core'
 import emblemUrl from '@/assets/brand/emblem-192.webp'
 import { mulberry32 } from '@/lib/schedule'
-import type { CallingCardId } from '@/config/callingCards'
+import { cardArtLayout, type CardImage } from '@/lib/callingCardArt'
 
 /**
- * A calling card: a 15:4 SVG banner (viewBox 600 × 160) with the player's name over it.
- * Each design is drawn here; motion is subtle and stops under prefers-reduced-motion.
+ * A calling card: a 15:4 banner (SVG viewBox 600 × 160, or an uploaded image) with the player's
+ * name over it. Each SVG design is drawn here; motion is subtle and stops under
+ * prefers-reduced-motion. Uploaded cards pass `image` (1920×512 + 960×256 WebP).
+ *
+ * As a backdrop the art covers its parent while the parent is roughly banner-shaped; in a tall
+ * parent (a stacked hero or podium entry on a phone) it sits as a 15:4 banner across the top and
+ * fades out, instead of being zoomed in to fill the height (see lib/callingCardArt.ts).
  */
 const props = defineProps<{
-  card: CallingCardId
+  /** A built-in id (config/callingCards.ts); ignored when `image` is set. */
+  card: string
+  /** An uploaded card's files. */
+  image?: CardImage | null
+  /** CSS object-position for `image` (the Control center's crop preview). */
+  imagePosition?: string
   /** Shown bottom-left, like an in-game card. */
   name?: string | null
   /** Team tag or another short label next to the name. */
@@ -21,6 +32,10 @@ const props = defineProps<{
   /** No motion (long lists, so a page of rows stays cheap). */
   still?: boolean
 }>()
+
+const root = useTemplateRef<HTMLElement>('root')
+const { width, height } = useElementSize(root)
+const layout = computed(() => cardArtLayout(width.value, height.value, !!props.backdrop))
 
 const uid = useId()
 const id = (s: string) => `${uid}-${s}`
@@ -142,13 +157,39 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
 
 <template>
   <div
+    ref="root"
     class="cc overflow-hidden bg-[#0b0b0d]"
     :class="[backdrop ? 'pointer-events-none absolute inset-0' : '@container chamfer relative aspect-[15/4] w-full border border-line', still ? 'cc-still' : '']"
     :role="backdrop ? undefined : 'img'"
     :aria-label="backdrop ? undefined : ariaLabel"
     :aria-hidden="backdrop ? 'true' : undefined"
   >
-    <svg viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 size-full" aria-hidden="true">
+    <!-- Tall parent: a soft, blurred copy of the image fills the space under the banner. -->
+    <img
+      v-if="image && layout.mode === 'banner'"
+      :src="image.small"
+      alt=""
+      aria-hidden="true"
+      decoding="async"
+      loading="lazy"
+      draggable="false"
+      class="absolute inset-0 size-full scale-125 object-cover opacity-30 blur-2xl"
+    />
+    <div :class="layout.mode === 'banner' ? 'cc-banner absolute inset-x-0 top-0 aspect-[15/4]' : 'absolute inset-0'">
+    <img
+      v-if="image && layout.drawWidth > 0"
+      :src="still ? image.small : image.src"
+      :srcset="still ? undefined : `${image.small} 960w, ${image.src} 1920w`"
+      :sizes="still ? undefined : `${layout.drawWidth}px`"
+      alt=""
+      aria-hidden="true"
+      decoding="async"
+      loading="lazy"
+      draggable="false"
+      class="absolute inset-0 size-full object-cover object-center"
+      :style="imagePosition ? { objectPosition: imagePosition } : undefined"
+    />
+    <svg v-else-if="!image" viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 size-full" aria-hidden="true">
       <defs>
         <pattern :id="id('scan')" width="4" height="4" patternUnits="userSpaceOnUse">
           <rect width="4" height="1" fill="#fff" opacity="0.05" />
@@ -441,6 +482,7 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
         <path d="M600 0 V160 H540 L600 100Z" fill="var(--cc-gold)" opacity="0.7" />
       </g>
     </svg>
+    </div>
 
     <!-- Name plate: readable on every design -->
     <div v-if="!backdrop" class="pointer-events-none absolute inset-0 bg-gradient-to-r from-black/75 via-black/25 to-transparent" aria-hidden="true" />
@@ -457,6 +499,9 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
 <style scoped>
 .cc {
   --cc-gold: #d5a945;
+}
+.cc-banner {
+  mask-image: linear-gradient(to bottom, #000 55%, transparent);
 }
 .cc-pulse {
   animation: cc-pulse 3s ease-in-out infinite;

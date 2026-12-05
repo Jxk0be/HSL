@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import CardBackdrop from '@/components/cards/CardBackdrop.vue'
 import CallingCard from '@/components/cards/CallingCard.vue'
-import { callingCardById } from '@/config/callingCards'
+import { resolveCallingCard } from '@/composables/useCallingCards'
 import { computed } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import ProfileForm from '@/components/profile/ProfileForm.vue'
@@ -49,7 +49,7 @@ const roleLabel = computed(() => {
   if (t.isCoCaptain) return 'Co-captain'
   return t.role === 'starter' ? 'Starter' : 'Sub'
 })
-const equippedCard = computed(() => callingCardById(auth.profile?.calling_card))
+const equippedCard = computed(() => resolveCallingCard(auth.profile?.calling_card))
 </script>
 
 <template>
@@ -142,6 +142,7 @@ const equippedCard = computed(() => callingCardById(auth.profile?.calling_card))
           <CallingCard
             v-if="equippedCard"
             :card="equippedCard.id"
+            :image="equippedCard.image"
             :label="equippedCard.name"
             :name="auth.displayName"
             :tag="auth.team?.tag"

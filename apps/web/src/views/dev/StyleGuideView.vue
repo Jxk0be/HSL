@@ -37,6 +37,8 @@ import type { DeskRow } from '@/lib/schedulingDesk'
 import type { StatPlayerOption } from '@/composables/useCaster'
 import type { StatLine } from '@/lib/casterStats'
 import { callingCards } from '@/config/callingCards'
+import sgCardLarge from '@/assets/maps/reactor.webp'
+import sgCardSmall from '@/assets/maps/reactor-sm.webp'
 import type { MatchCardData } from '@/composables/useMatches'
 import type { StandingRow } from '@/composables/useStats'
 import type { BracketMatchIn } from '@/lib/bracket'
@@ -127,6 +129,14 @@ const sgStatLines = ref<StatLine[]>([
   { key: '', name: '', kills: null, deaths: null },
   { key: '', name: '', kills: null, deaths: null },
 ])
+// Uploaded calling card sample (bundled map art stands in for a 1920×512 + 960×256 upload).
+const sgCardImage = { src: sgCardLarge, small: sgCardSmall }
+const sgBackdropShapes = [
+  { label: 'list row (still)', cls: 'flex h-11 max-w-80 items-center px-3', still: true },
+  { label: 'profile card', cls: 'flex h-20 items-center p-3', still: false },
+  { label: 'podium entry', cls: 'flex h-44 items-end p-5 sm:max-w-80', still: false },
+  { label: 'hero', cls: 'flex min-h-72 items-end p-6', still: false },
+]
 const sgTeams = [
   { id: 't1', name: 'Seraphs', tag: 'SRPH', logoUrl: null },
   { id: 't2', name: 'Gatekeepers', tag: 'GATE', logoUrl: null },
@@ -486,6 +496,18 @@ const sgTeamCard: TeamSummary = {
         </div>
         <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <CallingCard v-for="c in callingCards" :key="c.id" :card="c.id" name="Kairo" tag="SRPH" :label="c.name" />
+        </div>
+        <!-- An uploaded (image) card in the frame and as a backdrop in the shapes pages use:
+             a list row, a profile card, a podium entry and a hero (tall on phones → top banner). -->
+        <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" data-sg="image-cards">
+          <CallingCard card="sample" :image="sgCardImage" name="Kairo" tag="SRPH" label="Uploaded card" />
+          <div class="flex flex-col gap-3">
+            <div v-for="(shape, i) in sgBackdropShapes" :key="i" class="relative isolate overflow-hidden border border-line" :class="shape.cls">
+              <CallingCard card="sample" :image="sgCardImage" backdrop :still="shape.still" class="-z-10" />
+              <div class="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-r from-black/85 via-black/55 to-black/15" aria-hidden="true" />
+              <p class="text-sm"><span class="font-heading text-lg">Kairo</span> <span class="text-muted">· {{ shape.label }}</span></p>
+            </div>
+          </div>
         </div>
       </section>
 
