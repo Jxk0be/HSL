@@ -293,7 +293,7 @@ begin
 
   ---------------------------------------------------------------- Leaderboard by win %
   select ranked into v_failed from public.eights_leaderboard(100) where user_id = p[1];
-  if v_failed is distinct from false then raise exception 'FAIL: 1 game should not be ranked'; end if;
+  if v_failed is distinct from true then raise exception 'FAIL: 1 game should be ranked'; end if;
   v_checks := v_checks + 1;
   -- 4 more games: p1–p4 win 3 of them, p5–p8 win 1. Everyone has 5.
   for i in 1..4 loop
@@ -321,7 +321,7 @@ begin
   reset role;
   if not exists (select 1 from jsonb_array_elements(r->'leaderboard') l
                   where l->>'user_id' = p[1]::text and (l->>'ranked')::boolean and (l->>'rating')::int > 0)
-     or (r->>'min_games')::int <> 5 or r::text ~ 'discord_id' then
+     or (r->>'min_games')::int <> 1 or r::text ~ 'discord_id' then
     raise exception 'FAIL: public state leaderboard';
   end if;
   v_checks := v_checks + 1;

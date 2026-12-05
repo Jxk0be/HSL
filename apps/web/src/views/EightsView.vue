@@ -18,7 +18,8 @@ const ready = useReady(() => loading.value)
 const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
 const ranked = computed(() => (state.value?.leaderboard ?? []).filter((l) => l.ranked))
 const unranked = computed(() => (state.value?.leaderboard ?? []).filter((l) => !l.ranked))
-const minGames = computed(() => state.value?.min_games ?? 5)
+const minGames = computed(() => state.value?.min_games ?? 1)
+const gamesText = computed(() => `${minGames.value} confirmed ${minGames.value === 1 ? 'game' : 'games'}`)
 
 const statusLabel = (m: EightsMatch) => (m.status === 'voting' ? 'Team & mode vote' : m.status === 'drafting' ? 'Captains draft' : 'Live')
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '±0')
@@ -139,9 +140,9 @@ const side = (m: EightsMatch, t: 'a' | 'b') => ({
           <!-- Leaderboard -->
           <UiCard accent="neutral" as="section" aria-labelledby="lb8-title">
             <h2 id="lb8-title" class="eyebrow-line text-faint">Leaderboard</h2>
-            <p class="mt-2 text-xs text-muted">Ranked by win %, then Elo. {{ minGames }} confirmed games to be ranked.</p>
+            <p class="mt-2 text-xs text-muted">Ranked by win %, then Elo. {{ gamesText }} to be ranked.</p>
             <p v-if="!state.leaderboard.length" class="mt-3 text-sm text-muted">No confirmed matches yet.</p>
-            <p v-else-if="!ranked.length" class="mt-3 text-sm text-muted">Nobody has played {{ minGames }} games yet.</p>
+            <p v-else-if="!ranked.length" class="mt-3 text-sm text-muted">Nobody has played {{ minGames === 1 ? 'a confirmed game' : `${minGames} games` }} yet.</p>
             <table v-else class="mt-3 w-full text-sm">
               <caption class="sr-only">8s leaderboard: win percentage, then Elo</caption>
               <thead>

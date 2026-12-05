@@ -19,7 +19,7 @@ export const REPORTS_PER_TEAM = 2
 /** Players (of 8) who must press Request cancel to cancel a match. */
 export const CANCEL_VOTES = 5
 /** Confirmed games before a player is ranked on the leaderboard (SQL eights_min_games). */
-export const MIN_GAMES = 5
+export const MIN_GAMES = 1
 /** Seconds a captain has for each pick (SQL eights_pick_seconds). */
 export const PICK_SECONDS = 30
 /** Ranked rows shown by /8s leaderboard. */
@@ -383,7 +383,7 @@ export function leaderboardEmbed(rows: LeaderboardRow[]): MessagePayload {
       halEmbed({
         title: '8s leaderboard',
         description: rows.length
-          ? `Ranked by win %, then Elo. You need ${MIN_GAMES} confirmed games to be ranked.\n\n` +
+          ? `Ranked by win %, then Elo. You need ${MIN_GAMES} confirmed ${MIN_GAMES === 1 ? 'game' : 'games'} to be ranked.\n\n` +
             (lines.join('\n') || 'Nobody has played enough games yet.') +
             notYet
           : 'No confirmed 8s matches yet.',
