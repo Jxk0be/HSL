@@ -23,10 +23,10 @@ describe('8s skill tiers', () => {
     expect(TIERS.map(tierRange)).toEqual(['Under 800', '800–899', '900–999', '1000–1099', '1100–1199', '1200+', 'Top 3 · 10+ games'])
   })
 
-  it('keeps players in placements until 3 games', () => {
+  it('gives a tier after the first game', () => {
     const none = new Set<string>()
-    expect(tierFor(p('a', 1300, 2), none)).toBeNull()
-    expect(tierFor(p('a', 1300, 3), none)?.id).toBe('crimson')
+    expect(tierFor(p('a', 1300, 0), none)).toBeNull()
+    expect(tierFor(p('a', 1300, 1), none)?.id).toBe('crimson')
   })
 
   it('gives Iridescent to the top 3 by Elo with 10+ games', () => {
@@ -38,7 +38,7 @@ describe('8s skill tiers', () => {
   })
 
   it('counts players per tier and in placements', () => {
-    const { tiers, counts, placing } = assignTiers([p('a', 1072, 3), p('b', 905, 4), p('c', 1023, 1)])
+    const { tiers, counts, placing } = assignTiers([p('a', 1072, 3), p('b', 905, 4), p('c', 1023, 0)])
     expect(tiers.get('a')).toEqual(tierById('platinum'))
     expect(tiers.get('c')).toBeNull()
     expect(counts.platinum).toBe(1)

@@ -5,6 +5,8 @@ import { IRIDESCENT_MIN_GAMES, IRIDESCENT_SPOTS, PLACEMENT_GAMES, START_RATING, 
 
 /** The 8s skill tiers explained: each band with its Elo range and how many players are in it. */
 defineProps<{ counts: Record<TierId, number>; placing: number }>()
+
+const gamesText = PLACEMENT_GAMES === 1 ? 'their first confirmed game' : `they've played ${PLACEMENT_GAMES} confirmed games`
 </script>
 
 <template>
@@ -12,7 +14,7 @@ defineProps<{ counts: Record<TierId, number>; placing: number }>()
     <h2 id="tiers8-title" class="eyebrow-line text-faint">Skill tiers</h2>
     <p class="mt-2 max-w-3xl text-sm text-muted">
       Your 8s tier comes from your Elo. Everyone starts at <span class="tnum text-text">{{ START_RATING }}</span> (Platinum) and shows as
-      Unranked until they've played {{ PLACEMENT_GAMES }} confirmed games<span v-if="placing" class="hidden sm:inline">
+      Unranked until {{ gamesText }}<span v-if="placing" class="hidden sm:inline">
       ({{ placing }} {{ placing === 1 ? 'player is' : 'players are' }} still unranked)</span>.
     </p>
 
@@ -27,7 +29,7 @@ defineProps<{ counts: Record<TierId, number>; placing: number }>()
       <li class="flex flex-col gap-2 bg-surface p-3 sm:hidden">
         <EightsTierMark :tier="null" bare />
         <span class="font-heading text-lg text-muted">Unranked</span>
-        <span class="text-xs text-muted">Under {{ PLACEMENT_GAMES }} games</span>
+        <span class="text-xs text-muted">{{ PLACEMENT_GAMES === 1 ? 'No games yet' : `Under ${PLACEMENT_GAMES} games` }}</span>
         <span class="tnum text-xs text-faint">{{ placing }} {{ placing === 1 ? 'player' : 'players' }}</span>
       </li>
     </ol>

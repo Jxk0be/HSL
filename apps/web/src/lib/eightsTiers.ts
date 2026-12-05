@@ -19,7 +19,8 @@ export interface Tier {
 }
 
 export const START_RATING = 1000
-export const PLACEMENT_GAMES = 3
+/** Matches the leaderboard's 1-game rule (owner decision, Dec 5, 2026: tier after the first game). */
+export const PLACEMENT_GAMES = 1
 export const IRIDESCENT_SPOTS = 3
 export const IRIDESCENT_MIN_GAMES = 10
 
