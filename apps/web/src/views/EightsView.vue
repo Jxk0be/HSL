@@ -10,6 +10,9 @@ import { useReady } from '@/composables/useReady'
 import DiscordGlyph from '@/components/brand/DiscordGlyph.vue'
 import { TEAM_METHOD_LABELS, useEights, type EightsMatch } from '@/composables/useEights'
 import { formatLocalTime } from '@/lib/time'
+import { assignTiers } from '@/lib/eightsTiers'
+import EightsTierMark from '@/components/eights/EightsTierMark.vue'
+import EightsTiersPanel from '@/components/eights/EightsTiersPanel.vue'
 import { site } from '@/config/site'
 
 const { state, loading, error } = useEights()
@@ -19,6 +22,8 @@ const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
 const ranked = computed(() => (state.value?.leaderboard ?? []).filter((l) => l.ranked))
 const unranked = computed(() => (state.value?.leaderboard ?? []).filter((l) => !l.ranked))
 const minGames = computed(() => state.value?.min_games ?? 1)
+const tiers = computed(() => assignTiers(state.value?.leaderboard ?? []))
+const tierOf = (userId: string) => tiers.value.tiers.get(userId) ?? null
 const gamesText = computed(() => `${minGames.value} confirmed ${minGames.value === 1 ? 'game' : 'games'}`)
 
 const statusLabel = (m: EightsMatch) => (m.status === 'voting' ? 'Team & mode vote' : m.status === 'drafting' ? 'Captains draft' : 'Live')
@@ -157,7 +162,10 @@ const side = (m: EightsMatch, t: 'a' | 'b') => ({
               <tbody>
                 <tr v-for="(l, i) in ranked" :key="l.user_id" class="border-b border-line last:border-b-0">
                   <td class="tnum py-2 font-heading" :class="i === 0 ? 'text-text' : 'text-faint'">{{ i + 1 }}</td>
-                  <td class="max-w-0 truncate py-2"><RouterLink :to="`/players/${l.user_id}`" class="link-hover">{{ l.name }}</RouterLink></td>
+                  <td class="max-w-0 py-2">
+                    <RouterLink :to="`/players/${l.user_id}`" class="link-hover block truncate">{{ l.name }}</RouterLink>
+                    <EightsTierMark :tier="tierOf(l.user_id)" class="mt-0.5" />
+                  </td>
                   <td class="tnum py-2 text-right font-semibold text-text">{{ l.rating }}</td>
                   <td class="tnum py-2 pl-2 text-right">{{ l.win_pct }}%</td>
                   <td class="tnum py-2 pl-2 text-right text-muted">{{ l.wins }}–{{ l.losses }}</td>
@@ -168,13 +176,18 @@ const side = (m: EightsMatch, t: 'a' | 'b') => ({
               <summary class="ring-focus cursor-pointer text-muted">Not ranked yet ({{ unranked.length }})</summary>
               <ul class="mt-2 flex flex-col gap-1">
                 <li v-for="l in unranked" :key="l.user_id" class="flex justify-between gap-2">
-                  <RouterLink :to="`/players/${l.user_id}`" class="link-hover min-w-0 truncate">{{ l.name }}</RouterLink>
+                  <span class="flex min-w-0 items-center gap-2">
+                    <EightsTierMark :tier="tierOf(l.user_id)" bare />
+                    <RouterLink :to="`/players/${l.user_id}`" class="link-hover min-w-0 truncate">{{ l.name }}</RouterLink>
+                  </span>
                   <span class="tnum shrink-0 text-faint">{{ l.wins }}–{{ l.losses }} · {{ l.rating }}</span>
                 </li>
               </ul>
             </details>
           </UiCard>
         </div>
+
+        <EightsTiersPanel :counts="tiers.counts" :placing="tiers.placing" />
       </template>
     </div>
   </div>
