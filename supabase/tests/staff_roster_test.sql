@@ -1,5 +1,5 @@
 -- Staff roster control (rolled back; expect: ERROR: ALL TESTS PASSED (n checks)).
--- Approved teams can't disband; Staff add players without using roster changes, remove the captain
+-- Approved teams can't disband; Staff add players (no invite), remove the captain
 -- (co-captain takes over, else no captain), refill a captainless team; recusal; players can't.
 do $test$
 declare
@@ -54,7 +54,7 @@ begin
   reset role;
   v_checks := v_checks + 3;
 
-  -- 3. Staff add a free agent although the team has no roster changes left; still 3 used.
+  -- 3. Staff add a free agent; the old roster-change counter isn't touched.
   perform set_config('request.jwt.claims', json_build_object('sub', st, 'role', 'authenticated')::text, true);
   set local role authenticated;
   perform public.admin_add_player(v_team, fa);
@@ -109,16 +109,16 @@ begin
   reset role;
   v_checks := v_checks + 1;
 
-  -- 8. A captain removing a player still uses a roster change (none left here).
+  -- 8. No roster-change limit (owner decision, Dec 5, 2026): the captain drops a player even with
+  -- the old counter at its old max, and nothing is counted.
   perform set_config('request.jwt.claims', json_build_object('sub', p3, 'role', 'authenticated')::text, true);
   set local role authenticated;
-  begin
-    perform public.remove_player(v_team, fa);
-    raise exception 'FAIL: captain drop ignored the roster-change limit';
-  exception when raise_exception then
-    if sqlerrm not like 'No roster changes left%' then raise; end if;
-  end;
+  perform public.remove_player(v_team, fa);
   reset role;
+  if exists (select 1 from public.team_members where team_id = v_team and user_id = fa and left_at is null)
+     or (select roster_changes_used from public.teams where id = v_team) <> 3 then
+    raise exception 'FAIL: captain drop with no limit';
+  end if;
   v_checks := v_checks + 2;
 
   raise exception 'ALL TESTS PASSED (% checks)', v_checks;

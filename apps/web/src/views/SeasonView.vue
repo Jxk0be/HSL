@@ -103,7 +103,6 @@ const settings = computed(() => {
       : ['Match nights', `${s.match_nights.map((n) => nightNames[n] ?? n).join(' & ')} · ${to12h(s.match_time)}`],
     ['Regular season', `${s.regular_weeks} weeks`],
     ['Playoffs', `Top ${s.playoff_teams}`],
-    ['Roster changes', `${s.max_roster_changes} per team`],
     ['Entry', 'Free'],
   ] as const
 })

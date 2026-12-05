@@ -24,7 +24,6 @@ const season: AnnouncementSeason = {
   matchTime: '21:00:00',
   timezone: 'America/New_York',
   rosterLockAt: '2027-03-15T03:59:00Z',
-  maxRosterChanges: 3,
   maxStarters: 4,
   maxSubs: 3,
   prize: '$250 to the champions',
@@ -37,13 +36,13 @@ Deno.test('dates come from the season settings', () => {
   assertEquals(eventTime('roster_lock', { ...season, rosterLockAt: null }), null)
 })
 
-Deno.test('countdown text says the days left, match nights and the roster change rule', () => {
+Deno.test('countdown text says the days left, match nights and that adds and drops have no limit', () => {
   const now = new Date('2027-01-25T05:00:00Z') // 7 days before
   const a = buildAnnouncement('season_countdown', season, now, SITE)
   const e = a.payload!.embeds![0]!
   assertEquals(e.title, 'Season 1 starts in 7 days')
   assertEquals(e.description!.includes('Tuesday and Thursday at 9:00 PM ET'), true)
-  assertEquals(e.description!.includes('**3 roster changes**'), true)
+  assertEquals(e.description!.includes('no limit until the roster lock'), true)
   assertEquals(buildAnnouncement('season_countdown', season, new Date('2027-01-31T06:00:00Z'), SITE).payload!.embeds![0]!.title, 'Season 1 starts tomorrow')
   // Team-scheduled seasons explain the weekly deadline instead of match nights.
   const teams = buildAnnouncement('season_countdown', { ...season, teamScheduling: true, playByTime: '19:00:00' }, now, SITE).payload!.embeds![0]!
@@ -69,7 +68,7 @@ Deno.test('automatic posts fire once in their window, never stale', () => {
   assertEquals(dueOffsets('season_countdown', at, new Date('2027-01-25T06:00:00Z')), [7])
   assertEquals(dueOffsets('season_countdown', at, new Date('2027-01-26T06:00:00Z')), []) // 7-day window passed
   assertEquals(dueOffsets('season_countdown', at, new Date('2027-01-31T05:30:00Z')), [1])
-  assertEquals(dueOffsets('roster_changes', at, new Date('2027-02-01T06:00:00Z')), [0])
+  assertEquals(dueOffsets('signups_open', at, new Date('2027-02-01T06:00:00Z')), [0])
   assertEquals(daysUntil(at, new Date('2027-01-31T06:00:00Z')), 1)
 })
 

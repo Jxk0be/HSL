@@ -62,7 +62,6 @@ const locked = computed(() => {
   const at = rules.value?.roster_lock_at
   return Boolean(at && new Date(at).getTime() <= Date.now())
 })
-const changesCount = computed(() => rules.value?.status === 'regular' || rules.value?.status === 'playoffs')
 
 // Create team
 const createError = ref<string | null>(null)
@@ -229,7 +228,7 @@ const lockDate = computed(() =>
 
         <TeamDiscordAlert :status="discordStatus" :roster="team.roster" :can-manage="canManage" />
 
-        <dl class="chamfer relative grid grid-cols-2 overflow-hidden border border-line bg-line sm:grid-cols-4" style="gap: 1px">
+        <dl class="chamfer relative grid grid-cols-1 overflow-hidden border border-line bg-line sm:grid-cols-3" style="gap: 1px">
           <div class="bg-surface p-4">
             <dt class="eyebrow text-muted">Roster</dt>
             <dd class="tnum mt-1 font-heading text-2xl">{{ counts.total }} <span class="text-base text-muted">of {{ rules?.max_roster }}</span></dd>
@@ -241,10 +240,6 @@ const lockDate = computed(() =>
             </dd>
           </div>
           <div class="bg-surface p-4">
-            <dt class="eyebrow text-muted">Roster changes used</dt>
-            <dd class="tnum mt-1 font-heading text-2xl">{{ team.rosterChangesUsed }} <span class="text-base text-muted">of {{ rules?.max_roster_changes }}</span></dd>
-          </div>
-          <div class="bg-surface p-4">
             <dt class="eyebrow text-muted">Roster lock</dt>
             <dd class="mt-1 font-heading text-2xl">
               <span v-if="locked" class="text-loss">Locked</span>
@@ -254,9 +249,7 @@ const lockDate = computed(() =>
           </div>
         </dl>
         <p class="-mt-3 text-xs text-muted">
-          <template v-if="changesCount">Every add or drop now uses one of your season's roster changes.</template>
-          <template v-else>Adds and drops are free until the regular season starts.</template>
-          Players must be on the roster 24 hours before a match to play in it.
+          Adds and drops have no limit until the roster lock. Players must be on the roster 24 hours before a match to play in it.
         </p>
 
         <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_24rem]">
@@ -326,14 +319,12 @@ const lockDate = computed(() =>
           :viewer-is-captain="isCaptain"
           :starters-full="counts.starters >= (rules?.max_starters ?? 4)"
           :subs-full="counts.subs >= (rules?.max_subs ?? 3)"
-          :removal-counts="changesCount"
           @changed="afterChange"
         />
 
         <UiModal v-model="leaveOpen" :title="`Leave ${team.name}?`" size="sm">
           <p class="text-sm text-muted">
             You'll go back on the free agent list.
-            <template v-if="changesCount"> This uses one of the team's season roster changes.</template>
             You can't join or create another team for 24 hours.
           </p>
           <template #footer>

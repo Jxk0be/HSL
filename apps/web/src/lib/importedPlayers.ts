@@ -38,7 +38,7 @@ export function importedStatLine(maps: number, kills: number, deaths: number): s
 export function linkConsequence(row: { name: string; role: 'starter' | 'sub' | null; isCaptain: boolean; team: { name: string; status: string; hasCaptain: boolean } | null }, account: string): string {
   const parts = [`${account} gets the stats of ${row.name}.`]
   if (row.team && row.team.status === 'approved' && row.role) {
-    parts.push(`They join ${row.team.name} as a ${row.role === 'starter' ? 'starter' : 'sub'} (not a roster change).`)
+    parts.push(`They join ${row.team.name} as a ${row.role === 'starter' ? 'starter' : 'sub'}.`)
     if (row.isCaptain && !row.team.hasCaptain) parts.push(`They become captain of ${row.team.name}.`)
   }
   return parts.join(' ')

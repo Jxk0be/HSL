@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase'
 import type { Database } from '@/types/database'
 
 const SEASON_COLUMNS =
-  'id, name, status, starts_on, max_roster, max_starters, max_subs, max_roster_changes, roster_lock_at, match_nights, match_time, team_scheduling, play_by_time, timezone, playoff_teams, regular_weeks'
+  'id, name, status, starts_on, max_roster, max_starters, max_subs, roster_lock_at, match_nights, match_time, team_scheduling, play_by_time, timezone, playoff_teams, regular_weeks'
 
 export type ActiveSeason = Pick<
   Database['public']['Tables']['seasons']['Row'],
@@ -14,7 +14,6 @@ export type ActiveSeason = Pick<
   | 'max_roster'
   | 'max_starters'
   | 'max_subs'
-  | 'max_roster_changes'
   | 'roster_lock_at'
   | 'match_nights'
   | 'match_time'

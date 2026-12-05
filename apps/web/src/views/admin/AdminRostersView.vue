@@ -54,9 +54,6 @@ async function review(q: RosterRequestRow, approve: boolean) {
               <p class="mt-1 text-xs text-muted">Requested <LeagueTime :iso="q.createdAt" /></p>
             </div>
             <span class="flex flex-wrap gap-2">
-              <UiBadge :variant="q.team.changesUsed >= q.team.maxChanges ? 'loss' : 'neutral'">
-                Changes {{ q.team.changesUsed }}/{{ q.team.maxChanges }}
-              </UiBadge>
               <UiBadge :variant="locked(q) ? 'loss' : 'win'">{{ locked(q) ? 'Rosters locked' : 'Rosters open' }}</UiBadge>
               <UiBadge v-if="q.type === 'emergency_sub'" :variant="q.playerAccepted ? 'win' : 'neutral'">
                 {{ q.playerAccepted ? 'Player accepted' : 'Waiting for the player' }}

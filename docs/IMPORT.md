@@ -39,7 +39,7 @@ Most old players have no Discord ID, so they can't be matched to an account auto
 - **Players with a Discord ID** (7) are linked automatically when they sign in (`profiles_claim_imported` trigger) or at import time if they already have an account.
 - **Everyone else**: an Admin or Staff member links them on **Control center → Imported players** (`/admin/imported`) once they've signed in. Linking:
   - gives the account the player's stats;
-  - puts them on their imported team with the same role. Their joined date is the import time, so they're eligible for check-in right away, and it isn't a roster change;
+  - puts them on their imported team with the same role. Their joined date is the import time, so they're eligible for check-in right away;
   - makes them captain if they were the team's captain and the team has none.
 
   If they can't join the roster (already on another team, a staff-only account, a full roster), they're still linked and the reason is saved in the row's note.
@@ -63,7 +63,7 @@ Migration `20261204210000_csv_import` (and fixes `…211000`, `…212000`):
 - `teams.imported_at`. `teams.captain_id` is nullable, but only for imported teams (check `teams_captain_required`).
 - The flags:
   - `hal.import` mutes `discord_sync_enqueue` and `enqueue_notification`.
-  - `hal.import_claim` lets a claim skip the roster lock and the roster-change count in `team_members_guard`.
+  - `hal.import_claim` lets a claim skip the roster lock in `team_members_guard`.
 - `import_apply(payload, apply)` (service role) does the work in `import_run`. A dry run raises SQLSTATE `HSL01` with the counts inside a subtransaction, so everything rolls back.
 
 Test: `supabase/tests/csv_import_test.sql` (16 checks).

@@ -302,7 +302,7 @@ export interface RosterRequestRow {
   type: Database['public']['Enums']['roster_request_type']
   note: string | null
   createdAt: string
-  team: { id: string; name: string; tag: string; changesUsed: number; maxChanges: number; lockAt: string | null }
+  team: { id: string; name: string; tag: string; lockAt: string | null }
   player: string
   userId: string
   /** Emergency subs: the free agent has agreed (admins can approve only then). Always true for other types. */
@@ -321,7 +321,7 @@ export function useRosterRequests() {
     const { data } = await supabase
       .from('roster_requests')
       .select(
-        'id, type, note, created_at, user_id, player_confirmed_at, team:teams(id, name, tag, roster_changes_used, season:seasons(max_roster_changes, roster_lock_at)), player:profiles!roster_requests_user_id_fkey(discord_username, activision_id), match:matches(id, week, scheduled_at, home:teams!matches_home_team_id_fkey(id, name, tag), away:teams!matches_away_team_id_fkey(id, name, tag))',
+        'id, type, note, created_at, user_id, player_confirmed_at, team:teams(id, name, tag, season:seasons(roster_lock_at)), player:profiles!roster_requests_user_id_fkey(discord_username, activision_id), match:matches(id, week, scheduled_at, home:teams!matches_home_team_id_fkey(id, name, tag), away:teams!matches_away_team_id_fkey(id, name, tag))',
       )
       .eq('status', 'pending')
       .order('created_at')
@@ -350,8 +350,6 @@ export function useRosterRequests() {
           id: r.team!.id,
           name: r.team!.name,
           tag: r.team!.tag,
-          changesUsed: r.team!.roster_changes_used,
-          maxChanges: r.team!.season?.max_roster_changes ?? 0,
           lockAt: r.team!.season?.roster_lock_at ?? null,
         },
         player: playerName({ discordUsername: r.player?.discord_username, activisionId: r.player?.activision_id }),
@@ -819,8 +817,8 @@ export function useRankExceptions() {
 
 // ---- Staff roster control ------------------------------------------------------------
 /**
- * Admin/Staff roster actions on a team they're not on: add any player (no invite, no roster-change
- * count), pick the captain. Removing players (captain included), roles and co-captain go through
+ * Admin/Staff roster actions (Staff: on a team they're not on): add any player (no invite), pick
+ * the captain. Removing players (captain included), roles and co-captain go through
  * useTeamActions, which the database lets Staff use too. Recusal and the audit log apply.
  */
 export function useStaffRoster() {

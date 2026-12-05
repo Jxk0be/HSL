@@ -87,7 +87,7 @@ async function backIn(userId: string, name: string) {
   <UiCard v-if="loaded && open" eyebrow="Short a player?" title="Emergency sub">
     <p class="text-sm text-muted">
       If fewer than 4 of your players can play, tick who's out and ask a free agent for this match only. They have to accept, then an
-      admin approves. Up to {{ MAX_EMERGENCY_SUBS }} per match; they stay free agents and don't use a roster change (rule 4.3).
+      admin approves. Up to {{ MAX_EMERGENCY_SUBS }} per match; they stay free agents (rule 4.3).
     </p>
     <p class="mt-3 text-sm">
       <span class="tnum font-semibold" :class="available < 4 ? 'text-loss' : 'text-win'">{{ available }}</span> of 4 players available.

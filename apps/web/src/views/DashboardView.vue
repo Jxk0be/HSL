@@ -41,10 +41,6 @@ const opponent = computed(() => {
 })
 
 const roster = computed(() => d.team.value?.roster ?? [])
-const changesLeft = computed(() => {
-  const t = d.team.value
-  return t ? `${t.rosterChangesUsed} / ${t.rules.max_roster_changes}` : '–'
-})
 
 const kd = computed(() => {
   const s = d.seasonLine.value
@@ -251,8 +247,7 @@ const adminTiles = computed(() => {
               <UiBadge :variant="p.role === 'starter' ? 'accent' : 'neutral'">{{ p.isCaptain ? 'Captain' : p.role === 'starter' ? 'Starter' : 'Sub' }}</UiBadge>
             </CardBackdrop>
           </ul>
-          <div class="mt-4 grid grid-cols-2 gap-3">
-            <UiStatTile label="Roster changes" :value="changesLeft" accent="neutral" />
+          <div class="mt-4 grid grid-cols-1 gap-3">
             <div class="chamfer card-accent relative min-w-0 border border-line bg-surface p-4 sm:p-5" style="--card-accent: rgb(236 231 222 / 0.35); --chamfer-line: rgb(236 231 222 / 0.35)">
               <p class="eyebrow text-faint">Roster lock</p>
               <p class="tnum mt-2 font-heading text-2xl">

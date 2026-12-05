@@ -32,7 +32,7 @@ begin
   update public.teams set co_captain_id = u[4] where id = v_b;
   insert into public.matches (season_id, week, home_team_id, away_team_id, default_at, scheduled_at)
   values (v_season, 1, v_b, v_c, now() + interval '1 day', now() + interval '1 day');
-  -- In season with no roster changes left: disbanding must still work.
+  -- In season (the old roster-change limit is gone; the setup is kept): disbanding must work.
   update public.seasons set status = 'regular', max_roster_changes = 0 where id = v_season;
 
   -- The co-captain and other teams' captains can't disband it.

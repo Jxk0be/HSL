@@ -188,7 +188,7 @@ async function toggle(r: AnnouncementRow) {
         </article>
         <p class="text-xs text-muted">
           Automatic posts go out a week and a day before signups open, the season start, the roster lock and the playoffs (on the
-          day for "Signups are open" and "Roster changes now count"), once per season each. The bot checks every 5 minutes.
+          day for "Signups are open"), once per season each. The bot checks every 5 minutes.
         </p>
       </template>
     </div>

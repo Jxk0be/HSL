@@ -27,18 +27,16 @@ export interface AnnouncementSeason {
   playByTime?: string
   timezone: string
   rosterLockAt: string | null
-  maxRosterChanges: number
   maxStarters: number
   maxSubs: number
   prize: string | null
 }
 
-export type AnnouncementKey = 'signups_open' | 'season_countdown' | 'roster_changes' | 'roster_lock' | 'playoffs'
+export type AnnouncementKey = 'signups_open' | 'season_countdown' | 'roster_lock' | 'playoffs'
 
 export const ANNOUNCEMENTS: { key: AnnouncementKey; label: string; summary: string }[] = [
   { key: 'signups_open', label: 'Signups are open', summary: 'How to join, build a team and get approved.' },
-  { key: 'season_countdown', label: 'Season countdown', summary: 'Days until the regular season, match nights and the roster change rule.' },
-  { key: 'roster_changes', label: 'Roster changes now count', summary: 'The regular season started: adds and drops use roster changes.' },
+  { key: 'season_countdown', label: 'Season countdown', summary: 'Days until the regular season, match nights and roster reminders.' },
   { key: 'roster_lock', label: 'Roster lock', summary: 'When rosters lock and what that means.' },
   { key: 'playoffs', label: 'Playoffs countdown', summary: 'Days until playoffs, who qualifies and player eligibility.' },
 ]
@@ -47,7 +45,6 @@ export const ANNOUNCEMENTS: { key: AnnouncementKey; label: string; summary: stri
 export const AUTO_OFFSETS: Record<AnnouncementKey, number[]> = {
   signups_open: [0],
   season_countdown: [7, 1],
-  roster_changes: [0],
   roster_lock: [7, 1],
   playoffs: [7, 1],
 }
@@ -79,7 +76,6 @@ export function eventTime(key: AnnouncementKey, s: AnnouncementSeason): Date | n
     case 'signups_open':
       return s.signupsOpenAt ? new Date(s.signupsOpenAt) : null
     case 'season_countdown':
-    case 'roster_changes':
       return s.startsOn ? zonedToUtc(mondayOf(s.startsOn), '00:00', s.timezone) : null
     case 'roster_lock':
       return s.rosterLockAt ? new Date(s.rosterLockAt) : null
@@ -111,14 +107,12 @@ export function buildAnnouncement(key: AnnouncementKey, s: AnnouncementSeason, n
     const missing: Record<AnnouncementKey, string> = {
       signups_open: 'Set "Signups open" in Season settings first.',
       season_countdown: 'Set "Regular season starts" in Season settings first.',
-      roster_changes: 'Set "Regular season starts" in Season settings first.',
       roster_lock: 'Set "Roster lock" in Season settings first.',
       playoffs: 'Set "Regular season starts" in Season settings first.',
     }
     return { key, label, unavailable: missing[key], at: null, payload: null }
   }
   const days = daysUntil(at, now)
-  const changes = `${s.maxRosterChanges} roster ${s.maxRosterChanges === 1 ? 'change' : 'changes'}`
   const links = `[Rules](${siteUrl}/rules) · [Schedule](${siteUrl}/matches) · [Standings](${siteUrl}/standings)`
 
   let title = ''
@@ -139,24 +133,16 @@ export function buildAnnouncement(key: AnnouncementKey, s: AnnouncementSeason, n
       title = days === 0 ? `${s.name} starts today` : `${s.name} starts ${inDays(days)}`
       lines = [
         `The regular season starts ${ts(at)} (${ts(at, 'R')}): ${s.regularWeeks} weeks, matches ${nights(s)}.`,
-        `**Get your roster right now.** Building your roster before the season is free. Once it starts, every player added or dropped uses one of your **${changes}** for the season (3.9).`,
+        `**Get your roster right now.** Adds and drops have no limit until the roster lock (3.10).`,
         `Players must be on the roster **24 hours before a match** to play in it (4.2).`,
         `Teams still pending need **4 players** to be approved (3.5).`,
-      ]
-      break
-    case 'roster_changes':
-      title = days === 0 ? 'Roster changes now count' : `Roster changes start counting ${inDays(days)}`
-      lines = [
-        `From ${ts(at)} every player added or dropped uses one of your team's **${changes}** for the season (3.9). Check how many you have left on My Team.`,
-        `A player who leaves or is dropped can't join another team in the same division for 24 hours (3.11).`,
-        `Short for one match? Captains can request an **emergency sub** on the match page instead: no roster change used (4.3).`,
       ]
       break
     case 'roster_lock':
       title = days === 0 ? 'Rosters lock today' : `Rosters lock ${inDays(days)}`
       lines = [
         `Rosters lock ${ts(at, 'F')} (${ts(at, 'R')}). After that, no players can be added or dropped except by league staff (3.10).`,
-        `Make any last moves before then. Each one uses one of your **${changes}** (3.9), and new players must be on the roster 24 hours before a match to play (4.2).`,
+        `Make any last moves before then. New players must be on the roster 24 hours before a match to play (4.2).`,
         `Emergency subs for a single match are still allowed after the lock (4.3).`,
       ]
       break

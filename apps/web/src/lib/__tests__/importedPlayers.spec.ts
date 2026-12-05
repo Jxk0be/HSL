@@ -39,7 +39,7 @@ describe('linkConsequence', () => {
   const team = { name: 'Saints', status: 'approved', hasCaptain: false }
   it('mentions the roster spot and the captaincy', () => {
     expect(linkConsequence({ name: 'Face', role: 'starter', isCaptain: true, team }, 'face#1')).toBe(
-      'face#1 gets the stats of Face. They join Saints as a starter (not a roster change). They become captain of Saints.',
+      'face#1 gets the stats of Face. They join Saints as a starter. They become captain of Saints.',
     )
   })
   it('skips the roster for removed teams and teamless players', () => {

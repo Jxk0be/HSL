@@ -3,7 +3,7 @@ import { supabase } from '@/lib/supabase'
 import type { Database } from '@/types/database'
 
 const HUB_COLUMNS =
-  'id, name, status, signups_open_at, starts_on, regular_weeks, matches_per_week, playoff_teams, match_nights, match_time, team_scheduling, play_by_time, timezone, roster_lock_at, max_roster, max_starters, max_subs, max_roster_changes, prize_text, banner_url'
+  'id, name, status, signups_open_at, starts_on, regular_weeks, matches_per_week, playoff_teams, match_nights, match_time, team_scheduling, play_by_time, timezone, roster_lock_at, max_roster, max_starters, max_subs, prize_text, banner_url'
 
 export type HubSeason = Pick<
   Database['public']['Tables']['seasons']['Row'],
@@ -24,7 +24,6 @@ export type HubSeason = Pick<
   | 'max_roster'
   | 'max_starters'
   | 'max_subs'
-  | 'max_roster_changes'
   | 'prize_text'
   | 'banner_url'
 >

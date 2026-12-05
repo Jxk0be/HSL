@@ -23,7 +23,6 @@ export interface SeasonRules {
   max_roster: number
   max_starters: number
   max_subs: number
-  max_roster_changes: number
   roster_lock_at: string | null
   status: Database['public']['Enums']['season_status']
 }

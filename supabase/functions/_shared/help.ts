@@ -57,7 +57,7 @@ function guideParts(kind: ChannelKind, siteUrl: string): { title: string; descri
           { name: 'Captains and co-captains', value: CAPTAIN_COMMANDS },
           {
             name: 'Roster',
-            value: `Invites, removals and team settings are on [My team](${siteUrl}/my-team). 3 roster changes per season once the regular season starts (3.9).`,
+            value: `Invites, removals and team settings are on [My team](${siteUrl}/my-team). No limit on adds and drops until rosters lock (3.10).`,
           },
           ANYWHERE,
         ],

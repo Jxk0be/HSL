@@ -17,8 +17,7 @@ import { sortRoster, type MemberRole, type RosterPlayer } from '@/lib/teams'
 
 /**
  * Admin/Staff roster control for one team: add any player, remove anyone (the captain too), pick
- * the captain and co-captain, switch starter/sub. Staff changes don't use the team's roster changes
- * and aren't held by the roster lock or the 24-hour wait; size and role caps still apply.
+ * the captain and co-captain, switch starter/sub. Staff changes aren't held by the roster lock or the 24-hour wait; size and role caps still apply.
  */
 const props = defineProps<{ teamId: string | null; teamName: string }>()
 const open = defineModel<boolean>({ required: true })
@@ -99,9 +98,8 @@ async function add(id: string, name: string) {
       </div>
       <template v-else>
         <p class="text-sm text-muted">
-          <span class="tnum">{{ roster.length }}/{{ rules?.max_roster ?? 7 }}</span> players ·
-          <span class="tnum">{{ team.rosterChangesUsed }}/{{ rules?.max_roster_changes ?? 3 }}</span> roster changes used by the team.
-          Changes you make here don't count toward them, and the roster lock doesn't apply.
+          <span class="tnum">{{ roster.length }}/{{ rules?.max_roster ?? 7 }}</span> players. The roster lock doesn't
+          apply to changes you make here.
         </p>
         <p v-if="!team.captainId" class="card-accent border border-line bg-surface-2 px-4 py-3 text-sm">
           This team has no captain. Pick one from the roster below.

@@ -43,7 +43,7 @@ begin
   update public.teams set co_captain_id = u[4] where id = v_b;
   insert into public.matches (season_id, week, home_team_id, away_team_id, default_at, scheduled_at)
   values (v_season, 1, v_b, v_c, now() + interval '1 day', now() + interval '1 day');
-  -- In season with no roster changes left, so a normal drop would be refused.
+  -- In season (roster changes are unlimited since Dec 5, 2026; this setup is kept from the old limit).
   update public.seasons set status = 'regular', max_roster_changes = 0 where id = v_season;
 
   -- A player can't delete a team; an admin on the team is recused.

@@ -23,7 +23,6 @@ export interface TeamDetail extends TeamSummary {
   seasonName: string
   captainId: string | null
   coCaptainId: string | null
-  rosterChangesUsed: number
   forfeitCount: number
   reviewNote: string | null
   description: string | null
@@ -33,16 +32,16 @@ export interface TeamDetail extends TeamSummary {
 
 // Discord usernames are only readable when signed in, so there are two selects.
 const TEAM_DETAIL_SELECT = `
-  id, name, tag, logo_url, banner_url, description, status, season_id, division_id, forfeit_count, captain_id, co_captain_id, roster_changes_used, review_note,
+  id, name, tag, logo_url, banner_url, description, status, season_id, division_id, forfeit_count, captain_id, co_captain_id, review_note,
   division:divisions(name),
-  season:seasons(name, status, max_roster, max_starters, max_subs, max_roster_changes, roster_lock_at),
+  season:seasons(name, status, max_roster, max_starters, max_subs, roster_lock_at),
   members:team_members(id, user_id, role, joined_at, left_at, is_emergency,
     profile:profiles(discord_username, avatar_url, activision_id, platform, calling_card))
 `
 const TEAM_DETAIL_SELECT_PUBLIC = `
-  id, name, tag, logo_url, banner_url, description, status, season_id, division_id, forfeit_count, captain_id, co_captain_id, roster_changes_used, review_note,
+  id, name, tag, logo_url, banner_url, description, status, season_id, division_id, forfeit_count, captain_id, co_captain_id, review_note,
   division:divisions(name),
-  season:seasons(name, status, max_roster, max_starters, max_subs, max_roster_changes, roster_lock_at),
+  season:seasons(name, status, max_roster, max_starters, max_subs, roster_lock_at),
   members:team_members(id, user_id, role, joined_at, left_at, is_emergency,
     profile:profiles(avatar_url, activision_id, platform, calling_card))
 `
@@ -151,7 +150,6 @@ export function useTeam(id: MaybeRefOrGetter<string | null | undefined>) {
       seasonName: data.season.name,
       captainId: data.captain_id,
       coCaptainId: data.co_captain_id,
-      rosterChangesUsed: data.roster_changes_used,
       forfeitCount: data.forfeit_count,
       reviewNote: data.review_note,
       description: data.description,

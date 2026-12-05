@@ -13,8 +13,6 @@ const props = defineProps<{
   viewerIsCaptain: boolean
   startersFull: boolean
   subsFull: boolean
-  /** Removing counts as a roster change right now. */
-  removalCounts: boolean
 }>()
 const open = defineModel<boolean>({ default: false })
 const emit = defineEmits<{ changed: [] }>()
@@ -96,7 +94,6 @@ function remove() {
       <p class="text-sm text-muted">
         Remove <strong class="text-text">{{ p.name }}</strong> from the roster? They go back on the
         free agent list.
-        <template v-if="removalCounts"> This uses one of your season's roster changes.</template>
         A dropped player can't join another team for 24 hours.
       </p>
       <div class="mt-5 flex justify-end gap-2">

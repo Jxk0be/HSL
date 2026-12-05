@@ -6,6 +6,7 @@ Effective: December 3, 2026
 
 Recent changes:
 
+- **Dec 5, 2026** Teams can add and drop players freely until the roster lock (3.9).
 - **Dec 5, 2026** Admins may now act on matches and teams they play on; Staff and Casters are still recused (13.3–13.4).
 - **Dec 4, 2026** Removed the age and input-device requirements; section 2 rewritten (2.1–2.6).
 - **Dec 3, 2026** Rulebook adopted.
@@ -67,7 +68,7 @@ Recent changes:
 
 **3.8** Captains may remove players, and players may leave a team. A captain must hand the captaincy to another rostered player before leaving.
 
-**3.9** Each team has 3 roster changes per season. Once the regular season starts, every player added or dropped uses one change. Roster building before the regular season is free.
+**3.9** Teams can add and drop players at any time until rosters lock (3.10).
 
 **3.10** Rosters lock about 2 weeks before the playoffs. League staff publish the exact lock date for each season. After the lock, no players can be added or dropped except by staff.
 
@@ -83,7 +84,7 @@ Recent changes:
 
 **4.2** Subs must be on the roster at least 24 hours before a match to play in it. This applies to every player: anyone who joins a roster less than 24 hours before a match is not eligible for that match.
 
-**4.3** Emergency sub: if a team has fewer than 4 players available for a match (eligible under 4.2 and able to play), the captain marks which players are out and may request a free agent for that match only, on the match page. A team may use at most 2 emergency subs in a match, and no more than it is short. The free agent must accept the request, and then an admin must approve it. Players marked out cannot play in that match once an emergency sub is approved. The emergency sub does not join the roster, stays a free agent, and does not use a roster change.
+**4.3** Emergency sub: if a team has fewer than 4 players available for a match (eligible under 4.2 and able to play), the captain marks which players are out and may request a free agent for that match only, on the match page. A team may use at most 2 emergency subs in a match, and no more than it is short. The free agent must accept the request, and then an admin must approve it. Players marked out cannot play in that match once an emergency sub is approved. The emergency sub does not join the roster and stays a free agent.
 
 **4.4** Emergency subs must be free agents (not on any team this season) and meet every rule in Section 2.
 
