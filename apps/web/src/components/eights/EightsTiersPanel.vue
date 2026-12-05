@@ -25,8 +25,8 @@ const gamesText = PLACEMENT_GAMES === 1 ? 'their first confirmed game' : `they'v
         <span class="tnum text-xs text-muted">{{ tierRange(t) }}</span>
         <span class="tnum text-xs text-faint">{{ counts[t.id] }} {{ counts[t.id] === 1 ? 'player' : 'players' }}</span>
       </li>
-      <!-- Fills the last cell of the 2-column grid on phones (7 tiers + this = 8). -->
-      <li class="flex flex-col gap-2 bg-surface p-3 sm:hidden">
+      <!-- Fills the last cell of the 2- and 4-column grids (7 tiers + this = 8); the 7-column row needs no filler. -->
+      <li class="flex flex-col gap-2 bg-surface p-3 lg:hidden">
         <EightsTierMark :tier="null" bare :size="40" />
         <span class="font-heading text-lg text-muted">Unranked</span>
         <span class="text-xs text-muted">{{ PLACEMENT_GAMES === 1 ? 'No games yet' : `Under ${PLACEMENT_GAMES} games` }}</span>
