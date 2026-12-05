@@ -367,13 +367,13 @@ export function resolvedAlert(m: EightsMatch, adminName: string): MessagePayload
   }
 }
 
-/** /8s leaderboard: ranked players by win % (with W–L and Elo), then who isn't ranked yet. */
+/** /8s leaderboard: ranked players by Elo (with win % and W–L), then who isn't ranked yet. */
 export function leaderboardEmbed(rows: LeaderboardRow[]): MessagePayload {
   const medal = ['🥇', '🥈', '🥉']
   const ranked = rows.filter((r) => r.ranked).slice(0, BOARD_ROWS)
   const unranked = rows.filter((r) => !r.ranked)
   const lines = ranked.map(
-    (r, i) => `${medal[i] ?? `**${i + 1}.**`} ${r.name} · **${r.winPct}%** · ${r.wins}W ${r.losses}L · ${r.rating} Elo`,
+    (r, i) => `${medal[i] ?? `**${i + 1}.**`} ${r.name} · **${r.rating} Elo** · ${r.winPct}% · ${r.wins}W ${r.losses}L`,
   )
   const shown = unranked.slice(0, 20).map((r) => `${r.name} (${r.played})`)
   const more = unranked.length > shown.length ? ` and ${unranked.length - shown.length} more` : ''
@@ -383,7 +383,7 @@ export function leaderboardEmbed(rows: LeaderboardRow[]): MessagePayload {
       halEmbed({
         title: '8s leaderboard',
         description: rows.length
-          ? `Ranked by win %, then Elo. You need ${MIN_GAMES} confirmed ${MIN_GAMES === 1 ? 'game' : 'games'} to be ranked.\n\n` +
+          ? `Ranked by Elo, then win %. You need ${MIN_GAMES} confirmed ${MIN_GAMES === 1 ? 'game' : 'games'} to be ranked.\n\n` +
             (lines.join('\n') || 'Nobody has played enough games yet.') +
             notYet
           : 'No confirmed 8s matches yet.',

@@ -126,15 +126,15 @@ Deno.test('dispute alert shows who said what and has settle buttons; resolved al
   assert(r.embeds![0]!.description!.includes('canceled the match'))
 })
 
-Deno.test('leaderboard ranks by win % with W–L and Elo, and lists who is not ranked yet', () => {
+Deno.test('leaderboard ranks by Elo with win % and W–L, and lists who is not ranked yet', () => {
   const p = leaderboardEmbed([
     { name: 'A', discordId: null, wins: 5, losses: 1, played: 6, winPct: 83.3, rating: 1064, ranked: true },
     { name: 'B', discordId: null, wins: 3, losses: 2, played: 5, winPct: 60, rating: 1012, ranked: true },
     { name: 'C', discordId: null, wins: 2, losses: 0, played: 2, winPct: 100, rating: 1040, ranked: false },
   ])
   const d = p.embeds![0]!.description!
-  assert(d.includes('🥇 A · **83.3%** · 5W 1L · 1064 Elo'))
-  assert(d.includes('🥈 B · **60%**'))
+  assert(d.includes('🥇 A · **1064 Elo** · 83.3% · 5W 1L'))
+  assert(d.includes('🥈 B · **1012 Elo** · 60%'))
   assert(d.includes('**Not ranked yet** (games played): C (2)'))
   assert(!d.includes('🥉'))
   assertEquals(leaderboardEmbed([]).embeds![0]!.description, 'No confirmed 8s matches yet.')

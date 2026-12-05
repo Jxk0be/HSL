@@ -305,7 +305,7 @@ begin
   if (select string_agg(round(win_pct)::text || ':' || ranked::text, ',' order by ord)
         from public.eights_leaderboard(100) with ordinality as l(user_id, name, discord_id, wins, losses, played, win_pct, rating, ranked, ord)
        where user_id = any (p)) <> '80:true,80:true,80:true,80:true,20:true,20:true,20:true,20:true' then
-    raise exception 'FAIL: leaderboard order by win %%';
+    raise exception 'FAIL: leaderboard order (Elo, then win %%)';
   end if;
   v_checks := v_checks + 1;
   if (select rating from public.eights_leaderboard(100) where user_id = p[1])

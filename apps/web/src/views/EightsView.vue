@@ -140,27 +140,27 @@ const side = (m: EightsMatch, t: 'a' | 'b') => ({
           <!-- Leaderboard -->
           <UiCard accent="neutral" as="section" aria-labelledby="lb8-title">
             <h2 id="lb8-title" class="eyebrow-line text-faint">Leaderboard</h2>
-            <p class="mt-2 text-xs text-muted">Ranked by win %, then Elo. {{ gamesText }} to be ranked.</p>
+            <p class="mt-2 text-xs text-muted">Ranked by Elo, then win %. {{ gamesText }} to be ranked.</p>
             <p v-if="!state.leaderboard.length" class="mt-3 text-sm text-muted">No confirmed matches yet.</p>
             <p v-else-if="!ranked.length" class="mt-3 text-sm text-muted">Nobody has played {{ minGames === 1 ? 'a confirmed game' : `${minGames} games` }} yet.</p>
             <table v-else class="mt-3 w-full text-sm">
-              <caption class="sr-only">8s leaderboard: win percentage, then Elo</caption>
+              <caption class="sr-only">8s leaderboard: Elo, then win percentage</caption>
               <thead>
                 <tr class="border-b border-line text-left">
                   <th scope="col" class="eyebrow py-2 text-faint">#</th>
                   <th scope="col" class="eyebrow py-2 text-faint">Player</th>
-                  <th scope="col" class="eyebrow py-2 text-right text-faint">W–L</th>
-                  <th scope="col" class="eyebrow py-2 text-right text-faint">Win %</th>
-                  <th scope="col" class="eyebrow py-2 pl-2 text-right text-faint">Elo</th>
+                  <th scope="col" class="eyebrow py-2 text-right text-faint">Elo</th>
+                  <th scope="col" class="eyebrow py-2 pl-2 text-right text-faint">Win %</th>
+                  <th scope="col" class="eyebrow py-2 pl-2 text-right text-faint">W–L</th>
                 </tr>
               </thead>
               <tbody>
                 <tr v-for="(l, i) in ranked" :key="l.user_id" class="border-b border-line last:border-b-0">
                   <td class="tnum py-2 font-heading" :class="i === 0 ? 'text-text' : 'text-faint'">{{ i + 1 }}</td>
                   <td class="max-w-0 truncate py-2"><RouterLink :to="`/players/${l.user_id}`" class="link-hover">{{ l.name }}</RouterLink></td>
-                  <td class="tnum py-2 text-right">{{ l.wins }}–{{ l.losses }}</td>
-                  <td class="tnum py-2 text-right">{{ l.win_pct }}%</td>
-                  <td class="tnum py-2 pl-2 text-right text-muted">{{ l.rating }}</td>
+                  <td class="tnum py-2 text-right font-semibold text-text">{{ l.rating }}</td>
+                  <td class="tnum py-2 pl-2 text-right">{{ l.win_pct }}%</td>
+                  <td class="tnum py-2 pl-2 text-right text-muted">{{ l.wins }}–{{ l.losses }}</td>
                 </tr>
               </tbody>
             </table>
