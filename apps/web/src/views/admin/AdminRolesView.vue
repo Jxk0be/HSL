@@ -56,7 +56,7 @@ async function togglePlaying(u: UserWithRoles) {
   <div>
     <PageHeader compact eyebrow="Admins only" title="User roles" description="Grant and revoke Admin, Staff and Caster. Roles sync to Discord automatically." />
     <div class="flex flex-col gap-8 px-4 py-8 sm:px-6">
-      <ul class="grid gap-3 text-sm sm:grid-cols-3">
+      <ul class="grid grid-cols-1 gap-3 text-sm sm:grid-cols-3">
         <li v-for="g in GRANTABLE" :key="g.role" class="chamfer relative border border-line bg-surface p-4">
           <span class="font-heading text-lg text-text">{{ g.label }}</span>
           <p class="mt-1 text-muted">{{ g.help }}</p>

@@ -158,7 +158,7 @@ const roleLabel = (p: ImportedPlayer) => (p.role === 'starter' ? 'Starter' : p.r
           <!-- Imported teams without a captain -->
           <section v-if="data.captainless.value.length" :aria-labelledby="`${id}-cap`" class="flex flex-col gap-3">
             <h2 :id="`${id}-cap`" class="eyebrow-line text-muted">Teams without a captain</h2>
-            <ul class="grid gap-3 md:grid-cols-2">
+            <ul class="grid grid-cols-1 gap-3 md:grid-cols-2">
               <li
                 v-for="t in data.captainless.value"
                 :key="t.id"
@@ -188,7 +188,7 @@ const roleLabel = (p: ImportedPlayer) => (p.role === 'starter' ? 'Starter' : p.r
 
           <section :aria-labelledby="`${id}-list`" class="flex flex-col gap-4">
             <h2 :id="`${id}-list`" class="eyebrow-line text-muted">Players</h2>
-            <div class="grid gap-3 sm:grid-cols-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
               <UiInput v-model="search" label="Search" type="search" placeholder="Name, Activision ID or team" />
               <UiSelect v-model="status" label="Status" :options="statusOptions" placeholder="Everyone" />
               <UiSelect v-model="team" label="Team" :options="teamOptions" placeholder="All teams" />

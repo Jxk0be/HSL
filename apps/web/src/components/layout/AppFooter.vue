@@ -7,7 +7,7 @@ const year = new Date().getFullYear()
 
 <template>
   <footer class="texture-crack mt-24 border-t border-line bg-rail print:hidden">
-    <div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_auto]">
+    <div class="mx-auto grid grid-cols-1 max-w-7xl gap-8 px-4 py-10 sm:px-6 md:grid-cols-[1fr_auto]">
       <div>
         <BrandLogo :size="64" variant="full" />
         <p class="mt-4 max-w-sm text-sm text-muted">{{ site.tagline }}</p>

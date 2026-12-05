@@ -239,7 +239,7 @@ const sgTeamCard: TeamSummary = {
 
       <section aria-labelledby="sg-type">
         <h2 id="sg-type" class="eyebrow-line mb-4 text-muted">Type</h2>
-        <div class="grid gap-4 lg:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 lg:grid-cols-3">
           <div class="chamfer relative border border-line bg-surface p-6 lg:col-span-2">
             <p class="eyebrow text-faint">Display · Big Shoulders Display 800</p>
             <p class="title-xl mt-3">Hell sent</p>
@@ -263,7 +263,7 @@ const sgTeamCard: TeamSummary = {
 
       <section aria-labelledby="sg-shape">
         <h2 id="sg-shape" class="eyebrow-line mb-4 text-muted">Shape &amp; texture</h2>
-        <div class="grid gap-4 md:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
           <div class="chamfer relative border border-line bg-surface p-5">
             <p class="eyebrow text-faint">chamfer</p>
             <p class="mt-2 font-heading text-2xl">One cut corner</p>
@@ -321,7 +321,7 @@ const sgTeamCard: TeamSummary = {
 
       <section aria-labelledby="sg-kit">
         <h2 id="sg-kit" class="eyebrow-line mb-4 text-muted">Cards, tabs, stepper, tiles, podium</h2>
-        <div class="grid gap-4 md:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
           <UiCard accent="red" eyebrow="Needs you" title="Accent card">Gold hairline: the one card that needs your action.</UiCard>
           <UiCard accent="neutral" striped title="Neutral + texture">Information only.</UiCard>
           <UiCard interactive title="Interactive">Brightens on hover.</UiCard>
@@ -358,7 +358,7 @@ const sgTeamCard: TeamSummary = {
 
       <section aria-labelledby="sg-forms">
         <h2 id="sg-forms" class="eyebrow-line mb-4 text-muted">Forms</h2>
-        <div class="grid gap-5 border border-line bg-surface p-6 sm:grid-cols-3">
+        <div class="grid grid-cols-1 gap-5 border border-line bg-surface p-6 sm:grid-cols-3">
           <UiInput v-model="activision" label="Activision ID" placeholder="Name#1234567" required hint="Shown on your public profile." />
           <UiSelect
             v-model="platform"
@@ -430,7 +430,7 @@ const sgTeamCard: TeamSummary = {
 
       <section aria-labelledby="sg-misc">
         <h2 id="sg-misc" class="eyebrow-line mb-4 text-muted">Cards, people, feedback</h2>
-        <div class="grid gap-4 md:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
           <UiCard eyebrow="Week 3 · Tue" title="Next match">
             <div class="flex items-center justify-between gap-3">
               <TeamLogo tag="SRPH" name="Seraphim" />
@@ -461,17 +461,17 @@ const sgTeamCard: TeamSummary = {
 
       <section aria-labelledby="sg-league">
         <h2 id="sg-league" class="eyebrow-line mb-4 text-muted">League components (sample data)</h2>
-        <div class="grid gap-4 md:grid-cols-3">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
           <MatchCard v-for="m in sgMatches" :key="m.id" :match="m" />
         </div>
         <ul class="mt-4 flex flex-col gap-2">
           <li v-for="m in sgMatches" :key="m.id"><MatchCard :match="m" layout="row" /></li>
         </ul>
-        <div class="mt-6 grid gap-4 md:grid-cols-2">
+        <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
           <MapCallingCard name="Reactor" :modes="['Hardpoint', 'Search & Destroy']" active-mode="Hardpoint" :index="0" />
           <MapCallingCard name="Unknown Ground" :modes="['Control']" :index="1" />
         </div>
-        <div class="mt-6 grid gap-6 lg:grid-cols-2">
+        <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <StandingsTable :rows="sgStandings" :cutoff="2" caption="Sample standings" />
           <TeamCard :team="sgTeamCard" :record="{ wins: 5, losses: 1 }" recruit-post-id="r1" />
         </div>
@@ -484,7 +484,7 @@ const sgTeamCard: TeamSummary = {
           <ForfeitDrawer v-model="sgDeskOpen" :match="sgDesk[0] ?? null" :submit="sgDeskSubmit" />
           <DeskTimeModal v-model="sgTimeOpen" :match="sgDesk[0] ?? null" mode="time" :submit="sgDeskSubmit" />
         </div>
-        <div class="mt-6 grid gap-3 sm:grid-cols-2">
+        <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <CallingCard v-for="c in callingCards" :key="c.id" :card="c.id" name="Kairo" tag="SRPH" :label="c.name" />
         </div>
       </section>

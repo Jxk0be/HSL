@@ -194,7 +194,7 @@ function pick(action: 'setTime' | 'extend' | 'forfeit') {
       </div>
     </div>
 
-    <dl class="mt-3 grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]">
+    <dl class="mt-3 grid grid-cols-1 gap-x-6 gap-y-1.5 text-sm sm:grid-cols-[auto_1fr]">
       <template v-if="result">
         <dt class="text-muted">Result</dt>
         <dd class="tnum">{{ result }}</dd>

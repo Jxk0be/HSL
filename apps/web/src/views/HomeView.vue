@@ -105,7 +105,7 @@ const leaders = computed(() =>
       <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-14 sm:px-6">
         <div class="skeleton h-3 w-32 rounded-sm" />
         <div class="skeleton h-8 w-72 max-w-full" />
-        <div class="mt-2 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div class="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <div v-for="n in 3" :key="n" class="skeleton h-36" />
         </div>
       </div>
@@ -149,7 +149,7 @@ const leaders = computed(() =>
     <template v-else>
       <section class="relative isolate overflow-hidden border-b border-line bg-bg" aria-labelledby="home-title">
         <HeroBackdrop class="-z-10" focus="right" />
-        <div class="relative mx-auto grid max-w-7xl gap-10 px-4 pt-10 pb-14 sm:px-6 sm:pt-14 lg:grid-cols-[1.2fr_1fr] lg:items-center">
+        <div class="relative mx-auto grid grid-cols-1 max-w-7xl gap-10 px-4 pt-10 pb-14 sm:px-6 sm:pt-14 lg:grid-cols-[1.2fr_1fr] lg:items-center">
           <div>
             <RouterLink
               to="/dashboard"
@@ -186,7 +186,7 @@ const leaders = computed(() =>
           <span class="size-2.5 animate-pulse rounded-full bg-live motion-reduce:animate-none" aria-hidden="true" />
           Live now
         </h2>
-        <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <li v-for="b in live" :key="b.matchId" class="chamfer card-accent relative flex items-center gap-3 border border-accent-dim bg-surface p-4 [--chamfer-line:var(--color-accent-dim)]">
             <span class="min-w-0 flex-1">
               <RouterLink :to="`/matches/${b.matchId}`" class="block truncate font-heading text-lg link-hover">{{ b.homeTag }} vs {{ b.awayTag }}</RouterLink>
@@ -207,20 +207,20 @@ const leaders = computed(() =>
             </div>
             <UiCountdown :to="nextNight.startsAt" ended-label="Matches are on" />
           </div>
-          <ul class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <li v-for="(m, i) in nextNight.matches" :key="m.id" v-reveal="i * 70"><MatchCard :match="m" /></li>
           </ul>
         </template>
       </section>
 
-      <div v-if="latest.length || standings.length" v-reveal class="grid gap-10 lg:grid-cols-[1.3fr_1fr]">
+      <div v-if="latest.length || standings.length" v-reveal class="grid grid-cols-1 gap-10 lg:grid-cols-[1.3fr_1fr]">
         <!-- Latest results -->
         <section v-if="latest.length" aria-labelledby="results-title">
           <div class="mb-4 flex items-end justify-between">
             <h2 id="results-title" class="font-heading text-2xl">Latest results</h2>
             <RouterLink to="/matches" class="text-sm link">All matches →</RouterLink>
           </div>
-          <ul class="grid gap-4 sm:grid-cols-2">
+          <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <li v-for="m in latest" :key="m.id"><MatchCard :match="m" compact /></li>
           </ul>
         </section>
@@ -256,7 +256,7 @@ const leaders = computed(() =>
           <p class="eyebrow-line text-faint">The league</p>
           <h2 id="how-title" class="mt-3 font-heading text-3xl sm:text-4xl">How the league works</h2>
         </div>
-        <ul class="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <li v-for="(f, i) in c.features" :key="f.title" v-reveal="(i % 3) * 90">
             <component
               :is="'discord' in f ? 'a' : 'RouterLink'"
@@ -281,7 +281,7 @@ const leaders = computed(() =>
       <section v-else-if="!latest.length" v-reveal aria-labelledby="pillars-title">
         <p class="eyebrow-line text-faint">The league</p>
         <h2 id="pillars-title" class="mt-3 font-heading text-3xl sm:text-4xl">Built like a pro circuit</h2>
-        <div class="chamfer relative mt-8 grid gap-px overflow-hidden border border-line bg-line md:grid-cols-3">
+        <div class="chamfer relative mt-8 grid grid-cols-1 gap-px overflow-hidden border border-line bg-line md:grid-cols-3">
           <article v-for="(p, i) in c.pillars" :key="p.title" class="bg-surface p-6 sm:p-8">
             <p class="tnum text-sm font-bold text-faint" aria-hidden="true">0{{ i + 1 }}</p>
             <h3 class="mt-3 font-heading text-xl">{{ p.title }}</h3>

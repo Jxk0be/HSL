@@ -96,7 +96,7 @@ const answerOf = (t: (typeof teams.value)[number]) => (!t.invited ? ANSWER.none 
               <span v-if="season.status !== 'signups'" class="text-xs text-muted">Invites go out while signups are open.</span>
             </div>
 
-            <div v-if="teams.length" class="grid gap-x-6 gap-y-1 @2xl:grid-cols-2">
+            <div v-if="teams.length" class="grid grid-cols-1 gap-x-6 gap-y-1 @2xl:grid-cols-2">
               <p class="eyebrow col-span-full mt-2 text-muted">
                 {{ yes.length }} in · {{ no.length }} out · {{ waiting.length }} waiting<template v-if="notInvited.length"> · {{ notInvited.length }} not invited</template>
               </p>

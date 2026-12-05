@@ -56,7 +56,7 @@ const equippedCard = computed(() => callingCardById(auth.profile?.calling_card))
   <div>
     <PageHeader eyebrow="Account" title="My Profile" />
 
-    <div class="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[20rem_1fr]">
+    <div class="mx-auto grid grid-cols-1 max-w-7xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[20rem_1fr]">
       <!-- Identity -->
       <aside class="flex flex-col gap-6">
         <UiCard>

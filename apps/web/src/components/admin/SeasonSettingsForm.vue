@@ -97,7 +97,7 @@ function submit() {
       Only Admins can change season settings. You can view them here.
     </p>
     <fieldset :disabled="readonly" class="contents">
-      <div class="grid gap-5 sm:grid-cols-2">
+      <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <UiInput v-model="form.name" label="Season name" required />
         <UiSelect v-model="form.status" label="Status" :options="statusOptions" hint="Only one season can be in signups, regular season or playoffs." />
         <UiInput v-model="form.signupsOpen" type="date" label="Signups open" hint="Eastern Time." />

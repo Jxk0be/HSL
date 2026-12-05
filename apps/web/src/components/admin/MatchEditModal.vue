@@ -51,7 +51,7 @@ function save() {
 
 <template>
   <UiModal v-model="open" title="Edit match" description="Changes are recorded in the public audit log.">
-    <div class="grid gap-4 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <UiSelect v-model="form.home" label="Home" :options="options" />
       <UiSelect v-model="form.away" label="Away" :options="options" :error="form.home && form.home === form.away ? 'Pick two different teams.' : undefined" />
       <UiInput v-model="form.date" type="date" label="Date (ET)" />

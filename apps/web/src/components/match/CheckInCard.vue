@@ -73,7 +73,7 @@ const showForm = computed(() => props.captainOf && open.value && (!mine.value ||
             <p v-if="players.length < 4" class="mt-1 text-loss">
               Only {{ players.length }} eligible players. Players must be on the roster 24 hours before the match; request an emergency sub below.
             </p>
-            <ul class="mt-2 grid gap-2 sm:grid-cols-2">
+            <ul class="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
               <li v-for="p in players" :key="p.userId">
                 <label class="flex cursor-pointer items-center gap-2 border px-3 py-2" :class="picked.includes(p.userId) ? 'border-text bg-surface-2' : 'border-line-strong'">
                   <input

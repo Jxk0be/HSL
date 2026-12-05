@@ -202,7 +202,7 @@ function mobileJump(number: string) {
       </div>
     </header>
 
-    <div class="mx-auto grid max-w-7xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[15rem_1fr]">
+    <div class="mx-auto grid grid-cols-1 max-w-7xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[15rem_1fr]">
       <!-- Desktop table of contents -->
       <nav aria-label="Rulebook sections" class="hidden lg:block print:hidden">
         <div class="sticky top-24">
@@ -247,7 +247,7 @@ function mobileJump(number: string) {
                 <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
               </svg>
             </summary>
-            <ol class="grid gap-px border-t border-line sm:grid-cols-2">
+            <ol class="grid grid-cols-1 gap-px border-t border-line sm:grid-cols-2">
               <li v-for="s in book.sections" :key="s.number">
                 <a
                   :href="`#${s.number}`"

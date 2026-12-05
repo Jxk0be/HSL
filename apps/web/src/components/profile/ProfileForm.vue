@@ -78,7 +78,7 @@ async function submit() {
 
 <template>
   <form class="flex flex-col gap-6" novalidate @submit.prevent="submit">
-    <div class="grid gap-5 sm:grid-cols-2">
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
       <UiInput
         v-model="form.activisionId"
         label="Activision ID"

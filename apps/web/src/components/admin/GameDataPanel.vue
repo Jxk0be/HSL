@@ -116,7 +116,7 @@ const ready = useReady(() => g.loading.value)
     </p>
     <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="list" :count="5" /></div>
 
-    <div v-else class="grid gap-6 md:grid-cols-[16rem_1fr]">
+    <div v-else class="grid grid-cols-1 gap-6 md:grid-cols-[16rem_1fr]">
       <!-- Modes -->
       <section aria-labelledby="modes-title">
         <h3 id="modes-title" class="eyebrow mb-3 text-muted">1. Modes</h3>
@@ -225,7 +225,7 @@ const ready = useReady(() => g.loading.value)
         The background on each map's card on the public <RouterLink to="/maps" class="link">Map pool</RouterLink> page.
         Use a wide screenshot (16:9); it's compressed to WebP. Maps without an upload use the art bundled with the site, if any.
       </p>
-      <ul class="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-3" role="list">
+      <ul class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3" role="list">
         <li v-for="m in activeMaps" :key="m.id" class="flex items-center gap-3 border border-line bg-surface-2 p-2">
           <div class="relative aspect-[16/7] w-28 shrink-0 overflow-hidden bg-surface-3">
             <img v-if="mapArt(m)" :src="mapArt(m)!.srcSm ?? mapArt(m)!.src" alt="" class="size-full object-cover" loading="lazy" />

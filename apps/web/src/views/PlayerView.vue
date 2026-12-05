@@ -139,7 +139,7 @@ const statSlots = computed(() => {
         </div>
       </CardBackdrop>
 
-      <div class="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[20rem_1fr]">
+      <div class="mx-auto grid grid-cols-1 max-w-7xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[20rem_1fr]">
         <div class="flex flex-col gap-6">
         <UiCard eyebrow="This season" title="Team">
           <RouterLink v-if="player.team" :to="`/teams/${player.team.id}`" class="flex items-center gap-3 link-hover">
@@ -235,7 +235,7 @@ const statSlots = computed(() => {
           <UiCard v-if="thisSeason.weeks.length" eyebrow="This season" title="K/D by week">
             <KdTrendChart :weeks="thisSeason.weeks" :color="accent" />
           </UiCard>
-          <div v-if="career.modes.length" class="grid gap-6 md:grid-cols-2">
+          <div v-if="career.modes.length" class="grid grid-cols-1 gap-6 md:grid-cols-2">
             <UiCard v-for="group in groups" :key="group.title" eyebrow="All seasons" :title="group.title">
               <table class="w-full text-sm">
                 <caption class="sr-only">{{ group.title }}: maps played, K/D, maps won and win percentage</caption>

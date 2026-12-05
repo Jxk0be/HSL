@@ -77,7 +77,7 @@ const adminTiles = computed(() => {
       </template>
     </PageHeader>
 
-    <UiLoadGate :ready="ready" class="mx-auto grid max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-3" label="Loading your dashboard…">
+    <UiLoadGate :ready="ready" class="mx-auto grid grid-cols-1 max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-3" label="Loading your dashboard…">
       <template #skeleton>
         <div class="chamfer relative flex flex-col gap-5 border border-line bg-surface p-5 lg:col-span-2">
           <div class="skeleton h-3 w-40 rounded-sm" />
@@ -244,7 +244,7 @@ const adminTiles = computed(() => {
             </div>
             <UiButton to="/my-team" variant="secondary" size="sm">My team</UiButton>
           </div>
-          <ul class="mt-5 grid gap-2 sm:grid-cols-2">
+          <ul class="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <CardBackdrop v-for="p in roster" :key="p.userId" as="li" :card="p.callingCard" still class="flex items-center gap-3 px-3 py-2" :class="p.callingCard ? '' : 'bg-surface-2'">
               <UiAvatar :src="p.avatarUrl" :name="p.name" size="sm" decorative />
               <span class="min-w-0 flex-1 truncate">{{ p.name }}</span>

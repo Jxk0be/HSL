@@ -113,7 +113,7 @@ async function submit() {
       </div>
     </fieldset>
 
-    <fieldset class="grid gap-4 sm:grid-cols-2">
+    <fieldset class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <legend class="eyebrow mb-2 text-muted">Socials</legend>
       <UiInput
         v-for="s in SOCIALS"

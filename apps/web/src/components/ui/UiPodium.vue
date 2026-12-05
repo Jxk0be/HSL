@@ -19,7 +19,7 @@ const orderClass = (rank: number) =>
 </script>
 
 <template>
-  <ol :aria-label="label ?? 'Top 3'" class="grid gap-3 sm:grid-cols-3 sm:items-start">
+  <ol :aria-label="label ?? 'Top 3'" class="grid grid-cols-1 gap-3 sm:grid-cols-3 sm:items-start">
     <CardBackdrop
       v-for="s in slots"
       :key="s.entry.key"

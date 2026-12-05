@@ -190,7 +190,7 @@ const lockDate = computed(() =>
           <UiButton to="/teams-recruiting" variant="secondary">Teams recruiting</UiButton>
           <UiButton to="/profile" variant="secondary">See my invites</UiButton>
         </UiEmptyState>
-        <div v-else class="grid gap-6 lg:grid-cols-[1fr_22rem]">
+        <div v-else class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_22rem]">
           <UiCard eyebrow="Signups open" title="Create a team">
             <p class="mb-6 text-sm text-muted">
               You'll be the captain and first starter. Invite up to 3 more starters and 3 subs from
@@ -259,7 +259,7 @@ const lockDate = computed(() =>
           Players must be on the roster 24 hours before a match to play in it.
         </p>
 
-        <div class="grid gap-6 lg:grid-cols-[1fr_24rem]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_24rem]">
           <UiCard eyebrow="Roster" title="Players" :padded="true">
             <RosterList :players="team.roster" :caption="`${team.name} roster`" link-players>
               <template v-if="canManage" #actions="{ player }">

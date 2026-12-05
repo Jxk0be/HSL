@@ -206,7 +206,7 @@ const ready = useReady(
       <UiTabs v-model="tab" :tabs="tabs" label="Leaderboard sections" hash-sync>
       <template #default="{ active: section }">
       <div v-if="section === 'players'" class="flex flex-col gap-6">
-      <div class="grid gap-4 sm:grid-cols-[repeat(2,minmax(0,16rem))]">
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(2,minmax(0,16rem))]">
         <UiSelect
           v-if="seasons.length > 1"
           v-model="seasonId"
@@ -403,7 +403,7 @@ const ready = useReady(
           title="No champions yet"
           :description="`${seasons[seasons.length - 1]?.name ?? 'Season 1'}'s champion will be crowned here.`"
         />
-        <ul v-else class="grid gap-4 md:grid-cols-2">
+        <ul v-else class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <li
             v-for="c in champions"
             :key="`${c.season_id}-${c.team_id}`"

@@ -47,7 +47,7 @@ const anyTies = computed(() => rows.value.some((r) => r.needs_admin_decision))
       <p class="mb-4 text-xs text-muted">
         Top 10 for each stat. <RouterLink to="/leaderboard" class="link">Full leaderboard →</RouterLink>
       </p>
-      <div class="grid gap-4 md:grid-cols-3">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
         <StatLeaderboard title="K/D" :rows="boards.kd" :value="(r) => (r.kd ?? 0).toFixed(2)" />
         <StatLeaderboard title="Kills" :rows="boards.kills" :value="(r) => String(r.kills ?? 0)" />
         <StatLeaderboard title="Map win %" :rows="boards.win_pct" :value="(r) => formatWinPct(r.win_pct)" />

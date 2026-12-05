@@ -28,7 +28,7 @@ withDefaults(defineProps<{ variant?: PageSkeletonVariant; count?: number }>(), {
       </div>
     </div>
 
-    <div v-else-if="variant === 'cards'" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div v-else-if="variant === 'cards'" class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
       <div v-for="n in count ?? 6" :key="n" class="flex flex-col gap-4 rounded-xl border border-line bg-surface p-5">
         <div class="flex items-center gap-3">
           <div class="skeleton size-11 shrink-0 rounded-lg" />
@@ -82,7 +82,7 @@ withDefaults(defineProps<{ variant?: PageSkeletonVariant; count?: number }>(), {
         <div class="mt-8 flex gap-6 border-b border-line pb-3">
           <div v-for="n in 4" :key="n" class="skeleton h-4 w-16 rounded-sm" />
         </div>
-        <div class="mt-6 grid gap-6 pb-14 lg:grid-cols-[1fr_22rem]">
+        <div class="mt-6 grid grid-cols-1 gap-6 pb-14 lg:grid-cols-[1fr_22rem]">
           <div class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5">
             <div v-for="n in 5" :key="n" class="flex items-center gap-3">
               <div class="skeleton size-9 shrink-0 rounded-sm" />
@@ -106,7 +106,7 @@ withDefaults(defineProps<{ variant?: PageSkeletonVariant; count?: number }>(), {
       <div class="skeleton h-11 w-36" />
     </div>
 
-    <div v-else-if="variant === 'panel'" class="grid gap-6 lg:grid-cols-[1fr_22rem]">
+    <div v-else-if="variant === 'panel'" class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_22rem]">
       <div class="flex flex-col gap-6">
         <div v-for="n in count ?? 2" :key="n" class="flex flex-col gap-3 rounded-xl border border-line bg-surface p-5">
           <div class="skeleton h-3 w-20 rounded-sm" />

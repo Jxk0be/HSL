@@ -34,7 +34,7 @@ const { isRecused } = useRecusal()
 </script>
 
 <template>
-  <div class="grid gap-8 lg:grid-cols-[20rem_1fr]">
+  <div class="grid grid-cols-1 gap-8 lg:grid-cols-[20rem_1fr]">
     <section aria-labelledby="div-list">
       <h3 id="div-list" class="eyebrow mb-3 text-muted">Divisions</h3>
       <p v-if="divisions.length === 0" class="mb-3 text-sm text-muted">

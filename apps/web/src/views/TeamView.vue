@@ -146,7 +146,7 @@ watch(team, (t) => {
                 <div v-if="waiting.length" :class="team.roster.length ? 'mt-6' : ''">
                   <h3 class="eyebrow-line text-muted">Waiting to sign in</h3>
                   <p class="mt-1 text-sm text-muted">On the roster from the old league site. They show up above once they sign in with Discord.</p>
-                  <ul class="mt-3 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+                  <ul class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
                     <li
                       v-for="p in waiting"
                       :key="p.id"
@@ -160,7 +160,7 @@ watch(team, (t) => {
                 </div>
               </section>
 
-              <div v-else-if="active === 'matches'" class="grid gap-6 lg:grid-cols-2">
+              <div v-else-if="active === 'matches'" class="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <UiCard accent="neutral" eyebrow="Schedule" title="Upcoming">
                   <p v-if="!upcoming.length" class="text-sm text-muted">No upcoming matches.</p>
                   <ul v-else class="flex flex-col gap-3 text-sm">

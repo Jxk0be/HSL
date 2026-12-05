@@ -34,7 +34,7 @@ const tiles = computed(() => {
     <div class="flex flex-col gap-6 px-4 py-8 sm:px-6">
       <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="tiles" :count="4" /></div>
       <template v-else-if="health">
-        <ul class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
           <li v-for="t in tiles" :key="t.label" class="chamfer relative border bg-surface p-5" :class="t.bad ? 'border-loss/50' : 'border-line'">
             <span class="eyebrow text-muted">{{ t.label }}</span>
             <span class="tnum mt-2 block font-heading text-4xl" :class="t.bad ? 'text-loss' : ''">{{ t.value }}</span>
@@ -57,7 +57,7 @@ const tiles = computed(() => {
           </ul>
         </UiCard>
 
-        <div class="grid gap-6 xl:grid-cols-2">
+        <div class="grid grid-cols-1 gap-6 xl:grid-cols-2">
           <UiCard eyebrow="Latest 30" title="Site errors">
             <p v-if="!health.client_errors.length" class="text-sm text-muted">No errors reported.</p>
             <ul v-else class="flex flex-col divide-y divide-line text-sm">

@@ -98,7 +98,7 @@ async function toggle(r: AnnouncementRow) {
             (<code>**Like this**</code>) to use it as the title. Discord formatting works: <code>**bold**</code>, <code>- bullets</code>, links.
           </p>
         </header>
-        <div class="grid gap-4 px-4 py-4 md:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 px-4 py-4 md:grid-cols-2">
           <div class="flex flex-col gap-1.5">
             <label :for="customId" class="eyebrow text-muted">Text</label>
             <textarea

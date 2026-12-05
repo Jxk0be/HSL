@@ -80,7 +80,7 @@ async function takeDown(p: RecruitCard) {
       >
         <UiButton to="/free-agents" variant="secondary">Free agents</UiButton>
       </UiEmptyState>
-      <ul v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <li v-for="p in posts" :key="p.postId" class="chamfer relative flex flex-col border border-line bg-surface p-5">
           <div class="flex items-start gap-3">
             <TeamLogo :tag="p.teamTag" :name="p.teamName" :logo-url="p.logoUrl" size="md" decorative />

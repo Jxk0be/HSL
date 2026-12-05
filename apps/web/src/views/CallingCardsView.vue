@@ -67,7 +67,7 @@ async function equip(id: CallingCardId | null) {
       </section>
 
       <UiTabs v-model="filter" :tabs="tabs" label="Filter by rarity" variant="pill">
-        <ul class="grid gap-6 pt-2 lg:grid-cols-2">
+        <ul class="grid grid-cols-1 gap-6 pt-2 lg:grid-cols-2">
           <li v-for="c in shown" :key="c.id" class="flex flex-col gap-3">
             <div class="relative">
               <CallingCard

@@ -258,7 +258,7 @@ async function refreshMembers() {
               <ul v-if="issuesFor(current.number).length" class="flex flex-col gap-1 border border-loss/50 bg-loss-soft px-4 py-3 text-sm text-loss">
                 <li v-for="msg in issuesFor(current.number)" :key="msg">{{ msg }}</li>
               </ul>
-              <div class="grid gap-4 lg:grid-cols-2">
+              <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <CasterStatSide
                   v-model="current.home"
                   :match-id="match.id"

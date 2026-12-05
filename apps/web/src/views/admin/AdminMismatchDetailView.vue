@@ -192,7 +192,7 @@ function shots(n: number) {
             <h2 id="reports-title" class="eyebrow-line text-muted">Both reports</h2>
             <article v-for="n in mapNumbers" :key="n" class="chamfer relative border border-line bg-surface p-4" :aria-labelledby="`rep-map-${n}`">
               <h3 :id="`rep-map-${n}`" class="font-heading text-lg">Map {{ n }}</h3>
-              <div class="mt-3 grid gap-4 md:grid-cols-2">
+              <div class="mt-3 grid grid-cols-1 gap-4 md:grid-cols-2">
                 <div v-for="side in (['home', 'away'] as const)" :key="side">
                   <p class="eyebrow text-muted">{{ side === 'home' ? match.home.tag : match.away.tag }} report</p>
                   <template v-if="reports[side]?.maps[n - 1]">

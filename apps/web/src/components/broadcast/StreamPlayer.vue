@@ -29,7 +29,7 @@ const platform = computed(() => streamPlatform(props.url))
 </script>
 
 <template>
-  <div v-if="embed" class="grid gap-3" :class="chat && embed.chatSrc ? 'lg:grid-cols-[1fr_22rem]' : ''">
+  <div v-if="embed" class="grid grid-cols-1 gap-3" :class="chat && embed.chatSrc ? 'lg:grid-cols-[1fr_22rem]' : ''">
     <div class="chamfer relative aspect-video overflow-hidden border border-line bg-black">
       <iframe
         v-if="loaded"

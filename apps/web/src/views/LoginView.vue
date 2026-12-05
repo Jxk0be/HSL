@@ -33,7 +33,7 @@ async function login() {
 </script>
 
 <template>
-  <div class="relative grid min-h-[calc(100dvh-4rem)] lg:grid-cols-2">
+  <div class="relative grid grid-cols-1 min-h-[calc(100dvh-4rem)] lg:grid-cols-2">
     <!-- Pitch (desktop) -->
     <section class="texture-crack relative hidden overflow-hidden border-r border-line bg-rail lg:flex lg:flex-col lg:justify-center" aria-hidden="true">
       <div class="px-12 xl:px-20">

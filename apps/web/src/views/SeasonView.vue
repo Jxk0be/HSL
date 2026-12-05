@@ -240,7 +240,7 @@ watch(
           <template #default="{ active }">
             <div class="pt-4">
               <!-- Overview -->
-              <div v-if="active === 'overview'" class="grid gap-6 lg:grid-cols-[1fr_22rem]">
+              <div v-if="active === 'overview'" class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_22rem]">
                 <div class="flex flex-col gap-6">
                   <BracketPanel
                     v-if="isComplete"
@@ -251,7 +251,7 @@ watch(
                     <p v-for="p in site.seasonAbout" :key="p" class="mt-2 text-muted first:mt-0">{{ p }}</p>
                   </UiCard>
                   <UiCard v-if="dates.length" accent="neutral" title="Key dates">
-                    <ul class="grid gap-3 sm:grid-cols-2">
+                    <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <li v-for="d in dates" :key="d.label" class="border-l-2 border-line-strong bg-surface-2 px-4 py-3">
                         <p class="eyebrow text-faint">{{ d.label }}</p>
                         <p class="mt-1"><LeagueTime :iso="d.iso" /></p>
@@ -286,7 +286,7 @@ watch(
               <TeamGrid v-else-if="active === 'teams'" :teams="teams" :loading="teamsLoading" :error="teamsError" :season-id="season.id" />
               <div v-else-if="active === 'rules'">
                 <p class="mb-4 text-muted">The full rulebook, with search and linkable rules, is on the <RouterLink to="/rules" class="link">Rules page</RouterLink>.</p>
-                <ol class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                <ol class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   <li v-for="sec in book.sections" :key="sec.number">
                     <RouterLink
                       :to="`/rules#${sec.number}`"

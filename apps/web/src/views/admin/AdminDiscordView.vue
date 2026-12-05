@@ -51,7 +51,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
       </template>
     </PageHeader>
 
-    <div class="mx-auto grid max-w-7xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[22rem_1fr] lg:items-start">
+    <div class="mx-auto grid grid-cols-1 max-w-7xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[22rem_1fr] lg:items-start">
       <div class="flex flex-col gap-6">
       <UiCard eyebrow="Repair" title="Resync Discord">
         <p class="text-sm text-muted">

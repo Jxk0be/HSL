@@ -31,7 +31,7 @@ const platformName = (url: string) => {
     <div class="px-4 py-8 sm:px-6">
       <UiLoadGate :ready="ready" variant="cards">
         <UiEmptyState v-if="!casters.length" title="No casters yet" description="League casters show up here with their channels and recent casts." />
-        <ul v-else class="grid gap-6 lg:grid-cols-2">
+        <ul v-else class="grid grid-cols-1 gap-6 lg:grid-cols-2">
           <li
             v-for="c in casters"
             :key="c.userId"

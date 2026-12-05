@@ -160,7 +160,7 @@ const images = computed(() =>
         </div>
         <div class="flex flex-col gap-2">
           <span class="font-medium">Video or clip links <span class="font-normal text-muted">(optional, https://)</span></span>
-          <div v-for="(l, i) in form.links" :key="i" class="grid gap-2 sm:grid-cols-[2fr_1fr]">
+          <div v-for="(l, i) in form.links" :key="i" class="grid grid-cols-1 gap-2 sm:grid-cols-[2fr_1fr]">
             <input v-model="l.url" type="url" placeholder="https://youtu.be/…" :aria-label="`Link ${i + 1}`" class="h-9 rounded-md border border-line-strong bg-surface-2 px-3 focus-visible:outline-2 focus-visible:outline-accent" />
             <input v-model="l.note" placeholder="What it shows" :aria-label="`Link ${i + 1} note`" class="h-9 rounded-md border border-line-strong bg-surface-2 px-3 focus-visible:outline-2 focus-visible:outline-accent" />
           </div>

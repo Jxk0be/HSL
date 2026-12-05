@@ -131,7 +131,7 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
             <UiButton v-if="canEdit && !played" size="sm" variant="ghost" @click="startOver">Start over</UiButton>
           </span>
         </div>
-        <ol class="chamfer relative grid divide-y divide-line border border-line bg-surface sm:grid-cols-2 sm:divide-y-0">
+        <ol class="chamfer relative grid grid-cols-1 divide-y divide-line border border-line bg-surface sm:grid-cols-2 sm:divide-y-0">
           <li v-for="(t, i) in bracket.seeds" :key="t.id" class="flex items-center gap-3 px-4 py-2 text-sm sm:border-b sm:border-line">
             <span class="tnum w-6 text-muted">{{ i + 1 }}</span>
             <span class="flex-1">{{ t.name }}</span>
@@ -210,7 +210,7 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
           deadline is a rule staff enforce, nothing forfeits automatically.
         </p>
         <ul class="chamfer relative flex flex-col divide-y divide-line border border-line bg-surface">
-          <li v-for="st in STAGES" :key="st.key" class="grid items-center gap-2 px-4 py-2.5 sm:grid-cols-[1fr_11rem]">
+          <li v-for="st in STAGES" :key="st.key" class="grid grid-cols-1 items-center gap-2 px-4 py-2.5 sm:grid-cols-[1fr_11rem]">
             <span>
               <span class="block text-sm font-medium">{{ st.label }}</span>
               <span class="block text-xs text-muted">{{ st.hint }}</span>

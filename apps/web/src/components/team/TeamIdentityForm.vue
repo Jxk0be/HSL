@@ -59,7 +59,7 @@ function submit() {
 
 <template>
   <form class="flex flex-col gap-5" novalidate @submit.prevent="submit">
-    <div class="grid gap-5 sm:grid-cols-[1fr_8rem]">
+    <div class="grid grid-cols-1 gap-5 sm:grid-cols-[1fr_8rem]">
       <UiInput
         v-model="form.name"
         label="Team name"

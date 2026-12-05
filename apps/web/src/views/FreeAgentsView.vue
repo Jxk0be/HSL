@@ -115,7 +115,7 @@ const posted = (iso: string | null) =>
       <UiLoadGate :ready="ready" class="flex flex-col gap-6" label="Loading free agents…">
         <template #skeleton>
           <div class="flex flex-col gap-6">
-            <div class="grid gap-3 sm:grid-cols-[1fr_12rem_10rem]"><div class="skeleton h-11" /><div class="skeleton h-11" /><div class="skeleton h-11" /></div>
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_12rem_10rem]"><div class="skeleton h-11" /><div class="skeleton h-11" /><div class="skeleton h-11" /></div>
             <UiPageSkeleton variant="cards" />
           </div>
         </template>
@@ -146,7 +146,7 @@ const posted = (iso: string | null) =>
       </p>
 
       <!-- Filters -->
-      <div class="grid gap-3 sm:grid-cols-[1fr_12rem_10rem]" role="search">
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_12rem_10rem]" role="search">
         <UiInput v-model="search" label="Search" :placeholder="auth.isSignedIn ? 'Discord name or Activision ID' : 'Activision ID'" hide-label>
           <template #prefix>
             <svg viewBox="0 0 20 20" class="size-4" fill="none" aria-hidden="true">
@@ -167,7 +167,7 @@ const posted = (iso: string | null) =>
         :title="search || platform || role ? 'No free agents match' : 'No free agents yet'"
         :description="search || platform || role ? 'Try a different search or clear the filters.' : 'Players appear here once they log in and finish their profile.'"
       />
-      <ul v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" :aria-busy="loading">
+      <ul v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" :aria-busy="loading">
         <CardBackdrop
           v-for="p in rows"
           :key="p.id"

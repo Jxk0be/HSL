@@ -83,7 +83,7 @@ function removeShot(path: string) {
       <UiButton v-if="removable" variant="danger" size="sm" @click="emit('remove')">Remove map {{ number }}</UiButton>
     </header>
 
-    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+    <div class="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
       <div v-if="fixedMode" class="flex flex-col gap-1.5 text-sm">
         <span class="font-medium">Mode</span>
         <span class="flex h-10 items-center border border-line bg-surface-2 px-3 font-semibold">{{ fixedMode.name }}</span>

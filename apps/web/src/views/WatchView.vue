@@ -37,7 +37,7 @@ function pick(matchId: string) {
         <div class="flex flex-col gap-8">
           <div class="skeleton aspect-video w-full" />
           <div class="skeleton h-6 w-40" />
-          <div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
             <div v-for="n in 3" :key="n" class="skeleton h-28" />
           </div>
         </div>
@@ -79,7 +79,7 @@ function pick(matchId: string) {
       <!-- Coming up -->
       <section v-if="schedule.upcoming.value.length" aria-labelledby="upcoming-title">
         <h2 id="upcoming-title" class="eyebrow-line mb-3 text-muted">Coming up on stream</h2>
-        <ul class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           <li v-for="m in schedule.upcoming.value" :key="m.id" class="chamfer relative border border-line bg-surface p-4">
             <RouterLink :to="`/matches/${m.id}`" class="block truncate font-heading text-lg link-hover">
               {{ m.home.tag }} vs {{ m.away.tag }}
@@ -94,7 +94,7 @@ function pick(matchId: string) {
       <section aria-labelledby="replays-title">
         <h2 id="replays-title" class="eyebrow-line mb-3 text-muted">Replays</h2>
         <p v-if="!schedule.replays.value.length" class="text-sm text-muted">No replays yet. Casters add them after the match.</p>
-        <ul v-else class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <ul v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
           <li v-for="m in schedule.replays.value" :key="m.id" class="flex flex-col gap-2">
             <StreamPlayer :url="m.vodUrl!" :title="`${m.home.tag} vs ${m.away.tag} replay`" click-to-load />
             <div class="flex items-center justify-between gap-2">

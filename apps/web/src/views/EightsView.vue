@@ -69,7 +69,7 @@ const side = (m: EightsMatch, t: 'a' | 'b') => ({
         <!-- Live -->
         <section v-if="state.live.length" aria-labelledby="live8-title">
           <h2 id="live8-title" class="eyebrow-line mb-3 text-faint">Live now</h2>
-          <ul class="grid gap-4 md:grid-cols-2">
+          <ul class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <li v-for="m in state.live" :key="m.id">
               <UiCard striped accent="neutral">
                 <div class="flex flex-wrap items-center justify-between gap-2">
@@ -111,7 +111,7 @@ const side = (m: EightsMatch, t: 'a' | 'b') => ({
           </ul>
         </section>
 
-        <div class="grid gap-6 lg:grid-cols-[1fr_24rem]">
+        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_24rem]">
           <!-- Recent -->
           <section aria-labelledby="recent8-title">
             <h2 id="recent8-title" class="eyebrow-line mb-3 text-faint">Recent results</h2>

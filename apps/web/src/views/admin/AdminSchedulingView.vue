@@ -137,7 +137,7 @@ async function submitForfeit(side: ForfeitSide, reason: string) {
               <strong class="tnum text-loss">{{ counts.late }}</strong> past the deadline</template>.
           </p>
 
-          <div class="grid gap-3 sm:grid-cols-3">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <UiInput v-model="search" label="Search teams" type="search" placeholder="Name or tag" />
             <UiSelect v-model="status" label="Status" :options="statusOptions" placeholder="All statuses" />
             <UiSelect v-if="divisions.length > 1" v-model="division" label="Division" :options="divisions" placeholder="All divisions" />

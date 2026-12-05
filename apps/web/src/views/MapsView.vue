@@ -46,7 +46,7 @@ const shown = computed(() => (activeMode.value ? pool.value.filter((x) => x.mode
     <UiLoadGate :ready="ready" class="mx-auto max-w-7xl px-4 py-8 sm:px-6" label="Loading the map pool…">
       <template #skeleton>
         <div class="mb-6 flex gap-2"><div v-for="n in 4" :key="n" class="skeleton h-9 w-28 rounded-full" /></div>
-        <div class="grid gap-4 md:grid-cols-2">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
           <div v-for="n in 6" :key="n" class="skeleton aspect-[16/7] min-h-36" />
         </div>
       </template>
@@ -54,7 +54,7 @@ const shown = computed(() => (activeMode.value ? pool.value.filter((x) => x.mode
       <UiEmptyState v-if="pool.length === 0" title="No maps yet" description="The map pool hasn't been set up yet. Check back soon." />
       <UiTabs v-else v-model="filter" :tabs="tabs" label="Filter by mode" variant="pill">
         <Transition name="reveal" mode="out-in">
-          <ul :key="filter" class="grid gap-4 pt-2 md:grid-cols-2" role="list" :aria-label="activeMode ? `${activeMode.name} maps` : 'All maps'">
+          <ul :key="filter" class="grid grid-cols-1 gap-4 pt-2 md:grid-cols-2" role="list" :aria-label="activeMode ? `${activeMode.name} maps` : 'All maps'">
             <li v-for="(map, i) in shown" :key="map.id">
               <MapCallingCard
                 :name="map.name"

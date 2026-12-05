@@ -24,7 +24,7 @@ const ready = useReady(() => props.loading || hub.loading.value)
     <UiButton to="/my-team">Create a team</UiButton>
     <UiButton :href="site.discordInviteUrl" variant="secondary">Join the Discord</UiButton>
   </UiEmptyState>
-  <ul v-else class="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+  <ul v-else class="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
     <li v-for="t in teams" :key="t.id">
       <TeamCard
         :team="t"
