@@ -39,7 +39,7 @@ Most old players have no Discord ID, so they can't be matched to an account auto
 - **Players with a Discord ID** (7) are linked automatically when they sign in (`profiles_claim_imported` trigger) or at import time if they already have an account.
 - **Everyone else**: an Admin or Staff member links them on **Control center → Imported players** (`/admin/imported`) once they've signed in. Linking:
   - gives the account the player's stats;
-  - puts them on their imported team with the same role. Their joined date is the import time, so they're eligible for check-in right away;
+  - puts them on their imported team with the same role (as a sub if the captain has filled the starter spots since). Their joined date is the import time, so they're eligible for check-in right away;
   - makes them captain if they were the team's captain and the team has none.
 
   If they can't join the roster (already on another team, a staff-only account, a full roster), they're still linked and the reason is saved in the row's note.
