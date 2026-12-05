@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
@@ -11,6 +11,7 @@ import DiscordGlyph from '@/components/brand/DiscordGlyph.vue'
 import { TEAM_METHOD_LABELS, useEights, type EightsMatch } from '@/composables/useEights'
 import { formatLocalTime } from '@/lib/time'
 import { assignTiers } from '@/lib/eightsTiers'
+import { DEFAULT_EIGHTS_SORT, nextEightsSort, sortEightsRows, type EightsSort, type EightsSortKey } from '@/lib/eightsLeaderboard'
 import EightsTierMark from '@/components/eights/EightsTierMark.vue'
 import EightsTiersPanel from '@/components/eights/EightsTiersPanel.vue'
 import { site } from '@/config/site'
@@ -24,6 +25,19 @@ const unranked = computed(() => (state.value?.leaderboard ?? []).filter((l) => !
 const minGames = computed(() => state.value?.min_games ?? 1)
 const tiers = computed(() => assignTiers(state.value?.leaderboard ?? []))
 const tierOf = (userId: string) => tiers.value.tiers.get(userId) ?? null
+
+// Sortable columns; # stays the Elo rank whatever the sort.
+const sort = ref<EightsSort>({ ...DEFAULT_EIGHTS_SORT })
+const sortedRanked = computed(() => sortEightsRows(ranked.value, sort.value))
+const eloRank = computed(() => new Map(ranked.value.map((l, i) => [l.user_id, i + 1])))
+const lbColumns: { key: EightsSortKey; label: string; class: string }[] = [
+  { key: 'name', label: 'Player', class: 'text-left' },
+  { key: 'rating', label: 'Elo', class: 'text-right' },
+  { key: 'win_pct', label: 'Win %', class: 'pl-2 text-right' },
+  { key: 'wl', label: 'W–L', class: 'pl-2 text-right' },
+]
+const ariaSort = (key: EightsSortKey) => (sort.value.key !== key ? 'none' : sort.value.dir === 'asc' ? 'ascending' : 'descending')
+const toggleSort = (key: EightsSortKey) => (sort.value = nextEightsSort(sort.value, key))
 const gamesText = computed(() => `${minGames.value} confirmed ${minGames.value === 1 ? 'game' : 'games'}`)
 
 const statusLabel = (m: EightsMatch) => (m.status === 'voting' ? 'Team & mode vote' : m.status === 'drafting' ? 'Captains draft' : 'Live')
@@ -145,23 +159,33 @@ const side = (m: EightsMatch, t: 'a' | 'b') => ({
           <!-- Leaderboard -->
           <UiCard accent="neutral" as="section" aria-labelledby="lb8-title">
             <h2 id="lb8-title" class="eyebrow-line text-faint">Leaderboard</h2>
-            <p class="mt-2 text-xs text-muted">Ranked by Elo, then win %. {{ gamesText }} to be ranked.</p>
+            <p class="mt-2 text-xs text-muted">Ranked by Elo, then win %. Sort by any column. {{ gamesText }} to be ranked.</p>
             <p v-if="!state.leaderboard.length" class="mt-3 text-sm text-muted">No confirmed matches yet.</p>
             <p v-else-if="!ranked.length" class="mt-3 text-sm text-muted">Nobody has played {{ minGames === 1 ? 'a confirmed game' : `${minGames} games` }} yet.</p>
             <table v-else class="mt-3 w-full text-sm">
-              <caption class="sr-only">8s leaderboard: Elo, then win percentage</caption>
+              <caption class="sr-only">8s leaderboard, ranked by Elo; column headers sort the table</caption>
               <thead>
                 <tr class="border-b border-line text-left">
                   <th scope="col" class="eyebrow py-2 text-faint">#</th>
-                  <th scope="col" class="eyebrow py-2 text-faint">Player</th>
-                  <th scope="col" class="eyebrow py-2 text-right text-faint">Elo</th>
-                  <th scope="col" class="eyebrow py-2 pl-2 text-right text-faint">Win %</th>
-                  <th scope="col" class="eyebrow py-2 pl-2 text-right text-faint">W–L</th>
+                  <th v-for="col in lbColumns" :key="col.key" scope="col" :aria-sort="ariaSort(col.key)" class="eyebrow py-2 text-faint" :class="col.class">
+                    <button
+                      type="button"
+                      class="ring-focus inline-flex items-center gap-1 tracking-[inherit] uppercase hover:text-text"
+                      :class="sort.key === col.key ? 'text-text' : ''"
+                      @click="toggleSort(col.key)"
+                    >
+                      {{ col.label }}
+                      <svg viewBox="0 0 10 10" class="size-2.5" aria-hidden="true">
+                        <path v-if="sort.key !== col.key || sort.dir === 'asc'" d="M5 2l3 3H2z" fill="currentColor" :opacity="sort.key === col.key ? 1 : 0.4" />
+                        <path v-if="sort.key !== col.key || sort.dir === 'desc'" d="M5 8L2 5h6z" fill="currentColor" :opacity="sort.key === col.key ? 1 : 0.4" />
+                      </svg>
+                    </button>
+                  </th>
                 </tr>
               </thead>
               <tbody>
-                <tr v-for="(l, i) in ranked" :key="l.user_id" class="border-b border-line last:border-b-0">
-                  <td class="tnum py-2 font-heading" :class="i === 0 ? 'text-text' : 'text-faint'">{{ i + 1 }}</td>
+                <tr v-for="l in sortedRanked" :key="l.user_id" class="border-b border-line last:border-b-0">
+                  <td class="tnum py-2 font-heading" :class="eloRank.get(l.user_id) === 1 ? 'text-text' : 'text-faint'">{{ eloRank.get(l.user_id) }}</td>
                   <td class="max-w-0 py-2">
                     <RouterLink :to="`/players/${l.user_id}`" class="link-hover block truncate">{{ l.name }}</RouterLink>
                     <EightsTierMark :tier="tierOf(l.user_id)" class="mt-0.5" />
