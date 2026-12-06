@@ -168,6 +168,20 @@ begin
      or exists (select 1 from public.stat_player_options(v_m, null) where team_id is null) then
     raise exception 'FAIL: rosters not listed first';
   end if;
+  -- An approved emergency sub for this match is listed with the team they play for.
+  reset role;
+  set local session_replication_role = replica;
+  insert into public.roster_requests (team_id, user_id, type, match_id, status, requested_by)
+  values (v_b, u[7], 'emergency_sub', v_m, 'approved', u[2]);
+  set local session_replication_role = origin;
+  set local role authenticated;
+  if not exists (select 1 from public.stat_player_options(v_m, null) where user_id = u[7] and team_id = v_b and is_esub) then
+    raise exception 'FAIL: emergency sub not listed';
+  end if;
+  if exists (select 1 from public.stat_player_options(v_future, null) where user_id = u[7]) then
+    raise exception 'FAIL: emergency sub listed for another match';
+  end if;
+  v_checks := v_checks + 2;
   if not exists (select 1 from public.stat_player_options(v_m, 'Guest Pl') where player_key = v_guest and not registered and team_id is null) then
     raise exception 'FAIL: server member not found by search';
   end if;

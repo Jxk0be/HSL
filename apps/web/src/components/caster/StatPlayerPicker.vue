@@ -97,7 +97,7 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 const tag = (o: StatPlayerOption) =>
-  [o.sub ? 'sub' : null, !o.registered ? 'not signed up' : null, o.registered && !o.inServer ? 'not in Discord' : null, o.banned ? 'banned' : null]
+  [o.emergencySub ? 'emergency sub' : o.sub ? 'sub' : null, !o.registered ? 'not signed up' : null, o.registered && !o.inServer ? 'not in Discord' : null, o.banned ? 'banned' : null]
     .filter(Boolean)
     .join(' · ')
 </script>

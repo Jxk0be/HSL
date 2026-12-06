@@ -121,7 +121,7 @@ const surfaces = [
 ] as const
 // Sample league data for the "League components" section (dev only; the real pages read Supabase).
 const sgStatRoster: StatPlayerOption[] = ['Kairo', 'Vex', 'Moth', 'Ashen'].map((name, i) => ({
-  key: `10000000000000000${i}`, name, userId: null, teamId: 't1', sub: i === 3, registered: true, inServer: true, banned: false,
+  key: `10000000000000000${i}`, name, userId: null, teamId: 't1', sub: i === 3, emergencySub: false, registered: true, inServer: true, banned: false,
 }))
 const sgStatLines = ref<StatLine[]>([
   { key: '100000000000000000', name: 'Kairo', kills: 31, deaths: 22 },

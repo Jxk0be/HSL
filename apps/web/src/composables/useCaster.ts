@@ -15,6 +15,8 @@ export interface StatPlayerOption {
   userId: string | null
   teamId: string | null
   sub: boolean
+  /** Approved emergency sub for this match (team_id is the team they play for). */
+  emergencySub: boolean
   registered: boolean
   inServer: boolean
   banned: boolean
@@ -29,6 +31,7 @@ export async function searchStatPlayers(matchId: string, search: string | null):
     userId: r.user_id,
     teamId: r.team_id,
     sub: r.is_sub,
+    emergencySub: r.is_esub,
     registered: r.registered,
     inServer: r.in_server,
     banned: r.banned,

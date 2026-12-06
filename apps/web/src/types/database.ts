@@ -5721,6 +5721,7 @@ export type Database = {
           banned: boolean
           display_name: string
           in_server: boolean
+          is_esub: boolean
           is_sub: boolean
           player_key: string
           registered: boolean
