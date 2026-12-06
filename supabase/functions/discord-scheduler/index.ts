@@ -60,6 +60,7 @@ import { handleInviteEvent } from '../_shared/invite_flow.ts'
 import { syncBoards } from '../_shared/board_sync.ts'
 import { announceCancelledPairing, finishProposal, postProposal, removeChannel, setupPairing, syncInvite } from '../_shared/preseason_flow.ts'
 import { membersSyncDue, syncServerMembers } from '../_shared/members_sync.ts'
+import { handleClaimEvent } from '../_shared/claim_flow.ts'
 import { disputeAlert, mismatchAlert, rankExceptionAlert, teamPendingAlert, unreportedAlert, withAdminPing } from '../_shared/admin_alerts.ts'
 
 const HANDLED = [
@@ -97,6 +98,8 @@ const HANDLED = [
   'match_time_proposal',
   'match_unplayed',
   'match_staff_action',
+  'imported_claim_opened',
+  'imported_claim_reviewed',
 ]
 const MAX_ATTEMPTS = 5
 
@@ -415,6 +418,11 @@ async function handleOutbox(ctx: Ctx, row: { id: number; type: string; payload: 
     case 'match_staff_action':
       await announceStaffAction(ctx.db, row.id, p, ctx.siteUrl)
       bump(ctx, 'staff_action')
+      return
+    case 'imported_claim_opened':
+    case 'imported_claim_reviewed':
+      await handleClaimEvent(ctx.db, row.type, String(p.claim_id), { siteUrl: ctx.siteUrl, adminChannel: ctx.channels.admin, staffRole: ctx.staffRole })
+      bump(ctx, 'imported_claim')
       return
     case 'mismatch_opened': {
       if (!ctx.channels.admin) return

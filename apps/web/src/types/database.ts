@@ -1678,6 +1678,93 @@ export type Database = {
           },
         ]
       }
+      imported_player_claims: {
+        Row: {
+          created_at: string
+          id: string
+          imported_player_id: string
+          note: string | null
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          imported_player_id: string
+          note?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          imported_player_id?: string
+          note?: string | null
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "imported_player_claims_imported_player_id_fkey"
+            columns: ["imported_player_id"]
+            isOneToOne: false
+            referencedRelation: "imported_players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imported_player_claims_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imported_player_claims_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imported_player_claims_reviewed_by_fkey"
+            columns: ["reviewed_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imported_player_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imported_player_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "imported_player_claims_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       imported_players: {
         Row: {
           activision_id: string | null
@@ -4626,6 +4713,38 @@ export type Database = {
         Args: { p_player_key: string; p_reason: string }
         Returns: undefined
       }
+      admin_imported_claims: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          deaths: number
+          discord_check: string
+          id: string
+          imported_activision_id: string
+          imported_id: string
+          imported_linked: boolean
+          imported_name: string
+          is_captain: boolean
+          kills: number
+          maps: number
+          note: string
+          other_pending: number
+          recused: boolean
+          review_note: string
+          reviewed_at: string
+          reviewer_name: string
+          role: string
+          status: string
+          team_id: string
+          team_name: string
+          team_tag: string
+          user_activision_id: string
+          user_avatar_url: string
+          user_discord_name: string
+          user_id: string
+          user_team_tag: string
+        }[]
+      }
       admin_imported_players: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -4666,6 +4785,10 @@ export type Database = {
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_remove_account: {
         Args: { p_kick?: boolean; p_reason?: string; p_user: string }
+        Returns: Json
+      }
+      admin_review_imported_claim: {
+        Args: { p_approve: boolean; p_claim_id: string; p_note?: string }
         Returns: Json
       }
       admin_set_match_time: {
@@ -4775,6 +4898,10 @@ export type Database = {
         Args: { p_team_id: string; p_user_id: string }
         Returns: boolean
       }
+      cancel_imported_claim: {
+        Args: { p_claim_id: string }
+        Returns: undefined
+      }
       cancel_invite: { Args: { p_invite_id: string }; Returns: undefined }
       cancel_reschedule: { Args: { p_request_id: string }; Returns: undefined }
       captain_team_for: { Args: { p_user_id: string }; Returns: string }
@@ -4830,6 +4957,24 @@ export type Database = {
       claim_broadcast: {
         Args: { p_claim: boolean; p_match_id: string }
         Returns: undefined
+      }
+      claim_imported_player: {
+        Args: { p_imported_id: string; p_note?: string }
+        Returns: string
+      }
+      claimable_imported_players: {
+        Args: { p_search?: string }
+        Returns: {
+          activision_id: string
+          id: string
+          is_captain: boolean
+          name: string
+          role: string
+          team_id: string
+          team_logo_url: string
+          team_name: string
+          team_tag: string
+        }[]
       }
       compare_reports: {
         Args: { p_match_id: string }
@@ -5301,6 +5446,7 @@ export type Database = {
           in_server: boolean
         }[]
       }
+      my_imported_claims: { Args: Record<PropertyKey, never>; Returns: Json }
       my_match_report_status: { Args: { p_match_id: string }; Returns: Json }
       my_team_ids: { Args: { p_season_id: string }; Returns: string[] }
       open_dispute: {

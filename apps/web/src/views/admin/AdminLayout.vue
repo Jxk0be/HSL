@@ -42,7 +42,7 @@ const groups = computed(() => {
       label: 'Content',
       links: [
         { to: '/admin/content', label: 'Content', show: auth.isAdmin },
-        { to: '/admin/imported', label: 'Imported players', show: auth.isAdmin },
+        { to: '/admin/imported', label: 'Imported players', show: auth.isAdmin, count: o?.pending_imported_claims },
         { to: '/admin/calling-cards', label: 'Calling cards', show: auth.isAdmin },
         { to: '/caster', label: 'Caster section', show: auth.isCaster || auth.isAdmin },
       ],

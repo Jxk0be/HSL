@@ -11,6 +11,8 @@ import UiModal from '@/components/ui/UiModal.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
 import RecusedNotice from '@/components/admin/RecusedNotice.vue'
+import ImportedClaimsPanel from '@/components/admin/ImportedClaimsPanel.vue'
+import { useStaffImportedClaims } from '@/composables/useImportedClaims'
 import { useReady } from '@/composables/useReady'
 import { useToast } from '@/composables/useToast'
 import { searchAccounts, useImportedPlayers, type AccountOption, type ImportedPlayer } from '@/composables/useImportedPlayers'
@@ -24,7 +26,8 @@ import {
 
 const toast = useToast()
 const data = useImportedPlayers()
-const ready = useReady(() => data.loading.value)
+const claims = useStaffImportedClaims()
+const ready = useReady(() => data.loading.value || claims.loading.value)
 const id = useId()
 
 // Filters
@@ -143,7 +146,7 @@ const roleLabel = (p: ImportedPlayer) => (p.role === 'starter' ? 'Starter' : p.r
       compact
       eyebrow="Control center"
       title="Imported players"
-      description="Players and stats from the old site. Players with a Discord id are linked automatically when they sign in; link everyone else to their account here, merge duplicates and pick captains for imported teams."
+      description="Players and stats from the old site. Players with a Discord id are linked automatically when they sign in; everyone else can claim their player from their profile. Review claims, link accounts by hand, merge duplicates and pick captains for imported teams."
     />
     <div class="flex flex-col gap-8 px-4 py-8 sm:px-6">
       <UiLoadGate :ready="ready" variant="list">
@@ -154,6 +157,8 @@ const roleLabel = (p: ImportedPlayer) => (p.role === 'starter' ? 'Starter' : p.r
             <strong class="tnum text-text">{{ counts.linked }}</strong> of <span class="tnum">{{ counts.total }}</span> linked to an account<template v-if="counts.flagged">,
               <strong class="tnum text-text">{{ counts.flagged }}</strong> flagged</template>.
           </p>
+
+          <ImportedClaimsPanel :data="claims" @changed="data.reload()" />
 
           <!-- Imported teams without a captain -->
           <section v-if="data.captainless.value.length" :aria-labelledby="`${id}-cap`" class="flex flex-col gap-3">

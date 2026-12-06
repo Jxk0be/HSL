@@ -40,6 +40,8 @@ export interface AdminOverview {
   needs_time?: number
   /** Of those, deadline already passed (the deadline job settles them within 5 minutes). */
   past_deadline?: number
+  /** Season 1 account claims waiting for Admin/Staff (Imported players → Claims). */
+  pending_imported_claims?: number
 }
 
 export function useAdminOverview() {

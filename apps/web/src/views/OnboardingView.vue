@@ -1,5 +1,9 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import ImportedClaimModal from '@/components/profile/ImportedClaimModal.vue'
+import { useMyImportedClaims } from '@/composables/useImportedClaims'
+import { canClaim } from '@/lib/importedClaims'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import ProfileForm from '@/components/profile/ProfileForm.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
@@ -14,9 +18,27 @@ const route = useRoute()
 const router = useRouter()
 const toast = useToast()
 
-async function done() {
-  toast.success("You're all set. Welcome to HSL.")
+// Season 1 players: after the profile saves, ask "Already on one of the official teams for Season 1?"
+const claims = useMyImportedClaims()
+const claimOpen = ref(false)
+let finished = false
+
+async function saved() {
+  await claims.reload()
+  if (!claims.error.value && canClaim(claims.state.value, auth.isPlayer)) claimOpen.value = true
+  else await done()
+}
+
+async function done(message = "You're all set. Welcome to HSL.") {
+  if (finished) return
+  finished = true
+  toast.success(message)
   await router.replace(safeNext(route.query.next, '/profile'))
+}
+
+/** Closing the popup any way (No, Skip, Esc) finishes setup; a claim gets its own message. */
+function claimClosed(open: boolean) {
+  if (!open) void done()
 }
 </script>
 
@@ -40,13 +62,20 @@ async function done() {
         :profile="auth.profile"
         :on-team="Boolean(auth.team)"
         submit-label="Finish setup"
-        @saved="done"
+        @saved="saved"
       />
       <div v-else-if="auth.profileError" role="alert" class="border border-loss/40 bg-loss-soft px-4 py-3 text-sm text-loss">
         Your profile couldn't be loaded. Refresh the page; if it keeps happening, tell an admin.
         <UiButton size="sm" variant="secondary" class="mt-3 block" @click="auth.refresh()">Try again</UiButton>
       </div>
       <UiSkeleton v-else :lines="6" />
+      <ImportedClaimModal
+        v-model="claimOpen"
+        :state="claims"
+        ask
+        @update:model-value="claimClosed"
+        @submitted="done('You’re all set. Your Season 1 claim is with League Staff; the bot DMs you their answer.')"
+      />
     </div>
   </div>
 </template>

@@ -46,6 +46,13 @@ const tiles = computed(() => {
       to: '/admin/scheduling',
       alert: (o.past_deadline ?? 0) > 0,
     },
+    {
+      label: 'Season 1 claims',
+      value: o.pending_imported_claims ?? 0,
+      hint: 'Players claiming an imported player',
+      to: '/admin/imported#claims',
+      alert: (o.pending_imported_claims ?? 0) > 0,
+    },
     { label: 'Roster requests', value: o.pending_roster_requests, hint: 'Emergency subs and fixes', to: '/admin/rosters', alert: o.pending_roster_requests > 0 },
     { label: 'Teams to approve', value: o.pending_teams, hint: 'Season → Team approvals', to: '/admin/season', alert: o.pending_teams > 0 },
     { label: 'Unreported 24h+', value: o.unreported_past_24h, hint: 'No accepted result yet', to: '/admin/content', alert: o.unreported_past_24h > 0 },
