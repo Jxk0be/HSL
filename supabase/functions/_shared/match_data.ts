@@ -75,6 +75,7 @@ export const CHANNEL_KEYS = [
   'results',
   'announcements',
   'admin',
+  'audit',
   'rosters',
   'standings',
   'schedule',
@@ -88,6 +89,7 @@ export type ChannelKey = (typeof CHANNEL_KEYS)[number]
 /**
  * Channel ids set in Admin -> Discord. lfg is #free-agents, recruiting is #teams-recruiting; rosters/standings/schedule/subs/potw
  * are the live boards (#team-rosters, #standings, #match-schedule, #sub-board, #player-of-the-week).
+ * audit is #audit-log (every manual staff action, audit_feed.ts).
  * eights is the 8s text channel (#lf-8s); eights_team_a / eights_team_b are the 8s team voice channels.
  */
 export type ChannelSettings = Record<ChannelKey, string | null>

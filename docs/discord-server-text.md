@@ -87,7 +87,7 @@ bot makes those in step 8.
 |                     | #suggestions                     | everyone                                                                           | —                     |
 | **SUPPORT**         | #disputes 🔒                     | 🤖 private threads from `/dispute`                                                 | #disputes             |
 | **STAFF** (private) | #admin-only                      | 🤖 alerts that ping HSL Staff                                                       | #admin-only           |
-|                     | #audit-log                       | staff notes (the full log is public on the site)                                   | —                     |
+|                     | #audit-log                       | 🤖 every manual staff action (the full log is public on the site)                  | #audit-log            |
 | **VOICE**           | 🔊 Lobby                         | everyone                                                                           | —                     |
 |                     | 🔊 Waiting Room                  | players waiting on staff (check-in or dispute help)                                | —                     |
 |                     | 🔊 Casting Stage (Stage channel) | casters speak, everyone listens                                                    | —                     |

@@ -61,6 +61,7 @@ import { syncBoards } from '../_shared/board_sync.ts'
 import { announceCancelledPairing, finishProposal, postProposal, removeChannel, setupPairing, syncInvite } from '../_shared/preseason_flow.ts'
 import { membersSyncDue, syncServerMembers } from '../_shared/members_sync.ts'
 import { handleClaimEvent } from '../_shared/claim_flow.ts'
+import { runAuditFeed } from '../_shared/audit_feed.ts'
 import { disputeAlert, mismatchAlert, rankExceptionAlert, teamPendingAlert, unreportedAlert, withAdminPing } from '../_shared/admin_alerts.ts'
 
 const HANDLED = [
@@ -549,6 +550,13 @@ Deno.serve(async (req) => {
     await drainOutbox(ctx)
   } catch (err) {
     await logError(ctx, 'outbox', {}, err)
+  }
+  try {
+    // #audit-log: manual staff actions since the last pass (audit_feed.ts).
+    const n = await runAuditFeed(ctx.db, ctx.channels.audit, ctx.siteUrl)
+    if (n) ctx.stats.audit_log = n
+  } catch (err) {
+    await logError(ctx, 'audit_log', {}, err)
   }
   // Boards last, so they already reflect results and changes handled above.
   Object.assign(ctx.stats, await syncBoards(ctx.db, ctx.channels, ctx.siteUrl, new Date(), (family, err) => logError(ctx, family, {}, err)))
