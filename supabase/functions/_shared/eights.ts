@@ -4,7 +4,7 @@
  *   eights:join / eights:leave / eights:board   queue post in #lf-8s (join is also "Queue again"); the
  *                                               queue post also has a link button to the site's /8s page
  *   eights:team:<matchId>:<method>              a player votes how teams are made (balanced|random|captains)
- *   eights:vote:<matchId>:<modeId>              a player votes for the mode (same 2 minutes)
+ *   eights:vote:<matchId>:<modeId>              a player votes for the mode (same 30 seconds)
  *   eights:pick:<matchId>:<userId>              the captain whose turn it is drafts a player
  *   eights:cancel:<matchId>                     a player requests (or withdraws) a cancel; 5 of 8 cancels
  *   eights:won:<matchId>:<a|b>                  a player in the match reports the winner
@@ -32,7 +32,7 @@ export type TeamMethod = 'balanced' | 'random' | 'captains'
 export const TEAM_METHODS: { method: TeamMethod; label: string; blurb: string }[] = [
   { method: 'balanced', label: '⚖️ Balanced', blurb: 'split by Elo so both teams are as even as possible' },
   { method: 'random', label: '🎲 Random', blurb: 'a straight shuffle' },
-  { method: 'captains', label: '🧢 Captains', blurb: 'the two highest-rated players draft the rest' },
+  { method: 'captains', label: '🧢 Captains', blurb: 'two random players draft the rest' },
 ]
 export const methodName = (m: TeamMethod) => ({ balanced: 'Balanced', random: 'Random', captains: 'Captains' })[m]
 

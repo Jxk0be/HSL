@@ -69,7 +69,7 @@ begin
     insert into public.eights_ratings (user_id, rating) values (p[i], 1350 - 50 * i);
   end loop;
   insert into public.eights_matches (number, status, vote_ends_at) overriding system value
-  values (999901, 'voting', now() + interval '2 minutes') returning id into v_d;
+  values (999901, 'voting', now() + interval '30 seconds') returning id into v_d;
   insert into public.eights_players (match_id, user_id) select v_d, unnest(p);
 
   if public.eights_vote_method(v_d) <> 'balanced' then raise exception 'FAIL: no votes should be balanced'; end if;
@@ -99,13 +99,36 @@ begin
     raise exception 'FAIL: expected drafting/captains, got %', (select status || '/' || team_method from public.eights_matches where id = v_d);
   end if;
   v_checks := v_checks + 1;
-  if (select captain_b from public.eights_matches where id = v_d) <> p[1]
-     or (select captain_a from public.eights_matches where id = v_d) <> p[2]
-     or (select team from public.eights_players where match_id = v_d and user_id = p[2]) <> 'a'
+  -- Captains are two random players; the lower-rated one is on Team A and picks first.
+  if (select captain_a = captain_b from public.eights_matches where id = v_d)
+     or (select ra.rating > rb.rating from public.eights_matches m
+           join public.eights_ratings ra on ra.user_id = m.captain_a
+           join public.eights_ratings rb on rb.user_id = m.captain_b where m.id = v_d)
+     or (select team from public.eights_players ep join public.eights_matches m on m.id = ep.match_id
+          where m.id = v_d and ep.user_id = m.captain_a) <> 'a'
+     or (select team from public.eights_players ep join public.eights_matches m on m.id = ep.match_id
+          where m.id = v_d and ep.user_id = m.captain_b) <> 'b'
      or (select count(*) from public.eights_players where match_id = v_d and team is null) <> 6 then
-    raise exception 'FAIL: captains should be the top 2, the lower-rated on Team A picking first';
+    raise exception 'FAIL: captains should be two players, the lower-rated on Team A picking first';
   end if;
   v_checks := v_checks + 1;
+  -- Random, not the top 2: over 40 draws the pair changes (chance of always the same pair ≈ 0).
+  v_sum := 0;
+  for i in 1..40 loop
+    update public.eights_players set team = null where match_id = v_d;
+    perform public.eights_form_teams(v_d, 'captains');
+    if (select captain_a <> p[2] or captain_b <> p[1] from public.eights_matches where id = v_d) then
+      v_sum := v_sum + 1;
+    end if;
+  end loop;
+  if v_sum = 0 then raise exception 'FAIL: captains were the top 2 every time'; end if;
+  v_checks := v_checks + 1;
+  -- Pin the captains to p1 (B) and p2 (A) so the rest of the draft is deterministic.
+  update public.eights_players set team = null where match_id = v_d;
+  update public.eights_players set team = 'a' where match_id = v_d and user_id = p[2];
+  update public.eights_players set team = 'b' where match_id = v_d and user_id = p[1];
+  update public.eights_matches set captain_a = p[2], captain_b = p[1], pick_number = 0,
+         pick_ends_at = now() + interval '30 seconds' where id = v_d;
 
   -- Only the captain whose turn it is can pick.
   foreach x in array array[p[1], p[3]] loop

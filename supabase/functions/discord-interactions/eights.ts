@@ -47,7 +47,7 @@ function join(userId: string): Reply {
       const started = await startMatch(db, r.match_id, channels)
       if (started && started.status !== 'voting') return notice(teamsReady(started, userId), 'success')
       return notice(
-        `The queue filled: 8s match #${started?.number ?? ''} is on. Vote on the match post for how teams are made and the mode: you have 2 minutes.`,
+        `The queue filled: 8s match #${started?.number ?? ''} is on. Vote on the match post for how teams are made and the mode: you have 30 seconds.`,
         'success',
       )
     }
