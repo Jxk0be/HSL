@@ -1,8 +1,15 @@
 import { computed, ref } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { callingCardById, callingCards, type CallingCardRarity } from '@/config/callingCards'
-import { isUploadedCardId, type CardImage } from '@/lib/callingCardArt'
-import { renderCallingCard } from '@/lib/image'
+import {
+  animatedCardFileName,
+  animatedCardProblem,
+  isAnimatedCardSrc,
+  isUploadedCardId,
+  type CardImage,
+} from '@/lib/callingCardArt'
+import { CARD_SIZES, renderCallingCard, renderCardPoster } from '@/lib/image'
+import { webpInfo } from '@/lib/webp'
 
 /**
  * Calling cards from both sources: the built-in SVG designs (config/callingCards.ts) and the cards
@@ -53,7 +60,7 @@ async function fetchCards(): Promise<void> {
       name: r.name,
       rarity: RARITIES.includes(r.rarity as CallingCardRarity) ? (r.rarity as CallingCardRarity) : 'common',
       description: r.description,
-      image: { src: r.image_url, small: r.image_small_url },
+      image: { src: r.image_url, small: r.image_small_url, animated: isAnimatedCardSrc(r.image_url) },
       active: r.active,
       createdAt: r.created_at,
     }))
@@ -122,30 +129,62 @@ function dbMessage(e: { code?: string; message: string }): string {
   return 'Something went wrong. Try again.'
 }
 
-/** Renders and uploads both files for a card; returns their public URLs. */
-async function uploadFiles(cardId: string, file: File, focusY: number): Promise<{ ok: true; image: CardImage; paths: string[]; soft: boolean } | { ok: false; message: string }> {
-  let rendered: Awaited<ReturnType<typeof renderCallingCard>>
+type Part = { blob: Blob; ext: string; path: string }
+
+/**
+ * The two files for a card. Still images are cropped and re-encoded (renderCallingCard). An
+ * animated WebP can't go through the canvas (only its first frame survives), so the original bytes
+ * are kept as the large file (`card-<ts>-anim.webp`; it must already be 15:4 and under 2 MB) and
+ * the small file is a still first frame for lists and reduced motion.
+ */
+async function prepareFiles(cardId: string, file: File, focusY: number): Promise<{ ok: true; large: Part; small: Part; soft: boolean } | { ok: false; message: string }> {
+  const stamp = Date.now()
+  const info = file.type === 'image/webp' || file.name.toLowerCase().endsWith('.webp') ? webpInfo(new Uint8Array(await file.arrayBuffer())) : null
   try {
-    rendered = await renderCallingCard(file, focusY)
+    if (info?.animated) {
+      const problem = animatedCardProblem(info.width, info.height, file.size)
+      if (problem) return { ok: false, message: problem }
+      const poster = await renderCardPoster(file)
+      return {
+        ok: true,
+        large: { blob: file, ext: 'webp', path: `${cardId}/${animatedCardFileName(stamp)}` },
+        small: { ...poster, path: `${cardId}/card-${stamp}-sm.${poster.ext}` },
+        soft: info.width < CARD_SIZES.large.width,
+      }
+    }
+    const r = await renderCallingCard(file, focusY)
+    return {
+      ok: true,
+      large: { ...r.large, path: `${cardId}/card-${stamp}.${r.large.ext}` },
+      small: { ...r.small, path: `${cardId}/card-${stamp}-sm.${r.small.ext}` },
+      soft: r.soft,
+    }
   } catch {
     return { ok: false, message: 'Could not read that image. Use a PNG, JPG or WebP.' }
   }
-  const stamp = Date.now()
-  const large = `${cardId}/card-${stamp}.${rendered.large.ext}`
-  const small = `${cardId}/card-${stamp}-sm.${rendered.small.ext}`
+}
+
+/** Renders and uploads both files for a card; returns their public URLs. */
+async function uploadFiles(cardId: string, file: File, focusY: number): Promise<{ ok: true; image: CardImage; paths: string[]; soft: boolean } | { ok: false; message: string }> {
+  const prepared = await prepareFiles(cardId, file, focusY)
+  if (!prepared.ok) return prepared
+  const { large, small } = prepared
   const bucket = supabase.storage.from(BUCKET)
-  for (const [path, part] of [[large, rendered.large], [small, rendered.small]] as const) {
-    const { error: e } = await bucket.upload(path, part.blob, { contentType: part.blob.type || `image/${part.ext}`, upsert: false })
+  for (const part of [large, small]) {
+    // Explicit type: an animated original keeps the browser's File, whose type can be empty.
+    const contentType = part.ext === 'webp' ? 'image/webp' : part.blob.type || `image/${part.ext === 'jpg' ? 'jpeg' : part.ext}`
+    const { error: e } = await bucket.upload(part.path, part.blob, { contentType, upsert: false })
     if (e) {
-      await bucket.remove([large, small])
+      await bucket.remove([large.path, small.path])
       return { ok: false, message: 'Could not upload the image. Each file must be under 2 MB.' }
     }
   }
+  const src = bucket.getPublicUrl(large.path).data.publicUrl
   return {
     ok: true,
-    image: { src: bucket.getPublicUrl(large).data.publicUrl, small: bucket.getPublicUrl(small).data.publicUrl },
-    paths: [large, small],
-    soft: rendered.soft,
+    image: { src, small: bucket.getPublicUrl(small.path).data.publicUrl, animated: isAnimatedCardSrc(src) },
+    paths: [large.path, small.path],
+    soft: prepared.soft,
   }
 }
 

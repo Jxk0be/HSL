@@ -16,11 +16,13 @@ import { useReady } from '@/composables/useReady'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { ACCEPTED_IMAGE_TYPES, CARD_SIZES } from '@/lib/image'
-import { CARD_RATIO } from '@/lib/callingCardArt'
+import { CARD_RATIO, animatedCardProblem } from '@/lib/callingCardArt'
+import { webpInfo } from '@/lib/webp'
 
 /**
  * Control center → Calling cards: Admin and Staff upload raster cards players can equip next to the
- * built-in designs. Files are cropped to 15:4 and saved as 1920×512 + 960×256 WebP.
+ * built-in designs. Files are cropped to 15:4 and saved as 1920×512 + 960×256 WebP; animated WebPs
+ * are kept as they are (must already be 15:4, under 2 MB) with a still 960×256 first frame.
  */
 const auth = useAuthStore()
 const toast = useToast()
@@ -46,6 +48,8 @@ interface Picked {
   url: string
   width: number
   height: number
+  /** An animated WebP: uploaded as is, so no crop. */
+  animated: boolean
 }
 function usePicked() {
   const picked = ref<Picked | null>(null)
@@ -55,17 +59,26 @@ function usePicked() {
     picked.value = null
     focus.value = 50
   }
-  function pick(e: Event) {
+  async function pick(e: Event) {
     const input = e.target as HTMLInputElement
     const file = input.files?.[0]
     input.value = ''
     if (!file) return
     if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) return void toast.error('Use a PNG, JPG or WebP image.')
     if (file.size > 20 * 1024 * 1024) return void toast.error('That file is over 20 MB. Export a smaller one.')
+    let animated = false
+    if (file.type === 'image/webp') {
+      const info = webpInfo(new Uint8Array(await file.arrayBuffer()))
+      if (info?.animated) {
+        const problem = animatedCardProblem(info.width, info.height, file.size)
+        if (problem) return void toast.error(problem)
+        animated = true
+      }
+    }
     clear()
     const url = URL.createObjectURL(file)
     const img = new Image()
-    img.onload = () => (picked.value = { file, url, width: img.naturalWidth, height: img.naturalHeight })
+    img.onload = () => (picked.value = { file, url, width: img.naturalWidth, height: img.naturalHeight, animated })
     img.onerror = () => {
       URL.revokeObjectURL(url)
       toast.error('Could not read that image.')
@@ -73,7 +86,7 @@ function usePicked() {
     img.src = url
   }
   /** Taller than 15:4: the admin picks which band to keep. */
-  const tall = computed(() => !!picked.value && picked.value.width / picked.value.height < CARD_RATIO - 0.01)
+  const tall = computed(() => !!picked.value && !picked.value.animated && picked.value.width / picked.value.height < CARD_RATIO - 0.01)
   /** The crop would be narrower than the large file: it will look soft on big screens. */
   const soft = computed(() => {
     const p = picked.value
@@ -81,7 +94,7 @@ function usePicked() {
     const cropWidth = p.width / p.height > CARD_RATIO ? p.height * CARD_RATIO : p.width
     return cropWidth < CARD_SIZES.large.width
   })
-  const image = computed(() => (picked.value ? { src: picked.value.url, small: picked.value.url } : null))
+  const image = computed(() => (picked.value ? { src: picked.value.url, small: picked.value.url, animated: picked.value.animated } : null))
   const position = computed(() => `50% ${focus.value}%`)
   return { picked, focus, pick, clear, tall, soft, image, position }
 }
@@ -195,6 +208,11 @@ const textareaClass =
           keep the subject in the middle or on the right, since the player's name sits bottom-left. It's saved as two WebP files
           (<span class="tnum">1920 × 512</span> for big screens, <span class="tnum">960 × 256</span> for lists and phones).
         </p>
+        <p class="mt-1 max-w-3xl text-sm text-muted">
+          Animated WebP: uploaded as is, not cropped, so export it at 15:4 (<span class="tnum">1920 × 512</span> is best) and
+          under <span class="tnum">2 MB</span>. It plays on player pages, profiles and the card list; long lists and players
+          who turn off motion see its first frame.
+        </p>
 
         <form class="mt-5 grid grid-cols-1 gap-6 lg:grid-cols-[1fr_22rem]" @submit.prevent="create">
           <div class="flex min-w-0 flex-col gap-3">
@@ -216,7 +234,7 @@ const textareaClass =
                 <input v-model.number="fresh.focus.value" type="range" min="0" max="100" step="1" class="accent-[var(--color-text)]" />
               </label>
               <p class="tnum text-xs text-muted">
-                Source {{ fresh.picked.value?.width }} × {{ fresh.picked.value?.height }} px.
+                Source {{ fresh.picked.value?.width }} × {{ fresh.picked.value?.height }} px<template v-if="fresh.picked.value?.animated">, animated: uploaded as is</template>.
                 <span v-if="fresh.soft.value" class="text-loss">Smaller than 1920 × 512: it will look soft on large screens.</span>
               </p>
             </template>

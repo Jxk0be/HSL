@@ -69,23 +69,37 @@ export async function renderCallingCard(
 ): Promise<{ large: { blob: Blob; ext: string }; small: { blob: Blob; ext: string }; soft: boolean }> {
   const bitmap = await createImageBitmap(file)
   const crop = bannerCrop(bitmap.width, bitmap.height, focusY)
-  const draw = (maxWidth: number) => {
-    const width = Math.min(maxWidth, crop.sw)
-    const height = Math.round(width / CARD_RATIO)
-    const canvas = document.createElement('canvas')
-    canvas.width = width
-    canvas.height = height
-    const ctx = canvas.getContext('2d')
-    if (!ctx) throw new Error('Canvas is not available')
-    ctx.imageSmoothingQuality = 'high'
-    ctx.drawImage(bitmap, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height)
-    return canvas
-  }
   try {
-    const large = await encodeCanvas(draw(CARD_SIZES.large.width), 0.82)
-    const small = await encodeCanvas(draw(CARD_SIZES.small.width), 0.8)
+    const large = await encodeCanvas(drawCard(bitmap, crop, CARD_SIZES.large.width), 0.82)
+    const small = await encodeCanvas(drawCard(bitmap, crop, CARD_SIZES.small.width), 0.8)
     return { large, small, soft: crop.sw < CARD_SIZES.large.width }
   } finally {
     bitmap.close()
   }
+}
+
+/**
+ * The still small file for an animated card: its first frame (all the canvas sees) at 960×256.
+ * Lists (`still`) and reduced motion show it; the animated original is uploaded untouched.
+ */
+export async function renderCardPoster(file: File): Promise<{ blob: Blob; ext: string }> {
+  const bitmap = await createImageBitmap(file)
+  try {
+    return await encodeCanvas(drawCard(bitmap, bannerCrop(bitmap.width, bitmap.height), CARD_SIZES.small.width), 0.8)
+  } finally {
+    bitmap.close()
+  }
+}
+
+function drawCard(bitmap: ImageBitmap, crop: ReturnType<typeof bannerCrop>, maxWidth: number): HTMLCanvasElement {
+  const width = Math.min(maxWidth, crop.sw)
+  const height = Math.round(width / CARD_RATIO)
+  const canvas = document.createElement('canvas')
+  canvas.width = width
+  canvas.height = height
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas is not available')
+  ctx.imageSmoothingQuality = 'high'
+  ctx.drawImage(bitmap, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height)
+  return canvas
 }

@@ -8,7 +8,9 @@ import { cardArtLayout, type CardImage } from '@/lib/callingCardArt'
 /**
  * A calling card: a 15:4 banner (SVG viewBox 600 × 160, or an uploaded image) with the player's
  * name over it. Each SVG design is drawn here; motion is subtle and stops under
- * prefers-reduced-motion. Uploaded cards pass `image` (1920×512 + 960×256 WebP).
+ * prefers-reduced-motion. Uploaded cards pass `image` (1920×512 + 960×256 WebP). An animated
+ * upload (`image.animated`) plays its original file, except in `still` lists and under reduced
+ * motion, which show the still first frame (`image.small`).
  *
  * As a backdrop the art covers its parent while the parent is roughly banner-shaped; in a tall
  * parent (a stacked hero or podium entry on a phone) it sits as a 15:4 banner across the top and
@@ -176,19 +178,22 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
       class="absolute inset-0 size-full scale-125 object-cover opacity-30 blur-2xl"
     />
     <div :class="layout.mode === 'banner' ? 'cc-banner absolute inset-x-0 top-0 aspect-[15/4]' : 'absolute inset-0'">
-    <img
-      v-if="image && layout.drawWidth > 0"
-      :src="still ? image.small : image.src"
-      :srcset="still ? undefined : `${image.small} 960w, ${image.src} 1920w`"
-      :sizes="still ? undefined : `${layout.drawWidth}px`"
-      alt=""
-      aria-hidden="true"
-      decoding="async"
-      loading="lazy"
-      draggable="false"
-      class="absolute inset-0 size-full object-cover object-center"
-      :style="imagePosition ? { objectPosition: imagePosition } : undefined"
-    />
+    <picture v-if="image && layout.drawWidth > 0">
+      <!-- Animated cards: the original plays; reduced motion gets the still first frame. -->
+      <source v-if="image.animated && !still" media="(prefers-reduced-motion: reduce)" :srcset="image.small" />
+      <img
+        :src="still ? image.small : image.src"
+        :srcset="still || image.animated ? undefined : `${image.small} 960w, ${image.src} 1920w`"
+        :sizes="still || image.animated ? undefined : `${layout.drawWidth}px`"
+        alt=""
+        aria-hidden="true"
+        decoding="async"
+        loading="lazy"
+        draggable="false"
+        class="absolute inset-0 size-full object-cover object-center"
+        :style="imagePosition ? { objectPosition: imagePosition } : undefined"
+      />
+    </picture>
     <svg v-else-if="!image" viewBox="0 0 600 160" preserveAspectRatio="xMidYMid slice" class="absolute inset-0 size-full" aria-hidden="true">
       <defs>
         <pattern :id="id('scan')" width="4" height="4" patternUnits="userSpaceOnUse">

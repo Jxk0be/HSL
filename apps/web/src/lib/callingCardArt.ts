@@ -14,6 +14,41 @@ export const TALL_RATIO = 2.4
 export interface CardImage {
   src: string
   small: string
+  /**
+   * `src` is an animated WebP (uploaded as is; `small` is a still first frame). Shown animated
+   * everywhere except `still` lists and under prefers-reduced-motion, which get `small`.
+   */
+  animated?: boolean
+}
+
+/** Largest file the calling-cards bucket takes (its file_size_limit, migration uploaded_calling_cards). */
+export const MAX_CARD_BYTES = 2 * 1024 * 1024
+/** How far an animated upload's shape may be from 15:4 (it isn't cropped). */
+export const ANIMATED_RATIO_TOLERANCE = 0.01
+
+/** Animated cards keep the original file, stored as `card-<ts>-anim.webp`. */
+export function animatedCardFileName(stamp: number): string {
+  return `card-${stamp}-anim.webp`
+}
+
+/** Whether a stored card URL is an animated original (see animatedCardFileName). */
+export function isAnimatedCardSrc(url: string): boolean {
+  return /\/card-\d+-anim\.webp(?:[?#]|$)/.test(url)
+}
+
+/**
+ * Why an animated WebP can't be a calling card as is, or null. It is uploaded unchanged (the canvas
+ * can't re-encode animation), so it must already be 15:4 and fit the bucket's limit.
+ */
+export function animatedCardProblem(width: number, height: number, bytes: number): string | null {
+  if (width <= 0 || height <= 0) return 'Could not read the size of that animated WebP.'
+  if (Math.abs(width / height - CARD_RATIO) / CARD_RATIO > ANIMATED_RATIO_TOLERANCE) {
+    return `Animated WebPs aren't cropped: export it at 15:4 (e.g. 1920 × 512). This one is ${width} × ${height}.`
+  }
+  if (bytes > MAX_CARD_BYTES) {
+    return `Animated WebPs must be under 2 MB. This one is ${(bytes / 1024 / 1024).toFixed(1)} MB: cut frames, size or quality.`
+  }
+  return null
 }
 
 export interface CardArtLayout {
