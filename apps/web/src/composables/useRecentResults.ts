@@ -25,13 +25,14 @@ async function loadResults() {
     .eq('season_id', season.id)
     .in('status', ['confirmed', 'forfeit'])
     .neq('stage', 'preseason')
+    .eq('counted', true)
     .order('scheduled_at', { ascending: false })
     .limit(20)
   results.value = (data ?? []).map(toMatchCard)
   loaded.value = true
 }
 
-/** The last 20 confirmed or forfeited matches of the active season (preseason excluded). */
+/** The last 20 confirmed or forfeited matches of the active season (preseason and not-counted matches excluded). */
 export function useRecentResults() {
   if (!started) {
     started = true

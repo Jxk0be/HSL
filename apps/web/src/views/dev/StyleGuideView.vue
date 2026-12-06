@@ -150,7 +150,7 @@ function sgMatch(id: string, over: Partial<MatchCardData>): MatchCardData {
     id, seasonId: 's', divisionId: null, week: 3, stage: 'regular', playoffRound: null, status: 'scheduled',
     scheduledAt: sgSoon, defaultAt: sgSoon, timeTbd: false, playBy: null,
     home: { ...sgTeams[0] }, away: { ...sgTeams[1] }, homeSeries: null, awaySeries: null, winnerTeamId: null,
-    forfeitTeamId: null, doubleForfeit: false, broadcastLive: false, broadcastUrl: null, broadcastBy: null, vodUrl: null, confirmedAt: null,
+    forfeitTeamId: null, doubleForfeit: false, counted: true, broadcastLive: false, broadcastUrl: null, broadcastBy: null, vodUrl: null, confirmedAt: null,
     bestOf: 3, bracketSlot: null,
     ...over,
   }
@@ -159,6 +159,7 @@ const sgMatches: MatchCardData[] = [
   sgMatch('m1', { status: 'confirmed', scheduledAt: sgPast, homeSeries: 2, awaySeries: 1, winnerTeamId: 't1', vodUrl: 'https://twitch.tv/videos/1' }),
   sgMatch('m2', { home: { ...sgTeams[2] }, away: { ...sgTeams[3] }, broadcastLive: true, broadcastUrl: 'https://twitch.tv/hsl', status: 'live' }),
   sgMatch('m3', { home: { ...sgTeams[1] }, away: { ...sgTeams[2] }, timeTbd: true, playBy: sgSoon }),
+  sgMatch('m4', { home: { ...sgTeams[3] }, away: { ...sgTeams[0] }, status: 'confirmed', scheduledAt: sgPast, homeSeries: 0, awaySeries: 2, winnerTeamId: 't1', counted: false }),
 ]
 const sgStandings: StandingRow[] = sgTeams.map((t, i) => ({
   team_id: t.id, name: t.name, tag: t.tag, logo_url: '', rank: i + 1, wins: 6 - i * 2, losses: i * 2, played: 6, win_pct: Math.round(((6 - i * 2) / 6) * 1000) / 10,

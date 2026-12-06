@@ -1,6 +1,6 @@
 # Season 1: proposed record and schedule changes
 
-Proposal drafted Dec 5, 2026, not yet applied. Nothing in the database has changed.
+Proposal drafted Dec 5, 2026. Applied Dec 6, 2026 (migration `match_counted` plus audited Admin writes; see CLAUDE.md, Season format). Decided at apply time: games against teams that left are kept with a "Not counted" tag (`matches.counted = false`); `regular_weeks` is 5 and the playoff start is still open; their player stats no longer count.
 
 Goals:
 - Games against teams that left the league no longer count.

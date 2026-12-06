@@ -179,6 +179,7 @@ watch(team, (t) => {
                     <li v-for="m in results" :key="m.id" class="flex items-center gap-3">
                       <ScoreChip :score="ours(m)" :opponent="theirs(m)" :result="m.status === 'forfeit' && (m.doubleForfeit || m.forfeitTeamId === id) ? 'FF' : undefined" />
                       <RouterLink :to="`/matches/${m.id}`" class="min-w-0 flex-1 truncate link-hover">{{ side(m) === 'home' ? 'vs' : '@' }} {{ opp(m).name }}</RouterLink>
+                      <span v-if="!m.counted" class="text-xs text-faint" title="Kept as history. It doesn't count in standings or stats.">Not counted</span>
                       <span class="text-xs text-muted">{{ weekLabel(m.week, true) }}</span>
                     </li>
                   </ul>

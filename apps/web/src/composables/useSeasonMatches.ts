@@ -53,7 +53,7 @@ export function useSeasonMatches(seasonId: MaybeRefOrGetter<string | null | unde
     const { data } = await supabase
       .from('matches')
       .select(
-        'id, division_id, week, stage, playoff_round, home_team_id, away_team_id, default_at, scheduled_at, time_tbd, double_forfeit, forfeit_team_id, status, winner_team_id, maps:match_maps(map_number, home_score, away_score)',
+        'id, division_id, week, stage, playoff_round, home_team_id, away_team_id, default_at, scheduled_at, time_tbd, double_forfeit, counted, forfeit_team_id, status, winner_team_id, maps:match_maps(map_number, home_score, away_score)',
       )
       .eq('season_id', id)
       .order('scheduled_at')
@@ -72,7 +72,7 @@ export function useSeasonMatches(seasonId: MaybeRefOrGetter<string | null | unde
       winnerTeamId: m.winner_team_id,
     }))
     results.value = (data ?? [])
-      .filter((m) => m.stage === 'regular' && (m.status === 'confirmed' || m.status === 'forfeit'))
+      .filter((m) => m.stage === 'regular' && m.counted && (m.status === 'confirmed' || m.status === 'forfeit'))
       .map((m) => ({
         divisionId: m.division_id,
         homeTeamId: m.home_team_id,

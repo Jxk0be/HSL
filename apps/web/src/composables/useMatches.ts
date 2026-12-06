@@ -37,6 +37,8 @@ export interface MatchCardData {
   forfeitTeamId: string | null
   /** Both teams forfeited (no time agreed by the deadline): a 0-2 loss each. */
   doubleForfeit: boolean
+  /** False: kept as history but left out of standings and stats (e.g. the opponent left the league). */
+  counted: boolean
   broadcastLive: boolean
   broadcastUrl: string | null
   /** Who claimed or cast it. */
@@ -51,7 +53,7 @@ export interface MatchCardData {
 }
 
 export const MATCH_SELECT =
-  'id, season_id, division_id, week, stage, playoff_round, status, scheduled_at, default_at, time_tbd, play_by, home_series, away_series, winner_team_id, forfeit_team_id, double_forfeit, broadcast_live, broadcast_url, broadcast_by, vod_url, confirmed_at, best_of, bracket_slot, home:teams!matches_home_team_id_fkey(id, name, tag, logo_url), away:teams!matches_away_team_id_fkey(id, name, tag, logo_url)'
+  'id, season_id, division_id, week, stage, playoff_round, status, scheduled_at, default_at, time_tbd, play_by, home_series, away_series, winner_team_id, forfeit_team_id, double_forfeit, counted, broadcast_live, broadcast_url, broadcast_by, vod_url, confirmed_at, best_of, bracket_slot, home:teams!matches_home_team_id_fkey(id, name, tag, logo_url), away:teams!matches_away_team_id_fkey(id, name, tag, logo_url)'
 
 type MatchRow = {
   id: string
@@ -70,6 +72,7 @@ type MatchRow = {
   winner_team_id: string | null
   forfeit_team_id: string | null
   double_forfeit: boolean
+  counted: boolean
   broadcast_live: boolean
   broadcast_url: string | null
   broadcast_by: string | null
@@ -102,6 +105,7 @@ export function toMatchCard(m: MatchRow): MatchCardData {
     winnerTeamId: m.winner_team_id,
     forfeitTeamId: m.forfeit_team_id,
     doubleForfeit: m.double_forfeit,
+    counted: m.counted ?? true,
     broadcastLive: m.broadcast_live,
     broadcastUrl: m.broadcast_url,
     broadcastBy: m.broadcast_by,

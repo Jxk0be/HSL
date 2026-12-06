@@ -35,6 +35,7 @@ const labels: Record<MatchCardData['status'], string> = {
     >
       {{ match.status === 'forfeit' && match.doubleForfeit ? 'Double forfeit' : labels[match.status] }}
     </UiBadge>
+    <UiBadge v-if="match.counted === false" variant="outline" title="Kept as history. It doesn't count in standings or stats.">Not counted</UiBadge>
     <UiBadge v-if="match.timeTbd && match.status === 'scheduled'" variant="outline">Time TBD</UiBadge>
     <UiBadge v-else-if="!match.playBy && match.scheduledAt !== match.defaultAt && match.status !== 'confirmed'" variant="outline">Rescheduled</UiBadge>
   </span>

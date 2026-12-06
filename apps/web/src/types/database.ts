@@ -618,6 +618,25 @@ export type Database = {
           },
         ]
       }
+      discord_audit_feed: {
+        Row: {
+          id: number
+          last_id: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          id?: number
+          last_id: number
+          updated_at?: string
+        }
+        Update: {
+          id?: number
+          last_id?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       discord_boards: {
         Row: {
           channel_id: string
@@ -2275,6 +2294,7 @@ export type Database = {
           broadcast_started_at: string | null
           broadcast_url: string | null
           confirmed_at: string | null
+          counted: boolean
           created_at: string
           default_at: string
           discord_match_channel_closed_at: string | null
@@ -2310,6 +2330,7 @@ export type Database = {
           broadcast_started_at?: string | null
           broadcast_url?: string | null
           confirmed_at?: string | null
+          counted?: boolean
           created_at?: string
           default_at: string
           discord_match_channel_closed_at?: string | null
@@ -2343,6 +2364,7 @@ export type Database = {
           broadcast_started_at?: string | null
           broadcast_url?: string | null
           confirmed_at?: string | null
+          counted?: boolean
           created_at?: string
           default_at?: string
           discord_match_channel_closed_at?: string | null
@@ -4791,6 +4813,10 @@ export type Database = {
         Args: { p_approve: boolean; p_claim_id: string; p_note?: string }
         Returns: Json
       }
+      admin_set_match_counted: {
+        Args: { p_counted: boolean; p_match_id: string; p_reason: string }
+        Returns: undefined
+      }
       admin_set_match_time: {
         Args: { p_at: string; p_match_id: string; p_reason: string }
         Returns: undefined
@@ -4825,6 +4851,18 @@ export type Database = {
           p_source: Database["public"]["Enums"]["result_source"]
         }
         Returns: Database["public"]["Enums"]["match_status"]
+      }
+      audit_feed_advance: { Args: { p_last_id: number }; Returns: undefined }
+      audit_feed_pending: {
+        Args: { p_limit?: number }
+        Returns: {
+          action: string
+          actor_role: string
+          created_at: string
+          id: number
+          summary: string
+          table_name: string
+        }[]
       }
       audit_log_feed: {
         Args: Record<PropertyKey, never>
@@ -5010,6 +5048,7 @@ export type Database = {
           broadcast_started_at: string | null
           broadcast_url: string | null
           confirmed_at: string | null
+          counted: boolean
           created_at: string
           default_at: string
           discord_match_channel_closed_at: string | null
@@ -5162,6 +5201,7 @@ export type Database = {
           name: string
         }[]
       }
+      eights_vote_seconds: { Args: Record<PropertyKey, never>; Returns: number }
       eights_votes_complete: { Args: { p_match_id: string }; Returns: boolean }
       eligible_checkin_players: {
         Args: { p_match_id: string; p_team_id: string }
@@ -5170,6 +5210,10 @@ export type Database = {
           name: string
           user_id: string
         }[]
+      }
+      end_stale_broadcasts: {
+        Args: Record<PropertyKey, never>
+        Returns: number
       }
       enforce_match_deadlines: {
         Args: Record<PropertyKey, never>

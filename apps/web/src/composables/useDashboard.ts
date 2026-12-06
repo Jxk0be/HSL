@@ -110,7 +110,7 @@ export function useDashboard() {
   const myDivision = computed(() => myMatches.value.find((m) => m.stage !== 'preseason')?.divisionId ?? null)
   const divisionResults = computed(() =>
     matches.value
-      .filter((m) => (m.status === 'confirmed' || m.status === 'forfeit') && m.stage !== 'preseason')
+      .filter((m) => (m.status === 'confirmed' || m.status === 'forfeit') && m.stage !== 'preseason' && m.counted)
       .filter((m) => !myDivision.value || m.divisionId === myDivision.value)
       .slice(-5)
       .reverse(),

@@ -72,7 +72,7 @@ const nextNight = computed(() => {
 })
 const latest = computed(() =>
   matches.value
-    .filter((m) => m.status === 'confirmed' || m.status === 'forfeit')
+    .filter((m) => (m.status === 'confirmed' || m.status === 'forfeit') && m.counted)
     .sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt))
     .slice(0, 4),
 )
