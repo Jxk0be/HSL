@@ -96,15 +96,18 @@ async function goLive() {
             <span v-if="m.caster" class="text-xs text-muted">{{ mine(m) ? 'You' : m.caster }}{{ m.live ? ' casting' : ' claimed it' }}</span>
 
             <RecusedNotice v-if="isRecused(m.home.id, m.away.id)" />
+            <template v-else>
+            <!-- Stats sits next to the broadcast buttons: it used to replace them once the match started,
+                 which left a live broadcast with no End button. -->
             <UiButton
-              v-if="!isRecused(m.home.id, m.away.id) && !m.timeTbd && new Date(m.scheduledAt).getTime() <= Date.now() && (!takenByOther(m))"
+              v-if="!m.timeTbd && new Date(m.scheduledAt).getTime() <= Date.now() && !takenByOther(m)"
               size="sm"
               variant="secondary"
               :to="`/caster/matches/${m.id}`"
             >
               Stats
             </UiButton>
-            <span v-else-if="m.live" class="flex flex-wrap gap-2">
+            <span v-if="m.live" class="flex flex-wrap gap-2">
               <UiButton v-if="m.url" :href="m.url" size="sm" variant="ghost">Open stream</UiButton>
               <UiButton v-if="mine(m) || auth.isAdmin" size="sm" variant="secondary" @click="openLive(m)">Change link</UiButton>
               <UiButton v-if="mine(m) || auth.isAdmin" size="sm" variant="danger" :loading="busy === m.id" @click="act(m, broadcastActions.end(m.id), 'Broadcast ended. The link stays on the match page.')">End broadcast</UiButton>
@@ -114,6 +117,7 @@ async function goLive() {
               <UiButton v-else size="sm" variant="ghost" :loading="busy === m.id" @click="act(m, broadcastActions.claim(m.id, false), 'Released.')">Release</UiButton>
               <UiButton size="sm" @click="openLive(m)">Go live</UiButton>
             </span>
+            </template>
           </li>
         </ul>
       </section>
