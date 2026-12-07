@@ -3635,10 +3635,79 @@ export type Database = {
           },
         ]
       }
+      season_discord_cleanup: {
+        Row: {
+          attempts: number
+          counts: NonNullable<Json>
+          finished_at: string | null
+          last_error: string | null
+          lease_until: string | null
+          requested_at: string
+          requested_by: string | null
+          season_id: string
+          user_cursor: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          attempts?: number
+          counts?: NonNullable<Json>
+          finished_at?: string | null
+          last_error?: string | null
+          lease_until?: string | null
+          requested_at?: string
+          requested_by?: string | null
+          season_id: string
+          user_cursor?: string | null
+        }
+        Update: {
+          attempts?: number
+          counts?: NonNullable<Json>
+          finished_at?: string | null
+          last_error?: string | null
+          lease_until?: string | null
+          requested_at?: string
+          requested_by?: string | null
+          season_id?: string
+          user_cursor?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_discord_cleanup_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_discord_cleanup_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_discord_cleanup_requested_by_fkey"
+            columns: ["requested_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_discord_cleanup_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: true
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seasons: {
         Row: {
           banner_url: string | null
+          champion_team_id: string | null
           created_at: string
+          ended_at: string | null
+          ended_by: string | null
           id: string
           match_nights: string[]
           match_time: string
@@ -3665,7 +3734,10 @@ export type Database = {
         ComputedFields: never
         Insert: {
           banner_url?: string | null
+          champion_team_id?: string | null
           created_at?: string
+          ended_at?: string | null
+          ended_by?: string | null
           id?: string
           match_nights?: string[]
           match_time?: string
@@ -3691,7 +3763,10 @@ export type Database = {
         }
         Update: {
           banner_url?: string | null
+          champion_team_id?: string | null
           created_at?: string
+          ended_at?: string | null
+          ended_by?: string | null
           id?: string
           match_nights?: string[]
           match_time?: string
@@ -3715,7 +3790,36 @@ export type Database = {
           timezone?: string
           updated_at?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "seasons_champion_team_id_fkey"
+            columns: ["champion_team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seasons_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seasons_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "seasons_ended_by_fkey"
+            columns: ["ended_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       server_members: {
         Row: {
@@ -4718,6 +4822,10 @@ export type Database = {
       }
       admin_clear_result: { Args: { p_match_id: string }; Returns: undefined }
       admin_delete_team: { Args: { p_team_id: string }; Returns: Json }
+      admin_end_season: {
+        Args: { p_confirm: string; p_season_id: string }
+        Returns: Json
+      }
       admin_extend_deadline: {
         Args: { p_match_id: string; p_play_by: string; p_reason: string }
         Returns: undefined
@@ -5828,6 +5936,37 @@ export type Database = {
           winner_team_id: string
         }[]
       }
+      season_champion: { Args: { p_season_id: string }; Returns: string }
+      season_champion_problem: {
+        Args: { p_season_id: string }
+        Returns: string
+      }
+      season_cleanup_claim: { Args: { p_season_id: string }; Returns: boolean }
+      season_cleanup_due: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
+      season_cleanup_forget_channels: {
+        Args: { p_match_ids: string[]; p_pairing_ids: string[] }
+        Returns: undefined
+      }
+      season_cleanup_players: {
+        Args: { p_after: string; p_limit: number; p_season_id: string }
+        Returns: string[]
+      }
+      season_cleanup_release: {
+        Args: {
+          p_counts: Json
+          p_cursor: string
+          p_error: string
+          p_finished: boolean
+          p_season_id: string
+        }
+        Returns: undefined
+      }
+      season_cleanup_reset: { Args: { p_season_id: string }; Returns: boolean }
+      season_cleanup_status: { Args: { p_season_id: string }; Returns: Json }
+      season_end_preview: { Args: { p_season_id: string }; Returns: Json }
       season_leaderboard: {
         Args: { p_season_id: string }
         Returns: {

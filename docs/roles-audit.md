@@ -12,6 +12,7 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 | What | Gate | Today | Should | Change |
 | --- | --- | --- | --- | --- |
 | `seasons` insert/update/delete (incl. every season setting) | RLS `owner manages seasons` | Admin | Admin | — |
+| End a season: `admin_end_season`, `season_end_preview`, Discord cleanup rerun (discord-sync `season_cleanup`) | `is_owner()` / owner JWT | Admin | Admin | — |
 | `divisions` insert/update/delete | RLS `owner manages divisions` | Admin | Admin | — |
 | `staff_roles` insert/delete (user roles) | RLS `owner grants/revokes roles` (no update policy) | Admin | Admin | — |
 | `profiles.is_player` (non-playing accounts) | `profiles_guard` | Admin | Admin | — |

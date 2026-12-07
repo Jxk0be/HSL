@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { reactive, watch } from 'vue'
+import { computed, reactive, watch } from 'vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -62,13 +62,17 @@ function toggleNight(n: Night, on: boolean) {
   form.nights = on ? [...new Set([...form.nights, n])] : form.nights.filter((x) => x !== n)
 }
 
-const statusOptions: { value: SeasonStatus; label: string }[] = [
-  { value: 'draft', label: 'Draft (hidden)' },
-  { value: 'signups', label: 'Signups open' },
-  { value: 'regular', label: 'Regular season' },
-  { value: 'playoffs', label: 'Playoffs' },
-  { value: 'complete', label: 'Complete' },
-]
+// Complete is set only by End season (admin_end_season), and an ended season stays ended.
+const statusOptions = computed<{ value: SeasonStatus; label: string }[]>(() =>
+  props.season.status === 'complete'
+    ? [{ value: 'complete', label: 'Complete' }]
+    : [
+        { value: 'draft', label: 'Draft (hidden)' },
+        { value: 'signups', label: 'Signups open' },
+        { value: 'regular', label: 'Regular season' },
+        { value: 'playoffs', label: 'Playoffs' },
+      ],
+)
 const playoffOptions = [4, 8, 16].map((n) => ({ value: String(n), label: `Top ${n}` }))
 const nightLabel: Record<Night, string> = { mon: 'Mon', tue: 'Tue', wed: 'Wed', thu: 'Thu', fri: 'Fri', sat: 'Sat', sun: 'Sun' }
 
@@ -99,7 +103,7 @@ function submit() {
     <fieldset :disabled="readonly" class="contents">
       <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
         <UiInput v-model="form.name" label="Season name" required />
-        <UiSelect v-model="form.status" label="Status" :options="statusOptions" hint="Only one season can be in signups, regular season or playoffs." />
+        <UiSelect v-model="form.status" label="Status" :options="statusOptions" :hint="season.status === 'complete' ? 'This season has ended.' : 'Only one season can be in signups, regular season or playoffs. To end the season, use End season above.'" :disabled="season.status === 'complete'" />
         <UiInput v-model="form.signupsOpen" type="date" label="Signups open" hint="Eastern Time." />
         <UiInput v-model="form.startsOn" type="date" label="Regular season starts" hint="Week 1 starts on the Monday of this week." />
         <UiInput v-model="form.regularWeeks" type="number" label="Regular season weeks" />

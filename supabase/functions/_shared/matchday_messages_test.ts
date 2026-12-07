@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { archivedOverwrites, matchChannelName, openOverwrites, pickCategory, shouldOpen } from './matchday_messages.ts'
+import { archivedOverwrites, emptyMatchCategories, matchChannelName, openOverwrites, pickCategory, shouldOpen } from './matchday_messages.ts'
 import { perms, PERMISSIONS } from './discord.ts'
 
 const T = '2027-03-02T02:00:00.000Z'
@@ -34,4 +34,18 @@ Deno.test('archive categories fill one after another', () => {
   const withSecond = [...channels, { id: 'arch2', name: 'Match Archive 2', type: 4 }]
   assertEquals(pickCategory('Match Archive', withSecond).id, 'arch2')
   assertEquals(pickCategory('Match Day', []), { id: null, name: 'Match Day' })
+})
+
+Deno.test('season cleanup finds only empty match categories', () => {
+  const channels = [
+    { id: 'a1', name: 'Match Archive', type: 4, parent_id: null },
+    { id: 'a2', name: 'Match Archive 2', type: 4, parent_id: null },
+    { id: 'mu', name: 'Matchups', type: 4, parent_id: null },
+    { id: 'md', name: 'Match Day', type: 4, parent_id: null },
+    { id: 'tc', name: 'Team Channels', type: 4, parent_id: null },
+    { id: 'gen', name: 'General', type: 4, parent_id: null },
+    { id: 'x', name: 'w3-owl-vs-nmg', type: 0, parent_id: 'a2' },
+    { id: 'y', name: 'Match Archive 3', type: 0, parent_id: null },
+  ]
+  assertEquals(emptyMatchCategories(channels), ['a1', 'mu', 'md'])
 })

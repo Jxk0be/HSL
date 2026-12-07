@@ -7,6 +7,8 @@
  *    member_left/staff_role_changed/free_agent_changed are accepted as aliases).
  *  - The owner's buttons on Admin → Discord (Supabase user JWT; owner only): full_resync, and
  *    post_guides (posts or refreshes the pinned channel guides).
+ *  - season_cleanup {season_id}: queued by admin_end_season (secret), re-queued by itself and the
+ *    scheduler until finished, or rerun by an Admin from Control center → Season (owner JWT).
  *  - Any admin from Admin → Announcements: announcements_preview, announcement_post, and
  *    announcement_custom (pasted text posted as an announcement embed).
  *
@@ -21,6 +23,7 @@ import { emptyStats, ensureSettings, fullResync, kickFromDiscord, logError, remo
 import { advanceMatch, bumpQueueBoard, postMissingMatches } from '../_shared/eights_flow.ts'
 import { loadChannels } from '../_shared/match_data.ts'
 import { syncServerMembers } from '../_shared/members_sync.ts'
+import { runSeasonCleanup } from './season_cleanup.ts'
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined
 
@@ -42,7 +45,7 @@ const ALIASES: Record<string, string> = {
 }
 
 /** Actions the owner can run from the site (everything else is trigger-only). */
-const OWNER_ACTIONS = ['full_resync', 'post_guides']
+const OWNER_ACTIONS = ['full_resync', 'post_guides', 'season_cleanup']
 /** Actions any admin (or the owner) can run from Admin → Announcements. */
 const ADMIN_ACTIONS = ['announcements_preview', 'announcement_post', 'announcement_custom']
 /** Admin, Staff or Caster (the Caster section's "Refresh members"). */
@@ -89,6 +92,18 @@ async function statsCaller(req: Request): Promise<string | null> {
     db.rpc('has_role_for', { p_user_id: data.user.id, p_role: 'caster' }),
   ])
   return admin === true || caster === true ? data.user.id : null
+}
+
+/** Out of time but not finished: call this function again (a fresh run with a fresh time budget). */
+async function continueCleanup(seasonId: string): Promise<void> {
+  const url = Deno.env.get('SUPABASE_URL')
+  const secret = await syncSecret()
+  if (!url || !secret) return // the scheduler nudges it on its next pass
+  await fetch(`${url}/functions/v1/discord-sync`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-hal-sync-secret': secret },
+    body: JSON.stringify({ action: 'season_cleanup', season_id: seasonId }),
+  }).catch((err) => console.error('season cleanup continue failed', err))
 }
 
 Deno.serve(async (req) => {
@@ -179,6 +194,28 @@ Deno.serve(async (req) => {
       await logError(env.db, action, body, err)
       return json({ ok: false, error: err instanceof Error ? err.message : String(err) }, 500)
     }
+  }
+
+  // Season cleanup: in the background; while unfinished, this function calls itself to carry on.
+  if (action === 'season_cleanup') {
+    const seasonId = String(body.season_id ?? '')
+    if (!/^[0-9a-f-]{36}$/i.test(seasonId)) return json({ error: 'season_id required' }, 400)
+    if (caller) {
+      // An Admin asked to run it again: start over (only for a season that has ended).
+      const { data: ok } = await env.db.rpc('season_cleanup_reset', { p_season_id: seasonId })
+      if (ok !== true) return json({ ok: false, error: 'That season has not ended.' }, 400)
+    }
+    const cleanup = (async () => {
+      try {
+        const run = await runSeasonCleanup(env, seasonId)
+        if (run.claimed && !run.done && run.counts.errors === 0) await continueCleanup(seasonId)
+      } catch (err) {
+        await logError(env.db, action, body, err)
+      }
+    })()
+    if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(cleanup)
+    else await cleanup
+    return json({ ok: true, queued: action }, 202)
   }
 
   // Trigger calls: acknowledge immediately, do the work in the background.

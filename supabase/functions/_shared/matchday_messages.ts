@@ -96,6 +96,23 @@ export function pickCategory(
   return { id: null, name: next === 1 ? base : `${base} ${next}` }
 }
 
+/**
+ * Season cleanup: the match categories (Match Archive, Match Archive 2, Matchups, Match Day …)
+ * that have no channels left in them, so they can be deleted. The bot recreates them by name
+ * when a later season needs them.
+ */
+export function emptyMatchCategories(
+  channels: { id: string; name: string; type: number; parent_id?: string | null }[],
+): string[] {
+  const families = [ARCHIVE_CATEGORY, MATCHUP_CATEGORY, MATCHDAY_CATEGORY].map(
+    (base) => new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: \\d+)?$`, 'i'),
+  )
+  return channels
+    .filter((c) => c.type === 4 && families.some((re) => re.test(c.name)))
+    .filter((cat) => !channels.some((c) => c.parent_id === cat.id))
+    .map((c) => c.id)
+}
+
 export function matchdayIntro(
   m: { id: string; week: number; stage: string; scheduledAt: string; home: DayTeam; away: DayTeam },
   siteUrl: string,

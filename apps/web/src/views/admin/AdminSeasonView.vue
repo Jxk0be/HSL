@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
@@ -13,7 +13,10 @@ import TeamApprovalQueue from '@/components/admin/TeamApprovalQueue.vue'
 import DivisionsPanel from '@/components/admin/DivisionsPanel.vue'
 import ScheduleGenerator from '@/components/admin/ScheduleGenerator.vue'
 import PlayoffGenerator from '@/components/admin/PlayoffGenerator.vue'
+import EndSeasonDrawer from '@/components/admin/EndSeasonDrawer.vue'
 import { useSeasonAdmin, type SeasonPatch } from '@/composables/useSeasonAdmin'
+import { useSeasonEnd } from '@/composables/useSeasonEnd'
+import { canEndStatus, cleanupLabel } from '@/lib/endSeason'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 
@@ -52,6 +55,44 @@ async function createSeason() {
   newSeasonName.value = ''
   tab.value = 'season'
   toast.success(`${name} created as a draft. Fill in the settings, then set Status to "Signups open".`)
+}
+// End of season (Admins): the drawer checks for a champion and lists what happens.
+const ending = useSeasonEnd()
+const endOpen = ref(false)
+const canEnd = computed(() => Boolean(season.value && auth.isOwner && canEndStatus(season.value.status)))
+async function openEnd() {
+  if (!season.value) return
+  endOpen.value = true
+  const r = await ending.loadPreview(season.value.id)
+  if (!r.ok) {
+    endOpen.value = false
+    toast.error(r.message)
+  }
+}
+async function endSeason(confirm: string) {
+  if (!season.value) return { ok: false, message: 'No season.' }
+  const name = season.value.name
+  const r = await ending.endSeason(season.value.id, confirm)
+  if (!r.ok) return r
+  toast.success(`${name} has ended. The bot is cleaning up Discord.`)
+  await admin.reload()
+  return r
+}
+watch(
+  () => (season.value?.status === 'complete' && auth.isAdmin ? season.value.id : null),
+  (id) => {
+    if (id) void ending.loadCleanup(id)
+  },
+  { immediate: true },
+)
+const rerunBusy = ref(false)
+async function rerunCleanup() {
+  if (!season.value) return
+  rerunBusy.value = true
+  const r = await ending.rerunCleanup(season.value.id)
+  rerunBusy.value = false
+  if (!r.ok) toast.error(r.message)
+  else toast.success('Discord cleanup started again.')
 }
 const review = (teamId: string, approve: boolean, note: string | null) =>
   result(
@@ -94,6 +135,28 @@ const review = (teamId: string, approve: boolean, note: string | null) =>
         <UiInput v-model="newSeasonName" label="Next season name" placeholder="Season 2" autocomplete="off" />
         <UiButton type="submit" :disabled="busy || !newSeasonName.trim()">Start next season</UiButton>
       </form>
+
+      <section
+        v-if="ready && season?.status === 'complete' && auth.isAdmin"
+        class="mb-6 flex flex-col gap-3 chamfer relative border border-line bg-surface p-4 sm:flex-row sm:items-center"
+        aria-label="Discord cleanup"
+      >
+        <p class="text-sm text-muted sm:flex-1" aria-live="polite">{{ cleanupLabel(ending.cleanup.value) }}</p>
+        <UiButton v-if="auth.isOwner" variant="secondary" :loading="rerunBusy" @click="rerunCleanup">Run Discord cleanup again</UiButton>
+      </section>
+
+      <section
+        v-if="ready && canEnd"
+        class="mb-6 flex flex-col gap-3 chamfer relative border border-line bg-surface p-4 sm:flex-row sm:items-center"
+        aria-label="End the season"
+      >
+        <div class="text-sm text-muted sm:flex-1">
+          <p class="font-semibold text-text">End {{ season?.name }}</p>
+          <p>Once the playoffs have a champion. Results and stats stay; every team role and channel of this season is removed from Discord.</p>
+        </div>
+        <UiButton variant="danger" @click="openEnd">End season…</UiButton>
+      </section>
+      <EndSeasonDrawer v-model="endOpen" :preview="ending.preview.value" :loading="ending.loading.value" :submit="endSeason" />
 
       <UiTabs v-if="ready && season" v-model="tab" label="Season admin sections" :tabs="tabs">
         <template #default="{ active }">

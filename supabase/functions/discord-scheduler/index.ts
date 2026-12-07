@@ -478,6 +478,24 @@ function safeEqual(a: string, b: string): boolean {
   return diff === 0
 }
 
+/** Ask discord-sync to carry on any unfinished season cleanup (it claims the season itself). */
+async function nudgeSeasonCleanups(db: SupabaseClient): Promise<number> {
+  const { data: due } = await db.rpc('season_cleanup_due')
+  const ids = (due ?? []) as string[]
+  if (!ids.length) return 0
+  const url = Deno.env.get('SUPABASE_URL')
+  const { data: secret } = await db.rpc('discord_sync_secret')
+  if (!url || typeof secret !== 'string') return 0
+  for (const seasonId of ids) {
+    await fetch(`${url}/functions/v1/discord-sync`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-hal-sync-secret': secret },
+      body: JSON.stringify({ action: 'season_cleanup', season_id: seasonId }),
+    })
+  }
+  return ids.length
+}
+
 Deno.serve(async (req) => {
   if (req.method !== 'POST') return json({ error: 'Method not allowed' }, 405)
   const db = adminClient()
@@ -539,6 +557,13 @@ Deno.serve(async (req) => {
     await unreportedAlerts(ctx, Date.now())
   } catch (err) {
     await logError(ctx, 'unreported_admin', {}, err)
+  }
+  try {
+    // An ended season's Discord cleanup that stopped part way (discord-sync season_cleanup).
+    const n = await nudgeSeasonCleanups(ctx.db)
+    if (n) ctx.stats.season_cleanup = n
+  } catch (err) {
+    await logError(ctx, 'season_cleanup', {}, err)
   }
   try {
     // Recruiting posts whose season locked rosters or ended: queue their removal before draining.
