@@ -84,10 +84,11 @@ const label = computed(() => {
   >
     <div class="flex items-center justify-between gap-2 text-xs text-muted">
       <span>
-        <template v-if="match.stage === 'playoff'">{{ slotName(match.bracketSlot) ?? `Playoffs · ${weekLabel(match.week)}` }} ·</template>
-        <template v-else>{{ weekLabel(match.week) }} ·</template>
-        <template v-if="match.timeTbd">Time TBD, by <LeagueTime :iso="match.scheduledAt" /></template>
-        <LeagueTime v-else :iso="match.scheduledAt" />
+        <template v-if="match.stage === 'playoff'">{{ slotName(match.bracketSlot) ?? `Playoffs · ${weekLabel(match.week)}` }}</template>
+        <template v-else>{{ weekLabel(match.week) }}</template>
+        <!-- A scheduled match's time (or "Time TBD") is in the status tag; here only the deadline or a past match's time. -->
+        <template v-if="match.timeTbd"> · by <LeagueTime :iso="match.scheduledAt" /></template>
+        <template v-else-if="match.status !== 'scheduled' || outcome"> · <LeagueTime :iso="match.scheduledAt" /></template>
       </span>
       <MatchStatus :match="match" :for-team="forTeam" />
     </div>

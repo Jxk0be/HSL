@@ -40,6 +40,8 @@ export interface AdminTeam {
   /** Team branding (public team-logos bucket URLs), shown so admins see it before approving. */
   logoUrl: string | null
   bannerUrl: string | null
+  /** Current roster (no emergency subs), captain first, for the approval queue's suggested tiers. */
+  members: { userId: string; name: string; role: string; isCaptain: boolean }[]
 }
 
 export interface Division {
@@ -79,7 +81,7 @@ export function useSeasonAdmin() {
     const { data } = await supabase
       .from('teams')
       .select(
-        'id, name, tag, status, division_id, review_note, created_at, logo_url, banner_url, captain:profiles!teams_captain_id_fkey(discord_username, activision_id), members:team_members(left_at, is_emergency)',
+        'id, name, tag, status, division_id, review_note, created_at, logo_url, banner_url, captain_id, captain:profiles!teams_captain_id_fkey(discord_username, activision_id), members:team_members(user_id, role, left_at, is_emergency, profile:profiles!team_members_user_id_fkey(discord_username, activision_id))',
       )
       .eq('season_id', seasonId)
       .order('created_at')
@@ -95,6 +97,15 @@ export function useSeasonAdmin() {
       createdAt: t.created_at,
       logoUrl: t.logo_url,
       bannerUrl: t.banner_url,
+      members: t.members
+        .filter((m) => !m.left_at && !m.is_emergency)
+        .map((m) => ({
+          userId: m.user_id,
+          name: m.profile?.activision_id ?? m.profile?.discord_username ?? 'Player',
+          role: m.role,
+          isCaptain: m.user_id === t.captain_id,
+        }))
+        .sort((a, b) => Number(b.isCaptain) - Number(a.isCaptain) || (a.role === b.role ? 0 : a.role === 'starter' ? -1 : 1) || a.name.localeCompare(b.name)),
     }))
   }
 

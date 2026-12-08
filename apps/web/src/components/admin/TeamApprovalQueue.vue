@@ -9,6 +9,8 @@ import TeamLogo from '@/components/ui/TeamLogo.vue'
 import RecusedNotice from '@/components/admin/RecusedNotice.vue'
 import type { AdminTeam } from '@/composables/useSeasonAdmin'
 import { useRecusal } from '@/composables/useAdmin'
+import AnalysisTierBadge from '@/components/admin/analysis/AnalysisTierBadge.vue'
+import { usePlayerAnalysis } from '@/composables/useAnalysis'
 
 defineProps<{ pending: AdminTeam[]; busy: boolean }>()
 const emit = defineEmits<{ review: [teamId: string, approve: boolean, note: string | null] }>()
@@ -29,6 +31,13 @@ function deny() {
   emit('review', denying.value.id, false, note.value.trim() || null)
   open.value = false
 }
+/**
+ * Suggested skill tiers from all-time league stats (Control center → Player Analysis), so reviewers
+ * see each player's level. Advice only; players with no counted map show "No league stats".
+ */
+const { assessments, rows: statRows, loading: tiersLoading } = usePlayerAnalysis(null)
+const statsFor = (userId: string) => statRows.value.find((r) => r.player_key === userId)
+
 /** Rule 3.5: a team needs 4 players before it can be approved (the database enforces it too). */
 const MIN_PLAYERS = 4
 const created = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
@@ -71,6 +80,32 @@ const created = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
             Approve<span class="sr-only"> {{ t.name }}</span>
           </UiButton>
         </div>
+        </div>
+        <div v-if="t.members.length" class="border-t border-line px-4 py-3">
+          <p class="eyebrow text-faint">Roster · suggested tiers (all-time stats, advice only)</p>
+          <ul class="mt-2 divide-y divide-line">
+            <li v-for="m in t.members" :key="m.userId" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-1.5 text-sm">
+              <span class="min-w-0 flex-1 truncate">
+                <RouterLink
+                  v-if="statsFor(m.userId)"
+                  :to="`/admin/analysis/${encodeURIComponent(m.userId)}`"
+                  class="font-medium link-hover"
+                >{{ m.name }}</RouterLink>
+                <span v-else class="font-medium">{{ m.name }}</span>
+                <span class="text-xs text-muted"> · {{ m.isCaptain ? 'Captain' : m.role === 'sub' ? 'Sub' : 'Starter' }}</span>
+              </span>
+              <span v-if="tiersLoading" class="skeleton h-5 w-24" aria-hidden="true" />
+              <template v-else-if="statsFor(m.userId)">
+                <span class="tnum text-xs text-muted">
+                  {{ statsFor(m.userId)!.maps }} maps · {{ (statsFor(m.userId)!.kills / Math.max(statsFor(m.userId)!.deaths, 1)).toFixed(2) }} K/D
+                </span>
+                <span :title="assessments.get(m.userId)?.suggestion">
+                  <AnalysisTierBadge :assessment="assessments.get(m.userId)" />
+                </span>
+              </template>
+              <span v-else class="text-xs text-faint">No league stats</span>
+            </li>
+          </ul>
         </div>
       </li>
     </ul>
