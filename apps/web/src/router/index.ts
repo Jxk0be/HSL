@@ -203,6 +203,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'scheduling', name: 'admin-scheduling', component: () => import('@/views/admin/AdminSchedulingView.vue'), meta: { title: 'Scheduling', staff: 'admin' } },
       { path: 'analysis', name: 'admin-analysis', component: () => import('@/views/admin/AdminAnalysisView.vue'), meta: { title: 'Player Analysis', staff: 'admin' } },
       { path: 'analysis/:playerKey', name: 'admin-analysis-player', component: () => import('@/views/admin/AdminAnalysisPlayerView.vue'), meta: { title: 'Player analysis', staff: 'admin' } },
+      { path: 'integrity', name: 'admin-integrity', component: () => import('@/views/admin/AdminIntegrityView.vue'), meta: { title: 'Player Integrity', staff: 'integrity' } },
       { path: 'disputes', name: 'admin-disputes', component: () => import('@/views/admin/AdminDisputesView.vue'), meta: { title: 'Disputes', staff: 'admin' } },
       { path: 'rosters', name: 'admin-rosters', component: () => import('@/views/admin/AdminRostersView.vue'), meta: { title: 'Roster Approvals', staff: 'admin' } },
       { path: 'season', name: 'admin-season', component: () => import('@/views/admin/AdminSeasonView.vue'), meta: { title: 'Season & Schedule', staff: 'admin' } },
@@ -267,6 +268,7 @@ router.beforeEach(async (to) => {
     to.meta.staff === 'owner' ? auth.isAdmin
     : to.meta.staff === 'admin' ? auth.isAdmin
     : to.meta.staff === 'caster' ? auth.isCaster || auth.isAdmin
+    : to.meta.staff === 'integrity' ? auth.isIntegrity
     : to.meta.staff === 'any' ? auth.isStaff
     : true
   if (!allowed) {

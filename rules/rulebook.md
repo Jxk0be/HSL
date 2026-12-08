@@ -6,6 +6,7 @@ Effective: December 3, 2026
 
 Recent changes:
 
+- **Dec 8, 2026** Added player integrity reviews and the Integrity Director role (11.6, 13.1).
 - **Dec 5, 2026** Teams can add and drop players freely until the roster lock (3.9).
 - **Dec 5, 2026** Admins may now act on matches and teams they play on; Staff and Casters are still recused (13.3–13.4).
 - **Dec 4, 2026** Removed the age and input-device requirements; section 2 rewritten (2.1–2.6).
@@ -244,6 +245,8 @@ Recent changes:
 
 **11.5** Playing on someone else's account, or letting someone else play on yours, is cheating and is penalised under 11.1.
 
+**11.6** During the regular season and playoffs, the league reviews players whose results are far above or far below the division they play in. The Integrity Director may contact a flagged player and ask them to show their previous Call of Duty rank or other accounts, for example on a screen share. A player found to be misplaced may be restricted from the season: they come off their team and can't join a team until an Admin places them in the right division. A flag on its own is not a penalty.
+
 ## 12. Penalties
 
 **12.1** Penalties include warnings, map forfeits, series forfeits, suspensions, bans and removal from the league. Every penalty is recorded in the public audit log.
@@ -254,7 +257,7 @@ Recent changes:
 
 ## 13. League Staff and Conflicts of Interest
 
-**13.1** HSL staff roles are Admin, Staff and Caster. Casters can claim matches to broadcast, add their stream and replay links, and enter player stats (9.6) for matches they cast or that no other caster has claimed.
+**13.1** HSL staff roles are Admin, Staff, Integrity Director and Caster. The Integrity Director runs player integrity reviews (11.6) and never reviews themselves or a teammate. Casters can claim matches to broadcast, add their stream and replay links, and enter player stats (9.6) for matches they cast or that no other caster has claimed.
 
 **13.2** The league owner's team plays in HSL.
 

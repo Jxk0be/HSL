@@ -1859,6 +1859,224 @@ export type Database = {
           },
         ]
       }
+      integrity_restrictions: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          lift_note: string | null
+          lifted_at: string | null
+          lifted_by: string | null
+          placed_division_id: string | null
+          reason: string
+          review_id: string | null
+          season_id: string
+          team_id: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          lift_note?: string | null
+          lifted_at?: string | null
+          lifted_by?: string | null
+          placed_division_id?: string | null
+          reason: string
+          review_id?: string | null
+          season_id: string
+          team_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          lift_note?: string | null
+          lifted_at?: string | null
+          lifted_by?: string | null
+          placed_division_id?: string | null
+          reason?: string
+          review_id?: string | null
+          season_id?: string
+          team_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integrity_restrictions_placed_division_id_fkey"
+            columns: ["placed_division_id"]
+            isOneToOne: false
+            referencedRelation: "divisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integrity_restrictions_review_id_fkey"
+            columns: ["review_id"]
+            isOneToOne: false
+            referencedRelation: "integrity_reviews"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integrity_restrictions_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integrity_restrictions_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integrity_restrictions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integrity_restrictions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integrity_restrictions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      integrity_reviews: {
+        Row: {
+          deaths: number
+          direction: string
+          discord_channel_id: string | null
+          discord_claimed_at: string | null
+          discord_message_id: string | null
+          discord_outcome_at: string | null
+          division_id: string | null
+          flagged_at: string
+          id: string
+          kd_pct: number
+          kills: number
+          map_wins: number
+          maps: number
+          pool_size: number
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          score: number
+          season_id: string
+          status: string
+          team_id: string | null
+          user_id: string
+          win_pct_pct: number
+        }
+        ComputedFields: never
+        Insert: {
+          deaths: number
+          direction: string
+          discord_channel_id?: string | null
+          discord_claimed_at?: string | null
+          discord_message_id?: string | null
+          discord_outcome_at?: string | null
+          division_id?: string | null
+          flagged_at?: string
+          id?: string
+          kd_pct: number
+          kills: number
+          map_wins: number
+          maps: number
+          pool_size: number
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          score: number
+          season_id: string
+          status?: string
+          team_id?: string | null
+          user_id: string
+          win_pct_pct: number
+        }
+        Update: {
+          deaths?: number
+          direction?: string
+          discord_channel_id?: string | null
+          discord_claimed_at?: string | null
+          discord_message_id?: string | null
+          discord_outcome_at?: string | null
+          division_id?: string | null
+          flagged_at?: string
+          id?: string
+          kd_pct?: number
+          kills?: number
+          map_wins?: number
+          maps?: number
+          pool_size?: number
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          score?: number
+          season_id?: string
+          status?: string
+          team_id?: string | null
+          user_id?: string
+          win_pct_pct?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "integrity_reviews_division_id_fkey"
+            columns: ["division_id"]
+            isOneToOne: false
+            referencedRelation: "divisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integrity_reviews_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integrity_reviews_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integrity_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integrity_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "integrity_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       leaderboard_hidden: {
         Row: {
           discord_id: string | null
@@ -4896,6 +5114,14 @@ export type Database = {
         Args: { p_reason?: string; p_user: string }
         Returns: undefined
       }
+      admin_lift_integrity_restriction: {
+        Args: {
+          p_division_id?: string
+          p_note?: string
+          p_restriction_id: string
+        }
+        Returns: undefined
+      }
       admin_link_imported_player: {
         Args: { p_imported_id: string; p_user_id: string }
         Returns: string
@@ -5447,6 +5673,123 @@ export type Database = {
         }
         Returns: number
       }
+      integrity_actor_role: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
+      integrity_candidates: {
+        Args: { p_season_id: string }
+        Returns: {
+          deaths: number
+          division_id: string
+          flagged: string
+          has_higher: boolean
+          has_lower: boolean
+          kd_pct: number
+          kills: number
+          map_wins: number
+          maps: number
+          pool_size: number
+          score: number
+          team_id: string
+          user_id: string
+          win_pct_pct: number
+        }[]
+      }
+      integrity_check_now: { Args: Record<PropertyKey, never>; Returns: number }
+      integrity_feed_claim: {
+        Args: { p_limit?: number }
+        Returns: {
+          deaths: number
+          direction: string
+          division: string
+          flagged_at: string
+          id: string
+          kd_pct: number
+          kills: number
+          map_wins: number
+          maps: number
+          player: Json
+          pool_size: number
+          score: number
+          season: string
+          win_pct_pct: number
+        }[]
+      }
+      integrity_feed_outcomes: {
+        Args: { p_limit?: number }
+        Returns: {
+          activision_id: string
+          discord_channel_id: string
+          discord_message_id: string
+          discord_username: string
+          id: string
+          reviewed_at: string
+          reviewed_by: string
+          status: string
+        }[]
+      }
+      integrity_history: { Args: Record<PropertyKey, never>; Returns: Json }
+      integrity_join_block: {
+        Args: { p_team_id: string; p_user_id: string }
+        Returns: string
+      }
+      integrity_mark_valid: {
+        Args: { p_note?: string; p_review_id: string }
+        Returns: undefined
+      }
+      integrity_min_maps: { Args: Record<PropertyKey, never>; Returns: number }
+      integrity_placed_division: {
+        Args: { p_season_id: string; p_user_id: string }
+        Returns: string
+      }
+      integrity_player_json: { Args: { p_user_id: string }; Returns: Json }
+      integrity_queue: { Args: Record<PropertyKey, never>; Returns: Json }
+      integrity_recused: { Args: { p_user_id: string }; Returns: boolean }
+      integrity_refresh: { Args: Record<PropertyKey, never>; Returns: number }
+      integrity_restrict: {
+        Args: { p_reason: string; p_review_id: string }
+        Returns: undefined
+      }
+      integrity_restricted: { Args: { p_user_id: string }; Returns: boolean }
+      integrity_review_for_update: {
+        Args: { p_review_id: string }
+        Returns: {
+          deaths: number
+          direction: string
+          discord_channel_id: string | null
+          discord_claimed_at: string | null
+          discord_message_id: string | null
+          discord_outcome_at: string | null
+          division_id: string | null
+          flagged_at: string
+          id: string
+          kd_pct: number
+          kills: number
+          map_wins: number
+          maps: number
+          pool_size: number
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          score: number
+          season_id: string
+          status: string
+          team_id: string | null
+          user_id: string
+          win_pct_pct: number
+        }
+        SetofOptions: {
+          from: "*"
+          to: "integrity_reviews"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      integrity_running_season: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       invitable_players: {
         Args: { p_limit?: number; p_search: string }
         Returns: {
@@ -5488,6 +5831,7 @@ export type Database = {
         Returns: boolean
       }
       is_caster: { Args: Record<PropertyKey, never>; Returns: boolean }
+      is_integrity: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_internal: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_on_team: { Args: { p_team_id: string }; Returns: boolean }
       is_on_team_for: {
@@ -6265,7 +6609,7 @@ export type Database = {
       result_source: "double_entry" | "single_report" | "admin" | "forfeit"
       roster_request_type: "add" | "drop" | "emergency_sub"
       season_status: "draft" | "signups" | "regular" | "playoffs" | "complete"
-      staff_role: "owner" | "admin" | "caster"
+      staff_role: "owner" | "admin" | "integrity" | "caster"
       stats_status: "pending" | "confirmed" | "mismatch"
       submission_source: "site" | "discord"
       team_status: "pending" | "approved" | "removed"
@@ -6456,7 +6800,7 @@ export const Constants = {
       result_source: ["double_entry", "single_report", "admin", "forfeit"],
       roster_request_type: ["add", "drop", "emergency_sub"],
       season_status: ["draft", "signups", "regular", "playoffs", "complete"],
-      staff_role: ["owner", "admin", "caster"],
+      staff_role: ["owner", "admin", "integrity", "caster"],
       stats_status: ["pending", "confirmed", "mismatch"],
       submission_source: ["site", "discord"],
       team_status: ["pending", "approved", "removed"],

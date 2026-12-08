@@ -37,6 +37,7 @@ const groups = computed(() => {
         { to: '/admin/mismatches', label: 'Mismatch queue', show: auth.isAdmin, count: o?.open_mismatch_matches },
         { to: '/admin/disputes', label: 'Disputes', show: auth.isAdmin, count: o?.open_disputes },
         { to: '/admin/rosters', label: 'Roster approvals', show: auth.isAdmin, count: o?.pending_roster_requests },
+        { to: '/admin/integrity', label: 'Player Integrity', show: auth.isIntegrity },
       ],
     },
     {

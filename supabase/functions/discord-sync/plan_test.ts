@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { desiredRoles, FIXED_ROLE_SPECS, roleDiff, teamChannelName, teamChannelOverwrites, teamRolePlacement, teamVoiceChannelName, teamVoiceOverwrites, type FixedRoles } from './plan.ts'
+import { desiredRoles, FIXED_ROLE_SPECS, oldestRoleNamed, roleDiff, teamChannelName, teamChannelOverwrites, teamRolePlacement, teamVoiceChannelName, teamVoiceOverwrites, type FixedRoles } from './plan.ts'
 
 // Matches the real server: bot 7, admin 6, caster 5, captain 4, player 3, free agent 2, new team role 1.
 const guildRoles = [
@@ -32,7 +32,7 @@ Deno.test('a team role above Captain is moved down', () => {
   assertEquals(teamRolePlacement(high, '101', '103', '104'), [{ id: '101', position: 4 }, { id: '104', position: 5 }])
 })
 
-const fixed: FixedRoles = { captain: 'cap', free_agent: 'fa', admin: 'adm', staff: 'stf', caster: 'cst', player: 'ply' }
+const fixed: FixedRoles = { captain: 'cap', free_agent: 'fa', admin: 'adm', staff: 'stf', caster: 'cst', integrity: 'int', player: 'ply' }
 const base = { teamRoleId: null, isCaptain: false, isFreeAgent: false, profileComplete: true, banned: false, staffRoles: [] }
 
 Deno.test('rostered captain gets team, player and captain roles', () => {
@@ -50,6 +50,12 @@ Deno.test('staff roles: Admin (owner) gets HSL Admin + HSL Staff, Staff (admin) 
   assertEquals([...desiredRoles({ ...base, staffRoles: ['admin'] }, fixed)], ['stf'])
   assertEquals([...desiredRoles({ ...base, staffRoles: ['caster'] }, fixed)], ['cst'])
   assertEquals([...desiredRoles({ ...base, staffRoles: ['admin', 'caster'] }, fixed)], ['stf', 'cst'])
+})
+
+Deno.test('Integrity Director gets only its own role (not HSL Staff)', () => {
+  assertEquals([...desiredRoles({ ...base, staffRoles: ['integrity'] }, fixed)], ['int'])
+  assertEquals([...desiredRoles({ ...base, staffRoles: ['admin', 'integrity'] }, fixed)], ['stf', 'int'])
+  assertEquals(FIXED_ROLE_SPECS.integrity.name, 'Integrity Director')
 })
 
 Deno.test('FIXED_ROLE_SPECS names the HSL Admin, Staff and Caster roles', () => {
@@ -94,4 +100,15 @@ Deno.test('team voice channel is private: hidden and no connect for everyone els
   for (const bit of [10n, 20n, 21n, 9n, 25n]) assertEquals((team & (1n << bit)) !== 0n, true)
   // View Channel + Connect: without Connect, Discord refuses every later edit (50001).
   assertEquals(o[3], { id: 'b', type: 1, allow: String((1n << 10n) | (1n << 20n)) })
+})
+
+Deno.test('oldestRoleNamed picks the oldest same-name role, ignoring case', () => {
+  const roles = [
+    { id: '1579936605022457988', name: 'Integrity Director' },
+    { id: '1579936604821127209', name: 'integrity director' },
+    { id: '1579936604900818985', name: 'Integrity Director' },
+    { id: '1', name: 'Captain' },
+  ]
+  assertEquals(oldestRoleNamed(roles, 'Integrity Director')?.id, '1579936604821127209')
+  assertEquals(oldestRoleNamed(roles, 'HSL Admin'), undefined)
 })

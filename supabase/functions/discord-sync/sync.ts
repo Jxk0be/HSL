@@ -31,6 +31,7 @@ import { saveDiscordProfile } from '../_shared/discord_profile.ts'
 import {
   desiredRoles,
   FIXED_ROLE_SPECS,
+  oldestRoleNamed,
   roleDiff,
   TEAM_CATEGORY_NAME,
   TEAM_ROLE_COLOR,
@@ -105,15 +106,23 @@ export async function ensureSettings(
   const stored = (data?.value ?? {}) as Partial<DiscordSettings>
   const guildRoles = roles ?? (await getGuildRoles(guildId))
   const byId = new Map(guildRoles.map((r) => [r.id, r]))
-  const byName = new Map(guildRoles.map((r) => [r.name.toLowerCase(), r]))
 
   const fixed = {} as FixedRoles
   for (const key of Object.keys(FIXED_ROLE_SPECS) as (keyof FixedRoles)[]) {
     const spec = FIXED_ROLE_SPECS[key]
     const storedId = stored.roles?.[key]
     const existing = storedId ? byId.get(storedId) : undefined
-    const sameName = byName.get(spec.name.toLowerCase())
-    fixed[key] = existing?.id ?? sameName?.id ?? (await createRole(guildId, { ...spec, hoist: false }, REASON)).id
+    const sameName = oldestRoleNamed(guildRoles, spec.name)
+    if (existing ?? sameName) {
+      fixed[key] = (existing ?? sameName)!.id
+      continue
+    }
+    // Missing: create it, then re-read. If another sync created one at the same moment, keep the
+    // oldest copy and delete ours (no duplicate roles, Dec 8, 2026).
+    const created = await createRole(guildId, { ...spec, hoist: false }, REASON)
+    const keep = oldestRoleNamed(await getGuildRoles(guildId), spec.name) ?? created
+    if (keep.id !== created.id) await deleteRole(guildId, created.id, `${REASON}: duplicate`).catch(() => {})
+    fixed[key] = keep.id
   }
 
   if (opts.needCategory === false && stored.team_category_id) {

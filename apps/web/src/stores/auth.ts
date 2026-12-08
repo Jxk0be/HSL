@@ -67,7 +67,9 @@ export const useAuthStore = defineStore('auth', () => {
   const isAdmin = computed(() => isOwner.value || roles.value.includes('admin'))
   /** Caster (staff_roles 'caster'). */
   const isCaster = computed(() => roles.value.includes('caster'))
-  /** Any staff role: Admin, Staff or Caster. */
+  /** Integrity Director (staff_roles 'integrity') or Admin: the Player Integrity tab. */
+  const isIntegrity = computed(() => isOwner.value || roles.value.includes('integrity'))
+  /** Any staff role: Admin, Staff, Integrity Director or Caster. */
   const isStaff = computed(() => roles.value.length > 0)
   /** Label of the highest role ("Admin", "Staff", "Caster"), or null for players. */
   const roleName = computed(() => topRoleLabel(roles.value))
@@ -225,6 +227,7 @@ export const useAuthStore = defineStore('auth', () => {
     isOwner,
     isAdmin,
     isCaster,
+    isIntegrity,
     isStaff,
     roleName,
     isPlayer,

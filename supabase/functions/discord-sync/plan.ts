@@ -12,6 +12,8 @@ export interface FixedRoles {
   /** "HSL Staff": owner and admin rows; used for staff channel access and staff pings. */
   staff: string
   caster: string
+  /** "Integrity Director": staff_roles 'integrity' rows (the #integrity channel). */
+  integrity: string
   player: string
 }
 
@@ -45,6 +47,7 @@ export function desiredRoles(state: UserState, fixed: FixedRoles): Set<string> {
   if (state.staffRoles.includes('owner')) want.add(fixed.admin)
   if (state.staffRoles.includes('owner') || state.staffRoles.includes('admin')) want.add(fixed.staff)
   if (state.staffRoles.includes('caster')) want.add(fixed.caster)
+  if (state.staffRoles.includes('integrity')) want.add(fixed.integrity)
   return want
 }
 
@@ -187,11 +190,24 @@ export function teamRolePlacement(roles: RolePosition[], roleId: string, playerI
     .filter((r) => r.position !== roles.find((o) => o.id === r.id)?.position)
 }
 
+/**
+ * The role to use for a fixed role name when several exist: the oldest (smallest snowflake id).
+ * Syncs that run at the same moment can each create the role before any of them saves its id;
+ * every one of them then settles on the same, oldest copy and deletes the one it made.
+ */
+export function oldestRoleNamed<T extends { id: string; name: string }>(roles: readonly T[], name: string): T | undefined {
+  const n = name.toLowerCase()
+  return roles
+    .filter((r) => r.name.toLowerCase() === n)
+    .sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : BigInt(a.id) > BigInt(b.id) ? 1 : 0))[0]
+}
+
 /** Fixed role names and colors (created on first full_resync if missing). */
 export const FIXED_ROLE_SPECS: Record<keyof FixedRoles, { name: string; color: number }> = {
   admin: { name: 'HSL Admin', color: 0xd5a945 },
   staff: { name: 'HSL Staff', color: 0xd91f2b },
   caster: { name: 'HSL Caster', color: 0x8fb8ff },
+  integrity: { name: 'Integrity Director', color: 0x9b7bd4 },
   captain: { name: 'Captain', color: 0xffd23f },
   player: { name: 'Player', color: 0x9b978d },
   free_agent: { name: 'Free Agent', color: 0x4fb07c },

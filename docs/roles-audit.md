@@ -53,6 +53,17 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 | Caster section reads: player picker, sheet, stats queue, sheet screenshots | `stat_player_options`, `caster_sheet`, `caster_stats_queue`, `is_stats_staff` | Admin + Staff + Caster | same |
 | Refresh the server member list | discord-sync `refresh_members` (admin or caster JWT) | Admin + Staff + Caster | same |
 
+## Integrity Director and Admin (`is_integrity`, Dec 8, 2026)
+
+The Integrity Director (`staff_roles` value `integrity`) gets only this; give the person Staff too for the rest of the Control center. Staff alone can't open it.
+
+| What | Gate | Today | Should |
+| --- | --- | --- | --- |
+| Player Integrity tab: `integrity_queue` (flags with contact details incl. Discord id, restrictions, recent reviews), `integrity_check_now` | `is_integrity()` | Admin + Integrity Director | same |
+| `integrity_mark_valid`, `integrity_restrict` (reason required, audited) | `integrity_review_for_update` = `is_integrity()` + `integrity_recused` (yourself or a teammate this season; Admins exempt) | Admin + Integrity Director | same |
+| `admin_lift_integrity_restriction` (optional division placement, audited) | `is_owner()` | Admin | Admin |
+| Bot: `integrity_refresh`, `integrity_feed_claim`, `integrity_feed_outcomes` | service role only | bot | bot |
+
 ## Any staff role (`is_staff`)
 
 | What | Today | Should |
@@ -65,5 +76,5 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 
 ## Audit log labels
 
-`actor_role` values stay `owner` / `admin` / `caster` / `system`. `audit_summary` and `audit_row_label` now use
+`actor_role` values stay `owner` / `admin` / `caster` / `system`, plus `integrity` on Player Integrity rows ("Integrity Director jake …"). `audit_summary` and `audit_row_label` now use
 `public.role_label()`: "Admin jake …", "Staff jake …", "HSL bot …", "Staff role for jake".

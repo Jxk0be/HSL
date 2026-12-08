@@ -62,6 +62,7 @@ import { announceCancelledPairing, finishProposal, postProposal, removeChannel, 
 import { membersSyncDue, syncServerMembers } from '../_shared/members_sync.ts'
 import { handleClaimEvent } from '../_shared/claim_flow.ts'
 import { runAuditFeed } from '../_shared/audit_feed.ts'
+import { runIntegrityFeed } from '../_shared/integrity_feed.ts'
 import { disputeAlert, mismatchAlert, rankExceptionAlert, teamPendingAlert, unreportedAlert, withAdminPing } from '../_shared/admin_alerts.ts'
 
 const HANDLED = [
@@ -582,6 +583,14 @@ Deno.serve(async (req) => {
     if (n) ctx.stats.audit_log = n
   } catch (err) {
     await logError(ctx, 'audit_log', {}, err)
+  }
+  try {
+    // #integrity: Player Integrity flags (integrity_feed.ts). Flags are recomputed once an hour (the
+    // first pass of each hour); posts and outcome edits every pass.
+    const n = await runIntegrityFeed(ctx.db, ctx.channels, ctx.siteUrl, { refresh: new Date().getUTCMinutes() < 5 })
+    if (n) ctx.stats.integrity = n
+  } catch (err) {
+    await logError(ctx, 'integrity', {}, err)
   }
   // Boards last, so they already reflect results and changes handled above.
   Object.assign(ctx.stats, await syncBoards(ctx.db, ctx.channels, ctx.siteUrl, new Date(), (family, err) => logError(ctx, family, {}, err)))

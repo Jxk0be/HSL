@@ -19,8 +19,8 @@ declare module 'vue-router' {
      * Staff access: 'any' staff role (Admin, Staff, Caster), 'admin' (Admin or Staff), or 'owner'
      * (Admins only; Staff see an "Admins only" notice, nav links hide it from them).
      */
-    /** 'caster' = Caster, Admin or Staff (the Caster section). */
-    staff?: 'any' | 'caster' | 'admin' | 'owner'
+    /** 'caster' = Caster, Admin or Staff (the Caster section). 'integrity' = Integrity Director or Admin (Player Integrity). */
+    staff?: 'any' | 'caster' | 'integrity' | 'admin' | 'owner'
     /** Page chrome: the app shell (rail + top bar, default) or the slim public header. */
     layout?: 'app' | 'public'
     /** Tabs are kept in the URL hash: don't scroll on hash-only changes. */

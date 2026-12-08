@@ -264,6 +264,7 @@ Every staff action is public on the audit log: https://thehellsentleague.netlify
 **Eligibility**
 • North America only. PlayStation, Xbox or PC (2.1–2.2).
 • One account per Activision ID. Cheating devices = player banned permanently, team banned for the season (2.6, 11.1).
+• Players far above or below their division may be asked to show their previous rank; a misplaced player can be restricted from the season until an Admin places them (11.6).
 • Gold to Crimson only: the higher of your peak rank last CoD and your current rank. Iridescent needs an admin-approved exception; Bronze, Silver and Top 250 can't play. 8s are open to everyone (2.8–2.10).
 
 **Rosters**

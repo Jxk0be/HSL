@@ -75,7 +75,10 @@ const tiles = computed(() => {
   <div>
     <PageHeader compact eyebrow="Control center" title="Overview" description="What needs attention. Staff never act on matches or teams they play on; the database enforces it." />
     <div class="px-4 py-8 sm:px-6">
-      <p v-if="!auth.isAdmin" class="text-sm text-muted">Casters: claim matches and go live from the <RouterLink to="/caster" class="link">Caster section</RouterLink>.</p>
+      <template v-if="!auth.isAdmin">
+        <p v-if="auth.isIntegrity" class="text-sm text-muted">Integrity Director: review flagged players on <RouterLink to="/admin/integrity" class="link">Player Integrity</RouterLink>.</p>
+        <p v-if="auth.isCaster" class="text-sm text-muted">Casters: claim matches and go live from the <RouterLink to="/caster" class="link">Caster section</RouterLink>.</p>
+      </template>
       <div v-else-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="tiles" :count="3" /></div>
       <template v-else>
         <ul class="grid grid-cols-2 gap-3 xl:grid-cols-3">
