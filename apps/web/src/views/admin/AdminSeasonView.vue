@@ -33,8 +33,13 @@ const tabs = computed(() => [
   { value: 'season' as const, label: 'Season' },
   { value: 'teams' as const, label: 'Team approvals', count: pending.value.length },
   { value: 'divisions' as const, label: 'Divisions' },
-  { value: 'schedule' as const, label: 'Schedule' },
-  { value: 'playoffs' as const, label: 'Playoffs' },
+  // Building the schedule and the playoff bracket is Admin-only (Dec 8, 2026).
+  ...(auth.isOwner
+    ? [
+        { value: 'schedule' as const, label: 'Schedule' },
+        { value: 'playoffs' as const, label: 'Playoffs' },
+      ]
+    : []),
 ])
 
 async function result(p: Promise<{ ok: boolean; message?: string }>, success: string) {
@@ -172,8 +177,8 @@ const review = (teamId: string, approve: boolean, note: string | null) =>
             @rename="(id, n) => result(admin.renameDivision(id, n), 'Division renamed.')"
             @assign="(t, d) => result(admin.updateTeam(t, { division_id: d }), 'Team placed.')"
           />
-          <ScheduleGenerator v-else-if="active === 'schedule'" :season="season" :divisions="divisions" :teams="approved" :can-edit="auth.isAdmin" />
-          <PlayoffGenerator v-else-if="active === 'playoffs'" :season="season" :divisions="divisions" :teams="approved" :can-edit="auth.isAdmin" />
+          <ScheduleGenerator v-else-if="active === 'schedule'" :season="season" :divisions="divisions" :teams="approved" :can-edit="auth.isOwner" />
+          <PlayoffGenerator v-else-if="active === 'playoffs'" :season="season" :divisions="divisions" :teams="approved" :can-edit="auth.isOwner" />
         </template>
       </UiTabs>
     </div>

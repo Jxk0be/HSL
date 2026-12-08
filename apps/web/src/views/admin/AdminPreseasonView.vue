@@ -12,6 +12,7 @@ import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import { usePreseasonAdmin, type PreseasonPairing } from '@/composables/usePreseason'
 import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 import { preseasonMatchCount, PRESEASON_GAP_HOURS } from '@/lib/preseason'
 
 /**
@@ -31,6 +32,8 @@ const waiting = computed(() => teams.value.filter((t) => t.invited && t.interest
 const notInvited = computed(() => teams.value.filter((t) => !t.invited))
 const live = computed(() => pairings.value.filter((p) => p.status !== 'cancelled'))
 const scheduled = computed(() => live.value.filter((p) => p.match))
+// Making the pairings is Admin-only (Dec 8, 2026); Staff can still send invites and cancel pairings.
+const auth = useAuthStore()
 const canSend = computed(() => season.value?.status === 'signups' && !season.value.generatedAt)
 
 async function done(r: { ok: true } | { ok: false; message: string }, success: string) {
@@ -122,10 +125,11 @@ const answerOf = (t: (typeof teams.value)[number]) => (!t.invited ? ANSWER.none 
               {{ yes.length }} teams → {{ preseasonMatchCount(yes.length) }} {{ preseasonMatchCount(yes.length) === 1 ? 'match' : 'matches' }}.
             </p>
             <div class="flex flex-wrap items-center gap-3">
-              <UiButton :disabled="!season.invitesAt || yes.length < 2" :loading="busy" @click="live.length ? (confirmOpen = true) : generate()">
+              <UiButton v-if="auth.isOwner" :disabled="!season.invitesAt || yes.length < 2" :loading="busy" @click="live.length ? (confirmOpen = true) : generate()">
                 {{ live.length ? 'Redo the pairings' : 'Make the pairings' }}
               </UiButton>
-              <span v-if="!season.invitesAt" class="text-xs text-muted">Send the invites first.</span>
+              <span v-if="!auth.isOwner" class="text-xs text-muted">Only an Admin can make the pairings.</span>
+              <span v-else-if="!season.invitesAt" class="text-xs text-muted">Send the invites first.</span>
               <span v-else-if="yes.length < 2" class="text-xs text-muted">At least 2 teams need to say yes.</span>
             </div>
           </div>

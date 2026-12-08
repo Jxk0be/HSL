@@ -16,7 +16,7 @@ begin
     insert into auth.users (id, aud, role, email, raw_user_meta_data, created_at, updated_at)
     values (u, 'authenticated', 'authenticated', u || '@test.hal', jsonb_build_object('provider_id', 'd-' || u, 'full_name', 's' || left(u::text, 6)), now(), now());
   end loop;
-  insert into public.staff_roles (user_id, role) values (v_admin, 'admin');
+  insert into public.staff_roles (user_id, role) values (v_admin, 'owner');
   select id into v_season from public.seasons where status in ('signups', 'regular', 'playoffs');
   if v_season is null then
     insert into public.seasons (name, status) values ('Sched ' || gen_random_uuid(), 'signups') returning id into v_season;

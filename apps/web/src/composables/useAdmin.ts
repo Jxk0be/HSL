@@ -743,11 +743,38 @@ export async function loadResultMaps(matchId: string): Promise<ResultMap[]> {
   return (data ?? []).map((m) => ({ mode_id: m.mode_id, map_id: m.map_id, home_score: m.home_score, away_score: m.away_score }))
 }
 
-/** A match's length (3, or 5 for the playoff grand final and its reset). */
-export async function loadMatchBestOf(matchId: string): Promise<number> {
-  const { data } = await supabase.from('matches').select('best_of').eq('id', matchId).maybeSingle()
-  return data?.best_of ?? 3
+/** What the score editor needs to say about the current result (who won, a forfeit, …). */
+export interface MatchOutcomeFacts {
+  bestOf: number
+  status: 'scheduled' | 'checkin_open' | 'live' | 'awaiting_reports' | 'disputed' | 'confirmed' | 'forfeit' | 'cancelled'
+  homeId: string
+  awayId: string
+  homeSeries: number | null
+  awaySeries: number | null
+  forfeitTeamId: string | null
+  doubleForfeit: boolean
+  timeTbd: boolean
 }
+export async function loadMatchOutcome(matchId: string): Promise<MatchOutcomeFacts | null> {
+  const { data } = await supabase
+    .from('matches')
+    .select('best_of, status, home_team_id, away_team_id, home_series, away_series, forfeit_team_id, double_forfeit, time_tbd')
+    .eq('id', matchId)
+    .maybeSingle()
+  if (!data) return null
+  return {
+    bestOf: data.best_of,
+    status: data.status,
+    homeId: data.home_team_id,
+    awayId: data.away_team_id,
+    homeSeries: data.home_series,
+    awaySeries: data.away_series,
+    forfeitTeamId: data.forfeit_team_id,
+    doubleForfeit: data.double_forfeit,
+    timeTbd: data.time_tbd,
+  }
+}
+
 
 // ---- Health ----------------------------------------------------------------------
 export interface AdminHealth {

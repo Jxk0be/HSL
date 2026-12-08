@@ -38,7 +38,7 @@ begin
   exception when insufficient_privilege then null;
   end;
   reset role;
-  insert into public.staff_roles (user_id, role) values (v_admin, 'admin');
+  insert into public.staff_roles (user_id, role) values (v_admin, 'owner');
   set local role authenticated;
   v_json := public.admin_health();
   reset role;

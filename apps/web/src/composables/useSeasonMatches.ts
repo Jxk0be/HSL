@@ -18,6 +18,15 @@ export interface AdminMatch {
   timeTbd: boolean
   status: Database['public']['Enums']['match_status']
   winnerTeamId: string | null
+  /** Series score (maps won); null until there's a result. */
+  homeSeries: number | null
+  awaySeries: number | null
+  /** The team that forfeited (status forfeit, not a double forfeit). */
+  forfeitTeamId: string | null
+  doubleForfeit: boolean
+  bestOf: number
+  /** Maps with a score (0 for a forfeit). */
+  mapCount: number
 }
 
 export interface NewMatch {
@@ -53,7 +62,7 @@ export function useSeasonMatches(seasonId: MaybeRefOrGetter<string | null | unde
     const { data } = await supabase
       .from('matches')
       .select(
-        'id, division_id, week, stage, playoff_round, home_team_id, away_team_id, default_at, scheduled_at, time_tbd, double_forfeit, counted, forfeit_team_id, status, winner_team_id, maps:match_maps(map_number, home_score, away_score)',
+        'id, division_id, week, stage, playoff_round, home_team_id, away_team_id, default_at, scheduled_at, time_tbd, double_forfeit, counted, forfeit_team_id, status, winner_team_id, home_series, away_series, best_of, maps:match_maps(map_number, home_score, away_score)',
       )
       .eq('season_id', id)
       .order('scheduled_at')
@@ -70,6 +79,12 @@ export function useSeasonMatches(seasonId: MaybeRefOrGetter<string | null | unde
       timeTbd: m.time_tbd,
       status: m.status,
       winnerTeamId: m.winner_team_id,
+      homeSeries: m.home_series,
+      awaySeries: m.away_series,
+      forfeitTeamId: m.forfeit_team_id,
+      doubleForfeit: m.double_forfeit,
+      bestOf: m.best_of,
+      mapCount: m.maps.filter((x) => x.home_score !== null && x.away_score !== null).length,
     }))
     results.value = (data ?? [])
       .filter((m) => m.stage === 'regular' && m.counted && (m.status === 'confirmed' || m.status === 'forfeit'))

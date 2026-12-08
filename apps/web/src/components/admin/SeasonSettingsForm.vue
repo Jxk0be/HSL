@@ -30,6 +30,7 @@ const form = reactive({
   nights: [] as Night[],
   matchTime: '21:00',
   teamScheduling: true,
+  integrityEnabled: true,
   playByTime: '19:00',
   rosterLock: '',
   playoffTeams: '8',
@@ -50,6 +51,7 @@ watch(
     form.nights = [...s.match_nights] as Night[]
     form.matchTime = s.match_time.slice(0, 5)
     form.teamScheduling = s.team_scheduling
+    form.integrityEnabled = s.integrity_enabled
     form.playByTime = s.play_by_time.slice(0, 5)
     form.rosterLock = s.roster_lock_at ? toZoned(s.roster_lock_at, s.timezone).date : ''
     form.playoffTeams = String(s.playoff_teams)
@@ -87,6 +89,7 @@ function submit() {
     match_nights: NIGHTS.filter((n) => form.nights.includes(n)),
     match_time: `${form.matchTime}:00`,
     team_scheduling: form.teamScheduling,
+    integrity_enabled: form.integrityEnabled,
     play_by_time: `${form.playByTime}:00`,
     roster_lock_at: form.rosterLock ? zonedToUtc(form.rosterLock, '23:59', tz()).toISOString() : null,
     playoff_teams: Number(form.playoffTeams),
@@ -137,6 +140,12 @@ function submit() {
           </div>
         </div>
       </div>
+      <UiCheckbox
+        v-model="form.integrityEnabled"
+        label="Player Integrity reviews"
+        description="Flag players far above or below their division for the Integrity Director (hourly, #integrity). Off for Season 1: the tab shows Coming soon."
+        :disabled="readonly"
+      />
       <UiCheckbox
         v-model="form.teamScheduling"
         label="Teams schedule their own matches"

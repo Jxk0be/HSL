@@ -100,7 +100,7 @@ async function goLive() {
             <!-- Stats sits next to the broadcast buttons: it used to replace them once the match started,
                  which left a live broadcast with no End button. -->
             <UiButton
-              v-if="!m.timeTbd && new Date(m.scheduledAt).getTime() <= Date.now() && !takenByOther(m)"
+              v-if="((!m.timeTbd && new Date(m.scheduledAt).getTime() <= Date.now()) || ['confirmed', 'disputed'].includes(m.status)) && !takenByOther(m)"
               size="sm"
               variant="secondary"
               :to="`/caster/matches/${m.id}`"

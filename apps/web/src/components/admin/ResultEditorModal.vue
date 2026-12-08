@@ -5,7 +5,8 @@ import UiModal from '@/components/ui/UiModal.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import PublicLogNotice from './PublicLogNotice.vue'
 import { useGameData } from '@/composables/useGameData'
-import { adminResults, loadMatchBestOf, loadResultMaps, type ResultMap } from '@/composables/useAdmin'
+import { adminResults, loadMatchOutcome, loadResultMaps, type MatchOutcomeFacts, type ResultMap } from '@/composables/useAdmin'
+import { outcomeLine } from '@/lib/matchOutcomeText'
 import { useToast } from '@/composables/useToast'
 import { parseStat, seriesState, slotModes, winsNeeded } from '@/lib/reporting'
 
@@ -26,17 +27,45 @@ const busy = ref(false)
 const reason = ref('')
 /** 3, or 5 for the playoff grand final and its reset (read from the match when the editor opens). */
 const bestOf = ref(3)
+/** The current result, said in words at the top (a forfeit has no maps, so the rows start empty). */
+const facts = ref<MatchOutcomeFacts | null>(null)
+const current = computed(() =>
+  facts.value && props.match ? outcomeLine({ ...facts.value, home: props.match.home.tag, away: props.match.away.tag }) : null,
+)
+const isForfeit = computed(() => facts.value?.status === 'forfeit')
+/** A forfeit shows only its result; the map inputs appear once staff say the match was played. */
+const replacingForfeit = ref(false)
+const showMaps = computed(() => !isForfeit.value || replacingForfeit.value)
+
+/**
+ * The dialog itself only opens once everything the form needs (maps, the current result, modes and
+ * maps) has loaded, so it appears complete: no placeholder, no fade between states, no resizing.
+ * `open` is the caller's request; `visible` is what the dialog shows.
+ */
+const visible = ref(false)
+watch(visible, (v) => {
+  if (!v) open.value = false
+})
+
+/** After saving: offer the stat sheet straight away (owner, Dec 8, 2026). */
+const saved = ref(false)
 
 const blank = (): ResultMap => ({ mode_id: '', map_id: '', home_score: null, away_score: null })
 
 watch(open, async (v) => {
-  if (!v || !props.match) return
+  if (!v || !props.match) {
+    visible.value = false
+    return
+  }
   reason.value = ''
-  void game.load()
-  const [maps, len] = await Promise.all([loadResultMaps(props.match.id), loadMatchBestOf(props.match.id)])
-  bestOf.value = len
+  saved.value = false
+  replacingForfeit.value = false
+  const [maps, f] = await Promise.all([loadResultMaps(props.match.id), loadMatchOutcome(props.match.id), game.load()])
+  facts.value = f
+  bestOf.value = f?.bestOf ?? 3
   rows.value = maps
   while (rows.value.length < winsNeeded(bestOf.value)) rows.value.push(blank())
+  if (open.value) visible.value = true
 })
 
 // Map numbers with a fixed mode (series_slot) always use it.
@@ -70,14 +99,42 @@ async function save() {
     return
   }
   toast.success('Result overridden. Standings are recalculated.')
-  open.value = false
+  saved.value = true
   emit('saved')
 }
 </script>
 
 <template>
-  <UiModal v-model="open" :title="match ? `Override result: ${match.home.tag} vs ${match.away.tag}` : 'Override result'" size="lg">
-    <form v-if="match" class="flex flex-col gap-4" @submit.prevent="save">
+  <UiModal v-model="visible" :title="match ? `Override result: ${match.home.tag} vs ${match.away.tag}` : 'Override result'" size="lg">
+    <div v-if="match && saved" class="flex flex-col gap-4">
+      <p class="text-sm">
+        Scores saved for <strong>{{ match.home.tag }} vs {{ match.away.tag }}</strong>. Standings are updated.
+      </p>
+      <p class="text-sm text-muted">Enter each player's kills and deaths now, while you have the scoreboards in front of you.</p>
+      <div class="flex flex-wrap justify-end gap-2">
+        <UiButton variant="ghost" @click="open = false">Done</UiButton>
+        <UiButton variant="accent" :to="`/caster/matches/${match.id}`" @click="open = false">Enter player stats</UiButton>
+      </div>
+    </div>
+    <form v-else-if="match" class="flex flex-col gap-4" @submit.prevent="save">
+      <div v-if="current" class="border border-line-strong bg-surface-2 px-4 py-3 text-sm">
+        <p><span class="text-muted">Right now:</span> <strong class="tnum">{{ current }}</strong></p>
+        <p v-if="isForfeit && !replacingForfeit" class="mt-1 text-xs text-muted">No maps were played, so there are no scores to edit.</p>
+        <p v-else-if="isForfeit" class="mt-1 text-xs text-muted">
+          Saving replaces the forfeit with these scores and takes the forfeit off the team's count.
+        </p>
+      </div>
+      <div v-if="!showMaps" class="flex flex-col gap-3">
+        <p class="text-sm text-muted">
+          If the forfeit was a mistake and the match was actually played, enter the real map scores instead. To change who forfeited,
+          use <strong class="text-text">Record a forfeit</strong>.
+        </p>
+        <div class="flex justify-end gap-2">
+          <UiButton variant="ghost" @click="open = false">Close</UiButton>
+          <UiButton variant="secondary" @click="replacingForfeit = true">It was played: enter the map scores</UiButton>
+        </div>
+      </div>
+      <template v-else>
       <p class="text-sm text-muted">
         Enter every map in order. This replaces the current result and settles any open map mismatches.
         Player stats on maps that stay are kept.
@@ -125,6 +182,7 @@ async function save() {
         <UiButton variant="ghost" @click="open = false">Cancel</UiButton>
         <UiButton type="submit" :loading="busy" :disabled="!reason.trim()">Override result</UiButton>
       </div>
+      </template>
     </form>
   </UiModal>
 </template>

@@ -3927,6 +3927,7 @@ export type Database = {
           ended_at: string | null
           ended_by: string | null
           id: string
+          integrity_enabled: boolean
           match_nights: string[]
           match_time: string
           matches_per_week: number
@@ -3957,6 +3958,7 @@ export type Database = {
           ended_at?: string | null
           ended_by?: string | null
           id?: string
+          integrity_enabled?: boolean
           match_nights?: string[]
           match_time?: string
           matches_per_week?: number
@@ -3986,6 +3988,7 @@ export type Database = {
           ended_at?: string | null
           ended_by?: string | null
           id?: string
+          integrity_enabled?: boolean
           match_nights?: string[]
           match_time?: string
           matches_per_week?: number
@@ -5790,6 +5793,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: string
       }
+      integrity_status: { Args: Record<PropertyKey, never>; Returns: Json }
       invitable_players: {
         Args: { p_limit?: number; p_search: string }
         Returns: {

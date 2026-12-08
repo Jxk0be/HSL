@@ -69,6 +69,17 @@ const final = computed(() => match.value?.status === 'confirmed' || match.value?
 /** Admins, and Staff not on either team, can override the scores; the server re-checks recusal. */
 const canOverride = computed(() => neutralStaff.value && Boolean(match.value) && match.value?.status !== 'cancelled')
 const overrideOpen = ref(false)
+/**
+ * Casters, Admins and Staff not on either team enter player stats once the match has started or has
+ * a score: no need to wait for the captains' reports (the stat page and caster_save_stats agree).
+ */
+const canEnterStats = computed(() => {
+  const m = match.value
+  if (!m || !(auth.isCaster || auth.isAdmin) || !(auth.isOwner || !mySide.value)) return false
+  if (m.status === 'cancelled' || m.status === 'forfeit') return false
+  const started = !m.timeTbd && new Date(m.scheduledAt).getTime() <= Date.now()
+  return started || maps.value.length > 0
+})
 /** Check-in is the one card that can need the viewer's action right now (gold accent). */
 const needsCheckin = computed(() => {
   const m = match.value
@@ -238,12 +249,17 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
           </div>
         </UiCard>
 
-        <UiCard v-if="canOverride" accent="neutral" eyebrow="Staff only" title="Override the scores">
+        <UiCard v-if="canEnterStats && !canOverride" accent="neutral" eyebrow="Casters and staff" title="Player stats">
+          <p class="text-sm text-muted">Enter each player's kills and deaths for this match.</p>
+          <div class="mt-4"><UiButton :to="`/caster/matches/${match.id}`">Enter player stats</UiButton></div>
+        </UiCard>
+        <UiCard v-if="canOverride" accent="neutral" eyebrow="Staff only" :title="canEnterStats ? 'Scores and stats' : 'Override the scores'">
           <p class="text-sm text-muted">
             Set every map's score yourself. This replaces the current result (a forfeit included), settles open map mismatches and
             updates the standings. You give a reason, and the public audit log records it with the old and new scores.
           </p>
-          <div class="mt-4">
+          <div class="mt-4 flex flex-wrap gap-2">
+            <UiButton v-if="canEnterStats" :to="`/caster/matches/${match.id}`">Enter player stats</UiButton>
             <UiButton variant="secondary" @click="overrideOpen = true">Override scores</UiButton>
           </div>
           <ResultEditorModal v-model="overrideOpen" :match="match" @saved="reload()" />

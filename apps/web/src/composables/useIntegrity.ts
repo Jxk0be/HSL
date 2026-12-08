@@ -156,3 +156,27 @@ export function useIntegrity() {
   void load()
   return { queue, history, loading, error, busy, reload: load, markValid, restrict, lift, checkNow }
 }
+
+/**
+ * Whether Player Integrity is on for the running season (seasons.integrity_enabled; off for
+ * Season 1). When it's off the tab is grayed out as "Coming soon". Only loads for `allowed`
+ * callers (Integrity Director or Admin); everyone else gets enabled = true and no request.
+ */
+export function useIntegrityStatus(allowed: () => boolean) {
+  const enabled = ref(true)
+  const season = ref<string | null>(null)
+  const loading = ref(true)
+  async function load() {
+    if (!allowed()) {
+      loading.value = false
+      return
+    }
+    const { data, error } = await supabase.rpc('integrity_status')
+    const v = (error ? null : data) as { enabled?: boolean; season?: string | null } | null
+    enabled.value = v?.enabled ?? true
+    season.value = v?.season ?? null
+    loading.value = false
+  }
+  void load()
+  return { enabled, season, loading, reload: load }
+}

@@ -13,7 +13,7 @@ import UiModal from '@/components/ui/UiModal.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
-import { useIntegrity, type IntegrityFlag, type IntegrityPlayer, type IntegrityRestriction } from '@/composables/useIntegrity'
+import { useIntegrity, useIntegrityStatus, type IntegrityFlag, type IntegrityPlayer, type IntegrityRestriction } from '@/composables/useIntegrity'
 import { useReady } from '@/composables/useReady'
 import { useToast } from '@/composables/useToast'
 import { filterHistory, historyOutcome, type HistoryFilter, directionLabel, discordProfileUrl, kdOf, rankLabel, restrictConsequences, winPctOf } from '@/lib/integrity'
@@ -23,7 +23,8 @@ import { useAuthStore } from '@/stores/auth'
 const auth = useAuthStore()
 const toast = useToast()
 const { queue, history, loading, error, busy, markValid, restrict, lift, checkNow } = useIntegrity()
-const ready = useReady(() => loading.value)
+const status = useIntegrityStatus(() => true)
+const ready = useReady(() => loading.value || status.loading.value)
 const id = useId()
 
 const open = computed(() => queue.value?.open ?? [])
@@ -137,7 +138,12 @@ async function submit() {
     />
     <div class="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-6 sm:px-6">
       <UiLoadGate :ready="ready" variant="list">
-        <p v-if="error" class="text-sm text-loss" role="alert">{{ error }}</p>
+        <UiEmptyState
+          v-if="!status.enabled.value"
+          title="Coming soon"
+          :description="`Player Integrity isn't running for ${status.season.value ?? 'this season'}. Nobody is flagged and the bot posts nothing in #integrity. It starts with a later season.`"
+        />
+        <p v-else-if="error" class="text-sm text-loss" role="alert">{{ error }}</p>
         <div v-else class="flex flex-col gap-8">
           <div class="flex flex-wrap items-center justify-between gap-3">
             <p class="text-sm text-muted">

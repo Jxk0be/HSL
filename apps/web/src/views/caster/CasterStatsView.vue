@@ -122,7 +122,11 @@ function discardDraft() {
 // ---- Permissions ----------------------------------------------------------------------------
 const recused = computed(() => stored.sheet.value?.recused === true)
 const editable = computed(() => stored.sheet.value?.canEdit === true && !recused.value)
-const started = computed(() => Boolean(match.value && !match.value.timeTbd && new Date(match.value.scheduledAt).getTime() <= Date.now()))
+// Open once the match has started, or as soon as it has a score (Staff may enter the score for a
+// match the teams never agreed a time for; caster_save_stats allows the same).
+const started = computed(() =>
+  Boolean(match.value && ((!match.value.timeTbd && new Date(match.value.scheduledAt).getTime() <= Date.now()) || resultMaps.value > 0)),
+)
 const noStats = computed(() => ['forfeit', 'cancelled'].includes(match.value?.status ?? ''))
 
 // ---- Tabs -----------------------------------------------------------------------------------
@@ -219,7 +223,7 @@ async function refreshMembers() {
       <UiLoadGate :ready="ready" variant="form">
         <UiEmptyState v-if="!match || stored.error.value" title="Match not found" :description="stored.error.value ?? 'Check the link, or open the match from the Caster section.'" />
         <UiEmptyState v-else-if="noStats" title="No stats for this match" :description="`This match was ${match.status === 'forfeit' ? 'forfeited' : 'canceled'}, so there's nothing to enter.`" />
-        <UiEmptyState v-else-if="!started" title="Not started yet" description="Stats open once the match has started." />
+        <UiEmptyState v-else-if="!started" title="Not started yet" description="Stats open once the match has started or has a score." />
         <template v-else-if="form">
           <!-- Status line -->
           <div class="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm">

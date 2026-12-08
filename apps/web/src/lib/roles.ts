@@ -24,8 +24,8 @@ export function roleLabel(role: string | null | undefined): string {
 
 /** One-line description of what each role can do (Admin → User roles). */
 export const ROLE_HELP: Record<StaffRole, string> = {
-  owner: 'Everything: seasons, season settings, divisions, user roles and Discord settings, plus all Staff work.',
-  admin: 'Settles mismatches and disputes, approves teams, rosters and rank exceptions, edits content, forfeits, builds schedules.',
+  owner: 'Everything: seasons, season settings, divisions, schedules, the playoff bracket, Health, user roles and Discord settings, plus all Staff work.',
+  admin: 'Settles mismatches and disputes, approves teams, rosters and rank exceptions, edits content, sets match times and forfeits. Not schedules, the playoff bracket or Health.',
   integrity: 'Player Integrity: reviews players flagged as far above or below their division, then clears or restricts them. Give Staff too for the rest of the Control center.',
   caster: 'Claims matches to cast, goes live with a stream link and adds replays.',
 }

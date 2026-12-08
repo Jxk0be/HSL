@@ -19,7 +19,7 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 | `app_settings` insert/update/delete (Discord channels, guides) | RLS `owner manages settings` | Admin | Admin | — |
 | `announcement_settings` update (automatic posts toggle) | RLS | **Admin + Staff** | Admin | **Fixed**: policy now `is_owner()` |
 | `season-media` bucket (season banners) | storage RLS | Admin | Admin | — |
-| `discord_sync_errors` read | RLS | Admin | Admin | — (Staff see bot errors through `admin_health`) |
+| `discord_sync_errors` read | RLS | Admin | Admin | — |
 | discord-sync `full_resync`, `post_guides` | Edge Function `has_role_for(owner)` | Admin | Admin | — |
 | Last Admin can't be removed | `staff_roles_guard` | — | — | message now says "at least one Admin" |
 
@@ -40,13 +40,15 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 | Season 1 claims (Dec 6, 2026): `admin_imported_claims` (read, with a `recused` flag), `admin_review_imported_claim` (approve = the link path + deny other pending claims on the row; deny needs a reason; audited); `imported_player_claims` (RLS read: own rows or `is_admin`, no direct writes); players call `claimable_imported_players`, `claim_imported_player`, `cancel_imported_claim`, `my_imported_claims` (signed in, own data only, never Discord ids) | `is_admin` + `can_staff_team` for the player's team and the account's team | Admin + Staff | Admin + Staff |
 | Players and bans: `ban_player`, `admin_remove_account`, `admin_kick_from_discord`, stat flags | `is_admin` + `account_action_block` | Admin + Staff | Admin + Staff |
 | Team delete | `admin_delete_team` | Admin + Staff | Admin + Staff |
-| Schedule and playoff generation | `create_matches` | Admin + Staff | Admin + Staff |
-| Playoff bracket setup | `playoff_generate` (`playoff_advance` is internal, run by trigger) | Admin + Staff | Admin + Staff |
-| Preseason: invites, generate, cancel pairing | `preseason_*` (they stamp `seasons.preseason_generated_at` as SECURITY DEFINER) | Admin + Staff | Admin + Staff |
+| Schedule generation | `create_matches` | Admin + Staff | Admin (Dec 8, 2026) |
+| Playoff bracket setup | `playoff_generate` (`playoff_advance` is internal, run by trigger) | Admin + Staff | Admin (Dec 8, 2026) |
+| Preseason: invites, cancel pairing | `preseason_send_invites`, `preseason_cancel_pairing` | Admin + Staff | Admin + Staff |
+| Preseason pairings | `preseason_generate` (stamps `seasons.preseason_generated_at` as SECURITY DEFINER) | Admin + Staff | Admin (Dec 8, 2026) |
 | Map pool: game_modes, maps, map_modes, GAs, `map-media` bucket | RLS `is_admin` | Admin + Staff | Admin + Staff (league content, not a season setting) |
 | Announcements: preview / post now / custom | discord-sync `is_admin_for` | Admin + Staff | Admin + Staff |
 | 8s: settle disputed match | `eights_resolve` (`is_admin_for`) | Admin + Staff | Admin + Staff |
-| Health, overview | `admin_health`, `admin_overview`, `client_errors` read | Admin + Staff | Admin + Staff |
+| Overview | `admin_overview` | Admin + Staff | Admin + Staff |
+| Health | `admin_health`, `client_errors` read (migration `client_errors_admin_only`) | Admin + Staff | Admin (Dec 8, 2026) |
 | Read: app_settings, draft seasons, check-ins, invites, report drafts, screenshots | RLS | Admin + Staff | Admin + Staff |
 | Casting desk: claim / go live / VOD for any match, take over another caster | `claim_broadcast`, `set_broadcast`, `set_vod` | Admin + Staff (+ own matches for Casters) | same |
 | Caster stats: enter / replace a match's stat sheet, screenshots in `screenshots/casters/` | `caster_save_stats`, `can_enter_stats[_for]`, storage policies | Admin + Staff, Casters on unclaimed or own claimed matches; never a party (recusal) | same |

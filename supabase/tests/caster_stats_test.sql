@@ -8,7 +8,7 @@ declare
   v_guest_user uuid := gen_random_uuid();
   v_season uuid;
   v_a uuid; v_b uuid;
-  v_m uuid; v_future uuid;
+  v_m uuid; v_future uuid; v_tbd uuid; v_mode uuid; v_map uuid;
   v_sheet jsonb;
   v_res jsonb;
   v_outbox bigint;
@@ -230,6 +230,33 @@ begin
     raise exception 'FAIL: can_enter_stats_for wrong';
   end if;
   v_checks := v_checks + 1;
+
+  -- Stats right after a score (Dec 8, 2026): a team-scheduled match the teams never agreed a time
+  -- for is locked for stats until Staff enter the score; the override records it as played now.
+  insert into public.matches (season_id, week, home_team_id, away_team_id, default_at, scheduled_at, play_by, time_tbd)
+  values (v_season, 3, v_a, v_b, now() + interval '3 days', now() + interval '3 days', now() + interval '3 days', true) returning id into v_tbd;
+  update public.game_modes set series_slot = null;
+  insert into public.game_modes (name) values ('HP ' || gen_random_uuid()) returning id into v_mode;
+  insert into public.maps (name) values ('Map ' || gen_random_uuid()) returning id into v_map;
+  insert into public.map_modes (map_id, mode_id) values (v_map, v_mode);
+  set local role authenticated;
+  perform set_config('request.jwt.claims', json_build_object('sub', u[6], 'role', 'authenticated')::text, true);
+  begin
+    perform public.caster_save_stats(v_tbd, v_sheet);
+    raise exception 'FAIL: stats saved on a TBD match with no score';
+  exception when sqlstate 'P0001' then
+    if sqlerrm not like 'Stats can be entered once%' then raise; end if;
+  end;
+  perform public.admin_set_result(v_tbd, jsonb_build_array(
+    jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 100),
+    jsonb_build_object('mode_id', v_mode, 'map_id', v_map, 'home_score', 250, 'away_score', 180)), 'Teams played Tuesday, no report');
+  v_res := public.caster_save_stats(v_tbd, v_sheet);
+  reset role;
+  if (v_res ->> 'lines')::int <> 5
+     or (select scheduled_at > now() or time_tbd or status <> 'confirmed' from public.matches where id = v_tbd) then
+    raise exception 'FAIL: stats after override %', v_res;
+  end if;
+  v_checks := v_checks + 2;
 
   raise exception 'ALL TESTS PASSED (% checks)', v_checks;
 end;

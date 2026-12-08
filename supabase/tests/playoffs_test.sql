@@ -29,7 +29,7 @@ begin
   update public.profiles set cod_rank = 'gold', activision_id = 'po' || left(id::text, 6) || '#1234567', platform = 'xbox',
                              age_confirmed_at = now(), controller_confirmed_at = now()
    where id = any (u);
-  insert into public.staff_roles (user_id, role) values (u[9], 'admin');
+  insert into public.staff_roles (user_id, role) values (u[9], 'owner');
 
   select id into v_season from public.seasons where status in ('signups', 'regular', 'playoffs');
   if v_season is null then

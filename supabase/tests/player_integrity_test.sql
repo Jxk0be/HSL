@@ -217,7 +217,23 @@ begin
   reset role;
   v_checks := v_checks + 2;
 
-  -- 12. Audit lines.
+  -- 12. The per-season switch: off = nothing flagged or posted, and the tab reports it.
+  update public.seasons set integrity_enabled = false where id = v_season;
+  insert into public.integrity_reviews (season_id, user_id, team_id, direction, maps, kills, deaths, map_wins, kd_pct, win_pct_pct, score, pool_size)
+  values (v_season, mate, v_team2, 'high', 12, 280, 160, 9, 97, 90, 94.6, 40)
+  on conflict (season_id, user_id) do update set status = 'open', discord_message_id = null, discord_claimed_at = null;
+  if public.integrity_refresh() <> 0
+     or exists (select 1 from public.integrity_feed_claim(25) c where c.player ->> 'user_id' = mate::text) then
+    raise exception 'FAIL: disabled season still flags or posts';
+  end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', dir, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  v_q := public.integrity_status();
+  reset role;
+  if (v_q ->> 'enabled')::boolean then raise exception 'FAIL: status %', v_q; end if;
+  v_checks := v_checks + 2;
+
+  -- 13. Audit lines.
   select public.audit_summary(a.actor_role, 'tester', a.action, a.table_name, a.row_id, a.old_data, a.new_data) into v_line
     from public.audit_log a where a.action = 'integrity_restricted' and a.new_data ->> 'user_id' = cap::text order by a.id desc limit 1;
   if v_line not like 'Integrity Director tester restricted pi%from%took them off PI A%' then raise exception 'FAIL: restrict line: %', v_line; end if;

@@ -25,7 +25,7 @@ begin
   update public.profiles set activision_id = 'ts' || left(id::text, 6) || '#1234567', platform = 'xbox',
                              age_confirmed_at = now(), controller_confirmed_at = now(), cod_rank = 'gold'
    where id = any (u);
-  insert into public.staff_roles (user_id, role) values (u[4], 'admin');
+  insert into public.staff_roles (user_id, role) values (u[4], 'owner');
 
   select id into v_season from public.seasons where status in ('signups', 'regular', 'playoffs');
   if v_season is null then insert into public.seasons (name, status) values ('TS ' || gen_random_uuid(), 'signups') returning id into v_season; end if;

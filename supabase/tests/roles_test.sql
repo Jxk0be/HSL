@@ -118,11 +118,38 @@ begin
   if not found then raise exception 'FAIL: Staff could not approve a team'; end if;
   v_checks := v_checks + 1;
 
-  -- 8. Schedule generation.
+  -- 8. Schedule, preseason and playoff generation and Health are Admin-only (Dec 8, 2026).
   v_payload := jsonb_build_array(
     jsonb_build_object('week', 1, 'home_team_id', v_a, 'away_team_id', v_b, 'default_at', '2027-01-06T02:00:00Z'));
+  begin
+    perform public.create_matches(v_season, v_payload);
+    raise exception 'FAIL: Staff generated a schedule';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.playoff_generate(v_season, array[]::uuid[], '{}'::jsonb, false);
+    raise exception 'FAIL: Staff set up the playoffs';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.preseason_generate(v_season, false);
+    raise exception 'FAIL: Staff made the preseason schedule';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.admin_health();
+    raise exception 'FAIL: Staff read Health';
+  exception when insufficient_privilege then null;
+  end;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_adm, 'role', 'authenticated')::text, true);
+  set local role authenticated;
   v_n := public.create_matches(v_season, v_payload);
-  if v_n <> 1 then raise exception 'FAIL: Staff could not generate a schedule'; end if;
+  if v_n <> 1 then raise exception 'FAIL: Admin could not generate a schedule'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_stf, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  v_checks := v_checks + 4;
   select id into v_m from public.matches where season_id = v_season and home_team_id = v_a and away_team_id = v_b;
   v_checks := v_checks + 1;
 

@@ -55,7 +55,7 @@ begin
   v_dl := jsonb_build_object('WQF', now() + interval '3 days', 'WSF', now() + interval '6 days', 'LR1', now() + interval '6 days',
                              'LR2', now() + interval '10 days', 'WF', now() + interval '13 days', 'LR3', now() + interval '13 days',
                              'LF', now() + interval '17 days', 'GF', now() + interval '20 days', 'GF2', now() + interval '20 days');
-  perform set_config('request.jwt.claims', json_build_object('sub', u[9], 'role', 'authenticated')::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', u[10], 'role', 'authenticated')::text, true);
   set local role authenticated;
   perform public.playoff_generate(v_season, t, v_dl);
   reset role;

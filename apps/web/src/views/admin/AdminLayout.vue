@@ -2,11 +2,15 @@
 import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useAdminOverview } from '@/composables/useAdmin'
+import { useIntegrityStatus } from '@/composables/useIntegrity'
+import UiBadge from '@/components/ui/UiBadge.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 
 /** Admin shell: a grouped section nav (a scrolling tab row on phones) next to the current admin page. */
 const auth = useAuthStore()
 const { overview } = useAdminOverview()
+// Player Integrity is off for some seasons (Season 1): the link shows grayed out as "Coming soon".
+const integrity = useIntegrityStatus(() => auth.isIntegrity)
 
 interface Link {
   to: string
@@ -14,6 +18,8 @@ interface Link {
   show: boolean
   exact?: boolean
   count?: number
+  /** Grayed out, not a link: "Coming soon". */
+  soon?: boolean
 }
 
 const groups = computed(() => {
@@ -37,7 +43,7 @@ const groups = computed(() => {
         { to: '/admin/mismatches', label: 'Mismatch queue', show: auth.isAdmin, count: o?.open_mismatch_matches },
         { to: '/admin/disputes', label: 'Disputes', show: auth.isAdmin, count: o?.open_disputes },
         { to: '/admin/rosters', label: 'Roster approvals', show: auth.isAdmin, count: o?.pending_roster_requests },
-        { to: '/admin/integrity', label: 'Player Integrity', show: auth.isIntegrity },
+        { to: '/admin/integrity', label: 'Player Integrity', show: auth.isIntegrity, soon: !integrity.enabled.value },
       ],
     },
     {
@@ -52,7 +58,7 @@ const groups = computed(() => {
     {
       label: 'System',
       links: [
-        { to: '/admin/health', label: 'Health', show: auth.isAdmin },
+        { to: '/admin/health', label: 'Health', show: auth.isOwner },
         { to: '/admin/discord', label: 'Discord sync', show: auth.isOwner },
         { to: '/admin/roles', label: 'User roles', show: auth.isOwner },
       ],
@@ -75,7 +81,17 @@ const flat = computed(() => groups.value.flatMap((g) => g.links))
         <p class="eyebrow px-2 pt-3 pb-1.5 text-[0.65rem] text-faint">{{ g.label }}</p>
         <ul class="flex flex-col gap-0.5">
           <li v-for="l in g.links" :key="l.to">
+            <span
+              v-if="l.soon"
+              aria-disabled="true"
+              class="flex cursor-not-allowed items-center justify-between gap-2 px-2.5 py-2 text-sm text-faint"
+              title="Coming soon: Player Integrity isn't running this season"
+            >
+              <span class="truncate">{{ l.label }}</span>
+              <UiBadge variant="outline">Soon</UiBadge>
+            </span>
             <RouterLink
+              v-else
               :to="l.to"
               class="flex items-center justify-between gap-2 px-2.5 py-2 text-sm text-muted transition-colors hover:bg-surface-2 hover:text-text"
               :active-class="l.exact ? '' : 'bg-surface-2 !text-text shadow-[inset_2px_0_0_var(--color-text)]'"
@@ -92,7 +108,11 @@ const flat = computed(() => groups.value.flatMap((g) => g.links))
     <nav aria-label="Admin" class="border-b border-line lg:hidden">
       <ul class="flex gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
         <li v-for="l in flat" :key="l.to" class="shrink-0">
+          <span v-if="l.soon" aria-disabled="true" class="flex cursor-not-allowed items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap text-faint">
+            {{ l.label }} <UiBadge variant="outline">Soon</UiBadge>
+          </span>
           <RouterLink
+            v-else
             :to="l.to"
             class="flex items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap text-muted transition-colors hover:bg-surface-2 hover:text-text"
             :active-class="l.exact ? '' : 'bg-surface-2 !text-text shadow-[inset_0_-2px_0_var(--color-text)]'"
