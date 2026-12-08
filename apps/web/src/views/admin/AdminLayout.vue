@@ -28,6 +28,7 @@ const groups = computed(() => {
         { to: '/admin/preseason', label: 'Preseason', show: auth.isAdmin },
         { to: '/admin/maps', label: 'Modes & maps', show: auth.isAdmin },
         { to: '/admin/announcements', label: 'Announcements', show: auth.isAdmin },
+        { to: '/admin/analysis', label: 'Player Analysis', show: auth.isAdmin },
       ],
     },
     {

@@ -3792,13 +3792,6 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "seasons_champion_team_id_fkey"
-            columns: ["champion_team_id"]
-            isOneToOne: false
-            referencedRelation: "teams"
-            referencedColumns: ["id"]
-          },
-          {
             foreignKeyName: "seasons_ended_by_fkey"
             columns: ["ended_by"]
             isOneToOne: false
@@ -4913,6 +4906,44 @@ export type Database = {
       }
       admin_mismatch_queue: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_player_analysis: {
+        Args: { p_season_id?: string }
+        Returns: {
+          activision_id: string
+          aliases: string[]
+          avatar_url: string
+          calling_card: string
+          championships: number
+          deaths: number
+          discord_username: string
+          hidden: boolean
+          hidden_reason: string
+          kd: number
+          kills: number
+          kind: string
+          last_played: string
+          map_wins: number
+          maps: number
+          matches: number
+          mvps: number
+          name: string
+          player_key: string
+          recent_deaths: number
+          recent_kills: number
+          recent_maps: number
+          seasons: number
+          series_losses: number
+          series_wins: number
+          team_id: string
+          team_logo_url: string
+          team_name: string
+          team_names: string[]
+          team_tag: string
+          user_id: string
+          win_pct: number
+        }[]
+      }
+      admin_player_career: { Args: { p_player_key: string }; Returns: Json }
       admin_remove_account: {
         Args: { p_kick?: boolean; p_reason?: string; p_user: string }
         Returns: Json
@@ -4940,6 +4971,14 @@ export type Database = {
       admin_unhide_from_leaderboard: {
         Args: { p_player_key: string }
         Returns: undefined
+      }
+      analysis_aliases: {
+        Args: { p_key: string; p_user: string }
+        Returns: string[]
+      }
+      analysis_hidden_reason: {
+        Args: { p_key: string; p_user: string }
+        Returns: string
       }
       apply_map_resolutions: {
         Args: { p_match_map_id: string }
