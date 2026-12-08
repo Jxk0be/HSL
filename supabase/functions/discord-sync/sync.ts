@@ -22,6 +22,7 @@ import {
   UNKNOWN_CHANNEL,
   UNKNOWN_MEMBER,
   UNKNOWN_ROLE,
+  type GuildChannel,
   type GuildRole,
   describeDiscordError,
   getUser,
@@ -87,7 +88,18 @@ export async function logError(db: SupabaseClient, action: string, payload: unkn
 }
 
 // ---- Fixed roles and the team category ---------------------------------------
-export async function ensureSettings(env: SyncEnv, roles?: GuildRole[]): Promise<DiscordSettings> {
+/**
+ * The fixed role ids and the team category id, creating any that are missing.
+ * `needCategory: false` (user syncs, which never touch channels) trusts the stored category id and
+ * skips GET /guilds/{id}/channels: that route has a tight rate limit, and every user sync used to
+ * hit it, so a burst of user syncs starved a full resync (Dec 8, 2026: 429 on full_resync).
+ * Pass `channels` when the caller already listed them.
+ */
+export async function ensureSettings(
+  env: SyncEnv,
+  roles?: GuildRole[],
+  opts: { needCategory?: boolean; channels?: GuildChannel[] } = {},
+): Promise<DiscordSettings> {
   const { db, guildId } = env
   const { data } = await db.from('app_settings').select('value').eq('key', 'discord').maybeSingle()
   const stored = (data?.value ?? {}) as Partial<DiscordSettings>
@@ -104,7 +116,15 @@ export async function ensureSettings(env: SyncEnv, roles?: GuildRole[]): Promise
     fixed[key] = existing?.id ?? sameName?.id ?? (await createRole(guildId, { ...spec, hoist: false }, REASON)).id
   }
 
-  const channels = await getGuildChannels(guildId)
+  if (opts.needCategory === false && stored.team_category_id) {
+    const settings: DiscordSettings = { roles: fixed, team_category_id: stored.team_category_id }
+    if (JSON.stringify(fixed) !== JSON.stringify(stored.roles)) {
+      await db.from('app_settings').upsert({ key: 'discord', value: settings })
+    }
+    return settings
+  }
+
+  const channels = opts.channels ?? (await getGuildChannels(guildId))
   const category =
     channels.find((c) => c.id === stored.team_category_id && c.type === 4) ??
     channels.find((c) => c.type === 4 && c.name.toLowerCase() === TEAM_CATEGORY_NAME.toLowerCase())
@@ -149,7 +169,7 @@ export async function syncUser(
     .maybeSingle()
   if (!profile?.discord_id) return
 
-  const [{ data: complete }, { data: staff }, { data: memberships }] = await Promise.all([
+  const [completeRes, staffRes, membershipsRes] = await Promise.all([
     db.rpc('is_profile_complete', { p_user_id: userId }),
     db.from('staff_roles').select('role').eq('user_id', userId),
     db
@@ -159,6 +179,14 @@ export async function syncUser(
       .is('left_at', null)
       .eq('is_emergency', false),
   ])
+  // A failed read must never look like "no team" / "no staff role": that would strip the player's
+  // roles and count as a success (Dec 7, 2026: a broken teams→seasons embed did exactly that).
+  // Throw instead, so the caller logs it to discord_sync_errors and nothing is removed.
+  const readError = completeRes.error ?? staffRes.error ?? membershipsRes.error
+  if (readError) throw new Error(`user_sync read failed: ${readError.message}`)
+  const complete = completeRes.data
+  const staff = staffRes.data
+  const memberships = membershipsRes.data
   // deno-lint-ignore no-explicit-any
   const active = (memberships ?? []).map((m: any) => m.team).find(
     // deno-lint-ignore no-explicit-any
@@ -248,11 +276,12 @@ export async function syncTeam(
   opts: { syncMembers?: boolean; guildRoles?: GuildRole[]; channelNames?: Map<string, string> } = {},
 ): Promise<void> {
   const { db, guildId } = env
-  const { data: team } = await db
+  const { data: team, error: teamError } = await db
     .from('teams')
     .select('id, name, tag, status, discord_role_id, discord_channel_id, discord_voice_channel_id, season:seasons!inner(status)')
     .eq('id', teamId)
     .maybeSingle()
+  if (teamError) throw new Error(`team_sync read failed: ${teamError.message}`)
   if (!team) return
 
   // deno-lint-ignore no-explicit-any
@@ -389,13 +418,15 @@ export async function fullResync(env: SyncEnv): Promise<SyncStats> {
   const { db, guildId } = env
   const stats = emptyStats()
   const guildRoles = await getGuildRoles(guildId)
-  const settings = await ensureSettings(env, guildRoles)
-  const channelNames = new Map((await getGuildChannels(guildId)).map((c) => [c.id, c.name]))
+  const channels = await getGuildChannels(guildId)
+  const settings = await ensureSettings(env, guildRoles, { channels })
+  const channelNames = new Map(channels.map((c) => [c.id, c.name]))
 
   // Every team that is live, or that still has Discord ids to clean up.
-  const { data: teams } = await db
+  const { data: teams, error: teamsError } = await db
     .from('teams')
     .select('id, status, discord_role_id, discord_voice_channel_id, season:seasons!inner(status)')
+  if (teamsError) throw new Error(`full_resync read failed: ${teamsError.message}`)
   for (const t of teams ?? []) {
     // deno-lint-ignore no-explicit-any
     const live = t.status === 'approved' && ACTIVE.includes((t.season as any).status)

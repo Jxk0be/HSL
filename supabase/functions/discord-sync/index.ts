@@ -237,7 +237,7 @@ Deno.serve(async (req) => {
           )
           break
         case 'user_sync': {
-          const settings = await ensureSettings(env)
+          const settings = await ensureSettings(env, undefined, { needCategory: false })
           await syncUser(env, String(body.user_id), settings, stats)
           break
         }
@@ -245,7 +245,7 @@ Deno.serve(async (req) => {
           await kickFromDiscord(env, String(body.discord_id), (body.user_id as string) ?? null, (body.reason as string) ?? null)
           break
         case 'user_removed': {
-          const settings = await ensureSettings(env)
+          const settings = await ensureSettings(env, undefined, { needCategory: false })
           await stripLeagueRoles(env, String(body.discord_id), settings)
           break
         }
