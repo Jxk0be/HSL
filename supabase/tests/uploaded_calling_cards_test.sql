@@ -94,7 +94,7 @@ begin
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', u[3], 'role', 'authenticated')::text, true);
   set local role authenticated;
-  update public.profiles set calling_card = 'ashfall' where id = u[3];
+  update public.profiles set calling_card = 'contour' where id = u[3];
   update public.profiles set calling_card = v_card2::text where id = u[3];
   reset role;
   if (select calling_card from public.profiles where id = u[2]) is distinct from v_card::text then raise exception 'FAIL: could not equip an uploaded card'; end if;
