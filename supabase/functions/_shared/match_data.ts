@@ -12,6 +12,8 @@ export interface BotTeam extends MsgTeam {
 
 export interface BotMatch extends MsgMatch {
   status: string
+  /** 'regular' | 'playoff' | 'preseason'. */
+  stage?: string
   homeSeries: number | null
   awaySeries: number | null
   winnerTeamId: string | null
@@ -27,7 +29,7 @@ export interface BotMatch extends MsgMatch {
 }
 
 export const MATCH_COLUMNS =
-  'id, week, status, scheduled_at, home_series, away_series, winner_team_id, forfeit_team_id, double_forfeit, time_tbd, broadcast_url, broadcast_by, ' +
+  'id, week, stage, status, scheduled_at, home_series, away_series, winner_team_id, forfeit_team_id, double_forfeit, time_tbd, broadcast_url, broadcast_by, ' +
   'home:teams!matches_home_team_id_fkey(id, name, tag, discord_channel_id, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id)), ' +
   'away:teams!matches_away_team_id_fkey(id, name, tag, discord_channel_id, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id))'
 
@@ -47,6 +49,7 @@ export function toBotMatch(m: any): BotMatch {
   return {
     id: m.id,
     week: m.week,
+    stage: m.stage,
     status: m.status,
     scheduledAt: m.scheduled_at,
     homeSeries: m.home_series,

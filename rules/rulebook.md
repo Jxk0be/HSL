@@ -6,6 +6,8 @@ Effective: December 3, 2026
 
 Recent changes:
 
+- **Dec 10, 2026** Playoff series lengths and mode orders: quarterfinals best-of-3 (Hardpoint, Search and Destroy, Hijack), semifinals best-of-5 and the final best-of-7 in CDL order (5.3, 5.8, 8.2).
+- **Dec 10, 2026** Playoffs are now single elimination, played in one night; Season 1's regular season ends after week 4; no emergency subs after the roster lock or in the playoffs (3.10, 4.3, 5.2, 5.3, 5.8, 6.1, 6.6, 6.8, 8.2).
 - **Dec 8, 2026** Added player integrity reviews and the Integrity Director role (11.6, 13.1).
 - **Dec 5, 2026** Teams can add and drop players freely until the roster lock (3.9).
 - **Dec 5, 2026** Admins may now act on matches and teams they play on; Staff and Casters are still recused (13.3–13.4).
@@ -71,7 +73,7 @@ Recent changes:
 
 **3.9** Teams can add and drop players at any time until rosters lock (3.10).
 
-**3.10** Rosters lock about 2 weeks before the playoffs. League staff publish the exact lock date for each season. After the lock, no players can be added or dropped except by staff.
+**3.10** Rosters lock before the playoffs. League staff publish the exact lock date for each season (Season 1: Monday, December 14, 2026). After the lock, no players can be added or dropped except by staff, and there are no emergency subs (4.3).
 
 **3.11** A player who is dropped or leaves a team cannot join or create another team in the same division for 24 hours.
 
@@ -85,7 +87,7 @@ Recent changes:
 
 **4.2** Subs must be on the roster at least 24 hours before a match to play in it. This applies to every player: anyone who joins a roster less than 24 hours before a match is not eligible for that match.
 
-**4.3** Emergency sub: if a team has fewer than 4 players available for a match (eligible under 4.2 and able to play), the captain marks which players are out and may request a free agent for that match only, on the match page. A team may use at most 2 emergency subs in a match, and no more than it is short. The free agent must accept the request, and then an admin must approve it. Players marked out cannot play in that match once an emergency sub is approved. The emergency sub does not join the roster and stays a free agent.
+**4.3** Emergency sub: if a team has fewer than 4 players available for a match (eligible under 4.2 and able to play), the captain marks which players are out and may request a free agent for that match only, on the match page. A team may use at most 2 emergency subs in a match, and no more than it is short. The free agent must accept the request, and then an admin must approve it. Players marked out cannot play in that match once an emergency sub is approved. The emergency sub does not join the roster and stays a free agent. Emergency subs are not allowed once rosters lock (3.10), so there are none in the playoffs.
 
 **4.4** Emergency subs must be free agents (not on any team this season) and meet every rule in Section 2.
 
@@ -93,9 +95,9 @@ Recent changes:
 
 **5.1** The league has one division of up to 16 teams.
 
-**5.2** A season has a 2-week preseason, an 8-week regular season with 2 matches per week, and a double-elimination playoff for the top 8 teams lasting about 3 weeks (5.8), followed by the offseason.
+**5.2** A season has a 2-week preseason, an 8-week regular season with 2 matches per week, and a single-elimination playoff for the top 8 teams played in one night (5.8), followed by the offseason. Season 1's regular season ends after week 4; its playoffs are on Saturday, December 19, 2026.
 
-**5.3** Every match is a best-of-3 series: the first team to win 2 maps wins. The one exception is the playoff grand final, which is best-of-5: the first team to win 3 maps wins. The modes are played in a fixed order (8.2). The higher seed picks the first map, and picks alternate after that.
+**5.3** Every regular-season match and playoff quarterfinal is a best-of-3 series: the first team to win 2 maps wins. Playoff semifinals are best-of-5 (first to 3 map wins) and the playoff final is best-of-7 (first to 4 map wins). The modes are played in a fixed order (8.2). The higher seed picks the first map, and picks alternate after that.
 
 **5.4** Standings are ranked by series win percentage: series won divided by series played. Teams can play different numbers of matches in a season, so the percentage keeps the table fair. A forfeit counts as a series played.
 
@@ -110,11 +112,11 @@ Recent changes:
 
 **5.7** Preseason matches are optional. Teams that sign up are paired for 1 or 2 matches, and the two captains agree on each time. They are played and reported like league matches (Sections 7 to 10), but they don't count toward standings, stats, leaderboards or the forfeit limit in 12.2. Each preseason match must be at least 2 hours apart from any other match, so league casters can cover it.
 
-**5.8** The playoffs are double elimination. The top 8 teams in the final standings are seeded 1 to 8 and meet 1 v 8, 4 v 5, 2 v 7 and 3 v 6. A team that loses once drops to the losers bracket; a second loss knocks it out. The winners-bracket champion and the losers-bracket champion meet in a best-of-5 grand final. If the losers-bracket team wins it, the bracket resets and a second best-of-5 decides the title. The higher seed is the home team and picks first in every playoff match except the grand final, where the winners-bracket team is home.
+**5.8** The playoffs are single elimination: lose once and your team is out. The top 8 teams in the final standings are seeded 1 to 8 and meet 1 v 8, 4 v 5, 2 v 7 and 3 v 6 in the quarterfinals. The winners of 1 v 8 and 4 v 5 meet in one semifinal, the winners of 2 v 7 and 3 v 6 in the other, and the two semifinal winners play the final. Quarterfinals are best-of-3, semifinals best-of-5 and the final best-of-7 (5.3, 8.2). The higher seed is the home team and picks first in every playoff match. The bracket is made automatically from the final standings as soon as every regular-season match has a result (a score or a forfeit). The winner of the final is the season champion.
 
 ## 6. Scheduling
 
-**6.1** The league schedule sets who plays whom each week; the two teams pick the time. A league week runs from Monday 12:00 AM to Sunday 11:59 PM Eastern, and every regular-season match must **start by Sunday at 7:00 PM Eastern** of its week (the deadline). Playoff deadlines are set by staff for each round (6.8).
+**6.1** The league schedule sets who plays whom each week; the two teams pick the time. A league week runs from Monday 12:00 AM to Sunday 11:59 PM Eastern, and every regular-season match must **start by Sunday at 7:00 PM Eastern** of its week (the deadline). The playoffs are not scheduled by the teams (6.8).
 
 **6.2** Every Monday at 12:00 AM Eastern the bot opens a private matchup channel for each of that week's matches, shared by both teams, league admins and casters. Use it to agree on a time.
 
@@ -126,12 +128,12 @@ Recent changes:
 
 **6.6** If no time is agreed by the deadline, the match is not played and is recorded as a forfeit:
 - If only one team proposed a time at least 24 hours before the deadline, the other team forfeits and the proposing team wins 2–0.
-- If neither team did, or both did, both teams forfeit and each takes a 0–2 loss. In the playoffs, the higher seed advances instead and only the lower seed forfeits.
+- If neither team did, or both did, both teams forfeit and each takes a 0–2 loss.
 - Every team that forfeits this way gets a forfeit toward the limit in 12.2.
 
 **6.7** Staff may set or change a match time when both captains ask, or when something outside the teams' control (such as a game or server outage) gets in the way.
 
-**6.8** Playoff matches are scheduled the same way. When staff set up the bracket they give every round its own deadline, usually a Thursday or Sunday at 7:00 PM Eastern. A playoff match appears once both of its teams are known. The matchup channels open on the Monday of the deadline's week (right away if that Monday has passed), and times can be picked from that Monday up to the deadline.
+**6.8** The playoffs are played in one night, and teams do not schedule them or ask to move them. Staff publish the start time and the time the first round must start by (Season 1: round 1 starts Saturday, December 19, 2026 at 8:30 PM Eastern and must start by 10:00 PM Eastern). Each later round is played straight after the round before it, as soon as both teams are known; for those matches the late rules in 7.3 count from when staff call the match. Staff enter each score and the player stats as the night goes, and the bracket on the website updates as they do.
 
 ## 7. Match Day
 
@@ -154,7 +156,7 @@ Recent changes:
 
 **8.1** HSL follows the current CDL ruleset and Gentlemen's Agreement (GA) list for Modern Warfare 4, as updated during the season.
 
-**8.2** Mode order for every series: map 1 is Hardpoint, map 2 is Hijack and map 3 is Search and Destroy. Map 3 is played only when the series is tied 1–1. In the best-of-5 grand final, map 4 is Hardpoint and map 5 is Search and Destroy; each map after the first is played only while neither team has 3 map wins.
+**8.2** Mode order. Regular season: map 1 is Hardpoint, map 2 is Hijack and map 3 is Search and Destroy. Playoff quarterfinals (best-of-3): Hardpoint, Search and Destroy, Hijack. Playoff semifinals (best-of-5, CDL order): Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy. Playoff final (best-of-7, CDL order): Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy, Hijack, Search and Destroy. A map is played only while neither team has won the series.
 
 **8.3** The modes are Hardpoint, Search and Destroy and Hijack. The maps played in each mode are listed on the [Map pool](/maps) page, which league staff keep up to date. 8s use the same pool.
 

@@ -41,7 +41,7 @@ export interface DeskRow {
   divisionName: string | null
   stage: 'regular' | 'playoff' | 'preseason'
   playoffRound: number | null
-  /** matches.best_of: 3, or 5 for the playoff grand final and its reset. Missing = 3. */
+  /** matches.best_of: 3, or 5 for the playoff final. Missing = 3. */
   bestOf?: number
   week: number
   status: string
@@ -132,7 +132,7 @@ export function doubleForfeitBlock(r: Pick<DeskRow, 'stage'>): string | null {
 /** Plain-language lines for the forfeit drawer. */
 export function forfeitConsequences(r: DeskRow, side: ForfeitSide): string[] {
   const lines: string[] = []
-  // A forfeit is a clean sweep: 2–0 in a best-of-3, 3–0 in the best-of-5 grand final.
+  // A forfeit is a clean sweep: 2–0 in a best-of-3, 3–0 in the best-of-5 final.
   const wins = winsNeeded(r.bestOf ?? 3)
   const score = `0–${wins}`
   if (side === 'both') {

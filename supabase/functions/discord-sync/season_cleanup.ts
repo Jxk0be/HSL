@@ -13,6 +13,7 @@
  */
 import { deleteChannel, discordErrorCode, getGuildChannels, UNKNOWN_CHANNEL } from '../_shared/discord.ts'
 import { emptyMatchCategories } from '../_shared/matchday_messages.ts'
+import { generalKey } from '../_shared/playoff_channels.ts'
 import { emptyStats, ensureSettings, logError, syncTeam, syncUser, type SyncEnv } from './sync.ts'
 
 const REASON = 'HSL season ended'
@@ -131,6 +132,18 @@ export async function runSeasonCleanup(env: SyncEnv, seasonId: string, budgetMs 
       }
     }
     await forget()
+
+    // 2b. #playoff-general (discord_boards `playoffgen:<season>`).
+    try {
+      const { data: general } = await db.from('discord_boards').select('key, channel_id').eq('key', generalKey(seasonId)).maybeSingle()
+      if (general) {
+        await deleteIfThere(general.channel_id)
+        await db.from('discord_boards').delete().eq('key', general.key)
+        counts.channels++
+      }
+    } catch (err) {
+      await fail('playoff_general', {}, err)
+    }
 
     // 3. Empty match categories.
     try {

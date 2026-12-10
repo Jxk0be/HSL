@@ -11,13 +11,17 @@ export type Kind = 'reminder_24h' | 'reminder_1h' | 'checkin' | 'checkin_missing
 const MIN = 60_000
 const HOUR = 60 * MIN
 
-export function dueKinds(scheduledAt: string, now: number, checkedIn: boolean): Kind[] {
+/**
+ * Playoff matches skip the missing check-in warning: the playoffs are run live in one night, and
+ * the semifinals and final are created the moment the round before ends (scheduled_at = then).
+ */
+export function dueKinds(scheduledAt: string, now: number, checkedIn: boolean, opts: { playoff?: boolean } = {}): Kind[] {
   const t = new Date(scheduledAt).getTime()
   const out: Kind[] = []
   if (now >= t - 24 * HOUR && now < t - HOUR) out.push('reminder_24h')
   if (now >= t - HOUR && now < t) out.push('reminder_1h')
   if (now >= t - 15 * MIN && now < t + 30 * MIN && !checkedIn) out.push('checkin')
-  if (now >= t && now < t + 30 * MIN && !checkedIn) out.push('checkin_missing')
+  if (now >= t && now < t + 30 * MIN && !checkedIn && !opts.playoff) out.push('checkin_missing')
   return out
 }
 

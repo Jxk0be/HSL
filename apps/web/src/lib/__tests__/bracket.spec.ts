@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest'
-import { SLOTS, buildDoubleBracket, champion, defaultStageDates, slotName, type BracketMatchIn, type BracketTeam } from '../bracket'
+import { SLOTS, buildBracket, champion, defaultPlayoffNight, slotName, type BracketMatchIn, type BracketTeam } from '../bracket'
 
 const seeds: BracketTeam[] = Array.from({ length: 8 }, (_, i) => ({ id: `t${i + 1}`, tag: `T${i + 1}`, name: `Team ${i + 1}`, logoUrl: null }))
 const t = (n: number) => seeds[n - 1]!
 const match = (slot: string, home: number, away: number, winner: number | null, over: Partial<BracketMatchIn> = {}): BracketMatchIn => ({
   id: slot,
   slot,
-  scheduledAt: '2027-01-07T00:00:00Z',
+  scheduledAt: '2026-12-20T01:30:00Z',
   timeTbd: false,
   status: winner ? 'confirmed' : 'scheduled',
-  bestOf: slot.startsWith('GF') ? 5 : 3,
+  bestOf: slot === 'F' ? 7 : slot.startsWith('SF') ? 5 : 3,
   home: t(home),
   away: t(away),
   homeSeries: null,
@@ -19,61 +19,55 @@ const match = (slot: string, home: number, away: number, winner: number | null, 
   ...over,
 })
 
-describe('double-elimination layout', () => {
-  it('has 15 slots with the grand final and reset as best-of-5', () => {
-    expect(SLOTS).toHaveLength(15)
-    expect(SLOTS.filter((s) => s.bestOf === 5).map((s) => s.slot)).toEqual(['GF', 'GF2'])
-    expect(slotName('LR2B')).toBe('Losers round 2, match 2')
+describe('single-elimination layout', () => {
+  it('has 7 matches, 1v8 4v5 2v7 3v6, and only the final is best of 5', () => {
+    expect(SLOTS).toHaveLength(7)
+    expect(SLOTS.filter((s) => s.round === 1).map((s) => `${s.home}-${s.away}`)).toEqual([
+      'seed:1-seed:8',
+      'seed:4-seed:5',
+      'seed:2-seed:7',
+      'seed:3-seed:6',
+    ])
+    expect(SLOTS.filter((s) => s.bestOf === 5).map((s) => s.slot)).toEqual(['SF1', 'SF2'])
+    expect(SLOTS.filter((s) => s.bestOf === 7).map((s) => s.slot)).toEqual(['F'])
+    expect(slotName('SF2')).toBe('Semifinal 2')
+    expect(slotName('F')).toBe('Final')
     expect(slotName(null)).toBeNull()
   })
 
-  it('labels empty slots by seed or feeder', () => {
-    const v = buildDoubleBracket([], seeds)
-    expect(v.winners[0]!.slots.map((s) => `${s.homeLabel} v ${s.awayLabel}`)).toEqual([
-      'Team 1 v Team 8',
-      'Team 4 v Team 5',
-      'Team 2 v Team 7',
-      'Team 3 v Team 6',
-    ])
-    expect(v.losers[1]!.slots[0]!.homeLabel).toBe('Loser of WSF 2')
-    expect(v.losers[1]!.slots[0]!.awayLabel).toBe('Winner of LR1 1')
-    expect(v.final).toHaveLength(1)
+  it('still names old double-elimination slots', () => {
+    expect(slotName('GF')).toBe('Grand final')
   })
 
-  it('shows the reset only once it exists, ignoring canceled matches', () => {
-    const gf = match('GF', 1, 2, 2)
-    expect(buildDoubleBracket([gf, match('GF2', 1, 2, null, { status: 'cancelled' })], seeds).final).toHaveLength(1)
-    expect(buildDoubleBracket([gf, match('GF2', 1, 2, null)], seeds).final).toHaveLength(2)
+  it('labels empty slots by seed team or the match that feeds them', () => {
+    const cols = buildBracket([], seeds)
+    expect(cols.map((c) => c.title)).toEqual(['Quarterfinals', 'Semifinals', 'Final'])
+    expect(cols.map((c) => c.slots.length)).toEqual([4, 2, 1])
+    expect(cols[0]!.slots[0]!.homeLabel).toBe('Team 1')
+    expect(cols[0]!.slots[0]!.awayLabel).toBe('Team 8')
+    expect(cols[1]!.slots[0]!.homeLabel).toBe('Winner of QF 1')
+    expect(cols[2]!.slots[0]!.awayLabel).toBe('Winner of SF 2')
+  })
+
+  it('places matches in their slots and skips canceled ones', () => {
+    const cols = buildBracket([match('QF1', 1, 8, 1), match('SF1', 1, 4, null, { status: 'cancelled' })], seeds)
+    expect(cols[0]!.slots[0]!.match?.id).toBe('QF1')
+    expect(cols[1]!.slots[0]!.match).toBeNull()
   })
 })
 
 describe('champion', () => {
-  it('is the winners-bracket team when it takes the grand final', () => {
-    expect(champion([match('GF', 1, 2, 1)])?.id).toBe('t1')
-  })
-  it('waits for the reset when the losers-bracket team wins the grand final', () => {
-    expect(champion([match('GF', 1, 2, 2)])).toBeNull()
-    expect(champion([match('GF', 1, 2, 2), match('GF2', 1, 2, 2)])?.id).toBe('t2')
-  })
-  it('is nobody before the grand final', () => {
-    expect(champion([match('WF', 1, 2, 1)])).toBeNull()
+  it('is the winner of the final, once it is settled', () => {
+    expect(champion([match('F', 1, 3, null)])).toBeNull()
+    expect(champion([match('F', 1, 3, 3)])?.id).toBe('t3')
+    expect(champion([match('SF1', 1, 4, 1)])).toBeNull()
+    expect(champion([match('F', 1, 3, 1, { status: 'forfeit' })])?.id).toBe('t1')
   })
 })
 
-describe('default deadlines', () => {
-  it('runs Thursday/Sunday for three weeks from the first playoff Monday', () => {
-    const add = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10)
-    const d = defaultStageDates('2027-01-04', add)
-    expect([d.WQF, d.WSF, d.LR1, d.LR2, d.WF, d.LR3, d.LF, d.GF, d.GF2]).toEqual([
-      '2027-01-07',
-      '2027-01-10',
-      '2027-01-10',
-      '2027-01-14',
-      '2027-01-17',
-      '2027-01-17',
-      '2027-01-21',
-      '2027-01-24',
-      '2027-01-24',
-    ])
+describe('defaultPlayoffNight', () => {
+  it('is the Saturday after the regular season, 8:30 PM, starting by 10 PM', () => {
+    const add = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
+    expect(defaultPlayoffNight('2026-12-14', add)).toEqual({ date: '2026-12-19', start: '20:30', startBy: '22:00' })
   })
 })

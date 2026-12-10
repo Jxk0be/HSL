@@ -1,6 +1,6 @@
 -- End of season (rolled back; expect: ERROR: ALL TESTS PASSED (n checks)).
--- Only Admins end a season, only through admin_end_season, only with a champion (the grand final
--- winner, or the reset winner when the losers-bracket team won the final), typing the season name.
+-- Only Admins end a season, only through admin_end_season, only with a champion (the final
+-- winner), typing the season name. The champion shows in the Hall of Champions once the final is settled.
 -- Unplayed matches are canceled, everyone rostered becomes a free agent again (and can post as one),
 -- one audit row is written, the Discord cleanup is queued, and an ended season can't be reopened.
 do $test$
@@ -13,7 +13,6 @@ declare
   v_checks integer := 0;
   v_x uuid;
   v_gf public.matches;
-  v_gf2 public.matches;
   v_loose uuid;
   v_preview jsonb;
   v_res jsonb;
@@ -52,42 +51,33 @@ begin
   values (v_season, 1, 'regular', t[2], t[3], now() + interval '2 days', now() + interval '2 days') returning id into v_loose;
   update public.seasons set status = 'playoffs' where id = v_season;
 
-  v_dl := jsonb_build_object('WQF', now() + interval '3 days', 'WSF', now() + interval '6 days', 'LR1', now() + interval '6 days',
-                             'LR2', now() + interval '10 days', 'WF', now() + interval '13 days', 'LR3', now() + interval '13 days',
-                             'LF', now() + interval '17 days', 'GF', now() + interval '20 days', 'GF2', now() + interval '20 days');
+  v_dl := jsonb_build_object('start', now() + interval '3 days', 'start_by', now() + interval '3 days 90 minutes');
   perform set_config('request.jwt.claims', json_build_object('sub', u[10], 'role', 'authenticated')::text, true);
   set local role authenticated;
   perform public.playoff_generate(v_season, t, v_dl);
   reset role;
   perform set_config('request.jwt.claims', '', true);
 
-  -- Play every bracket match except the grand final: home teams win.
+  -- Play every bracket match except the final: home teams win.
   perform set_config('hal.internal', 'on', true);
-  for i in 1 .. 12 loop
+  for i in 1 .. 3 loop
     update public.matches
-       set status = 'confirmed', home_series = case when best_of = 5 then 3 else 2 end, away_series = 0,
-           winner_team_id = home_team_id, confirmed_at = now()
-     where season_id = v_season and bracket_slot is not null and bracket_slot not in ('GF', 'GF2')
+       set status = 'confirmed', home_series = 2, away_series = 0, winner_team_id = home_team_id, confirmed_at = now()
+     where season_id = v_season and bracket_slot is not null and bracket_slot <> 'F'
        and status not in ('confirmed', 'forfeit', 'cancelled');
   end loop;
-  select * into v_gf from public.matches where season_id = v_season and bracket_slot = 'GF' and status <> 'cancelled';
-  if v_gf.id is null then raise exception 'FAIL: setup, no grand final'; end if;
+  select * into v_gf from public.matches where season_id = v_season and bracket_slot = 'F' and status <> 'cancelled';
+  if v_gf.id is null then raise exception 'FAIL: setup, no final'; end if;
 
-  -- 1. No champion before the grand final is settled.
-  if public.season_champion(v_season) is not null then raise exception 'FAIL: champion before the grand final'; end if;
-  if public.season_champion_problem(v_season) <> 'The grand final isn''t settled yet.' then
+  -- 1. No champion before the final is settled.
+  if public.season_champion(v_season) is not null then raise exception 'FAIL: champion before the final'; end if;
+  if public.season_champion_problem(v_season) <> 'The final isn''t settled yet.' then
     raise exception 'FAIL: problem text %', public.season_champion_problem(v_season);
   end if;
-  v_checks := v_checks + 2;
-
-  -- 2. The losers-bracket team wins the final: the reset decides it.
-  update public.matches set status = 'confirmed', home_series = 1, away_series = 3, winner_team_id = away_team_id, confirmed_at = now()
-   where id = v_gf.id;
-  select * into v_gf2 from public.matches where season_id = v_season and bracket_slot = 'GF2' and status <> 'cancelled';
-  if v_gf2.id is null then raise exception 'FAIL: setup, no reset'; end if;
-  if public.season_champion(v_season) is not null then raise exception 'FAIL: champion before the reset'; end if;
-  if public.season_champion_problem(v_season) not like '%reset%' then raise exception 'FAIL: reset problem text'; end if;
-  v_checks := v_checks + 2;
+  if exists (select 1 from public.hall_of_champions() where season_id = v_season) then
+    raise exception 'FAIL: Hall of Champions before the final';
+  end if;
+  v_checks := v_checks + 3;
   perform set_config('hal.internal', 'off', true);
 
   -- 3. Without a champion the Admin can't end it.
@@ -104,13 +94,17 @@ begin
   if v_preview -> 'champion' <> 'null'::jsonb or v_preview ->> 'champion_problem' is null then raise exception 'FAIL: preview champion %', v_preview; end if;
   v_checks := v_checks + 2;
 
-  -- The reset is played: the winners-bracket team (GF2 home) wins it.
+  -- The final is played (best of 5): the away team wins it and is the champion right away, in the
+  -- Hall of Champions before the season ends.
   perform set_config('hal.internal', 'on', true);
-  update public.matches set status = 'confirmed', home_series = 3, away_series = 0, winner_team_id = home_team_id, confirmed_at = now()
-   where id = v_gf2.id;
+  update public.matches set status = 'confirmed', home_series = 1, away_series = 3, winner_team_id = away_team_id, confirmed_at = now()
+   where id = v_gf.id;
   perform set_config('hal.internal', 'off', true);
-  if public.season_champion(v_season) is distinct from v_gf2.home_team_id then raise exception 'FAIL: champion should be the reset winner'; end if;
-  v_checks := v_checks + 1;
+  if public.season_champion(v_season) is distinct from v_gf.away_team_id then raise exception 'FAIL: champion should be the final winner'; end if;
+  if (select team_id from public.hall_of_champions() where season_id = v_season) is distinct from v_gf.away_team_id then
+    raise exception 'FAIL: champion not in the Hall of Champions before the season ends';
+  end if;
+  v_checks := v_checks + 2;
 
   -- 4. Staff can't end it or preview it; nobody sets Complete by hand.
   perform set_config('request.jwt.claims', json_build_object('sub', u[9], 'role', 'authenticated')::text, true);
@@ -146,9 +140,9 @@ begin
   -- 6. End it (the name ignores case and spaces).
   v_res := public.admin_end_season(v_season, '  ' || upper(v_name) || ' ');
   reset role;
-  if (v_res ->> 'champion_team_id')::uuid is distinct from v_gf2.home_team_id then raise exception 'FAIL: returned champion %', v_res; end if;
+  if (v_res ->> 'champion_team_id')::uuid is distinct from v_gf.away_team_id then raise exception 'FAIL: returned champion %', v_res; end if;
   if not exists (select 1 from public.seasons where id = v_season and status = 'complete' and ended_by = u[10]
-                  and ended_at is not null and champion_team_id = v_gf2.home_team_id) then
+                  and ended_at is not null and champion_team_id = v_gf.away_team_id) then
     raise exception 'FAIL: season not marked complete with its champion';
   end if;
   if (select status from public.matches where id = v_loose) <> 'cancelled' then raise exception 'FAIL: unplayed match not canceled'; end if;

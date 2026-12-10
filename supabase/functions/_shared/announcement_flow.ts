@@ -20,10 +20,12 @@ import {
 export async function loadAnnouncementSeason(db: SupabaseClient): Promise<AnnouncementSeason | null> {
   const { data: s } = await db
     .from('seasons')
-    .select('id, name, status, signups_open_at, starts_on, regular_weeks, playoff_teams, match_nights, match_time, team_scheduling, play_by_time, timezone, roster_lock_at, max_starters, max_subs, prize_text')
+    .select('id, name, status, signups_open_at, starts_on, regular_weeks, playoff_teams, match_nights, match_time, team_scheduling, play_by_time, timezone, roster_lock_at, max_starters, max_subs, prize_text, playoffs_start_at')
     .in('status', ['signups', 'regular', 'playoffs'])
     .maybeSingle()
   if (!s) return null
+  const { data: b } = await db.from('playoff_brackets').select('deadlines').eq('season_id', s.id).maybeSingle()
+  const playoffsAt = (b?.deadlines as { start?: string } | null)?.start ?? s.playoffs_start_at ?? null
   return {
     id: s.id,
     name: s.name,
@@ -38,6 +40,7 @@ export async function loadAnnouncementSeason(db: SupabaseClient): Promise<Announ
     playByTime: s.play_by_time ?? '19:00:00',
     timezone: s.timezone ?? 'America/New_York',
     rosterLockAt: s.roster_lock_at,
+    playoffsAt,
     maxStarters: s.max_starters,
     maxSubs: s.max_subs,
     prize: s.prize_text,

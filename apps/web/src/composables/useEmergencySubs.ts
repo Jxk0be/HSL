@@ -56,6 +56,8 @@ export function useMatchEmergencySubs(
 ) {
   const requests = ref<TeamEsubRequest[]>([])
   const roster = ref<RosterPlayerStatus[]>([])
+  /** Why this match takes no emergency subs (playoffs, or rosters are locked), else null. */
+  const closed = ref<string | null>(null)
   const busy = ref(false)
 
   async function load() {
@@ -66,7 +68,7 @@ export function useMatchEmergencySubs(
       roster.value = []
       return
     }
-    const [{ data: reqs }, { data: members }, { data: absences }] = await Promise.all([
+    const [{ data: reqs }, { data: members }, { data: absences }, { data: block }] = await Promise.all([
       supabase
         .from('roster_requests')
         .select('id, note, status, player_confirmed_at, player_declined_at, player:profiles!roster_requests_user_id_fkey(activision_id, discord_username)')
@@ -81,7 +83,9 @@ export function useMatchEmergencySubs(
         .is('left_at', null)
         .eq('is_emergency', false),
       supabase.from('match_absences').select('user_id, reason').eq('match_id', m.id).eq('team_id', t),
+      supabase.rpc('esub_block_reason', { p_match_id: m.id }),
     ])
+    closed.value = block ?? null
     requests.value = (reqs ?? []).map((r) => ({
       id: r.id,
       player: r.player?.activision_id ?? r.player?.discord_username ?? 'Free agent',
@@ -157,7 +161,7 @@ export function useMatchEmergencySubs(
     await load()
     loaded.value = true
   }, { immediate: true })
-  return { requests, roster, busy, loaded, request, clearOut, cancel, search, reload: load }
+  return { requests, roster, closed, busy, loaded, request, clearOut, cancel, search, reload: load }
 }
 
 export interface MyEsubRequest {

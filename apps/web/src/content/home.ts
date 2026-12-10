@@ -18,7 +18,7 @@ export const homeContent = {
   },
   /** "How the league works" grid; `to` is a site path, `discord` links to the invite. */
   features: [
-    { icon: 'season', title: 'Season format', body: 'Preseason, eight weeks of Bo3 series twice a week, then a top-8 playoff.', to: '/season' },
+    { icon: 'season', title: 'Season format', body: 'Preseason, eight weeks of Bo3 series twice a week, then a one-night, top-8 single-elimination playoff.', to: '/season' },
     { icon: 'teams', title: 'Teams & free agents', body: 'Build a squad of four starters and three subs, or get scouted off the free agent board.', to: '/teams' },
     { icon: 'matches', title: 'Your schedule', body: 'Each week you get a channel with your opponent and pick the time together. Play by Sunday night, check in 15 minutes out.', to: '/rules#6' },
     { icon: 'leaderboard', title: 'Verified results', body: 'Both captains report every map. Results count when the two reports agree, and casters record the player stats.', to: '/leaderboard' },
@@ -33,7 +33,7 @@ export const homeContent = {
   pillars: [
     {
       title: 'Real season structure',
-      body: 'Two preseason weeks, an 8-week regular season with two matches a week, then a top-8 playoff.',
+      body: 'Two preseason weeks, an 8-week regular season with two matches a week, then a one-night, top-8 single-elimination playoff.',
     },
     {
       title: 'Verified results',

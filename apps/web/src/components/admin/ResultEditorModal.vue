@@ -4,7 +4,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import PublicLogNotice from './PublicLogNotice.vue'
-import { useGameData } from '@/composables/useGameData'
+import { loadModeOrder, useGameData } from '@/composables/useGameData'
 import { adminResults, loadMatchOutcome, loadResultMaps, type MatchOutcomeFacts, type ResultMap } from '@/composables/useAdmin'
 import { outcomeLine } from '@/lib/matchOutcomeText'
 import { useToast } from '@/composables/useToast'
@@ -25,7 +25,7 @@ const game = useGameData()
 const rows = ref<ResultMap[]>([])
 const busy = ref(false)
 const reason = ref('')
-/** 3, or 5 for the playoff grand final and its reset (read from the match when the editor opens). */
+/** 3, or 5 for the playoff final (read from the match when the editor opens). */
 const bestOf = ref(3)
 /** The current result, said in words at the top (a forfeit has no maps, so the rows start empty). */
 const facts = ref<MatchOutcomeFacts | null>(null)
@@ -60,7 +60,8 @@ watch(open, async (v) => {
   reason.value = ''
   saved.value = false
   replacingForfeit.value = false
-  const [maps, f] = await Promise.all([loadResultMaps(props.match.id), loadMatchOutcome(props.match.id), game.load()])
+  const [maps, f, order] = await Promise.all([loadResultMaps(props.match.id), loadMatchOutcome(props.match.id), loadModeOrder(props.match.id), game.load()])
+  modeOrder.value = order
   facts.value = f
   bestOf.value = f?.bestOf ?? 3
   rows.value = maps
@@ -68,8 +69,9 @@ watch(open, async (v) => {
   if (open.value) visible.value = true
 })
 
-// Map numbers with a fixed mode (series_slot) always use it.
-const fixed = computed(() => slotModes(game.modes.value, bestOf.value))
+// Map numbers with a fixed mode always use it (the match's own order: playoff rounds differ).
+const modeOrder = ref<(number | null)[] | null>(null)
+const fixed = computed(() => slotModes(game.modes.value, bestOf.value, modeOrder.value))
 watch([fixed, () => rows.value.length], () => {
   rows.value.forEach((r, i) => {
     const slot = fixed.value[i]

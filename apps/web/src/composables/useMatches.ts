@@ -46,7 +46,7 @@ export interface MatchCardData {
   /** Replay link added after the cast. */
   vodUrl: string | null
   confirmedAt: string | null
-  /** 3, or 5 for the playoff grand final and its reset. */
+  /** 3, or 5 for the playoff final. */
   bestOf: number
   /** Playoff bracket slot (WQF1 … GF2), see lib/bracket.ts; null outside the bracket. */
   bracketSlot: string | null

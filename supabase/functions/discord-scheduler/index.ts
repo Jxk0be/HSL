@@ -48,7 +48,7 @@ import {
 import { dueKinds, scanWindow, type Kind } from './plan.ts'
 import { deleteLfgMessage, publishLfg } from '../_shared/lfg_sync.ts'
 import { deleteRecruitMessage, notifyInterest, publishRecruit } from '../_shared/recruit_sync.ts'
-import { syncMatchdayChannels } from '../_shared/matchday_flow.ts'
+import { syncMatchdayChannels, syncPlayoffGeneral } from '../_shared/matchday_flow.ts'
 import { announceStaffAction, announceUnplayed, finishTimeProposal, postTimeProposal, runDeadlineReminders } from '../_shared/matchup_flow.ts'
 import { refreshDiscordProfiles } from '../_shared/discord_profile.ts'
 import { finishRescheduleRequest, postRescheduleRequest } from '../_shared/reschedule_flow.ts'
@@ -172,7 +172,7 @@ async function matchPosts(ctx: Ctx, now: number) {
   for (const m of matches) {
     const missing: BotTeam[] = []
     for (const team of [m.home, m.away]) {
-      const kinds = dueKinds(m.scheduledAt, now, checked.has(`${m.id}:${team.id}`))
+      const kinds = dueKinds(m.scheduledAt, now, checked.has(`${m.id}:${team.id}`), { playoff: m.stage === 'playoff' })
       if (kinds.includes('checkin_missing')) missing.push(team)
       if (!team.channelId) continue
       for (const kind of kinds) {
@@ -523,6 +523,13 @@ Deno.serve(async (req) => {
     if (md.archived) ctx.stats.matchday_archived = md.archived
   } catch (err) {
     await logError(ctx, 'matchday', {}, err)
+  }
+  try {
+    // #playoff-general for the 8 playoff teams, once the bracket exists (matchday_flow.ts).
+    const pg = await syncPlayoffGeneral(ctx.db, ctx.siteUrl)
+    if (pg) ctx.stats[`playoff_general_${pg}`] = 1
+  } catch (err) {
+    await logError(ctx, 'playoff_general', {}, err)
   }
   try {
     // Team-scheduled matches with no agreed time: 48h and 24h before the deadline.

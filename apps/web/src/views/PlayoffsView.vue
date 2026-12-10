@@ -19,7 +19,7 @@ const size = computed(() => season.value?.playoffTeams ?? 8)
     <PageHeader
       eyebrow="Postseason"
       title="Playoffs"
-      :description="`Top ${size} by regular-season standings, double elimination: a team is out after two series losses. The bracket fills in as results are confirmed.`"
+      :description="`Top ${size} by regular-season standings, single elimination in one night: lose once and you're out. The bracket fills in as each match is scored.`"
     >
       <template #actions>
         <UiButton to="/standings" variant="secondary">Standings</UiButton>

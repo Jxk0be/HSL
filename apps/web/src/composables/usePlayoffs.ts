@@ -1,7 +1,7 @@
 import { ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { useRealtime } from './useRealtime'
-import type { BracketMatchIn, BracketTeam, StageKey } from '@/lib/bracket'
+import type { BracketMatchIn, BracketTeam, PlayoffTimes } from '@/lib/bracket'
 
 export interface PlayoffSeason {
   id: string
@@ -33,17 +33,20 @@ export function usePlayoffSeason() {
 export interface PlayoffBracketData {
   /** Teams in seed order (seed 1 first). */
   seeds: BracketTeam[]
-  deadlines: Partial<Record<StageKey, string>>
+  /** When round 1 starts and the time it must start by. */
+  times: PlayoffTimes
   createdAt: string
 }
 
 type TeamRow = { id: string; tag: string; name: string; logo_url: string | null }
 const team = (t: TeamRow): BracketTeam => ({ id: t.id, tag: t.tag, name: t.name, logoUrl: t.logo_url })
 
-/** A season's double-elimination bracket: its seeds and deadlines (null until staff set it up) and its matches. */
+/** A season's single-elimination bracket: its seeds and start times (null until an Admin sets it up) and its matches. */
 export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | undefined>) {
   const bracket = ref<PlayoffBracketData | null>(null)
   const matches = ref<BracketMatchIn[]>([])
+  /** Regular-season matches still without a result: the bracket builds itself when this hits 0. */
+  const regularLeft = ref<number | null>(null)
   const loading = ref(true)
   const error = ref<string | null>(null)
 
@@ -55,7 +58,7 @@ export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | und
       loading.value = false
       return
     }
-    const [b, m] = await Promise.all([
+    const [b, m, left] = await Promise.all([
       supabase.from('playoff_brackets').select('seeds, deadlines, created_at').eq('season_id', s).maybeSingle(),
       supabase
         .from('matches')
@@ -66,7 +69,9 @@ export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | und
         .eq('season_id', s)
         .eq('stage', 'playoff')
         .not('bracket_slot', 'is', null),
+      supabase.rpc('regular_matches_left', { p_season_id: s }),
     ])
+    regularLeft.value = left.data ?? null
     error.value = b.error?.message ?? m.error?.message ?? null
     type Row = {
       id: string
@@ -102,7 +107,7 @@ export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | und
       const byId = new Map((teams ?? []).map((t) => [t.id, team(t)]))
       bracket.value = {
         seeds: ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])),
-        deadlines: (b.data.deadlines ?? {}) as Partial<Record<StageKey, string>>,
+        times: (b.data.deadlines ?? {}) as PlayoffTimes,
         createdAt: b.data.created_at,
       }
     } else {
@@ -120,22 +125,32 @@ export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | und
     },
     { immediate: true },
   )
-  return { bracket, matches, loading, error, reload: load }
+  return { bracket, matches, regularLeft, loading, error, reload: load }
 }
 
-/** Staff: set the seeds and each stage's deadline (playoff_generate). `replace` starts over while nothing is played. */
+/**
+ * Admins. The bracket builds itself once every regular-season match is settled (the standings' top
+ * 8); `generate` with `replace` only starts over with other seeds while nothing is played.
+ * `setNight` changes the playoff night (and the quarterfinals' time while none has started).
+ */
 export function usePlayoffSetup() {
   const busy = ref(false)
-  async function generate(seasonId: string, seeds: string[], deadlines: Record<StageKey, string>, replace = false) {
+  async function generate(seasonId: string, seeds: string[], times: Required<PlayoffTimes>, replace = false) {
     busy.value = true
     const { data, error } = await supabase.rpc('playoff_generate', {
       p_season_id: seasonId,
       p_seeds: seeds,
-      p_deadlines: deadlines,
+      p_deadlines: { ...times },
       p_replace: replace,
     })
     busy.value = false
     return error ? { ok: false as const, message: error.message } : { ok: true as const, created: data ?? 0 }
   }
-  return { busy, generate }
+  async function setNight(seasonId: string, times: Required<PlayoffTimes>) {
+    busy.value = true
+    const { error } = await supabase.rpc('admin_set_playoff_night', { p_season_id: seasonId, p_start: times.start, p_start_by: times.start_by })
+    busy.value = false
+    return error ? { ok: false as const, message: error.message } : { ok: true as const }
+  }
+  return { busy, generate, setNight }
 }

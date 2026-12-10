@@ -10,7 +10,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
-import { useGameData } from '@/composables/useGameData'
+import { loadModeOrder, useGameData } from '@/composables/useGameData'
 import { useReport } from '@/composables/useReport'
 import { useToast } from '@/composables/useToast'
 import { emptyMap, mapsNeeded, seriesState, seriesWinner, slotModes, validateReport, winsNeeded } from '@/lib/reporting'
@@ -28,7 +28,7 @@ onMounted(() => void game.load())
 const now = ref(Date.now())
 const clock = setInterval(() => (now.value = Date.now()), 30_000)
 const opensLater = computed(() => Boolean(match.value && new Date(match.value.scheduledAt).getTime() > now.value))
-// 3, or 5 for the playoff grand final and its reset.
+// 3, 5 (playoff semifinals) or 7 (the final).
 const bestOf = computed(() => match.value?.bestOf ?? 3)
 const settled = computed(() => ['confirmed', 'forfeit', 'cancelled'].includes(match.value?.status ?? ''))
 const mySide = computed(() => {
@@ -47,7 +47,10 @@ watch(
 )
 
 // Each map number with a fixed mode (map 1 Hardpoint, map 2 Hijack, map 3 S&D) gets it filled in.
-const fixedModes = computed(() => slotModes(game.modes.value, bestOf.value))
+// The match's own mode order (playoff rounds differ from the regular season).
+const modeOrder = ref<(number | null)[] | null>(null)
+watch(matchId, async (id) => (modeOrder.value = id ? await loadModeOrder(id) : null), { immediate: true })
+const fixedModes = computed(() => slotModes(game.modes.value, bestOf.value, modeOrder.value))
 watch(
   [fixedModes, () => maps.value.length],
   () => {

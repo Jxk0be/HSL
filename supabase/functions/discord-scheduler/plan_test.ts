@@ -77,3 +77,10 @@ Deno.test('reschedule and missing check-in messages', () => {
   assertEquals(miss.allowed_mentions, { users: ['123'] })
   assertEquals(discordTime(T, 'R'), `<t:${new Date(T).getTime() / 1000}:R>`)
 })
+
+Deno.test('playoff matches get no missing check-in warning', () => {
+  const T = '2026-12-20T01:30:00Z'
+  const at = (m: number) => new Date(T).getTime() + m * 60_000
+  assertEquals(dueKinds(T, at(5), false, { playoff: true }), ['checkin'])
+  assertEquals(dueKinds(T, at(5), false), ['checkin', 'checkin_missing'])
+})

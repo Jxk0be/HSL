@@ -12,7 +12,8 @@ import { useToast } from '@/composables/useToast'
 /**
  * Emergency subs on the match page, for the captain / co-captain of a side (rule 4.3):
  * mark who can't play → ask a free agent → they accept (site or Discord DM) → an admin approves.
- * Up to 2 per match, and only while fewer than 4 players are available.
+ * Up to 2 per match, and only while fewer than 4 players are available. None once rosters lock or in
+ * the playoffs (esub_block_reason): the card then only shows earlier requests, or nothing.
  */
 const props = defineProps<{
   match: { id: string; status: string; scheduledAt: string }
@@ -22,8 +23,10 @@ const props = defineProps<{
 
 const toast = useToast()
 const subs = useMatchEmergencySubs(() => props.match, () => props.captainOf)
-const { requests, roster, busy, loaded } = subs
-const open = computed(() => Boolean(props.captainOf) && ['scheduled', 'checkin_open', 'live'].includes(props.match.status))
+const { requests, roster, closed, busy, loaded } = subs
+const open = computed(
+  () => Boolean(props.captainOf) && ['scheduled', 'checkin_open', 'live'].includes(props.match.status) && (!closed.value || requests.value.length > 0),
+)
 
 const STATE: Record<EsubState, { label: string; variant: 'neutral' | 'accent' | 'win' | 'loss' }> = {
   waiting: { label: 'Waiting for the player', variant: 'neutral' },
@@ -115,7 +118,8 @@ async function backIn(userId: string, name: string) {
         </UiButton>
       </li>
     </ul>
-    <UiButton v-if="active < MAX_EMERGENCY_SUBS" class="mt-4" size="sm" variant="secondary" @click="openModal">Request emergency sub</UiButton>
+    <p v-if="closed" class="mt-4 text-sm text-muted">{{ closed }}</p>
+    <UiButton v-else-if="active < MAX_EMERGENCY_SUBS" class="mt-4" size="sm" variant="secondary" @click="openModal">Request emergency sub</UiButton>
     <p v-else class="mt-4 text-xs text-muted">You have {{ MAX_EMERGENCY_SUBS }} emergency sub requests. Withdraw one to ask someone else.</p>
 
     <UiModal v-model="modal" title="Request an emergency sub" size="sm">

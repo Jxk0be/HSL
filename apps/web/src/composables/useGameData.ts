@@ -130,3 +130,12 @@ export function useGameData() {
       ),
   }
 }
+
+/**
+ * The series_slot of each map's fixed mode for one match (public.match_mode_slots: playoff rounds
+ * have their own order), index 0 = map 1; null when it can't be read (the default order is used).
+ */
+export async function loadModeOrder(matchId: string): Promise<(number | null)[] | null> {
+  const { data, error } = await supabase.rpc('match_mode_slots', { p_match_id: matchId })
+  return error || !data ? null : data
+}

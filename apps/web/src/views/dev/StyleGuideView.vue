@@ -169,13 +169,13 @@ const sgStandings: StandingRow[] = sgTeams.map((t, i) => ({
 const sgTeam = (i: number) => ({ id: sgTeams[i]!.id, tag: sgTeams[i]!.tag, name: sgTeams[i]!.name, logoUrl: null })
 const sgSeeds = [0, 1, 2, 3, 0, 1, 2, 3].map((i, n) => ({ ...sgTeam(i), id: `seed${n + 1}`, name: `${sgTeams[i]!.name} ${n + 1}` }))
 const sgPo = (id: string, slot: string, h: number, a: number, done: boolean, bestOf = 3): BracketMatchIn => ({
-  id, slot, scheduledAt: done ? sgPast : sgSoon, timeTbd: !done, status: done ? 'confirmed' : 'scheduled', bestOf,
+  id, slot, scheduledAt: done ? sgPast : sgSoon, timeTbd: false, status: done ? 'confirmed' : 'scheduled', bestOf,
   home: sgSeeds[h]!, away: sgSeeds[a]!, homeSeries: done ? 2 : null, awaySeries: done ? 1 : null,
   winnerTeamId: done ? sgSeeds[h]!.id : null, forfeitTeamId: null,
 })
 const sgBracket: BracketMatchIn[] = [
-  sgPo('p1', 'WQF1', 0, 7, true), sgPo('p2', 'WQF2', 3, 4, true), sgPo('p3', 'WQF3', 1, 6, true), sgPo('p4', 'WQF4', 2, 5, true),
-  sgPo('p5', 'WSF1', 0, 3, false), sgPo('p6', 'WSF2', 1, 2, false), sgPo('p7', 'LR1A', 4, 7, false), sgPo('p8', 'LR1B', 5, 6, false),
+  sgPo('p1', 'QF1', 0, 7, true), sgPo('p2', 'QF2', 3, 4, true), sgPo('p3', 'QF3', 1, 6, true), sgPo('p4', 'QF4', 2, 5, true),
+  sgPo('p5', 'SF1', 0, 3, true), sgPo('p6', 'SF2', 1, 2, false),
 ]
 const sgDeskTeam = (i: number, forfeits = 0) => ({ id: sgTeams[i]!.id, name: sgTeams[i]!.name, tag: sgTeams[i]!.tag, logoUrl: null, forfeits, tried: false })
 const sgDeskBase: DeskRow = {

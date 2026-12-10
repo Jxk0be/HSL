@@ -3,7 +3,7 @@
  * number has a fixed mode (game_modes.series_slot), "Vista | 250-187" is enough. Pure and tested
  * in report_parse_test.ts. Mirrors the site's series rules (src/lib/reporting.ts) and
  * submit_report(): best-of-3 (2 to 3 maps, first to 2) or, for matches.best_of = 5 (the playoff
- * grand final), best-of-5 (3 to 5 maps, first to 3); nothing after the decider, no ties, map legal
+ * final), best-of-5 (3 to 5 maps, first to 3); nothing after the decider, no ties, map legal
  * in mode, each map number's fixed mode (maps 4 and 5 have none).
  */
 

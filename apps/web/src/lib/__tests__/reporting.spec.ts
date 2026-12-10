@@ -53,6 +53,15 @@ describe('slotModes', () => {
     ]
     expect(slotModes(modes).map((m) => m?.id ?? null)).toEqual(['hp', null, 'snd'])
   })
+  it("follows a match's own order (a best-of-7 final: HP, S&D, Hijack, HP, S&D, Hijack, S&D)", () => {
+    const modes = [
+      { id: 'hp', active: true, seriesSlot: 1 },
+      { id: 'hj', active: true, seriesSlot: 2 },
+      { id: 'snd', active: true, seriesSlot: 3 },
+    ]
+    expect(slotModes(modes, 7, [1, 3, 2, 1, 3, 2, 3]).map((m) => m?.id ?? null)).toEqual(['hp', 'snd', 'hj', 'hp', 'snd', 'hj', 'snd'])
+    expect(slotModes(modes, 3, [1, 3, 2]).map((m) => m?.id ?? null)).toEqual(['hp', 'snd', 'hj'])
+  })
 })
 
 describe('validateReport', () => {

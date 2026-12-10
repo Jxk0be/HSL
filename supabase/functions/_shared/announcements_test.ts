@@ -31,8 +31,9 @@ const season: AnnouncementSeason = {
 
 Deno.test('dates come from the season settings', () => {
   assertEquals(eventTime('season_countdown', season)!.toISOString(), '2027-02-01T05:00:00.000Z') // Monday midnight ET
-  // Playoffs: 8 weeks after week 1, at match time.
-  assertEquals(eventTime('playoffs', season)!.toISOString(), '2027-03-30T01:00:00.000Z')
+  // Playoffs: the Saturday after the 8 regular weeks at 8:30 PM ET, until the bracket sets its start.
+  assertEquals(eventTime('playoffs', season)!.toISOString(), '2027-04-04T00:30:00.000Z')
+  assertEquals(eventTime('playoffs', { ...season, playoffsAt: '2027-04-10T00:30:00Z' })!.toISOString(), '2027-04-10T00:30:00.000Z')
   assertEquals(eventTime('roster_lock', { ...season, rosterLockAt: null }), null)
 })
 

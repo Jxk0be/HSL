@@ -52,7 +52,7 @@ const rosterFor = (teamId: string | undefined) => roster.value.filter((o) => o.t
 
 const confirmed = computed(() => match.value?.status === 'confirmed')
 const resultMaps = computed(() => detail.maps.value.length)
-/** 3, or 5 for the playoff grand final and its reset. */
+/** 3, or 5 for the playoff final. */
 const maxMaps = computed(() => match.value?.bestOf ?? 3)
 
 // ---- Form state and draft -------------------------------------------------------------------

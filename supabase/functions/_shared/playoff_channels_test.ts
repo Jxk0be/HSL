@@ -1,0 +1,83 @@
+import { assert, assertEquals, assertStringIncludes } from 'jsr:@std/assert@1'
+import { emptyMatchCategories } from './matchday_messages.ts'
+import {
+  generalAccessHash,
+  generalIntro,
+  generalKey,
+  modeOrderText,
+  playoffChannelName,
+  playoffIntro,
+  shouldOpenPlayoff,
+  slotTitle,
+} from './playoff_channels.ts'
+
+const team = (tag: string) => ({ id: tag, name: `Team ${tag}`, tag })
+const HOUR = 3600_000
+
+Deno.test('playoff channels open as soon as the match exists, until 6h after the start', () => {
+  const start = Date.parse('2026-12-20T01:30:00Z')
+  assert(shouldOpenPlayoff('2026-12-20T01:30:00Z', start - 7 * 24 * HOUR)) // a week early: the quarterfinals
+  assert(shouldOpenPlayoff('2026-12-20T01:30:00Z', start + HOUR))
+  assert(!shouldOpenPlayoff('2026-12-20T01:30:00Z', start + 7 * HOUR))
+})
+
+Deno.test('slot titles and channel names', () => {
+  assertEquals(slotTitle('QF3', 1), 'Quarterfinal 3')
+  assertEquals(slotTitle('SF1', 2), 'Semifinal 1')
+  assertEquals(slotTitle('F', 3), 'Final')
+  assertEquals(slotTitle(null, 2), 'Playoffs round 2')
+  const name = playoffChannelName('QF1', 1, team('SNT'), team('GB'))
+  assert(name.startsWith('QF1-'))
+  assertStringIncludes(name, '-vs-')
+  assert(playoffChannelName(null, 2, team('A1'), team('B2')).startsWith('P2-'))
+})
+
+Deno.test('the matchup intro names the format, the mode order and the start', () => {
+  const now = Date.parse('2026-12-14T12:00:00Z')
+  const p = playoffIntro(
+    {
+      id: 'm1',
+      slot: 'F',
+      round: 3,
+      bestOf: 7,
+      scheduledAt: '2026-12-20T01:30:00Z',
+      home: team('SNT'),
+      away: team('GB'),
+      modes: ['Hardpoint', 'Search & Destroy', 'Hijack', 'Hardpoint', 'Search & Destroy', 'Hijack', 'Search & Destroy'],
+    },
+    'https://x.test',
+    now,
+  )
+  const e = p.embeds![0]!
+  assertEquals(e.title, 'Final: Team SNT vs Team GB')
+  assertStringIncludes(e.description!, 'Best of 7')
+  assertStringIncludes(e.description!, 'Hardpoint → Search & Destroy → Hijack → Hardpoint')
+  assertStringIncludes(e.description!, 'Starts <t:')
+  // A later round made after its start time is played now.
+  const later = playoffIntro({ id: 'm2', slot: 'SF1', round: 2, bestOf: 5, scheduledAt: '2026-12-20T01:30:00Z', home: team('A'), away: team('B'), modes: [] }, 'https://x.test', Date.parse('2026-12-20T03:00:00Z'))
+  assertStringIncludes(later.embeds![0]!.description!, 'You play now')
+  assertEquals(p.allowed_mentions, { parse: [] })
+})
+
+Deno.test('mode order text marks maps with no fixed mode', () => {
+  assertEquals(modeOrderText(['Hardpoint', null]), 'Hardpoint → Any mode')
+})
+
+Deno.test('#playoff-general: intro lists seeds and quarterfinals; access hash ignores order', () => {
+  const seeds = ['S1', 'S2', 'S3', 'S4', 'S5', 'S6', 'S7', 'S8'].map(team)
+  const p = generalIntro({ seasonName: 'Season 1', seeds, start: '2026-12-20T01:30:00Z', startBy: '2026-12-20T03:00:00Z' }, 'https://x.test')
+  const d = p.embeds![0]!.description!
+  assertStringIncludes(d, '1. Team S1 [S1]')
+  assertStringIncludes(d, 'S1 v S8, S4 v S5, S2 v S7, S3 v S6')
+  assertStringIncludes(d, 'must start by <t:')
+  assertEquals(generalAccessHash(['b', 'a']), generalAccessHash(['a', 'b']))
+  assertEquals(generalKey('abc'), 'playoffgen:abc')
+})
+
+Deno.test('the season cleanup also removes an empty Playoffs category', () => {
+  const channels = [
+    { id: 'p', name: 'Playoffs', type: 4, parent_id: null },
+    { id: 'x', name: 'Other', type: 4, parent_id: null },
+  ]
+  assertEquals(emptyMatchCategories(channels), ['p'])
+})

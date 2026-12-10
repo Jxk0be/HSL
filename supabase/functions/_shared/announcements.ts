@@ -27,6 +27,8 @@ export interface AnnouncementSeason {
   playByTime?: string
   timezone: string
   rosterLockAt: string | null
+  /** When playoff round 1 starts (playoff_brackets.deadlines.start), once an Admin set the bracket. */
+  playoffsAt?: string | null
   maxStarters: number
   maxSubs: number
   prize: string | null
@@ -71,7 +73,6 @@ function nights(s: AnnouncementSeason): string {
 
 /** The date each announcement is about, or null when the season doesn't have it set. */
 export function eventTime(key: AnnouncementKey, s: AnnouncementSeason): Date | null {
-  const time = s.matchTime.slice(0, 5)
   switch (key) {
     case 'signups_open':
       return s.signupsOpenAt ? new Date(s.signupsOpenAt) : null
@@ -80,7 +81,9 @@ export function eventTime(key: AnnouncementKey, s: AnnouncementSeason): Date | n
     case 'roster_lock':
       return s.rosterLockAt ? new Date(s.rosterLockAt) : null
     case 'playoffs':
-      return s.startsOn ? zonedToUtc(addDays(mondayOf(s.startsOn), 7 * s.regularWeeks), time, s.timezone) : null
+      // The bracket's start time; before it's set, the Saturday after the regular season at 8:30 PM.
+      if (s.playoffsAt) return new Date(s.playoffsAt)
+      return s.startsOn ? zonedToUtc(addDays(mondayOf(s.startsOn), 7 * s.regularWeeks + 5), '20:30', s.timezone) : null
   }
 }
 
@@ -143,13 +146,15 @@ export function buildAnnouncement(key: AnnouncementKey, s: AnnouncementSeason, n
       lines = [
         `Rosters lock ${ts(at, 'F')} (${ts(at, 'R')}). After that, no players can be added or dropped except by league staff (3.10).`,
         `Make any last moves before then. New players must be on the roster 24 hours before a match to play (4.2).`,
-        `Emergency subs for a single match are still allowed after the lock (4.3).`,
+        `There are **no emergency subs** after the lock, including the playoffs (4.3).`,
       ]
       break
     case 'playoffs':
       title = days === 0 ? 'Playoffs start today' : `Playoffs start ${inDays(days)}`
       lines = [
-        `The playoffs start ${ts(at)} (${ts(at, 'R')}). The top **${s.playoffTeams}** teams in the standings qualify.`,
+        `The playoffs start ${ts(at, 'F')} (${ts(at, 'R')}). The top **${s.playoffTeams}** teams in the standings qualify.`,
+        `**One night, single elimination:** 1 v 8, 4 v 5, 2 v 7 and 3 v 6, then the semifinals and the final. Lose once and you're out. Quarterfinals are best of 3 (Hardpoint, S&D, Hijack), semifinals best of 5 and the final best of 7, in CDL mode order (5.3, 8.2).`,
+        `Round 1 must start within 90 minutes of the start time; each later round is played straight after the one before (6.8). No scheduling and no emergency subs (4.3).`,
         `To play in the playoffs, a player must have played at least **2 regular-season matches** for their team (5.6).`,
         s.rosterLockAt ? `Rosters lock ${ts(new Date(s.rosterLockAt))} (3.10).` : '',
         s.prize ? `**Prize:** ${s.prize}` : '',

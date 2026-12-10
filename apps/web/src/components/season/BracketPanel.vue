@@ -7,13 +7,13 @@ import { usePlayoffBracket } from '@/composables/usePlayoffs'
 
 const props = defineProps<{ seasonId: string; seasonName: string }>()
 
-const { bracket, matches, loading } = usePlayoffBracket(computed(() => props.seasonId))
+const { bracket, matches, loading, reload } = usePlayoffBracket(computed(() => props.seasonId))
 const ready = useReady(() => loading.value)
 const seeds = computed(() => bracket.value?.seeds ?? [])
 </script>
 
 <template>
   <UiLoadGate :ready="ready" variant="cards" :count="4" label="Loading the bracket…">
-    <PlayoffBracket :matches="matches" :seeds="seeds" :season-name="seasonName" :loading="loading" />
+    <PlayoffBracket :matches="matches" :seeds="seeds" :times="bracket?.times" :season-name="seasonName" :loading="loading" @changed="reload()" />
   </UiLoadGate>
 </template>

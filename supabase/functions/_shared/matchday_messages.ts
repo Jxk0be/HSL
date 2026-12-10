@@ -13,6 +13,8 @@ export const MATCHDAY_CATEGORY = 'Match Day'
 /** Weekly channels for team-scheduled matches (open from Monday of the match's week). */
 export const MATCHUP_CATEGORY = 'Matchups'
 export const ARCHIVE_CATEGORY = 'Match Archive'
+/** Playoff matchup channels and #playoff-general (playoff_channels.ts). */
+export const PLAYOFF_CATEGORY = 'Playoffs'
 /** Discord's limit on channels in one category. */
 export const CATEGORY_LIMIT = 50
 
@@ -97,14 +99,14 @@ export function pickCategory(
 }
 
 /**
- * Season cleanup: the match categories (Match Archive, Match Archive 2, Matchups, Match Day …)
+ * Season cleanup: the match categories (Match Archive, Match Archive 2, Matchups, Match Day, Playoffs …)
  * that have no channels left in them, so they can be deleted. The bot recreates them by name
  * when a later season needs them.
  */
 export function emptyMatchCategories(
   channels: { id: string; name: string; type: number; parent_id?: string | null }[],
 ): string[] {
-  const families = [ARCHIVE_CATEGORY, MATCHUP_CATEGORY, MATCHDAY_CATEGORY].map(
+  const families = [ARCHIVE_CATEGORY, MATCHUP_CATEGORY, MATCHDAY_CATEGORY, PLAYOFF_CATEGORY].map(
     (base) => new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: \\d+)?$`, 'i'),
   )
   return channels

@@ -3938,6 +3938,8 @@ export type Database = {
           name: string
           play_by_time: string
           playoff_teams: number
+          playoffs_start_at: string | null
+          playoffs_start_by: string | null
           preseason_generated_at: string | null
           preseason_invites_at: string | null
           prize_text: string | null
@@ -3969,6 +3971,8 @@ export type Database = {
           name: string
           play_by_time?: string
           playoff_teams?: number
+          playoffs_start_at?: string | null
+          playoffs_start_by?: string | null
           preseason_generated_at?: string | null
           preseason_invites_at?: string | null
           prize_text?: string | null
@@ -3999,6 +4003,8 @@ export type Database = {
           name?: string
           play_by_time?: string
           playoff_teams?: number
+          playoffs_start_at?: string | null
+          playoffs_start_by?: string | null
           preseason_generated_at?: string | null
           preseason_invites_at?: string | null
           prize_text?: string | null
@@ -5189,6 +5195,10 @@ export type Database = {
         Args: { p_at: string; p_match_id: string; p_reason: string }
         Returns: undefined
       }
+      admin_set_playoff_night: {
+        Args: { p_season_id: string; p_start: string; p_start_by: string }
+        Returns: undefined
+      }
       admin_set_result: {
         Args: { p_maps: Json; p_match_id: string; p_reason: string }
         Returns: undefined
@@ -5599,6 +5609,7 @@ export type Database = {
         Args: { p_payload: Json; p_type: string }
         Returns: undefined
       }
+      esub_block_reason: { Args: { p_match_id: string }; Returns: string }
       expire_reschedule_requests: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -5933,6 +5944,11 @@ export type Database = {
           user_id: string
         }[]
       }
+      match_mode_for: {
+        Args: { p_match_id: string; p_n: number }
+        Returns: string
+      }
+      match_mode_slots: { Args: { p_match_id: string }; Returns: number[] }
       match_of_dispute: { Args: { p_dispute_id: string }; Returns: string }
       match_of_map: { Args: { p_match_map_id: string }; Returns: string }
       match_propose_time: {
@@ -6067,6 +6083,7 @@ export type Database = {
         }[]
       }
       playoff_advance: { Args: { p_season_id: string }; Returns: number }
+      playoff_auto_generate: { Args: { p_season_id: string }; Returns: boolean }
       playoff_generate: {
         Args: {
           p_deadlines: Json
@@ -6076,6 +6093,7 @@ export type Database = {
         }
         Returns: number
       }
+      playoff_night: { Args: { p_season_id: string }; Returns: Json }
       playoff_slots: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -6184,6 +6202,7 @@ export type Database = {
         }
         Returns: string
       }
+      regular_matches_left: { Args: { p_season_id: string }; Returns: number }
       remove_player: {
         Args: { p_team_id: string; p_user_id: string }
         Returns: undefined

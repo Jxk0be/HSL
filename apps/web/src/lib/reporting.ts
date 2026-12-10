@@ -5,9 +5,10 @@
  * Captains report map results only (mode, map, scores, optional screenshots). Player stats come
  * from casters; PlayerRow, kd, parseStat and parsePastedRow are kept for StatGrid (casters).
  *
- * Series are best-of-3 unless the match says otherwise (matches.best_of: the playoff grand final
- * and its reset are best-of-5; wins_needed(best_of) in SQL). Each map number can have a fixed mode
- * (game_modes.series_slot): map 1 Hardpoint, map 2 Hijack, map 3 S&D; maps 4 and 5 are any mode.
+ * Series are best-of-3 unless the match says otherwise (matches.best_of: the playoff final is
+ * best-of-5; wins_needed(best_of) in SQL). Each map number can have a fixed mode
+ * (game_modes.series_slot): map 1 Hardpoint, map 2 Hijack, map 3 S&D; playoff rounds have their own
+ * order (public.match_mode_slots, passed to slotModes).
  */
 
 /** Map wins needed to take a series (best-of-3). Mirrors public.series_wins_needed(). */
@@ -124,9 +125,20 @@ export function mapsNeeded(maps: Pick<ReportMap, 'homeScore' | 'awayScore'>[], b
   return Math.min(bestOf, Math.max(min, played + 1))
 }
 
-/** The fixed mode for each map number (index 0 = map 1), from game_modes.series_slot; null = any mode. */
-export function slotModes<T extends { active: boolean; seriesSlot: number | null }>(modes: T[], bestOf = SERIES_MAX_MAPS): (T | null)[] {
-  return Array.from({ length: bestOf }, (_, i) => modes.find((m) => m.active && m.seriesSlot === i + 1) ?? null)
+/**
+ * The fixed mode for each map number (index 0 = map 1); null = any mode. `order` is the match's
+ * public.match_mode_slots() (series_slot per map: playoff rounds have their own order, e.g.
+ * HP → S&D → Hijack); without it, map n uses series_slot n (the regular season).
+ */
+export function slotModes<T extends { active: boolean; seriesSlot: number | null }>(
+  modes: T[],
+  bestOf = SERIES_MAX_MAPS,
+  order?: (number | null)[] | null,
+): (T | null)[] {
+  return Array.from({ length: bestOf }, (_, i) => {
+    const slot = order ? (order[i] ?? null) : i + 1
+    return slot === null ? null : (modes.find((m) => m.active && m.seriesSlot === slot) ?? null)
+  })
 }
 
 export function kd(kills: number | null, deaths: number | null): string {

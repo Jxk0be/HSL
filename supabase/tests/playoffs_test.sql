@@ -1,8 +1,8 @@
--- Double-elimination playoffs (rolled back; expect: ERROR: ALL TESTS PASSED (n checks)).
--- Generating (staff only, seeds, deadlines), quarterfinal pairings, auto-advance through both
--- brackets with the better seed at home, re-pairing when a result changes, the grand final as a
--- best-of-5 with the bracket reset, Bo5 results and forfeits, start-over rules, and standings by
--- series win %.
+-- Single-elimination playoffs in one night (rolled back; expect: ERROR: ALL TESTS PASSED (n checks)).
+-- Generating (Admins only, seeds, start time), quarterfinal pairings as fixed-time matches at the
+-- start time, auto-advance with the better seed at home, re-pairing when a result changes, semifinals best-of-5 and the final
+-- best-of-7 with their CDL mode orders, Bo7 results and forfeits, start-over rules, no emergency subs or reschedules in
+-- the playoffs or after the roster lock, and standings by series win %.
 do $test$
 declare
   u uuid[] := array(select gen_random_uuid() from generate_series(1, 9));  -- 1..8 captains, 9 staff
@@ -45,11 +45,10 @@ begin
   -- Nothing else in this season's playoffs may get in the way.
   delete from public.playoff_brackets where season_id = v_season;
   update public.matches set status = 'cancelled' where season_id = v_season and stage = 'playoff';
-  v_dl := jsonb_build_object('WQF', now() + interval '3 days', 'WSF', now() + interval '6 days', 'LR1', now() + interval '6 days',
-                             'LR2', now() + interval '10 days', 'WF', now() + interval '13 days', 'LR3', now() + interval '13 days',
-                             'LF', now() + interval '17 days', 'GF', now() + interval '20 days', 'GF2', now() + interval '20 days');
+  v_dl := jsonb_build_object('start', now() + interval '3 days', 'start_by', now() + interval '3 days 90 minutes');
 
-  -- 1. A captain can't set up the playoffs; staff can. The quarterfinals are 1v8, 4v5, 2v7, 3v6.
+  -- 1. A captain can't set up the playoffs; an Admin can. The quarterfinals are 1v8, 4v5, 2v7, 3v6,
+  --    all fixed-time matches at the start time (no team scheduling).
   perform set_config('request.jwt.claims', json_build_object('sub', u[1], 'role', 'authenticated')::text, true);
   set local role authenticated;
   begin
@@ -60,105 +59,132 @@ begin
   reset role;
   perform set_config('request.jwt.claims', json_build_object('sub', u[9], 'role', 'authenticated')::text, true);
   set local role authenticated;
+  begin
+    perform public.playoff_generate(v_season, t, jsonb_build_object('start', now() + interval '3 days', 'start_by', now() + interval '2 days'));
+    raise exception 'FAIL: start-by before the start was accepted';
+  exception when others then
+    if sqlerrm like 'FAIL%' then raise; end if;
+    if sqlerrm not like '%must start by%' then raise exception 'FAIL: start-by message: %', sqlerrm; end if;
+  end;
   v_n := public.playoff_generate(v_season, t, v_dl);
   reset role;
   if v_n <> 4 then raise exception 'FAIL: expected 4 quarterfinals, got %', v_n; end if;
   if (select string_agg(bracket_slot || '=' || array_position(t, home_team_id) || 'v' || array_position(t, away_team_id), ',' order by bracket_slot)
-        from public.matches where season_id = v_season and bracket_slot is not null and status <> 'cancelled') <> 'WQF1=1v8,WQF2=4v5,WQF3=2v7,WQF4=3v6' then
+        from public.matches where season_id = v_season and bracket_slot is not null and status <> 'cancelled') <> 'QF1=1v8,QF2=4v5,QF3=2v7,QF4=3v6' then
     raise exception 'FAIL: quarterfinal pairings';
   end if;
-  if exists (select 1 from public.matches where season_id = v_season and bracket_slot = 'WQF1'
-              and (best_of <> 3 or not time_tbd or play_by <> (v_dl ->> 'WQF')::timestamptz or stage <> 'playoff')) then
-    raise exception 'FAIL: quarterfinal deadline / best-of';
+  if exists (select 1 from public.matches where season_id = v_season and bracket_slot like 'QF%'
+              and (best_of <> 3 or time_tbd or play_by is not null or scheduled_at <> (v_dl ->> 'start')::timestamptz
+                   or playoff_round <> 1 or stage <> 'playoff')) then
+    raise exception 'FAIL: quarterfinal time / best-of';
   end if;
-  v_checks := v_checks + 3;
+  if (select format from public.playoff_brackets where season_id = v_season) <> 'single_elim_8' then
+    raise exception 'FAIL: bracket format';
+  end if;
+  v_checks := v_checks + 5;
 
-  -- 2. Home teams win every quarterfinal: winners' semis and losers' round 1 appear.
+  -- 2. No emergency subs and no reschedule requests in the playoffs.
+  select * into x from public.matches where season_id = v_season and bracket_slot = 'QF1';
+  if public.esub_block_reason(x.id) not like '%playoffs%' then raise exception 'FAIL: playoff esub reason'; end if;
+  begin
+    insert into public.reschedule_requests (match_id, requested_by_team_id, requested_by, proposed_at)
+    values (x.id, x.home_team_id, u[1], x.scheduled_at + interval '1 hour');
+    raise exception 'FAIL: a playoff reschedule was accepted';
+  exception when others then
+    if sqlerrm like 'FAIL%' then raise; end if;
+    if sqlerrm not like '%can''t be rescheduled%' then raise exception 'FAIL: reschedule message: %', sqlerrm; end if;
+  end;
+  v_checks := v_checks + 2;
+
+  -- 3. Home teams win every quarterfinal: the semifinals appear, 1v4 and 2v3, straight away.
   perform set_config('hal.internal', 'on', true);
   update public.matches set status = 'confirmed', home_series = 2, away_series = 0, winner_team_id = home_team_id, confirmed_at = now()
-   where season_id = v_season and bracket_slot like 'WQF%';
+   where season_id = v_season and bracket_slot like 'QF%';
   if (select string_agg(bracket_slot || '=' || array_position(t, home_team_id) || 'v' || array_position(t, away_team_id), ',' order by bracket_slot)
-        from public.matches where season_id = v_season and bracket_slot in ('WSF1', 'WSF2', 'LR1A', 'LR1B') and status <> 'cancelled')
-     <> 'LR1A=5v8,LR1B=6v7,WSF1=1v4,WSF2=2v3' then
-    raise exception 'FAIL: round 2 pairings %', (select string_agg(bracket_slot, ',') from public.matches where season_id = v_season and bracket_slot is not null);
+        from public.matches where season_id = v_season and bracket_slot like 'SF%' and status <> 'cancelled')
+     <> 'SF1=1v4,SF2=2v3' then
+    raise exception 'FAIL: semifinal pairings %', (select string_agg(bracket_slot, ',') from public.matches where season_id = v_season and bracket_slot is not null);
   end if;
-  v_checks := v_checks + 1;
+  if exists (select 1 from public.matches where season_id = v_season and bracket_slot like 'SF%'
+              and (time_tbd or play_by is not null or scheduled_at < (v_dl ->> 'start')::timestamptz or playoff_round <> 2)) then
+    raise exception 'FAIL: semifinal time';
+  end if;
+  v_checks := v_checks + 2;
 
-  -- 3. A quarterfinal result changes before the next match starts: the next matches re-pair.
-  update public.matches set winner_team_id = away_team_id, home_series = 0, away_series = 2 where season_id = v_season and bracket_slot = 'WQF1';
+  -- 4. A quarterfinal result changes before the semifinal starts: it re-pairs (8 is the worse seed, so away).
+  update public.matches set winner_team_id = away_team_id, home_series = 0, away_series = 2 where season_id = v_season and bracket_slot = 'QF1';
   if (select array_position(t, home_team_id) || 'v' || array_position(t, away_team_id) from public.matches
-       where season_id = v_season and bracket_slot = 'WSF1' and status <> 'cancelled') <> '4v8'
-     or (select array_position(t, home_team_id) || 'v' || array_position(t, away_team_id) from public.matches
-          where season_id = v_season and bracket_slot = 'LR1A' and status <> 'cancelled') <> '1v5' then
+       where season_id = v_season and bracket_slot = 'SF1' and status <> 'cancelled') <> '4v8' then
     raise exception 'FAIL: re-pairing after a changed result';
   end if;
-  update public.matches set winner_team_id = home_team_id, home_series = 2, away_series = 0 where season_id = v_season and bracket_slot = 'WQF1';
+  update public.matches set winner_team_id = home_team_id, home_series = 2, away_series = 0 where season_id = v_season and bracket_slot = 'QF1';
   v_checks := v_checks + 1;
 
-  -- 4. Home teams keep winning through both brackets.
-  update public.matches set status = 'confirmed', home_series = 2, away_series = 0, winner_team_id = home_team_id, confirmed_at = now()
-   where season_id = v_season and bracket_slot in ('WSF1', 'WSF2', 'LR1A', 'LR1B');
-  update public.matches set status = 'confirmed', home_series = 2, away_series = 0, winner_team_id = home_team_id, confirmed_at = now()
-   where season_id = v_season and bracket_slot in ('LR2A', 'LR2B');
-  update public.matches set status = 'confirmed', home_series = 2, away_series = 0, winner_team_id = home_team_id, confirmed_at = now()
-   where season_id = v_season and bracket_slot in ('WF', 'LR3');
-  update public.matches set status = 'confirmed', home_series = 2, away_series = 0, winner_team_id = home_team_id, confirmed_at = now()
-   where season_id = v_season and bracket_slot = 'LF';
-  -- LR2A = WSF2 loser (3) v LR1A winner (5); LR2B = WSF1 loser (4) v LR1B winner (6);
-  -- WF 1v2; LR3 3v4; LF = WF loser (2) v LR3 winner (3); GF = 1 v 2.
-  if (select string_agg(bracket_slot || '=' || array_position(t, home_team_id) || 'v' || array_position(t, away_team_id), ',' order by bracket_slot)
-        from public.matches where season_id = v_season and bracket_slot in ('LR2A', 'LR2B', 'WF', 'LR3', 'LF', 'GF') and status <> 'cancelled')
-     <> 'GF=1v2,LF=2v3,LR2A=3v5,LR2B=4v6,LR3=3v4,WF=1v2' then
-    raise exception 'FAIL: later rounds %', (select string_agg(bracket_slot || '=' || array_position(t, home_team_id) || 'v' || array_position(t, away_team_id), ',' order by bracket_slot)
+  -- 5. Semifinals are best of 5. The away teams win both: the final is 3 (better seed, home) v 4, best of 7.
+  if exists (select 1 from public.matches where season_id = v_season and bracket_slot like 'SF%' and status <> 'cancelled' and best_of <> 5) then
+    raise exception 'FAIL: semifinals are not best of 5';
+  end if;
+  update public.matches set status = 'confirmed', home_series = 0, away_series = 2, winner_team_id = away_team_id, confirmed_at = now()
+   where season_id = v_season and bracket_slot like 'SF%';
+  select * into x from public.matches where season_id = v_season and bracket_slot = 'F' and status <> 'cancelled';
+  if x.id is null or array_position(t, x.home_team_id) <> 3 or array_position(t, x.away_team_id) <> 4
+     or x.best_of <> 7 or x.playoff_round <> 3 or x.time_tbd then
+    raise exception 'FAIL: final %', (select string_agg(bracket_slot || '=' || array_position(t, home_team_id) || 'v' || array_position(t, away_team_id), ',' order by bracket_slot)
         from public.matches where season_id = v_season and bracket_slot is not null and status <> 'cancelled');
   end if;
-  select * into x from public.matches where season_id = v_season and bracket_slot = 'GF' and status <> 'cancelled';
-  if x.best_of <> 5 or x.play_by <> (v_dl ->> 'GF')::timestamptz then raise exception 'FAIL: grand final is not a best-of-5'; end if;
-  v_checks := v_checks + 2;
+  if (select count(*) from public.matches where season_id = v_season and bracket_slot is not null and status <> 'cancelled') <> 7 then
+    raise exception 'FAIL: expected 7 bracket matches';
+  end if;
+  if public.season_champion(v_season) is not null then raise exception 'FAIL: champion before the final'; end if;
+  v_checks := v_checks + 4;
   perform set_config('hal.internal', '', true);
 
-  -- 5. The grand final as a best-of-5: 2 maps is too short; 3-1 confirms; no reset for the winners-bracket team.
-  for i in 1 .. 4 loop
-    v_mode := coalesce(public.series_mode_for(i), (select id from public.game_modes where active order by name limit 1));
+  -- Mode orders: quarterfinals HP, S&D, Hijack; semifinals and final follow the CDL order.
+  if (select public.match_mode_slots(id) from public.matches where season_id = v_season and bracket_slot = 'QF1') <> '{1,3,2}'
+     or (select public.match_mode_slots(id) from public.matches where season_id = v_season and bracket_slot = 'SF1' and status <> 'cancelled') <> '{1,3,2,1,3}'
+     or public.match_mode_slots(x.id) <> '{1,3,2,1,3,2,3}' then
+    raise exception 'FAIL: playoff mode orders';
+  end if;
+  v_checks := v_checks + 1;
+
+  -- 6. The final as a best-of-7: 3 maps is too short; 4-1 confirms and names the champion.
+  for i in 1 .. 5 loop
+    v_mode := coalesce(public.match_mode_for(x.id, i), (select id from public.game_modes where active order by name limit 1));
     select map_id into v_map from public.map_modes where mode_id = v_mode limit 1;
     v_maps := v_maps || jsonb_build_object('mode_id', v_mode, 'map_id', v_map,
                                            'home_score', case when i = 3 then 100 else 250 end, 'away_score', case when i = 3 then 250 else 100 end);
   end loop;
   set local role authenticated;
   begin
-    perform public.admin_set_result(x.id, jsonb_build_array(v_maps -> 0, v_maps -> 1), 'Test');
-    raise exception 'FAIL: a 2-map grand final was accepted';
+    perform public.admin_set_result(x.id, jsonb_build_array(v_maps -> 0, v_maps -> 1, v_maps -> 2), 'Test');
+    raise exception 'FAIL: a 3-map final was accepted';
   exception when others then
     if sqlerrm like 'FAIL%' then raise; end if;
-    if sqlerrm not like 'A series is 3 to 5 maps%' then raise exception 'FAIL: Bo5 length message: %', sqlerrm; end if;
+    if sqlerrm not like 'A series is 4 to 7 maps%' then raise exception 'FAIL: Bo7 length message: %', sqlerrm; end if;
+  end;
+  -- Map 2 of a playoff series is S&D: Hijack there is refused.
+  begin
+    perform public.admin_set_result(x.id, jsonb_set(v_maps, '{1,mode_id}', to_jsonb((select id from public.game_modes where series_slot = 2))), 'Test');
+    raise exception 'FAIL: wrong mode on map 2 was accepted';
+  exception when others then
+    if sqlerrm like 'FAIL%' then raise; end if;
+    if sqlerrm not like 'Map 2 is always%' then raise exception 'FAIL: mode order message: %', sqlerrm; end if;
   end;
   perform public.admin_set_result(x.id, v_maps, 'Test');
   reset role;
-  if not exists (select 1 from public.matches where id = x.id and status = 'confirmed' and home_series = 3 and away_series = 1 and winner_team_id = x.home_team_id)
-     or exists (select 1 from public.matches where season_id = v_season and bracket_slot = 'GF2' and status <> 'cancelled') then
-    raise exception 'FAIL: Bo5 grand final result or unexpected reset';
+  if not exists (select 1 from public.matches where id = x.id and status = 'confirmed' and home_series = 4 and away_series = 1 and winner_team_id = x.home_team_id) then
+    raise exception 'FAIL: Bo7 final result';
   end if;
-  v_checks := v_checks + 2;
+  if public.season_champion(v_season) is distinct from x.home_team_id then raise exception 'FAIL: champion is not the final winner'; end if;
+  v_checks := v_checks + 3;
 
-  -- 6. The losers-bracket team wins the grand final: a best-of-5 reset appears; overturned, it's canceled.
+  -- 7. A best-of-7 forfeit counts 4-0.
   perform set_config('hal.internal', 'on', true);
-  update public.matches set winner_team_id = away_team_id, home_series = 1, away_series = 3 where id = x.id;
-  if not exists (select 1 from public.matches where season_id = v_season and bracket_slot = 'GF2' and status = 'scheduled' and best_of = 5
-                  and home_team_id = x.home_team_id and away_team_id = x.away_team_id) then
-    raise exception 'FAIL: no bracket reset';
-  end if;
-  update public.matches set winner_team_id = home_team_id, home_series = 3, away_series = 1 where id = x.id;
-  if exists (select 1 from public.matches where season_id = v_season and bracket_slot = 'GF2' and status <> 'cancelled') then
-    raise exception 'FAIL: the reset stayed after the result was overturned';
-  end if;
-  perform set_config('hal.internal', '', true);
-  v_checks := v_checks + 2;
-
-  -- 7. A best-of-5 forfeit counts 3-0.
   update public.matches set status = 'forfeit', forfeit_team_id = away_team_id, winner_team_id = home_team_id, home_series = null, away_series = null
    where id = x.id;
-  if (select maps_won from public.match_results_v where match_id = x.id and team_id = x.home_team_id) <> 3 then
-    raise exception 'FAIL: a Bo5 forfeit is not 3-0';
+  perform set_config('hal.internal', '', true);
+  if (select maps_won from public.match_results_v where match_id = x.id and team_id = x.home_team_id) <> 4 then
+    raise exception 'FAIL: a Bo7 forfeit is not 4-0';
   end if;
   v_checks := v_checks + 1;
 
@@ -174,7 +200,16 @@ begin
   reset role;
   v_checks := v_checks + 1;
 
-  -- 9. Standings rank by series win %: 1-0 (100%) is above 2-1 (66.7%) despite fewer wins.
+  -- 9. Once rosters lock, regular-season matches take no emergency subs either.
+  insert into public.matches (season_id, week, stage, home_team_id, away_team_id, default_at, scheduled_at)
+  values (v_season, 1, 'regular', t[5], t[6], now() + interval '2 days', now() + interval '2 days') returning * into x;
+  update public.seasons set roster_lock_at = now() + interval '1 day' where id = v_season;
+  if public.esub_block_reason(x.id) is not null then raise exception 'FAIL: esub blocked before the lock'; end if;
+  update public.seasons set roster_lock_at = now() - interval '1 minute' where id = v_season;
+  if public.esub_block_reason(x.id) not like 'Rosters are locked%' then raise exception 'FAIL: esub allowed after the lock'; end if;
+  v_checks := v_checks + 2;
+
+  -- 10. Standings rank by series win %: 1-0 (100%) is above 2-1 (66.7%) despite fewer wins.
   insert into public.matches (season_id, week, stage, home_team_id, away_team_id, default_at, scheduled_at, status, home_series, away_series, winner_team_id)
   values (v_season, 1, 'regular', t[7], t[8], now(), now(), 'confirmed', 2, 0, t[7]),
          (v_season, 1, 'regular', t[6], t[5], now(), now(), 'confirmed', 2, 0, t[6]),

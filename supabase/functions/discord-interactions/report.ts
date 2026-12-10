@@ -44,20 +44,23 @@ export const reportAutocomplete: Handler = {
 }
 
 type Named = { id: string; name: string }
-/** Map numbers 1..bestOf (3, or 5 for the grand final; a Discord modal holds at most 5 inputs). */
+/** Map numbers 1..bestOf (3, or 5 for a playoff semifinal; a Discord modal holds at most 5 inputs, so a best-of-7 is reported on the site). */
 const mapNumbers = (bestOf: number) => Array.from({ length: Math.min(bestOf, 5) }, (_, i) => i + 1)
-const MAP_NUMBERS = mapNumbers(SERIES_MAX_MAPS)
 
-/** matches.best_of for a match (3 unless it's the best-of-5 grand final). */
+/** matches.best_of for a match (3; 5 for a playoff semifinal, 7 for the final). */
 async function loadBestOf(db: ReturnType<typeof adminClient>, matchId: string): Promise<number> {
   const { data } = await db.from('matches').select('best_of').eq('id', matchId).maybeSingle()
   return data?.best_of ?? SERIES_MAX_MAPS
 }
 
-/** The fixed mode for each map number (game_modes.series_slot), index 0 = map 1. */
-async function loadSlots(db: ReturnType<typeof adminClient>): Promise<(Named | null)[]> {
-  const { data } = await db.from('game_modes').select('id, name, series_slot').eq('active', true).not('series_slot', 'is', null)
-  return MAP_NUMBERS.map((n) => (data ?? []).find((m) => m.series_slot === n) ?? null)
+/** The fixed mode for each map number of this match (public.match_mode_slots: playoff rounds have their own order), index 0 = map 1. */
+async function loadSlots(db: ReturnType<typeof adminClient>, matchId: string): Promise<(Named | null)[]> {
+  const [{ data }, { data: order }] = await Promise.all([
+    db.from('game_modes').select('id, name, series_slot').eq('active', true).not('series_slot', 'is', null),
+    db.rpc('match_mode_slots', { p_match_id: matchId }),
+  ])
+  const slots: (number | null)[] = order ?? Array.from({ length: SERIES_MAX_MAPS }, (_, i) => i + 1)
+  return slots.map((n) => (n === null ? null : ((data ?? []).find((m) => m.series_slot === n) ?? null)))
 }
 
 function modal(match: Reportable, prefill: string[], slots: (Named | null)[], bestOf: number) {
@@ -97,6 +100,11 @@ export const reportCommand: Handler = {
       return ephemeral('Pick one of your matches from the list. You can report once the match has started, as captain or co-captain, until it is confirmed.', 'error')
     }
 
+    // A best-of-7 needs 7 lines; a Discord form holds 5.
+    if ((await loadBestOf(adminClient(), matchId)) > 5) {
+      return ephemeral(`A best-of-7 is reported on the site: ${Deno.env.get('SITE_URL') ?? ''}/report/${matchId}`, 'error')
+    }
+
     // Screenshots arrive with the command; keep them until the modal comes back.
     const resolved = interaction.data?.resolved?.attachments ?? {}
     const shots = options
@@ -117,7 +125,7 @@ export const reportCommand: Handler = {
 
     // Prefill from this team's earlier report for this match, if any.
     const { data: draft } = await db.from('report_submissions').select('maps').eq('match_id', matchId).eq('team_id', match.team_id).maybeSingle()
-    const [slots, bestOf] = await Promise.all([loadSlots(db), loadBestOf(db, matchId)])
+    const [slots, bestOf] = await Promise.all([loadSlots(db, matchId), loadBestOf(db, matchId)])
     let prefill: string[] = []
     if (draft && Array.isArray(draft.maps) && draft.maps.length) {
       const [{ data: modes }, { data: maps }] = await Promise.all([db.from('game_modes').select('id, name'), db.from('maps').select('id, name')])
@@ -158,7 +166,7 @@ export const reportModal: Handler = {
           db.from('game_modes').select('id, name').eq('active', true),
           db.from('maps').select('id, name').eq('active', true),
           db.from('map_modes').select('map_id, mode_id'),
-          loadSlots(db),
+          loadSlots(db, matchId),
           loadBestOf(db, matchId),
         ])
         const parsed = parseReportLines(lines, {

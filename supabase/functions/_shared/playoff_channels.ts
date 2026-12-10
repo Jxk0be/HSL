@@ -1,0 +1,117 @@
+/**
+ * Playoff channels (owner, Dec 10, 2026). Pure builders and timing rules, tested in
+ * playoff_channels_test.ts; the I/O is in matchday_flow.ts.
+ *  - One matchup channel per playoff match, opened as soon as the match exists (both teams known:
+ *    the quarterfinals when the bracket is made, later rounds the moment the round before ends),
+ *    in the "Playoffs" category. It is archived like any match channel once the match is settled
+ *    (a team advanced, or an overturned result canceled it).
+ *  - One #playoff-general channel per season for all 8 playoff teams, HSL Staff and HSL Caster,
+ *    opened when the bracket exists and deleted by the season cleanup.
+ */
+import type { MessagePayload } from './discord.ts'
+import { halEmbed } from './embeds.ts'
+import { discordTime } from './match_messages.ts'
+import { boldText } from '../discord-sync/plan.ts'
+import { OPEN_UNTIL, PLAYOFF_CATEGORY } from './matchday_messages.ts'
+
+export { PLAYOFF_CATEGORY }
+export const GENERAL_CHANNEL_NAME = 'playoff-general'
+/** discord_boards family for the general channel: `playoffgen:<season>`. */
+export const GENERAL_FAMILY = 'playoffgen'
+export const generalKey = (seasonId: string) => `${GENERAL_FAMILY}:${seasonId}`
+
+export interface PlayoffTeam {
+  id: string
+  name: string
+  tag: string
+}
+
+/** Open from the moment the match exists until it's long over (the bot was down). */
+export function shouldOpenPlayoff(scheduledAt: string, now: number): boolean {
+  return now < new Date(scheduledAt).getTime() + OPEN_UNTIL
+}
+
+const SLOT_TITLES: Record<string, string> = { F: 'Final' }
+/** "Quarterfinal 1", "Semifinal 2", "Final" (old slot names pass through). */
+export function slotTitle(slot: string | null, round: number | null): string {
+  if (!slot) return `Playoffs round ${round ?? 1}`
+  if (SLOT_TITLES[slot]) return SLOT_TITLES[slot]!
+  const m = slot.match(/^(QF|SF)(\d)$/)
+  if (m) return `${m[1] === 'QF' ? 'Quarterfinal' : 'Semifinal'} ${m[2]}`
+  return slot
+}
+
+const slug = (s: string) =>
+  s
+    .normalize('NFKD')
+    .replace(/[^A-Za-z0-9]+/g, '')
+    .slice(0, 12)
+
+/** "QF1-𝗘𝗩𝗔𝗣-vs-𝗗𝗘𝗦", "F-𝗦𝗡𝗧-vs-𝗚𝗕" (bold keeps the tags' capitals). */
+export function playoffChannelName(slot: string | null, round: number | null, home: PlayoffTeam, away: PlayoffTeam): string {
+  const tag = (t: PlayoffTeam) => boldText(slug(t.tag) || 'team')
+  return `${slot ?? `P${round ?? 1}`}-${tag(home)}-vs-${tag(away)}`
+}
+
+/** "Hardpoint → Search & Destroy → Hijack"; empty when no map has a fixed mode. */
+export const modeOrderText = (modes: (string | null)[]) => modes.map((m) => m ?? 'Any mode').join(' → ')
+
+export function playoffIntro(
+  m: { id: string; slot: string | null; round: number | null; bestOf: number; scheduledAt: string; home: PlayoffTeam; away: PlayoffTeam; modes: (string | null)[] },
+  siteUrl: string,
+  now: number,
+): MessagePayload {
+  const title = slotTitle(m.slot, m.round)
+  const when =
+    new Date(m.scheduledAt).getTime() > now
+      ? `Starts ${discordTime(m.scheduledAt)}.`
+      : 'You play now: straight after the round before. Staff will call the match.'
+  const order = m.modes.some(Boolean) ? `\nMode order: ${modeOrderText(m.modes)}.` : ''
+  return {
+    allowed_mentions: { parse: [] },
+    embeds: [
+      halEmbed({
+        title: `${title}: ${m.home.name} vs ${m.away.name}`,
+        url: `${siteUrl}/matches/${m.id}`,
+        description:
+          `Best of ${m.bestOf}. ${m.home.name} is the higher seed: home, and picks the first map.${order}\n${when}\n\n` +
+          'Use this channel for lobbies, invites and anything both teams need before and during the series. Lose and you are out; the winner moves on and this channel is archived once the result is in.\n\n' +
+          `• Staff score each match on the [bracket](${siteUrl}/playoffs) as it ends.\n` +
+          '• Problem with the other team? Tell staff here, or captains use `/dispute`.',
+      }),
+    ],
+  }
+}
+
+/** Changes whenever the 8 teams' roles change (new seeds, a role made again), so access is redone. */
+export const generalAccessHash = (roleIds: string[]) => [...roleIds].sort().join(',')
+
+export function generalIntro(
+  o: { seasonName: string; seeds: PlayoffTeam[]; start: string | null; startBy: string | null },
+  siteUrl: string,
+): MessagePayload {
+  const seed = (n: number) => {
+    const t = o.seeds[n - 1]
+    return t ? `${n}. ${t.name} [${t.tag}]` : `${n}. ?`
+  }
+  const pairs: [number, number][] = [[1, 8], [4, 5], [2, 7], [3, 6]]
+  const pairLine = ([a, b]: [number, number]) => `${o.seeds[a - 1]?.tag ?? a} v ${o.seeds[b - 1]?.tag ?? b}`
+  const night = o.start
+    ? `Round 1 starts ${discordTime(o.start)}${o.startBy ? ` and must start by ${discordTime(o.startBy)}` : ''}.`
+    : 'The playoff night is on the bracket.'
+  return {
+    allowed_mentions: { parse: [] },
+    embeds: [
+      halEmbed({
+        title: `${o.seasonName} playoffs`,
+        url: `${siteUrl}/playoffs`,
+        description:
+          `Welcome to the playoffs. This channel is for all 8 teams and staff: questions, announcements and anything for the whole night.\n\n` +
+          `**Seeds**\n${Array.from({ length: 8 }, (_, i) => seed(i + 1)).join('\n')}\n\n` +
+          `**Quarterfinals:** ${pairs.map(pairLine).join(', ')}\n${night}\n\n` +
+          'Each series gets its own matchup channel when both teams are known; later rounds are played straight after the round before. Quarterfinals are best of 3, semifinals best of 5 and the final best of 7.\n\n' +
+          `[Live bracket](${siteUrl}/playoffs)`,
+      }),
+    ],
+  }
+}
