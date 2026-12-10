@@ -216,10 +216,32 @@ export async function refreshQueueBoard(db: SupabaseClient, channels: ChannelSet
   await bumpQueueBoard(db, channels.eights)
 }
 
-/** Redraws the match post (report counts, result). */
-export async function refreshMatchPost(db: SupabaseClient, matchId: string): Promise<EightsMatch | null> {
-  const m = await loadEightsMatch(db, matchId)
-  if (m?.channelId && m.messageId) await editMessage(m.channelId, m.messageId, matchPost(m))
+/** What a drawn post depends on that changes after it's live: status, winner and how many reported. */
+async function matchStamp(db: SupabaseClient, matchId: string): Promise<string | null> {
+  const [m, r] = await Promise.all([
+    db.from('eights_matches').select('status, winner').eq('id', matchId).maybeSingle(),
+    db.from('eights_reports').select('user_id', { count: 'exact', head: true }).eq('match_id', matchId),
+  ])
+  if (m.error || r.error || !m.data) return null
+  return `${m.data.status}|${m.data.winner ?? ''}|${r.count ?? 0}`
+}
+
+/**
+ * Redraws the match post (report counts, result). Several presses can redraw at once, and a redraw
+ * that read the match just before the deciding report could land last and leave a settled match
+ * looking live (8s match #13, Dec 8, 2026). So after editing, check the match again and draw it
+ * again if it changed meanwhile (up to 3 times): whichever redraw finishes last is then current.
+ */
+export async function refreshMatchPost(db: SupabaseClient, matchId: string): Promise<LoadedMatch | null> {
+  let m: LoadedMatch | null = null
+  for (let i = 0; i < 3; i++) {
+    const before = await matchStamp(db, matchId)
+    m = await loadEightsMatch(db, matchId)
+    if (!m?.channelId || !m.messageId) return m
+    await editMessage(m.channelId, m.messageId, matchPost(m))
+    const after = await matchStamp(db, matchId)
+    if (before !== null && before === after) return m
+  }
   return m
 }
 
