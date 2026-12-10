@@ -112,10 +112,14 @@ const statSlots = computed(() => {
           <div class="min-w-0 flex-1">
             <p class="eyebrow-line text-muted">Player</p>
             <h1 id="player-name" class="mt-1 truncate font-heading text-4xl sm:text-5xl">{{ player.name }}</h1>
-            <p class="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
+            <!-- The name is the Discord name when signed in; then the Activision ID gets its own line. -->
+            <p v-if="player.discordUsername" class="mt-2 flex flex-wrap items-baseline gap-x-2 text-sm">
+              <span class="eyebrow text-faint">Activision ID</span>
+              <span class="tnum break-all text-text">{{ player.activisionId }}</span>
+            </p>
+            <p class="mt-3 flex flex-wrap items-center gap-2 text-sm">
               <PlatformBadge :platform="player.platform" />
               <RankBadge :rank="rank?.rank" :exception-at="rank?.exceptionAt" />
-              <span v-if="player.discordUsername">{{ player.activisionId }}</span>
               <UiBadge v-if="mainRole" variant="outline">{{ mainRole }}</UiBadge>
               <UiBadge v-if="player.banned" variant="loss">Banned</UiBadge>
               <UiBadge v-else-if="player.isFreeAgent" variant="win">Free agent</UiBadge>
