@@ -131,7 +131,8 @@ async function submitForfeit(side: ForfeitSide, reason: string) {
           title="No matches yet"
           description="Generate the schedule on Season & schedule; regular-season and playoff matches show up here."
         />
-        <template v-else>
+        <!-- UiLoadGate wraps its slot in one element, so space the desk's parts here. -->
+        <div v-else class="flex flex-col gap-6">
           <p class="text-sm text-muted" aria-live="polite">
             <strong class="tnum text-text">{{ counts.needs }}</strong> {{ counts.needs === 1 ? 'match needs' : 'matches need' }} a time<template v-if="counts.late">,
               <strong class="tnum text-loss">{{ counts.late }}</strong> past the deadline</template>.
@@ -156,7 +157,7 @@ async function submitForfeit(side: ForfeitSide, reason: string) {
               </li>
             </ul>
           </UiTabs>
-        </template>
+        </div>
       </UiLoadGate>
     </div>
 

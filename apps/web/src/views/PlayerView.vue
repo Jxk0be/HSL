@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import CardBackdrop from '@/components/cards/CardBackdrop.vue'
 import { resolveCallingCard } from '@/composables/useCallingCards'
-import { computed, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { Check, Copy } from 'lucide-vue-next'
+import { useToast } from '@/composables/useToast'
 import { useRoute } from 'vue-router'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
@@ -20,6 +22,22 @@ import { usePlayerBreakdown, usePlayerStats } from '@/composables/useStats'
 import { site } from '@/config/site'
 import { bestBy, formatKd, percent, type NamedLine } from '@/lib/playerStats'
 import { profileColorVar, SOCIALS } from '@/lib/profileExtras'
+import { copyText } from '@/lib/clipboard'
+
+const toast = useToast()
+const copied = ref(false)
+let copiedTimer: ReturnType<typeof setTimeout> | undefined
+/** Click the Activision ID to copy it (for adding the player in game). */
+async function copyActivisionId(id: string) {
+  if (!(await copyText(id))) {
+    toast.error(`Couldn't copy. Select it by hand: ${id}`)
+    return
+  }
+  toast.success(`Copied ${id}`)
+  copied.value = true
+  clearTimeout(copiedTimer)
+  copiedTimer = setTimeout(() => (copied.value = false), 2000)
+}
 
 const route = useRoute()
 const id = computed(() => (typeof route.params.id === 'string' ? route.params.id : null))
@@ -113,9 +131,19 @@ const statSlots = computed(() => {
             <p class="eyebrow-line text-muted">Player</p>
             <h1 id="player-name" class="mt-1 truncate font-heading text-4xl sm:text-5xl">{{ player.name }}</h1>
             <!-- The name is the Discord name when signed in; then the Activision ID gets its own line. -->
-            <p v-if="player.discordUsername" class="mt-2 flex flex-wrap items-baseline gap-x-2 text-sm">
+            <p v-if="player.discordUsername && player.activisionId" class="mt-2 flex flex-wrap items-baseline gap-x-2 text-sm">
               <span class="eyebrow text-faint">Activision ID</span>
-              <span class="tnum break-all text-text">{{ player.activisionId }}</span>
+              <button
+                type="button"
+                class="group inline-flex min-w-0 items-center gap-1.5 text-left text-text hover:text-accent focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+                :title="copied ? 'Copied' : 'Copy Activision ID'"
+                @click="copyActivisionId(player.activisionId)"
+              >
+                <span class="tnum break-all">{{ player.activisionId }}</span>
+                <Check v-if="copied" class="size-3.5 shrink-0 text-win" aria-hidden="true" />
+                <Copy v-else class="size-3.5 shrink-0 text-faint group-hover:text-accent" aria-hidden="true" />
+                <span class="sr-only">{{ copied ? '(copied)' : '(copy)' }}</span>
+              </button>
             </p>
             <p class="mt-3 flex flex-wrap items-center gap-2 text-sm">
               <PlatformBadge :platform="player.platform" />
