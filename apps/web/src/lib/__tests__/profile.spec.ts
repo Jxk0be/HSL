@@ -3,6 +3,9 @@ import {
   hasFinishedSetup,
   isProfileComplete,
   rankStatus,
+  rankLabel,
+  RANK_OPTIONS,
+  needsCrimsonTier,
   normalizeActivisionId,
   profileErrorMessage,
   validateActivisionId,
@@ -71,6 +74,41 @@ describe('rankStatus', () => {
     ['top250', '2026-01-02T00:00:00Z', 'too_high'],
   ] as const)('%s (exception %s) is %s', (rank, at, status) => {
     expect(rankStatus(rank, at)).toBe(status)
+  })
+})
+
+describe('Crimson tiers', () => {
+  const base = {
+    activision_id: 'Kairo#1234567',
+    platform: 'playstation' as const,
+    cod_rank: 'crimson' as const,
+    rank_exception_at: null,
+  }
+
+  it('offers Crimson 1–3 but not the old single Crimson', () => {
+    const values = RANK_OPTIONS.map((o) => o.value)
+    expect(values).toContain('crimson_1')
+    expect(values).toContain('crimson_3')
+    expect(values).not.toContain('crimson')
+    expect(values.indexOf('diamond')).toBeLessThan(values.indexOf('crimson_1'))
+    expect(values.indexOf('crimson_3')).toBeLessThan(values.indexOf('iridescent'))
+  })
+
+  it('labels every rank, the old Crimson included', () => {
+    expect(rankLabel('crimson_2')).toBe('Crimson 2')
+    expect(rankLabel('crimson')).toBe('Crimson')
+    expect(rankLabel(null)).toBe('No rank')
+  })
+
+  it('lets the old Crimson play until the season requires tiers', () => {
+    expect(needsCrimsonTier('crimson')).toBe(true)
+    expect(needsCrimsonTier('crimson_1')).toBe(false)
+    expect(isProfileComplete(base)).toBe(true)
+    expect(isProfileComplete(base, true)).toBe(false)
+    expect(rankStatus('crimson', null, true)).toBe('needs_tier')
+    for (const r of ['crimson_1', 'crimson_2', 'crimson_3'] as const) {
+      expect(isProfileComplete({ ...base, cod_rank: r }, true)).toBe(true)
+    }
   })
 })
 

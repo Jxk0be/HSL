@@ -33,6 +33,7 @@ import CasterStatSide from '@/components/caster/CasterStatSide.vue'
 import DeskMatchCard from '@/components/admin/scheduling/DeskMatchCard.vue'
 import ForfeitDrawer from '@/components/admin/scheduling/ForfeitDrawer.vue'
 import DeskTimeModal from '@/components/admin/scheduling/DeskTimeModal.vue'
+import CrimsonTierModal from '@/components/profile/CrimsonTierModal.vue'
 import type { DeskRow } from '@/lib/schedulingDesk'
 import type { StatPlayerOption } from '@/composables/useCaster'
 import type { StatLine } from '@/lib/casterStats'
@@ -190,6 +191,7 @@ const sgDesk: DeskRow[] = [
 ]
 const sgDeskOpen = ref(false)
 const sgTimeOpen = ref(false)
+const sgTierOpen = ref(false)
 const sgDeskSubmit = async () => ({ ok: false, message: 'Sample only: nothing is saved.' })
 const sgTeamCard: TeamSummary = {
   id: 't1', name: 'Seraphs', tag: 'SRPH', logoUrl: null, bannerUrl: null, status: 'approved', division: 'Premier', divisionId: 'd1', rosterSize: 6,
@@ -494,6 +496,10 @@ const sgTeamCard: TeamSummary = {
           <DeskMatchCard v-for="d in sgDesk" :key="d.id" :match="d" @forfeit="sgDeskOpen = true" @set-time="sgTimeOpen = true" @extend="sgTimeOpen = true" />
           <ForfeitDrawer v-model="sgDeskOpen" :match="sgDesk[0] ?? null" :submit="sgDeskSubmit" />
           <DeskTimeModal v-model="sgTimeOpen" :match="sgDesk[0] ?? null" mode="time" :submit="sgDeskSubmit" />
+        </div>
+        <div class="mt-6">
+          <UiButton variant="secondary" @click="sgTierOpen = true">Crimson tier prompt</UiButton>
+          <CrimsonTierModal v-model="sgTierOpen" />
         </div>
         <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <CallingCard v-for="c in callingCards" :key="c.id" :card="c.id" name="Kairo" tag="SRPH" :label="c.name" />

@@ -89,7 +89,7 @@ export function flagMessage(f: IntegrityFlag, siteUrl: string, roleId: string | 
   const contact = [
     p.discord_id ? `<@${p.discord_id}>${p.discord_username ? ` (${escapeMarkdown(p.discord_username)})` : ''}` : p.discord_username ? escapeMarkdown(p.discord_username) : 'No Discord account linked',
     `Activision ID: ${p.activision_id ? escapeMarkdown(p.activision_id) : 'not set'}`,
-    `Platform: ${p.platform ?? 'not set'} · Rank on profile: ${p.cod_rank ? p.cod_rank.replace(/^top250$/, 'Top 250').replace(/^\w/, (c) => c.toUpperCase()) : 'not set'}`,
+    `Platform: ${p.platform ?? 'not set'} · Rank on profile: ${rankText(p.cod_rank)}`,
   ].join('\n')
   const team = p.team ? `${escapeMarkdown(p.team.name)} [${escapeMarkdown(p.team.tag)}]${p.team.captain ? ' · captain' : ''}` : 'Not on a team'
   const stats = [
@@ -228,4 +228,11 @@ export async function runIntegrityFeed(
     await db.from('integrity_reviews').update({ discord_outcome_at: new Date().toISOString() }).eq('id', o.id)
   }
   return done
+}
+
+/** "crimson_2" → "Crimson 2", "top250" → "Top 250" (mirrors RANK_LABELS on the site). */
+export function rankText(rank: string | null): string {
+  if (!rank) return 'not set'
+  if (rank === 'top250') return 'Top 250'
+  return rank.replace(/_(\d)$/, ' $1').replace(/^\w/, (c) => c.toUpperCase())
 }

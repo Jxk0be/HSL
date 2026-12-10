@@ -1,5 +1,5 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1'
-import { directionLabel, flagMessage, integrityChannelOverwrites, outcomeMessage, type IntegrityFlag } from './integrity_feed.ts'
+import { directionLabel, flagMessage, integrityChannelOverwrites, outcomeMessage, rankText, type IntegrityFlag } from './integrity_feed.ts'
 
 const SITE = 'https://hsl.example'
 const flag: IntegrityFlag = {
@@ -65,4 +65,11 @@ Deno.test('the channel is private to the role, HSL Admin and the bot', () => {
   assertEquals(o.map((x) => x.id), ['g', 'i', 'a', 'b'])
   assert(o[0]!.deny)
   assertEquals(o[3]!.type, 1)
+})
+
+Deno.test('rankText names Crimson tiers and Top 250', () => {
+  assertEquals(rankText('crimson_2'), 'Crimson 2')
+  assertEquals(rankText('crimson'), 'Crimson')
+  assertEquals(rankText('top250'), 'Top 250')
+  assertEquals(rankText(null), 'not set')
 })

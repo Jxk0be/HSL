@@ -26,25 +26,48 @@ export function validateActivisionId(raw: string): string | null {
 
 export type CodRank = Database['public']['Enums']['cod_rank']
 
-/** Ranked-play ranks, lowest first. */
-export const RANK_OPTIONS: readonly { value: CodRank; label: string }[] = [
-  { value: 'bronze', label: 'Bronze' },
-  { value: 'silver', label: 'Silver' },
-  { value: 'gold', label: 'Gold' },
-  { value: 'platinum', label: 'Platinum' },
-  { value: 'diamond', label: 'Diamond' },
-  { value: 'crimson', label: 'Crimson' },
-  { value: 'iridescent', label: 'Iridescent' },
-  { value: 'top250', label: 'Top 250' },
-]
-export const rankLabel = (r: CodRank | null | undefined) => RANK_OPTIONS.find((o) => o.value === r)?.label ?? 'No rank'
+export const RANK_LABELS: Record<CodRank, string> = {
+  bronze: 'Bronze',
+  silver: 'Silver',
+  gold: 'Gold',
+  platinum: 'Platinum',
+  diamond: 'Diamond',
+  crimson: 'Crimson',
+  crimson_1: 'Crimson 1',
+  crimson_2: 'Crimson 2',
+  crimson_3: 'Crimson 3',
+  iridescent: 'Iridescent',
+  top250: 'Top 250',
+}
+
+/** The three Crimson tiers (Dec 10, 2026). */
+export const CRIMSON_TIERS = ['crimson_1', 'crimson_2', 'crimson_3'] as const satisfies readonly CodRank[]
+
+/**
+ * Ranks a player can pick, lowest first. The old single 'crimson' isn't one: players who have it
+ * keep it until they choose a tier (the database refuses picking it again).
+ */
+export const RANK_OPTIONS: readonly { value: CodRank; label: string }[] = (
+  ['bronze', 'silver', 'gold', 'platinum', 'diamond', ...CRIMSON_TIERS, 'iridescent', 'top250'] as const
+).map((value) => ({ value, label: RANK_LABELS[value] }))
+
+export const rankLabel = (r: CodRank | null | undefined) => (r ? RANK_LABELS[r] : 'No rank')
+
+/** Still on the old single Crimson: they need to choose Crimson 1, 2 or 3. */
+export const needsCrimsonTier = (r: CodRank | null | undefined) => r === 'crimson'
 
 /**
  * Rules 2.8–2.9: Gold to Crimson play; Iridescent needs an admin-approved exception; Bronze,
- * Silver and Top 250 can't play in the league (8s are open to everyone). Mirrors rank_block_reason().
+ * Silver and Top 250 can't play in the league (8s are open to everyone). The old 'crimson' plays
+ * until the active season requires Crimson tiers (`tierRequired`, from crimson_tier_required()).
+ * Mirrors rank_block_reason().
  */
-export type RankStatus = 'missing' | 'eligible' | 'needs_exception' | 'too_low' | 'too_high'
-export function rankStatus(rank: CodRank | null | undefined, exceptionAt: string | null | undefined): RankStatus {
+export type RankStatus = 'missing' | 'eligible' | 'needs_exception' | 'needs_tier' | 'too_low' | 'too_high'
+export function rankStatus(
+  rank: CodRank | null | undefined,
+  exceptionAt: string | null | undefined,
+  tierRequired = false,
+): RankStatus {
   switch (rank) {
     case null:
     case undefined:
@@ -56,6 +79,8 @@ export function rankStatus(rank: CodRank | null | undefined, exceptionAt: string
       return 'too_high'
     case 'iridescent':
       return exceptionAt ? 'eligible' : 'needs_exception'
+    case 'crimson':
+      return tierRequired ? 'needs_tier' : 'eligible'
     default:
       return 'eligible'
   }
@@ -64,6 +89,7 @@ export function rankStatus(rank: CodRank | null | undefined, exceptionAt: string
 export const RANK_STATUS_TEXT: Record<Exclude<RankStatus, 'eligible' | 'missing'>, string> = {
   needs_exception:
     'Iridescent players need an exception approved by an admin before they can join a team (rule 2.9). The admins have been told; you can still play 8s.',
+  needs_tier: 'Choose your Crimson tier (Crimson 1, 2 or 3) before you join a team or post as a free agent.',
   too_low: 'HSL is for Gold to Crimson players, so you can’t join a team this season (rule 2.8). 8s are open to everyone.',
   too_high: 'Top 250 players can’t play in HSL (rule 2.8). 8s are open to everyone.',
 }
@@ -82,8 +108,8 @@ export function hasFinishedSetup(p: OnboardingFields | null | undefined): boolea
 }
 
 /** Mirrors public.is_profile_complete(): set up and with a rank that can play in the league. */
-export function isProfileComplete(p: OnboardingFields | null | undefined): boolean {
-  return hasFinishedSetup(p) && rankStatus(p?.cod_rank, p?.rank_exception_at) === 'eligible'
+export function isProfileComplete(p: OnboardingFields | null | undefined, tierRequired = false): boolean {
+  return hasFinishedSetup(p) && rankStatus(p?.cod_rank, p?.rank_exception_at, tierRequired) === 'eligible'
 }
 
 /** Turn database errors from profile saves into messages for people. */

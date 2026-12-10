@@ -3924,6 +3924,7 @@ export type Database = {
           banner_url: string | null
           champion_team_id: string | null
           created_at: string
+          crimson_tiers_required: boolean
           ended_at: string | null
           ended_by: string | null
           id: string
@@ -3957,6 +3958,7 @@ export type Database = {
           banner_url?: string | null
           champion_team_id?: string | null
           created_at?: string
+          crimson_tiers_required?: boolean
           ended_at?: string | null
           ended_by?: string | null
           id?: string
@@ -3989,6 +3991,7 @@ export type Database = {
           banner_url?: string | null
           champion_team_id?: string | null
           created_at?: string
+          crimson_tiers_required?: boolean
           ended_at?: string | null
           ended_by?: string | null
           id?: string
@@ -5408,6 +5411,10 @@ export type Database = {
         Args: { p_matches: Json; p_replace?: boolean; p_season_id: string }
         Returns: number
       }
+      crimson_tier_required: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       deadline_outcome: {
         Args: {
           p_away_tried: boolean
@@ -6585,6 +6592,9 @@ export type Database = {
         | "platinum"
         | "diamond"
         | "crimson"
+        | "crimson_1"
+        | "crimson_2"
+        | "crimson_3"
         | "iridescent"
         | "top250"
       dispute_category:
@@ -6770,6 +6780,9 @@ export const Constants = {
         "platinum",
         "diamond",
         "crimson",
+        "crimson_1",
+        "crimson_2",
+        "crimson_3",
         "iridescent",
         "top250",
       ],

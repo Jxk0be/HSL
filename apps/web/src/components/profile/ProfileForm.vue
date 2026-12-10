@@ -9,6 +9,7 @@ import {
   PLATFORM_OPTIONS,
   RANK_OPTIONS,
   RANK_STATUS_TEXT,
+  needsCrimsonTier,
   rankStatus,
   validateActivisionId,
   type CodRank,
@@ -37,16 +38,24 @@ const touched = ref(false)
 function reset(p: MyProfile) {
   form.activisionId = p.activision_id ?? ''
   form.platform = p.platform ?? ''
-  form.rank = p.cod_rank ?? ''
+  // The old single Crimson isn't an option any more: the player picks Crimson 1, 2 or 3.
+  form.rank = needsCrimsonTier(p.cod_rank) ? '' : (p.cod_rank ?? '')
   form.freeAgent = p.is_free_agent
 }
 watch(() => props.profile, reset, { immediate: true })
+
+const legacyCrimson = computed(() => needsCrimsonTier(props.profile.cod_rank))
 
 const errors = computed(() => ({
   activisionId: validateActivisionId(form.activisionId),
   platform: form.platform ? null : 'Choose your platform.',
   // Staff-only accounts don't play, so they don't need a rank.
-  rank: form.rank || props.profile.is_player === false ? null : 'Choose your rank.',
+  rank:
+    form.rank || props.profile.is_player === false
+      ? null
+      : legacyCrimson.value
+        ? 'Choose your Crimson tier: Crimson 1, 2 or 3.'
+        : 'Choose your rank.',
 }))
 /** What the chosen rank means (an approved Iridescent exception carries over while the rank stays the same). */
 const rankNote = computed(() => {
@@ -108,6 +117,9 @@ async function submit() {
         hint="The higher of your peak rank in the previous Call of Duty and your current rank. HSL is for Gold to Crimson; Iridescent needs an admin-approved exception (rules 2.8–2.9)."
         :error="show('rank')"
       />
+      <p v-if="legacyCrimson && !form.rank" class="text-sm text-muted" role="status">
+        Crimson now has three tiers. Your rank was saved as Crimson, so choose Crimson 1, 2 or 3.
+      </p>
       <p v-if="rankNote" class="text-sm" :class="rankNote.ok ? 'text-win' : 'text-loss'" role="status">{{ rankNote.text }}</p>
     </div>
 

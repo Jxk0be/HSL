@@ -5,10 +5,11 @@ import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { RANK_STATUS_TEXT } from '@/lib/validation/profile'
 import { site } from '@/config/site'
+import CrimsonTierModal from '@/components/profile/CrimsonTierModal.vue'
 
 /**
  * Site-wide notice for signed-in players: banned, profile setup still needed, a rank that can't
- * play yet, or not in the league Discord server.
+ * play yet, an old single-Crimson rank that needs a tier, or not in the league Discord server.
  */
 const auth = useAuthStore()
 const route = useRoute()
@@ -37,6 +38,30 @@ async function recheck() {
   if (inServer) toast.success("Found you in the Discord. You're all set.")
   else toast.error("We still can't find you in the server. Join with the same Discord account you log in with, then try again in a minute.")
 }
+// Old single Crimson: ask for Crimson 1/2/3. "Later" hides it on this device until the active season
+// requires tiers (never for Season 1); from then on it can't be hidden.
+const TIER_LATER_KEY = 'hal:crimson-tier-later'
+function readLater(): boolean {
+  try {
+    return localStorage.getItem(TIER_LATER_KEY) === '1'
+  } catch {
+    return false
+  }
+}
+const tierLater = ref(readLater())
+function later() {
+  tierLater.value = true
+  try {
+    localStorage.setItem(TIER_LATER_KEY, '1')
+  } catch {
+    // Private mode: hidden for this visit only.
+  }
+}
+const tierOpen = ref(false)
+const showTier = computed(
+  () => auth.isSignedIn && auth.needsCrimsonTier && !auth.isBanned && (auth.crimsonTierRequired || !tierLater.value),
+)
+
 const showSetup = computed(
   () => auth.isSignedIn && auth.profile && !auth.isOnboarded && !auth.isBanned && route.name !== 'onboarding',
 )
@@ -52,6 +77,20 @@ const showSetup = computed(
       <RouterLink to="/onboarding" class="eyebrow text-accent hover:text-accent-strong">
         Set it up →
       </RouterLink>
+    </p>
+  </div>
+  <div v-else-if="showTier" role="status" class="border-b border-accent-dim/40 bg-accent-soft print:hidden">
+    <p class="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-1.5 px-4 py-2.5 text-sm sm:px-6">
+      <span v-if="auth.crimsonTierRequired">
+        Choose your Crimson tier (Crimson 1, 2 or 3) before you join a team or post as a free agent.
+      </span>
+      <span v-else>Crimson now has three tiers. Choose yours (Crimson 1, 2 or 3) so you're ready for next season.</span>
+      <button type="button" class="eyebrow text-accent hover:text-accent-strong" @click="tierOpen = true">
+        Choose my tier →
+      </button>
+      <button v-if="!auth.crimsonTierRequired" type="button" class="eyebrow text-muted hover:text-text" @click="later">
+        Later
+      </button>
     </p>
   </div>
   <div v-else-if="rankText" role="status" class="border-b border-accent-dim/40 bg-accent-soft print:hidden">
@@ -81,4 +120,5 @@ const showSetup = computed(
       </button>
     </p>
   </div>
+  <CrimsonTierModal v-if="auth.needsCrimsonTier" v-model="tierOpen" />
 </template>

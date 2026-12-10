@@ -5,6 +5,8 @@
  * lower division exists) is "far below".
  */
 
+import { RANK_LABELS, type CodRank } from '@/lib/validation/profile'
+
 export function directionLabel(direction: 'high' | 'low', division: string | null): string {
   const where = division ? `the ${division} division` : 'their division'
   return direction === 'high' ? `Far above ${where}` : `Far below ${where}`
@@ -18,10 +20,9 @@ export function winPctOf(wins: number, maps: number): string {
   return `${maps ? Math.round((wins / maps) * 100) : 0}%`
 }
 
-const RANKS: Record<string, string> = { top250: 'Top 250' }
 export function rankLabel(rank: string | null): string {
   if (!rank) return 'Not set'
-  return RANKS[rank] ?? rank.charAt(0).toUpperCase() + rank.slice(1)
+  return RANK_LABELS[rank as CodRank] ?? rank
 }
 
 /** Discord profile link (opens the profile, where "Message" starts a DM). */

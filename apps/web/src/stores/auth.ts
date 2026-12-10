@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import type { Session } from '@supabase/supabase-js'
 import { supabase } from '@/lib/supabase'
 import type { Database } from '@/types/database'
-import { hasFinishedSetup, isProfileComplete, rankStatus as toRankStatus } from '@/lib/validation/profile'
+import { hasFinishedSetup, isProfileComplete, needsCrimsonTier as isLegacyCrimson, rankStatus as toRankStatus } from '@/lib/validation/profile'
 import { topRoleLabel } from '@/lib/roles'
 
 type StaffRole = Database['public']['Enums']['staff_role']
@@ -42,6 +42,8 @@ export const useAuthStore = defineStore('auth', () => {
   const ready = ref(false)
   /** In the league Discord server? null = not checked yet (the role sync records it). */
   const inDiscord = ref<boolean | null>(null)
+  /** The active season requires Crimson 1/2/3 (crimson_tier_required(); false for Season 1). */
+  const crimsonTierRequired = ref(false)
   let initPromise: Promise<void> | null = null
 
   const user = computed(() => session.value?.user ?? null)
@@ -81,8 +83,12 @@ export const useAuthStore = defineStore('auth', () => {
   // in the league yet; canPlay / rankStatus say whether it can (rules 2.8–2.9).
   const isOnboarded = computed(() => !isPlayer.value || hasFinishedSetup(profile.value))
   /** Can join or create a team: mirrors public.is_profile_complete(). */
-  const canPlay = computed(() => isPlayer.value && isProfileComplete(profile.value))
-  const rankStatus = computed(() => toRankStatus(profile.value?.cod_rank, profile.value?.rank_exception_at))
+  const canPlay = computed(() => isPlayer.value && isProfileComplete(profile.value, crimsonTierRequired.value))
+  const rankStatus = computed(() =>
+    toRankStatus(profile.value?.cod_rank, profile.value?.rank_exception_at, crimsonTierRequired.value),
+  )
+  /** A player still on the old single Crimson, who should choose Crimson 1, 2 or 3. */
+  const needsCrimsonTier = computed(() => isPlayer.value && isLegacyCrimson(profile.value?.cod_rank))
   const bannedUntil = computed(() => {
     const until = profile.value?.banned_until
     return until && new Date(until).getTime() > Date.now() ? new Date(until) : null
@@ -128,6 +134,11 @@ export const useAuthStore = defineStore('auth', () => {
       : null
   }
 
+  async function loadCrimsonTierRequired() {
+    const { data, error } = await supabase.rpc('crimson_tier_required')
+    crimsonTierRequired.value = !error && data === true
+  }
+
   async function loadDiscordPresence() {
     const { data } = await supabase.rpc('my_discord_presence')
     inDiscord.value = data?.[0]?.in_server ?? null
@@ -163,7 +174,7 @@ export const useAuthStore = defineStore('auth', () => {
       inDiscord.value = null
       return
     }
-    await Promise.all([loadRoles(uid), loadProfile(uid), loadTeam(uid), loadDiscordPresence()])
+    await Promise.all([loadRoles(uid), loadProfile(uid), loadTeam(uid), loadDiscordPresence(), loadCrimsonTierRequired()])
     // Catch up Discord roles (and the in-server check) for players who joined the server after
     // logging in. Throttled in the database; runs in the background.
     void recheckDiscord().catch(() => undefined)
@@ -220,6 +231,8 @@ export const useAuthStore = defineStore('auth', () => {
     team,
     ready,
     inDiscord,
+    crimsonTierRequired,
+    needsCrimsonTier,
     recheckDiscord,
     isSignedIn,
     displayName,
