@@ -1,6 +1,6 @@
 -- Team-scheduled matches (rolled back; expect: ERROR: ALL TESTS PASSED (n checks)).
 -- Proposals (captains only, time rules, a new proposal replaces a waiting one, accept sets the
--- time), the 2-hour gap between a team's matches, no check-in/report/reschedule before a time is
+-- time), the 1-hour gap between a team's matches (and closing proposals it makes impossible), no check-in/report/reschedule before a time is
 -- agreed, and the deadline as a written rule (no automatic forfeits; staff forfeit by hand).
 do $test$
 declare
@@ -9,7 +9,7 @@ declare
   v_season uuid;
   v_a uuid; v_b uuid; v_c uuid;
   m1 uuid; m2 uuid; m3 uuid; m4 uuid; m5 uuid;
-  p1 uuid; p2 uuid;
+  p1 uuid; p2 uuid; p3 uuid; p4 uuid;
   v_checks int := 0;
   v_n int;
   -- This league week's deadline stand-in: Sunday 11:59 PM ET, so proposals stay in the deadline's week.
@@ -121,15 +121,28 @@ begin
   end if;
   v_checks := v_checks + 4;
 
-  -- 4. A team's matches need 2 hours between them: A vs C can't be 1 hour after A vs B.
+  -- 4. A team's matches need 1 hour between them: A vs C can't be 30 minutes after A vs B, but an
+  --    hour after is fine. Then the race: A vs C's 1-hour-later proposal waits while A vs B moves
+  --    next to it, so the waiting proposal is closed as a time conflict (and the bot is told).
   begin
-    perform public.match_propose_time_as(u[3], m2, now() + interval '7 hours');
-    raise exception 'FAIL: booked A twice within 2 hours';
+    perform public.match_propose_time_as(u[3], m2, now() + interval '6 hours 30 minutes');
+    raise exception 'FAIL: booked A twice within 1 hour';
   exception when others then
     if sqlerrm like 'FAIL%' then raise; end if;
-    if sqlerrm not like '%within 2 hours%' then raise exception 'FAIL: clash: %', sqlerrm; end if;
+    if sqlerrm not like '%within 1 hour%' then raise exception 'FAIL: clash: %', sqlerrm; end if;
   end;
-  v_checks := v_checks + 1;
+  p3 := public.match_propose_time_as(u[3], m2, now() + interval '7 hours');
+  p4 := public.match_propose_time_as(u[2], m1, now() + interval '7 hours 15 minutes');
+  perform public.match_respond_time_as(u[1], p4, true);
+  if (select status::text || '/' || coalesce(closed_reason, '') || '/' || coalesce(conflict_match_id::text, '')
+        from public.match_time_proposals where id = p3) <> 'expired/time_conflict/' || m1::text then
+    raise exception 'FAIL: the clashing proposal was not closed as a time conflict';
+  end if;
+  if not exists (select 1 from public.notifications_outbox where type = 'match_time_proposal'
+                  and payload ->> 'proposal_id' = p3::text and (payload ->> 'conflict')::boolean) then
+    raise exception 'FAIL: no conflict event queued';
+  end if;
+  v_checks := v_checks + 4;
 
   -- 5. No check-in, report or reschedule request while the time is TBD.
   begin

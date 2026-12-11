@@ -7,6 +7,8 @@
  *   match_time_proposal {event: 'proposed'|'answered', proposal_id, quiet?}
  *       proposed: post it with Accept/Decline (pinging the other team's captains)
  *       answered: redraw it; announce an accept, or a decline unless quiet (withdrawn/replaced/expired)
+ *       answered + conflict: another match of one of the teams took the slot (clear_clashing_proposals):
+ *           redraw it and tell both teams' captains to propose a new time
  *   match_unplayed {match_id}   deadline passed with no time: team channels + #admin-only
  *   match_staff_action {match_id, action, reason, ...}   Admin → Scheduling (set time, extend
  *       deadline, forfeit): the matchup channel and both team channels, once per outbox row
@@ -21,6 +23,7 @@ import {
   dueDeadlineReminder,
   parseStaffAction,
   staffActionNotice,
+  timeConflictNotice,
   timeDeclinedNotice,
   timeProposalMessage,
   timeSetNotice,
@@ -110,7 +113,7 @@ async function editIfThere(channelId: string | null, messageId: string | null, p
 export async function loadTimeProposal(db: SupabaseClient, proposalId: string) {
   const { data } = await db
     .from('match_time_proposals')
-    .select('id, match_id, team_id, proposed_at, status, discord_channel_id, discord_message_id, responder:profiles!match_time_proposals_responded_by_fkey(discord_username, activision_id)')
+    .select('id, match_id, team_id, proposed_at, status, closed_reason, conflict_match_id, discord_channel_id, discord_message_id, responder:profiles!match_time_proposals_responded_by_fkey(discord_username, activision_id)')
     .eq('id', proposalId)
     .maybeSingle()
   if (!data) return null
@@ -120,7 +123,13 @@ export async function loadTimeProposal(db: SupabaseClient, proposalId: string) {
   const other = proposer.id === match.home.id ? match.away : match.home
   // deno-lint-ignore no-explicit-any
   const r = (data as any).responder
+  let conflict: TimeProposalView['conflict'] = null
+  if (data.closed_reason === 'time_conflict' && data.conflict_match_id) {
+    const c = await loadMuMatch(db, data.conflict_match_id)
+    if (c) conflict = { home: c.home, away: c.away, at: c.scheduledAt }
+  }
   const view: TimeProposalView = {
+    conflict,
     id: data.id,
     proposer,
     other,
@@ -163,6 +172,19 @@ export async function finishTimeProposal(db: SupabaseClient, proposalId: string,
   await editIfThere(p.channelId, p.messageId, timeProposalMessage(p.view, siteUrl, p.match.id))
   const channel = p.match.channelId ?? p.channelId
   if (!channel || quiet) return
+  if (p.view.status === 'expired' && p.view.conflict) {
+    const notice = withMentions(timeConflictNotice({ ...p.view, conflict: p.view.conflict }, p.match.playBy, siteUrl, p.match.id), [
+      ...p.proposer.captainDiscordIds,
+      ...p.other.captainDiscordIds,
+    ])
+    if (p.match.channelId) {
+      await sendMessage(p.match.channelId, notice)
+    } else {
+      // No matchup channel: tell each team in its own channel.
+      for (const t of [p.proposer, p.other]) if (t.channelId) await sendMessage(t.channelId, notice)
+    }
+    return
+  }
   if (p.view.status === 'declined') {
     await sendMessage(channel, withMentions(timeDeclinedNotice(p.view, p.match.playBy), p.proposer.captainDiscordIds))
     return

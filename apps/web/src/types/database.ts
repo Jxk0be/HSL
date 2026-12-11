@@ -2435,6 +2435,8 @@ export type Database = {
       }
       match_time_proposals: {
         Row: {
+          closed_reason: string | null
+          conflict_match_id: string | null
           created_at: string
           discord_channel_id: string | null
           discord_message_id: string | null
@@ -2449,6 +2451,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          closed_reason?: string | null
+          conflict_match_id?: string | null
           created_at?: string
           discord_channel_id?: string | null
           discord_message_id?: string | null
@@ -2462,6 +2466,8 @@ export type Database = {
           team_id: string
         }
         Update: {
+          closed_reason?: string | null
+          conflict_match_id?: string | null
           created_at?: string
           discord_channel_id?: string | null
           discord_message_id?: string | null
@@ -2475,6 +2481,20 @@ export type Database = {
           team_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "match_time_proposals_conflict_match_id_fkey"
+            columns: ["conflict_match_id"]
+            isOneToOne: false
+            referencedRelation: "match_results_v"
+            referencedColumns: ["match_id"]
+          },
+          {
+            foreignKeyName: "match_time_proposals_conflict_match_id_fkey"
+            columns: ["conflict_match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "match_time_proposals_match_id_fkey"
             columns: ["match_id"]
@@ -5441,6 +5461,10 @@ export type Database = {
           team_name: string
           team_tag: string
         }[]
+      }
+      clear_clashing_proposals: {
+        Args: { p_match_id: string }
+        Returns: number
       }
       compare_reports: {
         Args: { p_match_id: string }

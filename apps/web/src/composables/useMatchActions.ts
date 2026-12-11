@@ -63,6 +63,8 @@ export interface TimeProposal {
   proposedAt: string
   status: RescheduleStatus
   createdAt: string
+  /** 'time_conflict': closed because another match of one of these teams took the slot. */
+  closedReason: string | null
 }
 
 export const matchTimeActions = {
@@ -82,10 +84,10 @@ export function useMatchTimeProposals(matchId: MaybeRefOrGetter<string | null | 
     if (!id) return
     const { data } = await supabase
       .from('match_time_proposals')
-      .select('id, team_id, proposed_at, status, created_at')
+      .select('id, team_id, proposed_at, status, created_at, closed_reason')
       .eq('match_id', id)
       .order('created_at', { ascending: false })
-    proposals.value = (data ?? []).map((p) => ({ id: p.id, teamId: p.team_id, proposedAt: p.proposed_at, status: p.status, createdAt: p.created_at }))
+    proposals.value = (data ?? []).map((p) => ({ id: p.id, teamId: p.team_id, proposedAt: p.proposed_at, status: p.status, createdAt: p.created_at, closedReason: p.closed_reason }))
     loading.value = false
   }
   // Proposals and answers made in Discord (/schedule, the Accept/Decline buttons) show up live.

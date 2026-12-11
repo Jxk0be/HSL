@@ -6,6 +6,7 @@ Effective: December 3, 2026
 
 Recent changes:
 
+- **Dec 11, 2026** A team's matches now need 1 hour between them (was 2); a waiting proposal that another match's time makes impossible is closed (6.4).
 - **Dec 10, 2026** Playoff series lengths and mode orders: quarterfinals best-of-3 (Hardpoint, Search and Destroy, Hijack), semifinals best-of-5 and the final best-of-7 in CDL order (5.3, 5.8, 8.2).
 - **Dec 10, 2026** Playoffs are now single elimination, played in one night; Season 1's regular season ends after week 4; no emergency subs after the roster lock or in the playoffs (3.10, 4.3, 5.2, 5.3, 5.8, 6.1, 6.6, 6.8, 8.2).
 - **Dec 8, 2026** Added player integrity reviews and the Integrity Director role (11.6, 13.1).
@@ -122,7 +123,7 @@ Recent changes:
 
 **6.3** To set the time, a captain or co-captain proposes it with `/schedule` in the matchup channel or on the match page. The time is set when the other team's captain or co-captain accepts it. Times agreed anywhere else don't count (1.4).
 
-**6.4** A proposed time must be at least 1 hour away, in the match's week and no later than the deadline. A team's own matches must be at least 2 hours apart. A new proposal replaces one that hasn't been answered yet.
+**6.4** A proposed time must be at least 1 hour away, in the match's week and no later than the deadline. A team's own matches must be at least 1 hour apart. A new proposal replaces one that hasn't been answered yet. If another match of one of the teams is set within 1 hour of a time still waiting for an answer, that proposal is closed and the teams propose a new time.
 
 **6.5** An agreed time can be moved the same way, with a new proposal the other team accepts, until 1 hour before it starts. Otherwise the agreed time stands.
 

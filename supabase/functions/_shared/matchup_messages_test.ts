@@ -10,6 +10,7 @@ import {
   shouldOpenMatchup,
   timeChoices,
   timeLabel,
+  timeConflictNotice,
   timeProposalMessage,
   unplayedAdminNotice,
   unplayedTeamNotice,
@@ -95,6 +96,18 @@ Deno.test('a pending proposal has Accept/Decline; an answered one has none', () 
   // deno-lint-ignore no-explicit-any
   assertEquals((pending.components?.[0] as any).components.map((c: any) => c.custom_id), ['mtime:accept:p1', 'mtime:decline:p1'])
   assertEquals(timeProposalMessage({ ...view, status: 'accepted', responder: 'bob' }, SITE, 'm1').components, [])
+})
+
+Deno.test('a proposal closed by a clashing match says why and asks for a new time', () => {
+  const conflict = { home: A, away: B, at: '2027-01-08T00:00:00.000Z' }
+  const view = { id: 'p1', proposer: A, other: B, proposedAt: '2027-01-08T01:00:00.000Z', status: 'expired' as const, responder: null, currentAt: null, conflict }
+  const post = timeProposalMessage(view, SITE, 'm1')
+  assert(post.embeds?.[0]?.description?.includes('No longer available'))
+  assertEquals(post.components, [])
+  const d = timeConflictNotice(view, M.playBy, SITE, 'm1').embeds?.[0]?.description ?? ''
+  assert(d.includes('/schedule'))
+  assert(d.includes('1 hour between'))
+  assert(!timeProposalMessage({ ...view, conflict: null }, SITE, 'm1').embeds?.[0]?.description?.includes('No longer available'))
 })
 
 Deno.test('the 24h reminder warns that later proposals do not count', () => {

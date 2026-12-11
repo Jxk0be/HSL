@@ -8,7 +8,7 @@ const HOUR = 3_600_000
 /** Proposals made later than this before the deadline don't count when deciding who forfeits. */
 export const PROPOSAL_CUTOFF_MS = 24 * HOUR
 /** A team needs this long between its own matches. */
-export const TEAM_GAP_MS = 2 * HOUR
+export const TEAM_GAP_MS = 1 * HOUR
 
 export interface TimedMatch {
   id: string
@@ -43,7 +43,7 @@ export function matchTimeProblem(at: Date, m: TimedMatch, others: TimedMatch[] =
       (teams.includes(x.home.id) || teams.includes(x.away.id)) &&
       Math.abs(new Date(x.scheduledAt).getTime() - at.getTime()) < TEAM_GAP_MS,
   )
-  if (clash) return "That's within 2 hours of another match for one of these teams. Leave at least 2 hours between a team's matches."
+  if (clash) return "That's within 1 hour of another match for one of these teams. Leave at least 1 hour between a team's matches."
   return null
 }
 

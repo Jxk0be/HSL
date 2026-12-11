@@ -33,7 +33,7 @@ const HOUR = 60 * MIN
 /** Proposals made later than this before the deadline don't count when deciding who forfeits (mirrors enforce_match_deadlines). */
 export const PROPOSAL_CUTOFF_HOURS = 24
 /** Each team needs this long between its own matches (mirrors match_time_problem). */
-export const TEAM_GAP_HOURS = 2
+export const TEAM_GAP_HOURS = 1
 
 const NO_PINGS = { parse: [] as ('roles' | 'users' | 'everyone')[] }
 const button = (style: 1 | 2 | 3 | 4, label: string, custom_id: string) => ({ type: 2, style, label, custom_id })
@@ -147,7 +147,7 @@ export function matchupIntro(m: MuMatch, siteUrl: string): MessagePayload {
           '2. A captain or co-captain types **`/schedule`** in this channel and picks the day and time (Eastern). You can also do it on the match page.',
           "3. The other team's captain or co-captain presses **Accept**. That's it: reminders and check-in follow as usual.",
           '',
-          `Times must be at least 1 hour away, and each team needs ${TEAM_GAP_HOURS} hours between its own matches. A new proposal replaces one that hasn't been answered, and you can move an agreed time the same way until an hour before it starts.`,
+          `Times must be at least 1 hour away, and each team needs ${TEAM_GAP_HOURS} hour${TEAM_GAP_HOURS === 1 ? '' : 's'} between its own matches. A new proposal replaces one that hasn't been answered, and you can move an agreed time the same way until an hour before it starts.`,
           '',
           '**If no time is agreed by the deadline**',
           `• A team that never proposed a time (by ${discordTime(cutoff, 'f')}, 24 hours before the deadline) forfeits, as long as the other team did.`,
@@ -173,7 +173,19 @@ export interface TimeProposalView {
   responder: string | null
   /** The agreed time this would move (only while pending). */
   currentAt: string | null
+  /** Set when the proposal was closed because another match of one of these teams took the slot. */
+  conflict?: TimeConflict | null
 }
+
+/** The match whose agreed time made a pending proposal impossible (closed_reason 'time_conflict'). */
+export interface TimeConflict {
+  home: MuTeam
+  away: MuTeam
+  at: string
+}
+
+const conflictLine = (c: TimeConflict) =>
+  `**${c.home.tag} vs ${c.away.tag}** is now set for ${discordTime(c.at)}, and a team needs ${TEAM_GAP_HOURS} hour${TEAM_GAP_HOURS === 1 ? '' : 's'} between its matches.`
 
 export function timeProposalMessage(p: TimeProposalView, siteUrl: string, matchId: string): MessagePayload {
   const when = `**${discordTime(p.proposedAt)}** (${discordTime(p.proposedAt, 'R')})`
@@ -194,7 +206,7 @@ export function timeProposalMessage(p: TimeProposalView, siteUrl: string, matchI
       lines.push(`Withdrawn by ${p.proposer.name}.`)
       break
     case 'expired':
-      lines.push('Expired: that time came too close to accept.')
+      lines.push(p.conflict ? `No longer available: ${conflictLine(p.conflict)}` : 'Expired: that time came too close to accept.')
       break
   }
   return {
@@ -224,6 +236,26 @@ export function timeDeclinedNotice(p: TimeProposalView, playBy: string): Message
         description: `**${p.other.name}** declined ${discordTime(p.proposedAt)}. Agree on another time here and propose it with **/schedule**. The match has to start by ${discordTime(playBy)}.`,
       }),
     ],
+  }
+}
+
+/** In the matchup channel when another match took a pending proposal's slot (both teams' captains pinged). */
+export function timeConflictNotice(p: TimeProposalView & { conflict: TimeConflict }, playBy: string, siteUrl: string, matchId: string): MessagePayload {
+  return {
+    allowed_mentions: NO_PINGS,
+    embeds: [
+      halEmbed({
+        title: 'Proposed time no longer available',
+        url: matchUrl(siteUrl, matchId),
+        color: HAL_LOSS,
+        description: [
+          `**${p.proposer.name}** proposed ${discordTime(p.proposedAt)}, but ${conflictLine(p.conflict)}`,
+          "That proposal can't be accepted any more, so it was closed. Agree on another time here and propose it with **/schedule** (or on the match page).",
+          `The match has to start by ${discordTime(playBy)}.`,
+        ].join('\n'),
+      }),
+    ],
+    components: [row(linkButton('Match page', matchUrl(siteUrl, matchId)))],
   }
 }
 

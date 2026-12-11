@@ -29,10 +29,10 @@ describe('matchTimeProblem', () => {
     expect(afterDeadline(new Date('2027-01-08T02:00:00Z'), m)).toBe(false)
     expect(matchTimeProblem(new Date('2027-01-03T23:00:00Z'), m, [], Date.parse('2027-01-01T00:00:00Z'))).toMatch(/week/)
   })
-  it("keeps 2 hours between a team's matches", () => {
+  it("keeps 1 hour between a team's matches", () => {
     const other = { ...m, id: 'm2', timeTbd: false, scheduledAt: '2027-01-08T01:00:00Z', home: { id: 'a' }, away: { id: 'c' } }
-    expect(matchTimeProblem(new Date('2027-01-08T02:00:00Z'), m, [other], NOW)).toMatch(/2 hours/)
-    expect(matchTimeProblem(new Date('2027-01-08T03:00:00Z'), m, [other], NOW)).toBeNull()
+    expect(matchTimeProblem(new Date('2027-01-08T01:30:00Z'), m, [other], NOW)).toMatch(/1 hour/)
+    expect(matchTimeProblem(new Date('2027-01-08T02:00:00Z'), m, [other], NOW)).toBeNull()
   })
   it("can't move an agreed time within an hour of it", () => {
     const set = { ...m, timeTbd: false, scheduledAt: new Date(NOW + 30 * 60_000).toISOString() }

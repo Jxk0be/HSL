@@ -149,7 +149,7 @@ const STATUS: Record<TimeProposal['status'], { label: string; variant: 'win' | '
           </label>
           <p id="match-time-help" class="text-xs text-muted">
             <template v-if="proposed && !problem">That's {{ formatLeagueTime(proposed.toISOString()) }}. </template>
-            At least 1 hour from now and 2 hours from either team's other matches. Play by the deadline.
+            At least 1 hour from now and 1 hour from either team's other matches. Play by the deadline.
             <template v-if="pending"> This replaces the time that's waiting for an answer.</template>
           </p>
           <p v-if="problem" class="text-xs text-loss" role="alert">{{ problem }}</p>
@@ -175,7 +175,7 @@ const STATUS: Record<TimeProposal['status'], { label: string; variant: 'win' | '
 
       <ul v-if="history.length" class="flex flex-col gap-1.5 text-xs text-muted">
         <li v-for="p in history" :key="p.id" class="flex flex-wrap items-center gap-2">
-          <UiBadge :variant="STATUS[p.status].variant">{{ STATUS[p.status].label }}</UiBadge>
+          <UiBadge :variant="STATUS[p.status].variant">{{ p.closedReason === 'time_conflict' ? 'No longer available' : STATUS[p.status].label }}</UiBadge>
           {{ tag(p.teamId) }} proposed <LeagueTime :iso="p.proposedAt" />
         </li>
       </ul>
