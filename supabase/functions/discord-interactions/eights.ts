@@ -11,6 +11,7 @@ import {
   leaderboardEmbed,
   methodName,
   resolvedAlert,
+  settingText,
   teamLabel,
   QUEUE_SIZE,
   REPORTS_PER_TEAM,
@@ -47,7 +48,9 @@ function join(userId: string): Reply {
       const started = await startMatch(db, r.match_id, channels)
       if (started && started.status !== 'voting') return notice(teamsReady(started, userId), 'success')
       return notice(
-        `The queue filled: 8s match #${started?.number ?? ''} is on. Vote on the match post for how teams are made and the mode: you have 30 seconds.`,
+        started?.vote?.stage === 'format'
+          ? `The queue filled: 8s match #${started.number} is on. Vote on the match post for Best of 1 or Best of 3 and how teams are made: you have 30 seconds.`
+          : `The queue filled: 8s match #${started?.number ?? ''} is on. Vote on the match post for how teams are made and the mode: you have 30 seconds.`,
         'success',
       )
     }
@@ -92,7 +95,7 @@ function report(userId: string, matchId: string, winner: Team): Reply {
 
 /** What a player hears once the teams are set (or the draft starts). */
 function teamsReady(m: EightsMatch, userId: string): string {
-  const setting = m.modeName && m.mapName ? `**${m.modeName}** on **${m.mapName}**` : 'map and mode: your call'
+  const setting = settingText(m).replace(/^Map and mode/, 'map and mode')
   if (m.status === 'drafting') {
     const caps = [...m.teamA, ...m.teamB]
     const a = caps.find((p) => p.userId === m.draft?.captainA)?.name ?? 'Team A'
@@ -112,8 +115,28 @@ async function afterVote(userId: string, matchId: string, r: VoteResult, voted: 
     r.status === 'closed'
       ? await advanceMatch(db, matchId, await loadChannels(db))
       : await refreshMatchPost(db, matchId)
+  if (r.status === 'closed' && m?.status === 'voting') {
+    return notice('All 8 voted: **Best of 1** it is. Now vote on the mode on the match post: you have 30 seconds.', 'success')
+  }
   if (r.status === 'closed' && m) return notice(`All 8 voted. ${teamsReady(m, userId)}`, 'success')
   return notice(voted(m), 'success')
+}
+
+function formatVote(userId: string, matchId: string, bestOf: 1 | 3): Reply {
+  return privately(async () => {
+    const db = adminClient()
+    const { data, error } = await db.rpc('eights_format_vote', { p_user_id: userId, p_match_id: matchId, p_best_of: bestOf })
+    if (error) return notice(readable(error, 'Could not save your vote. Try again in a minute.'), 'error')
+    return await afterVote(
+      userId,
+      matchId,
+      data as VoteResult,
+      () => `Voted **Best of ${bestOf}**. Vote on teams too; you can change either until voting closes.`,
+    ).catch((err) => {
+      console.error('8s match post failed', err)
+      return notice('Vote saved.', 'success')
+    })
+  })
 }
 
 function vote(userId: string, matchId: string, modeId: string): Reply {
@@ -123,7 +146,7 @@ function vote(userId: string, matchId: string, modeId: string): Reply {
     if (error) return notice(readable(error, 'Could not save your vote. Try again in a minute.'), 'error')
     return await afterVote(userId, matchId, data as VoteResult, (m) => {
       const picked = m?.vote?.options.find((o) => o.modeId === modeId)?.name
-      return `Voted${picked ? ` **${picked}**` : ''} for the mode. Vote on teams too; you can change either until voting closes.`
+      return `Voted${picked ? ` **${picked}**` : ''} for the mode. You can change your votes until voting closes.`
     }).catch((err) => {
       console.error('8s match post failed', err)
       return notice('Vote saved.', 'success')
@@ -140,7 +163,8 @@ function teamVote(userId: string, matchId: string, method: TeamMethod): Reply {
       userId,
       matchId,
       data as VoteResult,
-      () => `Voted **${methodName(method)}** teams. Vote on the mode too; you can change either until voting closes.`,
+      (m) =>
+        `Voted **${methodName(method)}** teams. ${m?.vote?.stage === 'format' ? 'Vote Best of 1 or Best of 3 too' : 'Vote on the mode too'}; you can change either until voting closes.`,
     ).catch((err) => {
       console.error('8s match post failed', err)
       return notice('Vote saved.', 'success')
@@ -223,6 +247,8 @@ export const eightsButton: Handler = {
         return leave(profile.id)
       case 'vote':
         return choice ? vote(profile.id, matchId, choice) : ephemeral('Unknown button.', 'error')
+      case 'format':
+        return choice === '1' || choice === '3' ? formatVote(profile.id, matchId, choice === '1' ? 1 : 3) : ephemeral('Unknown button.', 'error')
       case 'team':
         return choice === 'balanced' || choice === 'random' || choice === 'captains'
           ? teamVote(profile.id, matchId, choice)

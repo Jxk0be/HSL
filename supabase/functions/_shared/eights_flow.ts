@@ -21,6 +21,7 @@ const INVALID_FORM_BODY = 50035
 import { boardHash } from './boards.ts'
 import {
   disputeAlert,
+  FORMATS,
   matchPost,
   pickTeam,
   planQueueBump,
@@ -28,7 +29,9 @@ import {
   TEAM_METHODS,
   type EightsMatch,
   type EightsPlayer,
+  type BestOf,
   type LeaderboardRow,
+  type SeriesMap,
   type Team,
   type TeamMethod,
 } from './eights.ts'
@@ -63,7 +66,7 @@ export async function loadEightsMatch(db: SupabaseClient, id: string): Promise<L
     .from('eights_matches')
     .select(
       'id, number, status, winner, map_name, mode_name, channel_id, message_id, vote_ends_at, resolved_by, ' +
-        'team_method, captain_a, captain_b, pick_number, pick_ends_at, ' +
+        'team_method, captain_a, captain_b, pick_number, pick_ends_at, vote_stage, best_of, maps, ' +
         'players:eights_players(user_id, team, rating_before, rating_change, profile:profiles(activision_id, discord_username, discord_id, elo:eights_ratings(rating)))',
     )
     .eq('id', id)
@@ -72,15 +75,23 @@ export async function loadEightsMatch(db: SupabaseClient, id: string): Promise<L
   if (!data) return null
   // Reports, votes and cancel requests reference eights_players (match_id, user_id), not
   // eights_matches, so PostgREST can't embed them here: read them by match_id instead.
-  const [reports, votes, teamVotes, cancels] = await Promise.all([
+  const [reports, votes, teamVotes, formatVotes, cancels] = await Promise.all([
     db.from('eights_reports').select('user_id, winner').eq('match_id', id),
     db.from('eights_votes').select('mode_id').eq('match_id', id),
     db.from('eights_team_votes').select('method').eq('match_id', id),
+    db.from('eights_format_votes').select('best_of').eq('match_id', id),
     db.from('eights_cancel_requests').select('user_id').eq('match_id', id),
   ])
-  for (const r of [reports, votes, teamVotes, cancels]) if (r.error) throw r.error
-  // deno-lint-ignore no-explicit-any
-  const m = { ...(data as any), reports: reports.data, votes: votes.data, team_votes: teamVotes.data, cancels: cancels.data }
+  for (const r of [reports, votes, teamVotes, formatVotes, cancels]) if (r.error) throw r.error
+  const m = {
+    // deno-lint-ignore no-explicit-any
+    ...(data as any),
+    reports: reports.data,
+    votes: votes.data,
+    team_votes: teamVotes.data,
+    format_votes: formatVotes.data,
+    cancels: cancels.data,
+  }
   // deno-lint-ignore no-explicit-any
   const players = (m.players ?? []) as any[]
   const teamOf = new Map(players.map((p) => [p.user_id as string, p.team as Team]))
@@ -97,23 +108,36 @@ export async function loadEightsMatch(db: SupabaseClient, id: string): Promise<L
 
   let vote: EightsMatch['vote']
   if (m.status === 'voting') {
-    const { data: modes, error: modesError } = await db.rpc('eights_vote_modes')
+    const stage = m.vote_stage === 'format' ? 'format' : 'mode'
+    const { data: modes, error: modesError } = await db.rpc(stage === 'format' ? 'eights_bo3_modes' : 'eights_vote_modes')
     if (modesError) throw modesError
     // deno-lint-ignore no-explicit-any
     const cast = ((m.votes ?? []) as any[]).map((v) => v.mode_id as string)
     // deno-lint-ignore no-explicit-any
     const methods = ((m.team_votes ?? []) as any[]).map((v) => v.method as TeamMethod)
+    // deno-lint-ignore no-explicit-any
+    const formats = ((m.format_votes ?? []) as any[]).map((v) => Number(v.best_of))
+    // deno-lint-ignore no-explicit-any
+    const modeRows = (modes ?? []) as any[]
     vote = {
       endsAt: m.vote_ends_at,
-      // deno-lint-ignore no-explicit-any
-      options: ((modes ?? []) as any[]).map((o) => ({ modeId: o.id, name: o.name, votes: cast.filter((id) => id === o.id).length })),
+      stage,
+      options:
+        stage === 'mode'
+          ? modeRows.map((o) => ({ modeId: o.id, name: o.name, votes: cast.filter((id) => id === o.id).length }))
+          : [],
       methods: TEAM_METHODS.map((t) => ({ method: t.method, votes: methods.filter((x) => x === t.method).length })),
+      formats: FORMATS.map((f) => ({ bestOf: f.bestOf, votes: formats.filter((x) => x === f.bestOf).length })),
+      bo3Modes: stage === 'format' ? modeRows.map((o) => o.name as string) : undefined,
     }
   }
 
   return {
     vote,
     teamMethod: m.team_method ?? null,
+    bestOf: m.best_of === 1 || m.best_of === 3 ? (m.best_of as BestOf) : null,
+    // deno-lint-ignore no-explicit-any
+    maps: ((m.maps ?? []) as any[]).map((x): SeriesMap => ({ number: Number(x.number), mode: x.mode, map: x.map })),
     draft:
       m.status === 'drafting' || m.team_method === 'captains'
         ? { picking: pickTeam(m.pick_number ?? 0), captainA: m.captain_a, captainB: m.captain_b, endsAt: m.pick_ends_at }

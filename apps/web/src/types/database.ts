@@ -1044,8 +1044,39 @@ export type Database = {
           },
         ]
       }
+      eights_format_votes: {
+        Row: {
+          best_of: number
+          created_at: string
+          match_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          best_of: number
+          created_at?: string
+          match_id: string
+          user_id: string
+        }
+        Update: {
+          best_of?: number
+          created_at?: string
+          match_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "eights_format_votes_match_id_user_id_fkey"
+            columns: ["match_id", "user_id"]
+            isOneToOne: true
+            referencedRelation: "eights_players"
+            referencedColumns: ["match_id", "user_id"]
+          },
+        ]
+      }
       eights_matches: {
         Row: {
+          best_of: number | null
           captain_a: string | null
           captain_b: string | null
           channel_id: string | null
@@ -1053,6 +1084,7 @@ export type Database = {
           id: string
           map_id: string | null
           map_name: string | null
+          maps: NonNullable<Json>
           message_id: string | null
           mode_id: string | null
           mode_name: string | null
@@ -1066,10 +1098,12 @@ export type Database = {
           team_method: string | null
           teams_moved_at: string | null
           vote_ends_at: string | null
+          vote_stage: string
           winner: string | null
         }
         ComputedFields: never
         Insert: {
+          best_of?: number | null
           captain_a?: string | null
           captain_b?: string | null
           channel_id?: string | null
@@ -1077,6 +1111,7 @@ export type Database = {
           id?: string
           map_id?: string | null
           map_name?: string | null
+          maps?: NonNullable<Json>
           message_id?: string | null
           mode_id?: string | null
           mode_name?: string | null
@@ -1090,9 +1125,11 @@ export type Database = {
           team_method?: string | null
           teams_moved_at?: string | null
           vote_ends_at?: string | null
+          vote_stage?: string
           winner?: string | null
         }
         Update: {
+          best_of?: number | null
           captain_a?: string | null
           captain_b?: string | null
           channel_id?: string | null
@@ -1100,6 +1137,7 @@ export type Database = {
           id?: string
           map_id?: string | null
           map_name?: string | null
+          maps?: NonNullable<Json>
           message_id?: string | null
           mode_id?: string | null
           mode_name?: string | null
@@ -1113,6 +1151,7 @@ export type Database = {
           team_method?: string | null
           teams_moved_at?: string | null
           vote_ends_at?: string | null
+          vote_stage?: string
           winner?: string | null
         }
         Relationships: [
@@ -5522,6 +5561,20 @@ export type Database = {
       eights_apply_rating: { Args: { p_match_id: string }; Returns: undefined }
       eights_auto_pick: { Args: { p_match_id: string }; Returns: Json }
       eights_best_split: { Args: { p_ratings: number[] }; Returns: number }
+      eights_bo3_available: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
+      eights_bo3_lineup: { Args: Record<PropertyKey, never>; Returns: Json }
+      eights_bo3_modes: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          name: string
+          number: number
+        }[]
+      }
+      eights_bo3_slots: { Args: Record<PropertyKey, never>; Returns: number[] }
       eights_close_vote: { Args: { p_match_id: string }; Returns: boolean }
       eights_draft_assign: {
         Args: { p_match_id: string; p_player_id: string }
@@ -5534,6 +5587,10 @@ export type Database = {
       eights_form_teams: {
         Args: { p_match_id: string; p_method: string }
         Returns: undefined
+      }
+      eights_format_vote: {
+        Args: { p_best_of: number; p_match_id: string; p_user_id: string }
+        Returns: Json
       }
       eights_join: { Args: { p_user_id: string }; Returns: Json }
       eights_k: { Args: { p_games: number }; Returns: number }
@@ -5586,6 +5643,7 @@ export type Database = {
         Args: { p_match_id: string; p_mode_id: string; p_user_id: string }
         Returns: Json
       }
+      eights_vote_format: { Args: { p_match_id: string }; Returns: number }
       eights_vote_method: { Args: { p_match_id: string }; Returns: string }
       eights_vote_modes: {
         Args: Record<PropertyKey, never>

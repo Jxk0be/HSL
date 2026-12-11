@@ -23,7 +23,7 @@ export const homeContent = {
     { icon: 'matches', title: 'Your schedule', body: 'Each week you get a channel with your opponent and pick the time together. Play by Sunday night, check in 15 minutes out.', to: '/rules#6' },
     { icon: 'leaderboard', title: 'Verified results', body: 'Both captains report every map. Results count when the two reports agree, and casters record the player stats.', to: '/leaderboard' },
     { icon: 'watch', title: 'Broadcasts', body: 'Casters stream the biggest matches live, with replays on the Watch page.', to: '/watch' },
-    { icon: 'eights', title: '8s pick-ups', body: 'Queue for casual 4v4s between league matches. Eight players, a mode vote, and a leaderboard.', to: '/8s' },
+    { icon: 'eights', title: '8s pick-ups', body: 'Queue for casual 4v4s between league matches. Eight players, a Bo1 or Bo3 vote, and a leaderboard.', to: '/8s' },
     { icon: 'discord', title: 'Discord bot', body: 'Reminders, check-in, results and team channels run straight from the league Discord.', discord: true },
   ],
   cta: {

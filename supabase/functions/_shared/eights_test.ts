@@ -1,5 +1,5 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1'
-import { disputeAlert, leaderboardEmbed, matchPost, methodWinner, pickTeam, planQueueBump, queueBoard, resolvedAlert, teamRating, type EightsMatch } from './eights.ts'
+import { disputeAlert, formatWinner, leaderboardEmbed, matchPost, methodWinner, settingText, pickTeam, planQueueBump, queueBoard, resolvedAlert, teamRating, type EightsMatch } from './eights.ts'
 import { parseCustomId } from './interactions.ts'
 
 const player = (n: number) => ({ userId: `u${n}`, name: `Player${n}`, discordId: `${1000 + n}` })
@@ -204,4 +204,76 @@ Deno.test('cancel requests show on the post and the button; a vote cancel says s
   assert(byVote.embeds![0]!.description!.includes('5 players asked to cancel'))
   assertEquals(buttons(byVote), ['eights:join'])
   assert(matchPost(match({ status: 'cancelled' })).embeds![0]!.description!.includes('Canceled by an admin'))
+})
+
+Deno.test('format stage: Best of 1 / 3 and team buttons, the tally and the Bo3 order; no mode buttons', () => {
+  const p = matchPost(
+    match({
+      status: 'voting',
+      mapName: null,
+      modeName: null,
+      vote: {
+        endsAt: '2026-11-25T20:02:00Z',
+        stage: 'format',
+        options: [],
+        formats: [
+          { bestOf: 1, votes: 2 },
+          { bestOf: 3, votes: 5 },
+        ],
+        bo3Modes: ['Hardpoint', 'Search & Destroy', 'Hijack'],
+      },
+    }),
+  )
+  assertEquals(buttons(p), [
+    'eights:team:m1:balanced',
+    'eights:team:m1:random',
+    'eights:team:m1:captains',
+    'eights:format:m1:1',
+    'eights:format:m1:3',
+    'eights:cancel:m1',
+  ])
+  const d = p.embeds![0]!.description!
+  assert(d.includes('Best of 1 or 3 and teams: voting now'))
+  assert(d.includes('Best of 3: Hardpoint → Search & Destroy → Hijack, first to 2 maps'))
+  assert(d.includes('Format (7/8): Bo1 **2** · Bo3 **5**'))
+  assert(d.includes('Teams (0/8)'))
+  for (const id of buttons(p)) assert(parseCustomId(id).feature === 'eights')
+})
+
+Deno.test('Best of 1 won: the mode stage shows mode buttons and says so', () => {
+  const p = matchPost(
+    match({
+      status: 'voting',
+      bestOf: 1,
+      mapName: null,
+      modeName: null,
+      vote: { endsAt: '2026-11-25T20:02:00Z', stage: 'mode', options: [{ modeId: 'hp', name: 'Hardpoint', votes: 1 }] },
+    }),
+  )
+  assertEquals(buttons(p).filter((b) => b.startsWith('eights:vote:')), ['eights:vote:m1:hp'])
+  const d = p.embeds![0]!.description!
+  assert(d.includes('Best of 1 · Mode and teams: voting now'))
+  assert(d.includes('Best of 1 it is: vote on the mode'))
+  assert(d.includes('Mode (1/8): Hardpoint **1**'))
+})
+
+Deno.test('a Best of 3 match lists its 3 maps in order and asks who won the series', () => {
+  const maps = [
+    { number: 1, mode: 'Hardpoint', map: 'Sentry' },
+    { number: 2, mode: 'Search & Destroy', map: 'Coal' },
+    { number: 3, mode: 'Hijack', map: 'Lotus' },
+  ]
+  const m = match({ bestOf: 3, maps, mapName: null, modeName: null, teamMethod: 'random' })
+  const d = matchPost(m).embeds![0]!.description!
+  assert(d.includes('**Best of 3** (first to 2): 1. Hardpoint on **Sentry** · 2. Search & Destroy on **Coal** · 3. Hijack on **Lotus** · Teams: Random'))
+  assert(d.includes('press who won the series'))
+  assertEquals(settingText(match()), '**Hardpoint** on **Rooftops**')
+  assertEquals(settingText(match({ mapName: null, modeName: null })), 'Map and mode: your call')
+})
+
+Deno.test('format vote: a single top choice wins, ties and no votes are Best of 1', () => {
+  assertEquals(formatWinner([{ bestOf: 1, votes: 0 }, { bestOf: 3, votes: 0 }]), 1)
+  assertEquals(formatWinner([{ bestOf: 1, votes: 4 }, { bestOf: 3, votes: 4 }]), 1)
+  assertEquals(formatWinner([{ bestOf: 1, votes: 3 }, { bestOf: 3, votes: 5 }]), 3)
+  assertEquals(formatWinner([{ bestOf: 1, votes: 5 }, { bestOf: 3, votes: 3 }]), 1)
 })

@@ -10,6 +10,12 @@ export interface EightsMatch {
   status?: 'voting' | 'drafting' | 'live'
   mode: string | null
   map: string | null
+  /** 1 or 3 once the format vote is over (null for older matches, and while it's open). */
+  best_of?: 1 | 3 | null
+  /** 'format' = voting Best of 1 / 3 and teams; 'mode' = voting the mode (Best of 1) and teams. */
+  vote_stage?: 'format' | 'mode'
+  /** Best of 3: the maps in play order. */
+  maps?: { number: number; mode: string; map: string }[]
   vote_ends_at?: string | null
   created_at?: string
   resolved_at?: string
@@ -47,6 +53,8 @@ export interface EightsState {
   queue_count: number
   queue: string[]
   min_games: number
+  /** The Best of 3 modes in play order. */
+  bo3_modes: string[]
   live: EightsMatch[]
   recent: EightsMatch[]
   leaderboard: EightsLeader[]

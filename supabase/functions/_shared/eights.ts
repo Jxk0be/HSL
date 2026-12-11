@@ -3,8 +3,9 @@
  * eights_flow.ts. Buttons ("feature:action:id"):
  *   eights:join / eights:leave / eights:board   queue post in #lf-8s (join is also "Queue again"); the
  *                                               queue post also has a link button to the site's /8s page
+ *   eights:format:<matchId>:<1|3>               a player votes Best of 1 or Best of 3 (first 30 seconds)
  *   eights:team:<matchId>:<method>              a player votes how teams are made (balanced|random|captains)
- *   eights:vote:<matchId>:<modeId>              a player votes for the mode (same 30 seconds)
+ *   eights:vote:<matchId>:<modeId>              a player votes for the mode (Best of 1 only: the next 30 seconds)
  *   eights:pick:<matchId>:<userId>              the captain whose turn it is drafts a player
  *   eights:cancel:<matchId>                     a player requests (or withdraws) a cancel; 5 of 8 cancels
  *   eights:won:<matchId>:<a|b>                  a player in the match reports the winner
@@ -35,6 +36,21 @@ export const TEAM_METHODS: { method: TeamMethod; label: string; blurb: string }[
   { method: 'captains', label: '🧢 Captains', blurb: 'two random players draft the rest' },
 ]
 export const methodName = (m: TeamMethod) => ({ balanced: 'Balanced', random: 'Random', captains: 'Captains' })[m]
+
+export type BestOf = 1 | 3
+/** The vote's stage (SQL eights_matches.vote_stage): Best of 1 / 3 first, then the mode if Best of 1 won. */
+export type VoteStage = 'format' | 'mode'
+export const FORMATS: { bestOf: BestOf; label: string }[] = [
+  { bestOf: 1, label: '1️⃣ Best of 1' },
+  { bestOf: 3, label: '3️⃣ Best of 3' },
+]
+
+/** Mirrors SQL eights_vote_format: a single top choice wins; a tie or no votes → Best of 1. */
+export function formatWinner(options: FormatOption[]): BestOf {
+  const max = Math.max(0, ...options.map((o) => o.votes))
+  const top = options.filter((o) => o.votes === max && max > 0)
+  return top.length === 1 ? top[0]!.bestOf : 1
+}
 
 /** Draft order by pick number (0-based), mirrors SQL eights_pick_team: A B B A A, the last to B. */
 export const pickTeam = (n: number): Team => (['a', 'b', 'b', 'a', 'a', 'b'] as const)[n] ?? 'b'
@@ -68,10 +84,23 @@ export interface EightsMatch {
   /** Players without a team yet (voting, or left in the draft), highest Elo first. */
   pool?: EightsPlayer[]
   teamMethod?: TeamMethod | null
+  /** Best of 1 or 3 once decided (null for matches from before the format vote). */
+  bestOf?: BestOf | null
+  /** Best of 3: the maps in play order. */
+  maps?: SeriesMap[]
   /** Who reported which winner (for the reports count and the admin alert). */
   reports: { userId: string; team: Team; winner: Team }[]
   /** While voting: when it closes and the options with their vote counts. */
-  vote?: { endsAt: string; options: VoteOption[]; methods?: MethodOption[] }
+  vote?: {
+    endsAt: string
+    options: VoteOption[]
+    methods?: MethodOption[]
+    /** 'format' = Best of 1 / 3 and teams; 'mode' (default) = mode and teams. */
+    stage?: VoteStage
+    formats?: FormatOption[]
+    /** The Best of 3 modes in order (to describe the choice). */
+    bo3Modes?: string[]
+  }
   /** While drafting: whose pick it is and when it times out. */
   draft?: { picking: Team; captainA: string | null; captainB: string | null; endsAt: string | null }
   /** How many players pressed Request cancel. */
@@ -89,6 +118,17 @@ export interface VoteOption {
 export interface MethodOption {
   method: TeamMethod
   votes: number
+}
+
+export interface FormatOption {
+  bestOf: BestOf
+  votes: number
+}
+
+export interface SeriesMap {
+  number: number
+  mode: string
+  map: string
 }
 
 export interface LeaderboardRow {
@@ -125,6 +165,14 @@ export function teamChange(players: EightsPlayer[]): number | null {
   return c.length ? Math.round(c.reduce((a, b) => a + b, 0) / c.length) : null
 }
 
+/** Mode and map(s) of a match whose vote is over, e.g. "**Hardpoint** on **Rooftops**". */
+export function settingText(m: Pick<EightsMatch, 'bestOf' | 'maps' | 'modeName' | 'mapName'>): string {
+  if (m.bestOf === 3 && m.maps?.length) {
+    return `**Best of 3** (first to 2): ${m.maps.map((x) => `${x.number}. ${x.mode} on **${x.map}**`).join(' · ')}`
+  }
+  return m.mapName && m.modeName ? `**${m.modeName}** on **${m.mapName}**` : 'Map and mode: your call'
+}
+
 /** Every queue post's title starts with this (how the bot finds its old ones in the channel). */
 export const QUEUE_TITLE = '8s queue'
 
@@ -148,8 +196,8 @@ export function queueBoard(queue: EightsPlayer[], siteUrl = '', opts: { linkButt
       halEmbed({
         title: `${QUEUE_TITLE} · ${queue.length}/${QUEUE_SIZE}`,
         description:
-          `Press **Join queue**, then hop in **🔊 8s Waiting Room**. At ${QUEUE_SIZE} you vote on how teams are made ` +
-          `(Balanced, Random or Captains) and the mode. Spots expire after 2 hours. \`/8s join\` and \`/8s leave\` work too.` +
+          `Press **Join queue**, then hop in **🔊 8s Waiting Room**. At ${QUEUE_SIZE} you vote Best of 1 or Best of 3 and ` +
+          `how teams are made (Balanced, Random or Captains); for a Best of 1 you then vote the mode. Spots expire after 2 hours. \`/8s join\` and \`/8s leave\` work too.` +
           (page && !asButton ? `\n[See 8s on the site](${page}): live matches, results and the leaderboard.` : ''),
         fields: [{ name: `In the queue (${queue.length}/${QUEUE_SIZE})`, value: list }],
       }),
@@ -209,12 +257,36 @@ function mainStatus(m: EightsMatch): string {
       const methods = m.vote?.methods ?? TEAM_METHODS.map((t) => ({ method: t.method, votes: 0 }))
       const modeCast = options.reduce((n, o) => n + o.votes, 0)
       const teamCast = methods.reduce((n, o) => n + o.votes, 0)
+      const teamsLine = `Teams (${teamCast}/8): ${methods.map((o) => `${methodName(o.method)} **${o.votes}**`).join(' · ')}`
+      if (m.vote?.stage === 'format') {
+        const formats = m.vote.formats ?? FORMATS.map((f) => ({ bestOf: f.bestOf, votes: 0 }))
+        const formatCast = formats.reduce((n, o) => n + o.votes, 0)
+        const order = m.vote.bo3Modes?.length ? m.vote.bo3Modes.join(' → ') : 'the league order'
+        return (
+          `🗳️ **Vote Best of 1 or Best of 3, and how teams are made.** Voting closes ${closes}, or as soon as all 8 ` +
+          `have voted on both. You can change your votes until then.\n` +
+          `Best of 1: one map; you vote on the mode next.\n` +
+          `Best of 3: ${order}, first to 2 maps, a random map for each.\n` +
+          TEAM_METHODS.map((t) => `${t.label}: ${t.blurb}.`).join('\n') +
+          `\nMost votes wins: a tie on the format means Best of 1, a tie on teams means Balanced.\n\n` +
+          `Format (${formatCast}/8): ${formats.map((o) => `Bo${o.bestOf} **${o.votes}**`).join(' · ')}\n` +
+          teamsLine
+        )
+      }
+      if (m.bestOf === 1) {
+        return (
+          `🗳️ **Best of 1 it is: vote on the mode.** Voting closes ${closes}, or as soon as all 8 have voted. ` +
+          `A tie is random, then I pick a random map. You can still change your team vote.\n\n` +
+          `Mode (${modeCast}/8): ${options.map((o) => `${o.name} **${o.votes}**`).join(' · ') || 'none yet'}\n` +
+          teamsLine
+        )
+      }
       return (
         `🗳️ **Vote on how teams are made and on the mode.** Voting closes ${closes}, or as soon as all 8 have ` +
         `voted on both. You can change your votes until then.\n` +
         TEAM_METHODS.map((t) => `${t.label}: ${t.blurb}.`).join('\n') +
         `\nMost votes wins: a tie on teams means Balanced, a tie on mode is random, then I pick a random map.\n\n` +
-        `Teams (${teamCast}/8): ${methods.map((o) => `${methodName(o.method)} **${o.votes}**`).join(' · ')}\n` +
+        `${teamsLine}\n` +
         `Mode (${modeCast}/8): ${options.map((o) => `${o.name} **${o.votes}**`).join(' · ') || 'none yet'}`
       )
     }
@@ -232,7 +304,7 @@ function mainStatus(m: EightsMatch): string {
     }
     case 'live':
       return (
-        `When you're done, press who won. ${REPORTS_PER_TEAM} players from each team need to report.\n` +
+        `When you're done, press who won${m.bestOf === 3 ? ' the series' : ''}. ${REPORTS_PER_TEAM} players from each team need to report.\n` +
         `Reports: Team A ${Math.min(c.a, REPORTS_PER_TEAM)}/${REPORTS_PER_TEAM} · Team B ${Math.min(c.b, REPORTS_PER_TEAM)}/${REPORTS_PER_TEAM}`
       )
     case 'confirmed': {
@@ -276,9 +348,12 @@ export function matchPost(m: EightsMatch): MessagePayload {
   const ids = all.map((p) => p.discordId).filter((x): x is string => Boolean(x))
   const setting =
     m.status === 'voting'
-      ? 'Teams and mode: voting now'
-      : (m.mapName && m.modeName ? `**${m.modeName}** on **${m.mapName}**` : 'Map and mode: your call') +
-        (m.teamMethod ? ` · Teams: ${methodName(m.teamMethod)}` : '')
+      ? m.vote?.stage === 'format'
+        ? 'Best of 1 or 3 and teams: voting now'
+        : m.bestOf === 1
+          ? 'Best of 1 · Mode and teams: voting now'
+          : 'Teams and mode: voting now'
+      : settingText(m) + (m.teamMethod ? ` · Teams: ${methodName(m.teamMethod)}` : '')
   return {
     content: ids.length ? `8s match #${m.number} is on: ${ids.map((id) => `<@${id}>`).join(' ')}` : `8s match #${m.number} is on.`,
     embeds: [
@@ -303,10 +378,13 @@ const chunk = <T>(xs: T[], n: number): T[][] => Array.from({ length: Math.ceil(x
 function matchButtons(m: EightsMatch): unknown[] {
   switch (m.status) {
     case 'voting': {
-      const modes = (m.vote?.options ?? []).slice(0, 5).map((o) => button(1, o.name, `eights:vote:${m.id}:${o.modeId}`))
+      const second =
+        m.vote?.stage === 'format'
+          ? FORMATS.map((f) => button(1, f.label, `eights:format:${m.id}:${f.bestOf}`))
+          : (m.vote?.options ?? []).slice(0, 5).map((o) => button(1, o.name, `eights:vote:${m.id}:${o.modeId}`))
       return [
         row(...TEAM_METHODS.map((t) => button(2, t.label, `eights:team:${m.id}:${t.method}`))),
-        ...(modes.length ? [row(...modes)] : []),
+        ...(second.length ? [row(...second)] : []),
         row(cancelButton(m)),
       ]
     }

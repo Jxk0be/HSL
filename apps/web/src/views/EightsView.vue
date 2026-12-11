@@ -40,7 +40,18 @@ const ariaSort = (key: EightsSortKey) => (sort.value.key !== key ? 'none' : sort
 const toggleSort = (key: EightsSortKey) => (sort.value = nextEightsSort(sort.value, key))
 const gamesText = computed(() => `${minGames.value} confirmed ${minGames.value === 1 ? 'game' : 'games'}`)
 
-const statusLabel = (m: EightsMatch) => (m.status === 'voting' ? 'Team & mode vote' : m.status === 'drafting' ? 'Captains draft' : 'Live')
+const statusLabel = (m: EightsMatch) =>
+  m.status === 'voting'
+    ? m.vote_stage === 'format'
+      ? 'Bo1 / Bo3 & team vote'
+      : m.best_of === 1
+        ? 'Bo1 · mode vote'
+        : 'Team & mode vote'
+    : m.status === 'drafting'
+      ? 'Captains draft'
+      : 'Live'
+const isBo3 = (m: EightsMatch) => m.best_of === 3 && (m.maps?.length ?? 0) > 0
+const bo3Order = computed(() => (state.value?.bo3_modes.length ? state.value.bo3_modes.join(' → ') : 'Hardpoint → S&D → Hijack'))
 const signed = (n: number) => (n > 0 ? `+${n}` : n < 0 ? `−${Math.abs(n)}` : '±0')
 const side = (m: EightsMatch, t: 'a' | 'b') => ({
   players: t === 'a' ? m.team_a : m.team_b,
@@ -55,7 +66,7 @@ const side = (m: EightsMatch, t: 'a' | 'b') => ({
     <PageHeader
       eyebrow="8s"
       title="Pick-up 4v4s"
-      description="Casual 4v4s between league nights. Join the queue in Discord: at 8 players the lobby votes on how teams are made (Balanced by Elo, Random, or Captains who draft) and on a mode, and you play. Wins move your Elo. Anyone with a linked account and an Activision ID can play."
+      description="Casual 4v4s between league nights. Join the queue in Discord: at 8 players the lobby votes Best of 1 or Best of 3 and how teams are made (Balanced by Elo, Random, or Captains who draft). A Best of 1 then votes the mode; a Best of 3 plays a fixed mode order with a random map for each. Wins move your Elo. Anyone with a linked account and an Activision ID can play."
     >
       <template #actions>
         <a
@@ -99,10 +110,23 @@ const side = (m: EightsMatch, t: 'a' | 'b') => ({
                 <p v-if="m.status === 'voting' && m.vote_ends_at" class="mt-2 text-sm text-muted">
                   Vote closes in <UiCountdown :to="m.vote_ends_at" compact ended-label="now" />
                 </p>
-                <p v-else class="mt-2 text-sm text-muted">
-                  {{ m.mode ?? 'Mode: their call' }}<template v-if="m.map"> · {{ m.map }}</template>
-                  <template v-if="m.team_method"> · {{ TEAM_METHOD_LABELS[m.team_method] }} teams</template>
+                <p v-if="m.status === 'voting' && m.vote_stage === 'format'" class="mt-1 text-xs text-muted">
+                  Best of 3 plays {{ bo3Order }}, first to 2 maps.
                 </p>
+                <template v-else-if="m.status !== 'voting'">
+                  <ol v-if="isBo3(m)" class="mt-2 flex flex-col gap-0.5 text-sm text-muted">
+                    <li class="eyebrow text-faint">
+                      Best of 3<template v-if="m.team_method"> · {{ TEAM_METHOD_LABELS[m.team_method] }} teams</template>
+                    </li>
+                    <li v-for="x in m.maps" :key="x.number">
+                      <span class="tnum text-faint">{{ x.number }}.</span> {{ x.mode }} · <span class="text-text">{{ x.map }}</span>
+                    </li>
+                  </ol>
+                  <p v-else class="mt-2 text-sm text-muted">
+                    {{ m.mode ?? 'Mode: their call' }}<template v-if="m.map"> · {{ m.map }}</template>
+                    <template v-if="m.team_method"> · {{ TEAM_METHOD_LABELS[m.team_method] }} teams</template>
+                  </p>
+                </template>
                 <p v-if="m.status === 'drafting' && m.picking" class="mt-1 text-sm text-muted">
                   Team {{ m.picking.toUpperCase() }} is picking<template v-if="m.pick_ends_at">
                     · <UiCountdown :to="m.pick_ends_at" compact ended-label="now" /></template>
@@ -139,9 +163,16 @@ const side = (m: EightsMatch, t: 'a' | 'b') => ({
             <ul v-else class="flex flex-col gap-2">
               <li v-for="m in state.recent" :key="m.id" class="chamfer relative border border-line bg-surface p-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span class="font-heading">8s #{{ m.number }} · {{ m.mode }} · {{ m.map }}</span>
+                  <span class="font-heading">
+                    8s #{{ m.number }} ·
+                    <template v-if="isBo3(m)">Best of 3</template>
+                    <template v-else>{{ m.mode ?? 'Mode: their call' }}<template v-if="m.map"> · {{ m.map }}</template></template>
+                  </span>
                   <span v-if="m.resolved_at" class="text-xs text-muted">{{ formatLocalTime(m.resolved_at) }}</span>
                 </div>
+                <p v-if="isBo3(m)" class="mt-1 text-xs text-muted">
+                  <template v-for="(x, i) in m.maps" :key="x.number">{{ i ? ' · ' : '' }}{{ x.mode }} on {{ x.map }}</template>
+                </p>
                 <p v-if="m.team_method" class="mt-1 text-xs text-muted">{{ TEAM_METHOD_LABELS[m.team_method] }} teams</p>
                 <div class="mt-3 grid grid-cols-2 gap-3 text-sm">
                   <p v-for="t in (['a', 'b'] as const)" :key="t" :class="m.winner === t ? 'text-text' : 'text-muted'">
