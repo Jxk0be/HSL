@@ -4,6 +4,7 @@
  */
 import type { MessagePayload } from './discord.ts'
 import { halEmbed, HAL_LOSS, HAL_WIN } from './embeds.ts'
+import { addDays, zonedDate } from './time.ts'
 
 export interface MsgTeam {
   id: string
@@ -33,13 +34,22 @@ const opponentOf = (m: MsgMatch, teamId: string) => (m.home.id === teamId ? m.aw
 /** Match links don't ping anyone; mentions are opted in per message. */
 const NO_PINGS = { parse: [] as ('roles' | 'users' | 'everyone')[] }
 
-export function reminderMessage(m: MsgMatch, teamId: string, hoursBefore: 24 | 1, siteUrl: string): MessagePayload {
+/** "today" / "tomorrow" / a weekday, by the league's calendar day (a time agreed late gets its 24h reminder on match day). */
+export function matchDayWord(scheduledAt: string, now: number = Date.now()): string {
+  const day = zonedDate(scheduledAt)
+  const today = zonedDate(new Date(now))
+  if (day === today) return 'today'
+  if (day === addDays(today, 1)) return 'tomorrow'
+  return `on ${new Intl.DateTimeFormat('en-US', { weekday: 'long', timeZone: 'America/New_York' }).format(new Date(scheduledAt))}`
+}
+
+export function reminderMessage(m: MsgMatch, teamId: string, hoursBefore: 24 | 1, siteUrl: string, now: number = Date.now()): MessagePayload {
   const opp = opponentOf(m, teamId)
   return {
     allowed_mentions: NO_PINGS,
     embeds: [
       halEmbed({
-        title: hoursBefore === 24 ? `Match tomorrow vs ${opp.name}` : `Match in 1 hour vs ${opp.name}`,
+        title: hoursBefore === 24 ? `Match ${matchDayWord(m.scheduledAt, now)} vs ${opp.name}` : `Match in 1 hour vs ${opp.name}`,
         url: matchUrl(siteUrl, m.id),
         description: [
           `**${weekLabel(m.week)}** · ${discordTime(m.scheduledAt)} (${discordTime(m.scheduledAt, 'R')})`,

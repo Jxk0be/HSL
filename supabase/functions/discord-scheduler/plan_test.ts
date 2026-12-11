@@ -1,6 +1,6 @@
 import { assertEquals } from 'jsr:@std/assert@1'
 import { dueKinds } from './plan.ts'
-import { discordTime, resultMessage, rescheduleMessage, topPerformer, missingCheckinMessage } from '../_shared/match_messages.ts'
+import { discordTime, reminderMessage, resultMessage, rescheduleMessage, topPerformer, missingCheckinMessage } from '../_shared/match_messages.ts'
 
 const T = '2027-03-10T02:00:00.000Z'
 const at = (minutesBefore: number) => new Date(T).getTime() - minutesBefore * 60_000
@@ -83,4 +83,11 @@ Deno.test('playoff matches get no missing check-in warning', () => {
   const at = (m: number) => new Date(T).getTime() + m * 60_000
   assertEquals(dueKinds(T, at(5), false, { playoff: true }), ['checkin'])
   assertEquals(dueKinds(T, at(5), false), ['checkin', 'checkin_missing'])
+})
+
+Deno.test('the 24h reminder says today or tomorrow by the league calendar day', () => {
+  const m = { id: 'm', week: 4, scheduledAt: '2026-12-12T01:00:00.000Z', home: { id: 'a', name: 'A', tag: 'A' }, away: { id: 'b', name: 'B', tag: 'B' } }
+  // Fri Dec 11, 8 PM ET match: reminder at 3:15 PM ET the same day, and at 9 PM ET the day before.
+  assertEquals(reminderMessage(m, 'a', 24, 'https://x', Date.parse('2026-12-11T20:15:00Z')).embeds?.[0]?.title, 'Match today vs B')
+  assertEquals(reminderMessage(m, 'a', 24, 'https://x', Date.parse('2026-12-11T02:00:00Z')).embeds?.[0]?.title, 'Match tomorrow vs B')
 })
