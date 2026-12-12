@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, reactive } from 'vue'
+import { computed } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -7,6 +7,7 @@ import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
+import PostBody from '@/components/players/PostBody.vue'
 import RecruitingTabs from '@/components/players/RecruitingTabs.vue'
 import { removeRecruitPost, useMyRecruitInterest, useRecruitBoard, type RecruitCard } from '@/composables/useRecruiting'
 import { useToast } from '@/composables/useToast'
@@ -25,9 +26,6 @@ const canJoin = computed(() => auth.isSignedIn && auth.canPlay && !auth.team && 
 const myTeamId = computed(() => auth.team?.id ?? null)
 const isCaptain = computed(() => Boolean(auth.team && (auth.team.isCaptain || auth.team.isCoCaptain)))
 
-const expanded = reactive(new Set<string>())
-const toggleNote = (id: string) => (expanded.has(id) ? expanded.delete(id) : expanded.add(id))
-const isLongNote = (note: string) => note.length > 180 || note.split('\n').length > 4
 const updated = (iso: string) => new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 
 async function interested(p: RecruitCard) {
@@ -77,7 +75,7 @@ async function takeDown(p: RecruitCard) {
       >
         <UiButton to="/free-agents" variant="secondary">Free agents</UiButton>
       </UiEmptyState>
-      <ul v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul v-else class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
         <li v-for="p in posts" :key="p.postId" class="chamfer relative flex flex-col border border-line bg-surface p-5">
           <div class="flex items-start gap-3">
             <TeamLogo :tag="p.teamTag" :name="p.teamName" :logo-url="p.logoUrl" size="md" decorative />
@@ -89,39 +87,28 @@ async function takeDown(p: RecruitCard) {
             </div>
             <UiBadge variant="accent">{{ LOOKING_FOR_LABEL[p.lookingFor] }}</UiBadge>
           </div>
-          <dl class="mt-4 flex flex-col gap-2 text-sm">
-            <div class="flex gap-6">
-              <div>
-                <dt class="eyebrow text-muted">{{ p.roles.length > 1 ? 'Roles' : 'Role' }}</dt>
-                <dd class="mt-0.5">{{ p.roles.length ? p.roles.join(', ') : 'Any' }}</dd>
+          <PostBody :height="136" :date="`Updated ${updated(p.updatedAt)}`" :name="p.teamName">
+            <dl class="flex flex-col gap-2">
+              <div class="flex gap-6">
+                <div>
+                  <dt class="eyebrow text-muted">{{ p.roles.length > 1 ? 'Roles' : 'Role' }}</dt>
+                  <dd class="mt-0.5">{{ p.roles.length ? p.roles.join(', ') : 'Any' }}</dd>
+                </div>
+                <div>
+                  <dt class="eyebrow text-muted">Open</dt>
+                  <dd class="mt-0.5">{{ spotsSummary(p.spots) }}</dd>
+                </div>
               </div>
-              <div>
-                <dt class="eyebrow text-muted">Open</dt>
-                <dd class="mt-0.5">{{ spotsSummary(p.spots) }}</dd>
+              <div v-if="p.availability">
+                <dt class="eyebrow text-muted">When they play</dt>
+                <dd class="mt-0.5">{{ p.availability }}</dd>
               </div>
-            </div>
-            <div v-if="p.availability">
-              <dt class="eyebrow text-muted">When they play</dt>
-              <dd class="mt-0.5">{{ p.availability }}</dd>
-            </div>
-            <div v-if="p.note">
-              <dt class="sr-only">About the spot</dt>
-              <dd :id="`rc-note-${p.postId}`" class="whitespace-pre-line text-muted" :class="expanded.has(p.postId) ? '' : 'line-clamp-4'">{{ p.note }}</dd>
-              <button
-                v-if="isLongNote(p.note)"
-                type="button"
-                class="mt-1 text-sm link focus-visible:outline-2 focus-visible:outline-accent"
-                :aria-expanded="expanded.has(p.postId)"
-                :aria-controls="`rc-note-${p.postId}`"
-                @click="toggleNote(p.postId)"
-              >
-                {{ expanded.has(p.postId) ? 'Show less' : 'Show more' }}<span class="sr-only"> of {{ p.teamName }}'s post</span>
-              </button>
-            </div>
-          </dl>
-          <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
-            <span class="text-xs text-muted">Updated {{ updated(p.updatedAt) }}</span>
-            <div class="flex gap-2">
+              <div v-if="p.note">
+                <dt class="sr-only">About the spot</dt>
+                <dd class="whitespace-pre-line text-muted">{{ p.note }}</dd>
+              </div>
+            </dl>
+            <template #actions>
               <UiButton v-if="auth.isAdmin" size="sm" variant="ghost" @click="takeDown(p)">
                 Take down<span class="sr-only"> {{ p.teamName }}'s post</span>
               </UiButton>
@@ -132,8 +119,8 @@ async function takeDown(p: RecruitCard) {
                   I'm interested<span class="sr-only"> in {{ p.teamName }}</span>
                 </UiButton>
               </template>
-            </div>
-          </div>
+            </template>
+          </PostBody>
         </li>
       </ul>
     </div>

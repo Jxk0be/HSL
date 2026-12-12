@@ -1,4 +1,5 @@
 import { effectScope, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { mapArt } from '@/lib/mapArt'
 import { supabase } from '@/lib/supabase'
 import { dbErrorMessage } from '@/lib/errors'
 import { useRealtime } from './useRealtime'
@@ -129,10 +130,12 @@ export interface WatchMatch {
   caster: string | null
   /** Replay link (vod_url), finished matches only. */
   vodUrl: string | null
+  /** Art of the maps played, in order (maps without art are skipped). */
+  art: string[]
 }
 
 const WATCH_COLUMNS =
-  'id, scheduled_at, home_series, away_series, vod_url, broadcast_by, home:teams!matches_home_team_id_fkey(id, tag, name), away:teams!matches_away_team_id_fkey(id, tag, name)'
+  'id, scheduled_at, home_series, away_series, vod_url, broadcast_by, home:teams!matches_home_team_id_fkey(id, tag, name), away:teams!matches_away_team_id_fkey(id, tag, name), maps:match_maps(map_number, map:maps(name, image_url))'
 
 /** Watch page when nobody is live: upcoming cast matches and recent replays. */
 export function useWatchSchedule() {
@@ -165,6 +168,12 @@ export function useWatchSchedule() {
       awaySeries: m.away_series,
       caster: names[m.id] ?? null,
       vodUrl: m.vod_url,
+      art: [...m.maps]
+        .sort((a, b) => a.map_number - b.map_number)
+        .flatMap(({ map }) => {
+          const a = map && mapArt({ name: map.name, imageUrl: map.image_url })
+          return a ? [a.srcSm ?? a.src] : []
+        }),
     })
     upcoming.value = (next ?? []).map(map)
     replays.value = (past ?? []).map(map)

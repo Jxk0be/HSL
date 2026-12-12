@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import CardBackdrop from '@/components/cards/CardBackdrop.vue'
-import { computed, reactive, ref } from 'vue'
+import { computed, ref } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
@@ -16,6 +16,7 @@ import { useReady } from '@/composables/useReady'
 import UiPagination from '@/components/ui/UiPagination.vue'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
 import FreeAgentPostForm from '@/components/players/FreeAgentPostForm.vue'
+import PostBody from '@/components/players/PostBody.vue'
 import RecruitingTabs from '@/components/players/RecruitingTabs.vue'
 import { useFreeAgentBoard, type FreeAgentCard } from '@/composables/useDirectory'
 import { useFreeAgentModeration, useMyFreeAgentPost, useOpenSpots, type PostInput } from '@/composables/useFreeAgentPost'
@@ -35,11 +36,6 @@ const { search, platform, role, page, pages, rows, total, loading, error } = boa
 const { season } = useActiveSeason()
 const rankNote = computed(() => (auth.rankStatus in RANK_STATUS_TEXT ? RANK_STATUS_TEXT[auth.rankStatus as keyof typeof RANK_STATUS_TEXT] : null))
 
-// Long notes are clamped to 4 lines on the card; "Show more" opens one card's note in full.
-const expanded = reactive(new Set<string>())
-const toggleNote = (id: string) => (expanded.has(id) ? expanded.delete(id) : expanded.add(id))
-/** Roughly more than 4 lines on a card: long text, or several line breaks. */
-const isLongNote = (note: string) => note.length > 180 || note.split('\n').length > 4
 
 // Your post
 const myPost = useMyFreeAgentPost()
@@ -160,7 +156,7 @@ const posted = (iso: string | null) =>
         :title="search || platform || role ? 'No free agents match' : 'No free agents yet'"
         :description="search || platform || role ? 'Try a different search or clear the filters.' : 'Players appear here once they log in and finish their profile.'"
       />
-      <ul v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3" :aria-busy="loading">
+      <ul v-else class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3" :aria-busy="loading">
         <CardBackdrop
           v-for="p in rows"
           :key="p.id"
@@ -181,30 +177,19 @@ const posted = (iso: string | null) =>
             </div>
             <UiBadge v-if="p.role" variant="accent">{{ p.role }}</UiBadge>
           </div>
-          <dl v-if="p.availability || p.note" class="mt-4 flex flex-col gap-2 text-sm">
-            <div v-if="p.availability">
-              <dt class="eyebrow text-muted">Availability</dt>
-              <dd class="mt-0.5">{{ p.availability }}</dd>
-            </div>
-            <div v-if="p.note">
-              <dt class="sr-only">About</dt>
-              <dd :id="`fa-note-${p.id}`" class="whitespace-pre-line text-muted" :class="expanded.has(p.id) ? '' : 'line-clamp-4'">{{ p.note }}</dd>
-              <button
-                v-if="isLongNote(p.note)"
-                type="button"
-                class="mt-1 text-sm link focus-visible:outline-2 focus-visible:outline-accent"
-                :aria-expanded="expanded.has(p.id)"
-                :aria-controls="`fa-note-${p.id}`"
-                @click="toggleNote(p.id)"
-              >
-                {{ expanded.has(p.id) ? 'Show less' : 'Show more' }}<span class="sr-only"> of {{ p.name }}'s post</span>
-              </button>
-            </div>
-          </dl>
-          <p v-else class="mt-4 text-sm text-faint">No post yet.</p>
-          <div class="mt-auto flex flex-wrap items-center justify-between gap-2 pt-4">
-            <span class="text-xs text-muted">{{ p.postedAt ? `Posted ${posted(p.postedAt)}` : '' }}</span>
-            <div class="flex gap-2">
+          <PostBody :height="92" :date="p.postedAt ? `Posted ${posted(p.postedAt)}` : ''" :name="p.name">
+            <dl v-if="p.availability || p.note" class="flex flex-col gap-2">
+              <div v-if="p.availability">
+                <dt class="eyebrow text-muted">Availability</dt>
+                <dd class="mt-0.5">{{ p.availability }}</dd>
+              </div>
+              <div v-if="p.note">
+                <dt class="sr-only">About</dt>
+                <dd class="whitespace-pre-line text-muted">{{ p.note }}</dd>
+              </div>
+            </dl>
+            <p v-else class="text-faint">No post yet.</p>
+            <template #actions>
               <UiButton
                 v-if="auth.isAdmin && p.postId"
                 size="sm"
@@ -220,8 +205,8 @@ const posted = (iso: string | null) =>
                   Invite to team<span class="sr-only"> {{ p.name }}</span>
                 </UiButton>
               </template>
-            </div>
-          </div>
+            </template>
+          </PostBody>
         </CardBackdrop>
       </ul>
 
