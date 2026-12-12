@@ -862,5 +862,8 @@ export function useStaffRoster() {
     run<'starter' | 'sub'>(supabase.rpc('admin_add_player', { p_team_id: teamId, p_user_id: userId, ...(role ? { p_role: role } : {}) }))
   const setCaptain = (teamId: string, userId: string) =>
     run<void>(supabase.rpc('admin_set_team_captain', { p_team_id: teamId, p_user_id: userId }))
-  return { busy, addPlayer, setCaptain }
+  /** Takes an imported player who hasn't signed in off the roster, which frees the spot they hold. */
+  const removeImported = (importedId: string) =>
+    run<void>(supabase.rpc('admin_remove_imported_player', { p_imported_id: importedId }))
+  return { busy, addPlayer, setCaptain, removeImported }
 }

@@ -151,5 +151,5 @@ export function useTeamImportedPlayers(teamId: MaybeRefOrGetter<string | null | 
     loading.value = false
   }
   watch(() => toValue(teamId), load, { immediate: true })
-  return { players, loading }
+  return { players, loading, reload: load }
 }

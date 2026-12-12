@@ -43,7 +43,7 @@ Most old players have no Discord ID, so they can't be matched to an account auto
   - makes them captain if they were the team's captain and the team has none.
 
   If they can't join the roster (already on another team, a staff-only account, a full roster), they're still linked and the reason is saved in the row's note.
-- **Unclaimed players hold their roster spot**: `team_open_spots` and the roster caps count them, so a captain can't fill the spot.
+- **Unclaimed players hold their roster spot**: `team_open_spots` and the roster caps count them, so a captain can't fill the spot. Staff can free it on **Control center → Content → Teams → Roster** (`admin_remove_imported_player`): the player's row and stats stay, but linking them later won't put them back on the team.
 - **Duplicates**: rows that look like the same person are flagged. Snow and LickMyLoadoutFoo, and Rome and Rico, are the same person according to the old site. VoltZ and Voltz_, Hozay and JKRZ X HOZAY, and Cowboy and cowboy27 have similar names. **Merge…** moves the stats from one row to the other and removes the duplicate. It's refused if both rows played the same map.
 - **Captains**: teams whose captain isn't in the export are listed under "Teams without a captain". Once someone from the roster has signed in and been linked, pick them as captain there (`admin_set_team_captain`).
 - Each link, merge and captain choice writes a public audit line. The import itself writes one summary line ("HSL bot imported Season 1 from the old site: …").

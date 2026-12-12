@@ -5245,6 +5245,10 @@ export type Database = {
         Args: { p_kick?: boolean; p_reason?: string; p_user: string }
         Returns: Json
       }
+      admin_remove_imported_player: {
+        Args: { p_imported_id: string }
+        Returns: undefined
+      }
       admin_review_imported_claim: {
         Args: { p_approve: boolean; p_claim_id: string; p_note?: string }
         Returns: Json
