@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
+import UiSortHeader from '@/components/ui/UiSortHeader.vue'
 import type { MatchMapDetail, MatchTeam } from '@/composables/useMatches'
 import { mapArt } from '@/lib/mapArt'
 import { shortGamertag } from '@/lib/players'
+import { kdValue, sortRows, type SortState } from '@/lib/tableSort'
 
 /**
  * One map of a match: a header with the map's art behind it (mode, map, score), then the caster
@@ -14,10 +16,16 @@ const props = defineProps<{ map: MatchMapDetail; home: MatchTeam; away: MatchTea
 const art = computed(() => mapArt({ name: props.map.map, imageUrl: props.map.mapImageUrl }))
 const scored = computed(() => props.map.homeScore !== null && props.map.awayScore !== null)
 
+// Sorting reorders players within each team; the teams stay home first.
+const sort = ref<SortState | null>(null)
 const kd = (k: number, d: number) => (d === 0 ? k.toFixed(2) : (k / d).toFixed(2))
 const groups = computed(() =>
   [props.home, props.away].map((team) => {
-    const players = props.map.players.filter((p) => p.teamId === team.id)
+    const players = sortRows(
+      props.map.players.filter((p) => p.teamId === team.id),
+      sort.value,
+      { name: (p) => p.name, kills: (p) => p.kills, deaths: (p) => p.deaths, kd: (p) => kdValue(p.kills, p.deaths) },
+    )
     const kills = players.reduce((n, p) => n + p.kills, 0)
     const deaths = players.reduce((n, p) => n + p.deaths, 0)
     return { team, players, kills, deaths, won: props.map.winnerTeamId === team.id }
@@ -69,10 +77,10 @@ const titleId = computed(() => `map-${props.map.number}`)
         <caption class="sr-only">Map {{ map.number }} player stats by team, entered by the league's casters</caption>
         <thead>
           <tr class="border-b border-line">
-            <th scope="col" class="eyebrow px-4 py-2 text-left text-muted sm:px-6">Player</th>
-            <th scope="col" class="eyebrow w-16 px-4 py-2 text-right text-muted">K</th>
-            <th scope="col" class="eyebrow w-16 px-4 py-2 text-right text-muted">D</th>
-            <th scope="col" class="eyebrow w-20 px-4 py-2 text-right text-muted sm:pr-6">K/D</th>
+            <UiSortHeader v-model:sort="sort" col="name" label="Player" class="eyebrow px-4 py-2 text-left text-muted sm:px-6" />
+            <UiSortHeader v-model:sort="sort" col="kills" label="K" numeric title="Kills" class="eyebrow w-16 px-4 py-2 text-right text-muted" />
+            <UiSortHeader v-model:sort="sort" col="deaths" label="D" numeric title="Deaths" class="eyebrow w-16 px-4 py-2 text-right text-muted" />
+            <UiSortHeader v-model:sort="sort" col="kd" label="K/D" numeric class="eyebrow w-20 px-4 py-2 text-right text-muted sm:pr-6" />
           </tr>
         </thead>
         <template v-for="(g, i) in groups" :key="g.team.id">

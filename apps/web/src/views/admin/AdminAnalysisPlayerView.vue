@@ -7,6 +7,7 @@ import UiBadge from '@/components/ui/UiBadge.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
+import UiSortHeader from '@/components/ui/UiSortHeader.vue'
 import UiStatTile from '@/components/ui/UiStatTile.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
@@ -17,6 +18,7 @@ import { useReady } from '@/composables/useReady'
 import { formatKd, kd, percent } from '@/lib/playerStats'
 import { slotName } from '@/lib/bracket'
 import { weekLabel } from '@/lib/preseason'
+import { kdValue, sortRows, type SortState } from '@/lib/tableSort'
 import {
   breakdownBy,
   forSeason,
@@ -54,6 +56,17 @@ const seasonPoints = computed(() => seasons.value.filter((s) => s.maps).map((s) 
 const weeks = computed(() => weekPoints(scope.value.lines, c.value?.seasons ?? []))
 const modes = computed(() => breakdownBy(scope.value.lines, 'mode'))
 const maps = computed(() => breakdownBy(scope.value.lines, 'map'))
+type BreakdownRow = (typeof modes.value)[number]
+// One sort per table (By mode, By map).
+const groupSort = ref<Record<string, SortState | null>>({})
+const breakdownGetters = {
+  name: (b: BreakdownRow) => b.name,
+  maps: (b: BreakdownRow) => b.maps,
+  kills: (b: BreakdownRow) => b.kills,
+  kd: (b: BreakdownRow) => kdValue(b.kills, b.deaths),
+  win: (b: BreakdownRow) => (b.maps ? b.wins / b.maps : null),
+}
+const sortedBreakdown = (title: string, rows: BreakdownRow[]) => sortRows(rows, groupSort.value[title] ?? null, breakdownGetters)
 const records = computed(() => recordsOf(scope.value.lines, scope.value.matches))
 const history = computed(() => (c.value ? teamHistory(c.value).filter((h) => !seasonId.value || h.season.id === seasonId.value) : []))
 const matches = computed(() => matchLines(scope.value.lines, scope.value.matches))
@@ -239,15 +252,15 @@ const changeClass = (n: number | null) => (n == null || n === 0 ? 'text-muted' :
               <table class="chamfer relative w-full border border-line bg-surface text-sm">
                 <thead>
                   <tr class="border-b border-line text-left">
-                    <th scope="col" class="eyebrow px-3 py-2 text-faint">{{ group.title === 'By mode' ? 'Mode' : 'Map' }}</th>
-                    <th scope="col" class="eyebrow px-3 py-2 text-right text-faint">Maps</th>
-                    <th scope="col" class="eyebrow px-3 py-2 text-right text-faint">K–D</th>
-                    <th scope="col" class="eyebrow px-3 py-2 text-right text-faint">K/D</th>
-                    <th scope="col" class="eyebrow px-3 py-2 text-right text-faint">Win</th>
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="name" :label="group.title === 'By mode' ? 'Mode' : 'Map'" class="eyebrow px-3 py-2 text-faint" />
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="maps" label="Maps" numeric class="eyebrow px-3 py-2 text-right text-faint" />
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="kills" label="K–D" numeric title="Kills and deaths (sorts by kills)" class="eyebrow px-3 py-2 text-right text-faint" />
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="kd" label="K/D" numeric class="eyebrow px-3 py-2 text-right text-faint" />
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="win" label="Win" numeric class="eyebrow px-3 py-2 text-right text-faint" />
                   </tr>
                 </thead>
                 <tbody class="tnum divide-y divide-line">
-                  <tr v-for="b in group.rows" :key="b.name">
+                  <tr v-for="b in sortedBreakdown(group.title, group.rows)" :key="b.name">
                     <th scope="row" class="px-3 py-2 text-left font-medium">{{ b.name }}</th>
                     <td class="px-3 py-2 text-right">{{ b.maps }}</td>
                     <td class="px-3 py-2 text-right text-muted">{{ b.kills }}–{{ b.deaths }}</td>

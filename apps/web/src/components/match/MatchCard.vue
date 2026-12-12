@@ -134,5 +134,9 @@ const label = computed(() => {
         Watch broadcast<span class="sr-only"> of {{ match.home.name }} vs {{ match.away.name }} (opens in a new tab)</span>
       </a>
     </div>
+    <!-- Compact cards have no footer link: the whole card links to the match. -->
+    <RouterLink v-else :to="`/matches/${match.id}`" class="ring-focus absolute inset-0">
+      <span class="sr-only">{{ label }}</span>
+    </RouterLink>
   </article>
 </template>

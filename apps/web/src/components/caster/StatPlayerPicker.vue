@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
 import { searchStatPlayers, type StatPlayerOption } from '@/composables/useCaster'
 
 /**
@@ -46,6 +46,40 @@ watch(query, (q) => {
   }, 250)
 })
 onBeforeUnmount(() => clearTimeout(timer))
+
+// The list is teleported to <body>: the stat card's chamfer (clip-path) would cut it off.
+const input = ref<HTMLInputElement | null>(null)
+const pos = ref<Record<string, string>>({})
+const LIST_MAX = 256 // max-h-64
+
+function place() {
+  const el = input.value
+  if (!el) return
+  const r = el.getBoundingClientRect()
+  const below = window.innerHeight - r.bottom
+  const up = below < LIST_MAX + 8 && r.top > below
+  pos.value = {
+    left: `${r.left}px`,
+    width: `${r.width}px`,
+    ...(up ? { bottom: `${window.innerHeight - r.top + 4}px` } : { top: `${r.bottom + 4}px` }),
+  }
+}
+
+watch(open, async (o) => {
+  if (o) {
+    await nextTick()
+    place()
+    window.addEventListener('scroll', place, true)
+    window.addEventListener('resize', place)
+  } else {
+    window.removeEventListener('scroll', place, true)
+    window.removeEventListener('resize', place)
+  }
+})
+onBeforeUnmount(() => {
+  window.removeEventListener('scroll', place, true)
+  window.removeEventListener('resize', place)
+})
 
 const disabled = (o: StatPlayerOption) => props.taken.has(o.key) && o.key !== model.value.key
 
@@ -106,6 +140,7 @@ const tag = (o: StatPlayerOption) =>
   <div class="relative min-w-0">
     <div class="flex items-center">
       <input
+        ref="input"
         :value="open ? query : model.name"
         :data-cell="cell"
         role="combobox"
@@ -132,12 +167,14 @@ const tag = (o: StatPlayerOption) =>
         ×
       </button>
     </div>
+    <Teleport to="body">
     <ul
       v-if="open"
       :id="listId"
       role="listbox"
       :aria-label="label"
-      class="absolute top-full left-0 z-30 mt-1 max-h-64 w-full min-w-56 overflow-y-auto border border-line-strong bg-surface-3 py-1 text-sm shadow-lg"
+      :style="pos"
+      class="fixed z-50 max-h-64 w-full min-w-56 overflow-y-auto border border-line-strong bg-surface-3 py-1 text-sm shadow-lg"
     >
       <li v-if="!options.length" class="px-3 py-2 text-muted">{{ searching ? 'Searching…' : query.trim().length < 2 ? 'Type 2+ letters to search everyone' : 'No one found' }}</li>
       <li
@@ -156,5 +193,6 @@ const tag = (o: StatPlayerOption) =>
         <span class="shrink-0 text-xs text-muted">{{ disabled(o) ? 'already listed' : tag(o) }}</span>
       </li>
     </ul>
+    </Teleport>
   </div>
 </template>

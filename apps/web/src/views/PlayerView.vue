@@ -11,6 +11,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiSortHeader from '@/components/ui/UiSortHeader.vue'
 import { useReady } from '@/composables/useReady'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
 import RankBadge from '@/components/players/RankBadge.vue'
@@ -23,6 +24,7 @@ import { site } from '@/config/site'
 import { bestBy, formatKd, percent, type NamedLine } from '@/lib/playerStats'
 import { profileColorVar, SOCIALS } from '@/lib/profileExtras'
 import { copyText } from '@/lib/clipboard'
+import { kdValue, sortRows, type SortState } from '@/lib/tableSort'
 
 const toast = useToast()
 const copied = ref(false)
@@ -69,6 +71,16 @@ const groups = computed(() => [
   { title: 'Maps', rows: career.value.maps, best: bestBy(career.value.maps) },
 ])
 const lineKd = (l: NamedLine) => formatKd(l.kills, l.deaths)
+// One sort per table (Modes, Maps); the server's order until a header is clicked.
+const groupSort = ref<Record<string, SortState | null>>({})
+const lineGetters = {
+  name: (l: NamedLine) => l.name,
+  maps: (l: NamedLine) => l.maps,
+  kd: (l: NamedLine) => kdValue(l.kills, l.deaths),
+  wins: (l: NamedLine) => l.wins,
+  win: (l: NamedLine) => (l.maps ? l.wins / l.maps : null),
+}
+const groupRows = (title: string, rows: NamedLine[]) => sortRows(rows, groupSort.value[title] ?? null, lineGetters).slice(0, 8)
 
 const roleLabel = computed(() => {
   const p = player.value
@@ -273,15 +285,15 @@ const statSlots = computed(() => {
                 <caption class="sr-only">{{ group.title }}: maps played, K/D, maps won and win percentage</caption>
                 <thead>
                   <tr class="text-left text-xs text-muted">
-                    <th scope="col" class="pb-2 font-normal">{{ group.title === 'Modes' ? 'Mode' : 'Map' }}</th>
-                    <th scope="col" class="pb-2 text-right font-normal">Played</th>
-                    <th scope="col" class="pb-2 text-right font-normal">K/D</th>
-                    <th scope="col" class="pb-2 text-right font-normal">Won</th>
-                    <th scope="col" class="pb-2 text-right font-normal">Win %</th>
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="name" :label="group.title === 'Modes' ? 'Mode' : 'Map'" class="pb-2 font-normal" />
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="maps" label="Played" numeric class="pb-2 text-right font-normal" />
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="kd" label="K/D" numeric class="pb-2 text-right font-normal" />
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="wins" label="Won" numeric class="pb-2 text-right font-normal" />
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="win" label="Win %" numeric class="pb-2 text-right font-normal" />
                   </tr>
                 </thead>
                 <tbody class="tnum">
-                  <tr v-for="l in group.rows.slice(0, 8)" :key="l.name" class="border-t border-line">
+                  <tr v-for="l in groupRows(group.title, group.rows)" :key="l.name" class="border-t border-line">
                     <th scope="row" class="py-1.5 text-left font-normal">
                       {{ l.name }}<span v-if="group.best?.name === l.name" class="eyebrow ml-1 text-faint">best</span>
                     </th>

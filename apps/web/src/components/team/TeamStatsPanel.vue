@@ -1,10 +1,12 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import CardBackdrop from '@/components/cards/CardBackdrop.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
+import UiSortHeader from '@/components/ui/UiSortHeader.vue'
 import type { TeamPlayerStat } from '@/composables/useStats'
 import { formatKd, formatWinPct } from '@/lib/leaderboard'
+import { sortRows, type SortState } from '@/lib/tableSort'
 
 /**
  * Team page Stats tab: mode records, team totals and every player who played for the team (caster
@@ -14,6 +16,19 @@ const props = defineProps<{
   modeRecords: { mode: string; wins: number; losses: number }[]
   players: TeamPlayerStat[]
 }>()
+
+// Server order (K/D, then kills) until a header is clicked.
+const sort = ref<SortState | null>(null)
+const rows = computed(() =>
+  sortRows(props.players, sort.value, {
+    name: (p) => p.name,
+    maps: (p) => p.maps_played,
+    kills: (p) => p.kills,
+    deaths: (p) => p.deaths,
+    kd: (p) => p.kd,
+    win: (p) => p.win_pct,
+  }),
+)
 
 const totals = computed(() => {
   const kills = props.players.reduce((s, p) => s + p.kills, 0)
@@ -49,16 +64,16 @@ const totals = computed(() => {
           <caption class="sr-only">Player stats for this team, entered by the league's casters</caption>
           <thead>
             <tr class="border-b border-line">
-              <th scope="col" class="eyebrow px-4 py-2 text-left text-muted">Player</th>
-              <th scope="col" class="eyebrow px-3 py-2 text-right text-muted">Maps</th>
-              <th scope="col" class="eyebrow hidden px-3 py-2 text-right text-muted sm:table-cell">Kills</th>
-              <th scope="col" class="eyebrow hidden px-3 py-2 text-right text-muted sm:table-cell">Deaths</th>
-              <th scope="col" class="eyebrow px-3 py-2 text-right text-muted">K/D</th>
-              <th scope="col" class="eyebrow px-4 py-2 text-right text-muted">Win %</th>
+              <UiSortHeader v-model:sort="sort" col="name" label="Player" class="eyebrow px-4 py-2 text-left text-muted" />
+              <UiSortHeader v-model:sort="sort" col="maps" label="Maps" numeric class="eyebrow px-3 py-2 text-right text-muted" />
+              <UiSortHeader v-model:sort="sort" col="kills" label="Kills" numeric class="eyebrow hidden px-3 py-2 text-right text-muted sm:table-cell" />
+              <UiSortHeader v-model:sort="sort" col="deaths" label="Deaths" numeric class="eyebrow hidden px-3 py-2 text-right text-muted sm:table-cell" />
+              <UiSortHeader v-model:sort="sort" col="kd" label="K/D" numeric class="eyebrow px-3 py-2 text-right text-muted" />
+              <UiSortHeader v-model:sort="sort" col="win" label="Win %" numeric class="eyebrow px-4 py-2 text-right text-muted" />
             </tr>
           </thead>
           <tbody>
-            <tr v-for="p in players" :key="p.player_key" class="border-b border-line last:border-b-0">
+            <tr v-for="p in rows" :key="p.player_key" class="border-b border-line last:border-b-0">
               <td class="px-4 py-2">
                 <CardBackdrop :card="p.calling_card" still class="-mx-2 -my-1 flex max-w-72 items-center gap-2.5 px-2 py-1">
                   <UiAvatar :src="p.avatar_url" :name="p.name" size="xs" decorative />
