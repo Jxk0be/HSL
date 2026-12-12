@@ -100,7 +100,7 @@ const STATUS: Record<TimeProposal['status'], { label: string; variant: 'win' | '
     id="match-time"
     class="scroll-mt-24"
     :accent="needsAction ? 'red' : 'neutral'"
-    eyebrow="Match time"
+    eyebrow="Schedule"
     :title="match.timeTbd && match.status === 'scheduled' ? 'Set the match time' : 'Match time'"
   >
     <div class="flex flex-col gap-4 text-sm">

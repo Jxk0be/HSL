@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
+import ActionsButton from '@/components/admin/ActionsButton.vue'
+import ActionsMenu from '@/components/admin/ActionsMenu.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
 import RecusedNotice from '@/components/admin/RecusedNotice.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
@@ -12,6 +14,7 @@ import TeamIdentityForm from '@/components/team/TeamIdentityForm.vue'
 import StaffRosterModal from '@/components/admin/content/StaffRosterModal.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
+import { useActionsMenu, type RowAction } from '@/composables/useActionsMenu'
 import { useContentTeams, useRecusal, type ContentTeam } from '@/composables/useAdmin'
 import { useTeamActions } from '@/composables/useTeamActions'
 import { useToast } from '@/composables/useToast'
@@ -124,6 +127,31 @@ async function confirmDelete() {
       : `${t.name} has matches, so it's kept as removed for the record. ${players} now free agents.`,
   )
 }
+
+// Actions menu (same pattern as Matches & results)
+const menu = useActionsMenu()
+const openId = menu.openId
+type Action = 'edit' | 'roster' | 'restore' | 'page' | 'delete'
+function actionsFor(t: ContentTeam): RowAction<Action>[] {
+  const list: RowAction<Action>[] = []
+  if (t.status !== 'removed') list.push({ key: 'roster', label: 'Change the roster', hint: 'Add or remove players, pick the captain and co-captain' })
+  list.push({ key: 'edit', label: 'Edit team details', hint: 'Name, tag, logo, description and banner' })
+  if (t.status === 'removed' && t.rosterSize > 0) list.push({ key: 'restore', label: 'Restore the team', hint: 'Make it an approved team again' })
+  list.push({ key: 'page', label: 'Open the team page', hint: 'Roster, matches and stats as everyone sees them', to: `/teams/${t.id}` })
+  if (t.status !== 'removed' || t.rosterSize > 0)
+    list.push({ key: 'delete', label: 'Delete the team', hint: 'Every player becomes a free agent', danger: true })
+  return list
+}
+// The menu stays open behind a modal, so closing the modal returns you to the same row.
+async function run(t: ContentTeam, a: Action) {
+  if (a === 'edit') edit(t)
+  else if (a === 'roster') openRoster(t)
+  else if (a === 'delete') askDelete(t)
+  else if (a === 'restore') {
+    await apply(t, { status: 'approved' }, `${t.name} restored.`)
+    menu.close()
+  }
+}
 </script>
 
 <template>
@@ -133,20 +161,27 @@ async function confirmDelete() {
     <UiLoader v-if="!ready" />
     <ul v-else class="flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
       <li v-if="!filtered.length" class="px-4 py-3 text-sm text-muted">No teams.</li>
-      <li v-for="t in filtered" :key="t.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm" :class="isRecused(t.id) ? 'opacity-70' : ''">
-        <TeamLogo :tag="t.tag" :name="t.name" :logo-url="t.logoUrl" size="sm" decorative />
-        <span class="min-w-48 flex-1">
-          <RouterLink :to="`/teams/${t.id}`" class="font-medium link-hover">{{ t.name }} [{{ t.tag }}]</RouterLink>
-          <span class="block text-xs text-muted">{{ t.rosterSize }} {{ t.rosterSize === 1 ? 'player' : 'players' }} · {{ t.forfeits }} {{ t.forfeits === 1 ? 'forfeit' : 'forfeits' }}</span>
-        </span>
-        <UiBadge :variant="t.status === 'approved' ? 'win' : t.status === 'removed' ? 'loss' : 'accent'">{{ t.status }}</UiBadge>
-        <RecusedNotice v-if="isRecused(t.id)" />
-        <span v-else class="flex flex-wrap items-center gap-1.5">
-          <UiButton size="sm" variant="ghost" @click="edit(t)">Edit<span class="sr-only"> {{ t.name }}</span></UiButton>
-          <UiButton v-if="t.status !== 'removed'" size="sm" variant="secondary" @click="openRoster(t)">Roster<span class="sr-only"> of {{ t.name }}</span></UiButton>
-          <UiButton v-if="t.status === 'removed' && t.rosterSize > 0" size="sm" variant="secondary" :disabled="busy" @click="apply(t, { status: 'approved' }, `${t.name} restored.`)">Restore</UiButton>
-          <UiButton v-if="t.status !== 'removed' || t.rosterSize > 0" size="sm" variant="danger" :disabled="busy" @click="askDelete(t)">Delete</UiButton>
-        </span>
+      <li v-for="t in filtered" :key="t.id" class="px-4 py-3 text-sm" :class="isRecused(t.id) ? 'opacity-70' : ''">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2" v-bind="menu.rowProps(t.id, !isRecused(t.id))">
+          <TeamLogo :tag="t.tag" :name="t.name" :logo-url="t.logoUrl" size="sm" decorative />
+          <span class="min-w-48 flex-1">
+            <RouterLink :to="`/teams/${t.id}`" class="font-medium link-hover">{{ t.name }} [{{ t.tag }}]</RouterLink>
+            <span class="block text-xs text-muted">{{ t.rosterSize }} {{ t.rosterSize === 1 ? 'player' : 'players' }} · {{ t.forfeits }} {{ t.forfeits === 1 ? 'forfeit' : 'forfeits' }}</span>
+          </span>
+          <UiBadge :variant="t.status === 'approved' ? 'win' : t.status === 'removed' ? 'loss' : 'accent'">{{ t.status }}</UiBadge>
+          <RecusedNotice v-if="isRecused(t.id)" />
+          <ActionsButton v-else :id="menu.buttonId(t.id)" :menu-id="menu.menuId(t.id)" :open="openId === t.id" :subject="t.name" @toggle="menu.toggle(t.id)" />
+        </div>
+        <ActionsMenu
+          v-if="openId === t.id"
+          :id="menu.menuId(t.id)"
+          :subject="t.name"
+          :actions="actionsFor(t)"
+          :disabled="busy"
+          @select="run(t, $event)"
+          @close="menu.close"
+          @escape="menu.closeToButton(t.id)"
+        />
       </li>
     </ul>
 

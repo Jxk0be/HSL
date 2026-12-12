@@ -73,7 +73,7 @@ const adminTiles = computed(() => {
       </template>
     </PageHeader>
 
-    <UiLoadGate :ready="ready" class="mx-auto grid grid-cols-1 max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-3" label="Loading your dashboard…">
+    <UiLoadGate :ready="ready" class="mx-auto grid grid-cols-1 max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-3" label="Loading your dashboard…">
       <!-- Staff-only accounts -->
       <template v-if="staffOnly">
         <section class="lg:col-span-3" aria-labelledby="dash-admin">

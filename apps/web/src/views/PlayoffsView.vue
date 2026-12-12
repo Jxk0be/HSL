@@ -26,7 +26,7 @@ const size = computed(() => season.value?.playoffTeams ?? 8)
       </template>
     </PageHeader>
 
-    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       <UiLoader v-if="!ready" />
       <UiEmptyState v-else-if="!season" title="No season yet" description="The bracket shows up once a season reaches the playoffs." />
       <BracketPanel v-else :season-id="season.id" :season-name="season.name" />

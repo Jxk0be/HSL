@@ -80,7 +80,7 @@ const side = (m: EightsMatch, t: 'a' | 'b') => ({
       </template>
     </PageHeader>
 
-    <div class="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6">
+    <div class="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6">
       <UiLoader v-if="!ready" />
       <p v-else-if="error" role="alert" class="text-loss">{{ error }}</p>
       <template v-else-if="state">

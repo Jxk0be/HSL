@@ -7,7 +7,7 @@ defineProps<{
 
 <template>
   <div
-    class="chamfer texture-crack relative flex flex-col items-center border border-line bg-surface px-6 py-12 text-center"
+    class="chamfer texture-crack relative flex flex-col items-center border border-line bg-surface px-6 py-8 text-center"
   >
     <div
       class="mb-4 grid size-12 rotate-45 place-items-center border border-line-strong bg-bg text-muted"

@@ -21,6 +21,7 @@ import {
   NOTES_MAX,
   emptySheetMap,
   fromStoredSheet,
+  isNewPlayer,
   mapHasStats,
   sheetMapCount,
   sheetWarnings,
@@ -177,6 +178,10 @@ const issues = computed(() => (form.value ? validateSheet(form.value, maxMaps.va
 const issuesFor = (n: number) => (showIssues.value ? issues.value.filter((i) => i.map === n).map((i) => i.message) : [])
 const warnings = computed(() => (form.value ? sheetWarnings(form.value) : []))
 const saving = ref(false)
+/** People typed in by name since the last save. */
+const addedNames = computed(() => [
+  ...new Map((form.value?.maps ?? []).flatMap((m) => [...m.home, ...m.away]).filter((l) => isNewPlayer(l.key)).map((l) => [l.key, l.name])).values(),
+])
 
 async function save() {
   if (!form.value) return
@@ -262,6 +267,7 @@ async function refreshMembers() {
               <ul v-if="issuesFor(current.number).length" class="flex flex-col gap-1 border border-loss/50 bg-loss-soft px-4 py-3 text-sm text-loss">
                 <li v-for="msg in issuesFor(current.number)" :key="msg">{{ msg }}</li>
               </ul>
+              <p v-if="editable" class="text-sm text-muted">Played but isn’t on the site or in the Discord? Type their name in a player box and pick “Add”.</p>
               <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <CasterStatSide
                   v-model="current.home"
@@ -317,6 +323,11 @@ async function refreshMembers() {
             />
           </label>
 
+          <p v-if="addedNames.length" class="chamfer relative border border-line bg-surface px-4 py-3 text-sm">
+            <strong>{{ addedNames.join(', ') }}</strong> {{ addedNames.length === 1 ? 'isn’t' : 'aren’t' }} on the site, so saving adds
+            {{ addedNames.length === 1 ? 'them' : 'each of them' }} by name. Once they sign up, Staff link their account under Control center →
+            Imported players, and these stats become theirs.
+          </p>
           <ul v-if="warnings.length" class="flex flex-col gap-1 text-sm text-muted">
             <li v-for="w in warnings" :key="w">{{ w }}</li>
           </ul>

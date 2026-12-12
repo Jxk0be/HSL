@@ -17,7 +17,7 @@ const ready = useReady(() => loading.value)
 <template>
   <div>
     <PageHeader compact eyebrow="Admin" title="Mismatch queue" description="Maps where the two captains' reports disagree, oldest first. The result waits until they're settled." />
-    <div class="px-4 py-8 sm:px-6">
+    <div class="px-4 py-6 sm:px-6">
       <UiLoader v-if="!ready" />
       <UiEmptyState v-else-if="!items.length" title="Nothing to settle" description="Every report matches its opponent's." />
       <ul v-else class="flex flex-col gap-3">

@@ -2,6 +2,7 @@
  * Where a season is (signups, preseason, week N, playoffs, complete) and what's next. Pure, so the
  * dashboard, the season hub and the matches page agree. League dates follow the season time zone.
  */
+import { defaultPlayoffNight } from './bracket'
 import { LEAGUE_TZ, NIGHTS, addDays, mondayOf, toZoned, zonedToUtc } from './time'
 
 export type SeasonStatus = 'draft' | 'signups' | 'regular' | 'playoffs' | 'complete'
@@ -19,6 +20,8 @@ export interface PhaseSeason {
   /** Weekly deadline on Sunday, "19:00:00". */
   play_by_time?: string | null
   playoff_teams?: number | null
+  /** Playoff night, set on Control center → Season → Playoffs. Empty = the default night. */
+  playoffs_start_at?: string | null
 }
 
 export interface SeasonStep {
@@ -47,6 +50,20 @@ export function seasonSteps(season: Pick<PhaseSeason, 'regular_weeks'>, hasPrese
 /** Monday (YYYY-MM-DD) of week 1: the Monday of the week holding starts_on. */
 export function weekOneMonday(season: Pick<PhaseSeason, 'starts_on'>): string | null {
   return season.starts_on ? mondayOf(season.starts_on) : null
+}
+
+/**
+ * When the playoffs start: the night saved on Control center → Season → Playoffs, else the default
+ * one (the Saturday after the regular season, 8:30 PM league time). Null without a start date.
+ */
+export function playoffsStart(
+  season: Pick<PhaseSeason, 'starts_on' | 'regular_weeks' | 'timezone' | 'playoffs_start_at'>,
+): Date | null {
+  if (season.playoffs_start_at) return new Date(season.playoffs_start_at)
+  const monday = weekOneMonday(season)
+  if (!monday) return null
+  const night = defaultPlayoffNight(addDays(monday, season.regular_weeks * 7), addDays)
+  return zonedToUtc(night.date, night.start, season.timezone ?? LEAGUE_TZ)
 }
 
 /** Regular-season week (1-based, unclamped) holding `now`, or null without a start date. */
@@ -136,10 +153,10 @@ export function nextMilestone(season: PhaseSeason, now: Date = new Date()): Mile
         candidates.push({ label: `Week ${week} · match night ${i + 1}`, at }),
       )
     }
-    candidates.push({
-      label: 'Playoffs',
-      at: zonedToUtc(addDays(monday, season.regular_weeks * 7), '00:00', tz),
-    })
+  }
+  const playoffs = playoffsStart(season)
+  if (playoffs && (season.status === 'regular' || season.status === 'playoffs')) {
+    candidates.push({ label: 'Playoffs', at: playoffs })
   }
   return candidates.filter((c) => c.at.getTime() > now.getTime()).sort((a, b) => a.at.getTime() - b.at.getTime())[0] ?? null
 }

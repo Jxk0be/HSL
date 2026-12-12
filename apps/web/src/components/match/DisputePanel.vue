@@ -88,7 +88,7 @@ const images = computed(() =>
 </script>
 
 <template>
-  <div v-if="loaded">
+  <div v-if="loaded && (dispute || canOpen)" class="flex flex-col gap-4">
     <UiCard v-if="dispute" eyebrow="Dispute" :title="dispute.status === 'open' ? 'Under review' : 'Resolved'">
       <div class="flex flex-col gap-4 text-sm">
         <p class="flex flex-wrap items-center gap-2 text-xs text-muted">
@@ -131,7 +131,7 @@ const images = computed(() =>
       </div>
     </UiCard>
 
-    <div v-if="canOpen" class="mt-4 flex flex-wrap items-center gap-3">
+    <div v-if="canOpen" class="flex flex-wrap items-center gap-3">
       <UiButton variant="danger" @click="showForm = true">Open a dispute</UiButton>
       <span class="text-xs text-muted">Open until <LeagueTime :iso="openWindow.closes.toISOString()" />.</span>
     </div>

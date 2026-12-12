@@ -88,7 +88,7 @@ async function toggle(r: AnnouncementRow) {
       title="Announcements"
       description="Season announcements built from the season settings. Preview them, post one to #announcements now, or let the bot post it automatically a week and a day before."
     />
-    <div class="mx-auto flex max-w-5xl flex-col gap-4 px-4 py-8 sm:px-6">
+    <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-6 sm:px-6">
       <!-- Custom announcement -->
       <article class="chamfer relative border border-line bg-surface">
         <header class="border-b border-line px-4 py-3">

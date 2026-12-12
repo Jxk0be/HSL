@@ -109,7 +109,7 @@ const posted = (iso: string | null) =>
       </template>
     </PageHeader>
 
-    <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6">
+    <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
       <RecruitingTabs />
 
       <UiLoadGate :ready="ready" class="flex flex-col gap-6" label="Loading free agents…">

@@ -60,7 +60,7 @@ async function equip(id: string | null) {
         <UiButton :to="`/players/${auth.user.id}`" variant="secondary">View my page</UiButton>
       </template>
     </PageHeader>
-    <div class="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-8 sm:px-6">
+    <div class="mx-auto flex max-w-7xl flex-col gap-10 px-4 py-6 sm:px-6">
       <section aria-labelledby="equipped-title" class="flex flex-col gap-3">
         <h2 id="equipped-title" class="eyebrow-line text-faint">Equipped</h2>
         <div v-if="equipped" class="flex flex-col gap-3 lg:max-w-[calc(50%-0.75rem)]">

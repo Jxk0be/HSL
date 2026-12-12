@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getSeasonPhase, nextMilestone, phaseLabel, seasonSteps, weekAt } from '../seasonPhase'
+import { getSeasonPhase, nextMilestone, phaseLabel, playoffsStart, seasonSteps, weekAt } from '../seasonPhase'
 
 // Starts Wednesday Jan 7 2026 → week 1 is Mon Jan 5.
 const base = {
@@ -50,6 +50,20 @@ describe('getSeasonPhase', () => {
   it('labels', () => {
     expect(phaseLabel('week-4')).toBe('Week 4')
     expect(phaseLabel('signups')).toBe('Signups')
+  })
+})
+
+describe('playoffsStart', () => {
+  it('is the saved playoff night', () => {
+    expect(playoffsStart({ ...base, playoffs_start_at: '2026-03-08T01:00:00Z' })?.toISOString()).toBe('2026-03-08T01:00:00.000Z')
+  })
+  it('defaults to the Saturday after the regular season, 8:30 PM Eastern', () => {
+    expect(playoffsStart(base)?.toISOString()).toBe('2026-03-08T01:30:00.000Z') // Sat Mar 7
+    expect(playoffsStart({ ...base, starts_on: null })).toBeNull()
+  })
+  it('is what the countdown uses once the weeks are over', () => {
+    const m = nextMilestone({ ...base, playoffs_start_at: '2026-03-08T01:00:00Z' }, new Date('2026-03-04T12:00:00Z'))
+    expect(m).toEqual({ label: 'Playoffs', at: new Date('2026-03-08T01:00:00Z') })
   })
 })
 

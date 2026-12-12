@@ -136,7 +136,7 @@ async function submit() {
       title="Player Integrity"
       description="Players doing far better or far worse than the division they play in. Contact them, check their previous CoD rank or other accounts on a screen share, then clear or restrict them. Flags never act on their own."
     />
-    <div class="mx-auto flex max-w-6xl flex-col gap-8 px-4 py-6 sm:px-6">
+    <div class="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6">
       <UiLoadGate :ready="ready">
         <UiEmptyState
           v-if="!status.enabled.value"

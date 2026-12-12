@@ -95,8 +95,6 @@ const ready = useReady(() => props.loading)
       </ul>
     </section>
 
-    <div class="sm:w-64"><UiSelect v-model="team" label="Team" :options="teamOptions" /></div>
-
     <UiEmptyState
       v-if="matches.length === 0"
       title="Schedule drops soon"
@@ -104,20 +102,24 @@ const ready = useReady(() => props.loading)
     >
       <UiButton :href="site.discordInviteUrl">Join the Discord</UiButton>
     </UiEmptyState>
-    <UiTabs v-else v-model="week" :tabs="weekTabs" label="Week" variant="pill">
-      <UiEmptyState v-if="filtered.length === 0" title="No matches" description="Nothing matches these filters." />
-      <div v-else class="flex flex-col gap-8 pt-2" aria-live="polite">
-        <section v-for="n in nights" :key="n.day" :aria-label="n.day">
-          <h3 class="eyebrow-line mb-3 text-faint">{{ n.day }}</h3>
-          <!-- Phones: compact rows. Larger screens: cards. -->
-          <ul class="flex flex-col gap-2 sm:hidden">
-            <li v-for="m in n.list" :key="m.id"><MatchCard :match="m" layout="row" :for-team="team || null" /></li>
-          </ul>
-          <ul class="hidden gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3">
-            <li v-for="m in n.list" :key="m.id"><MatchCard :match="m" :for-team="team || null" /></li>
-          </ul>
-        </section>
-      </div>
-    </UiTabs>
+    <!-- The team filter sits on the same line as the week pills when there's room. -->
+    <div v-else class="relative flex flex-col gap-4">
+      <div class="sm:w-64 lg:absolute lg:top-0 lg:right-0 lg:z-[1]"><UiSelect v-model="team" label="Team" hide-label :options="teamOptions" /></div>
+      <UiTabs v-model="week" :tabs="weekTabs" label="Week" variant="pill">
+        <UiEmptyState v-if="filtered.length === 0" title="No matches" description="Nothing matches these filters." />
+        <div v-else class="flex flex-col gap-8 pt-2" aria-live="polite">
+          <section v-for="n in nights" :key="n.day" :aria-label="n.day">
+            <h3 class="eyebrow-line mb-3 text-faint">{{ n.day }}</h3>
+            <!-- Phones: compact rows. Larger screens: cards. -->
+            <ul class="flex flex-col gap-2 sm:hidden">
+              <li v-for="m in n.list" :key="m.id"><MatchCard :match="m" layout="row" :for-team="team || null" /></li>
+            </ul>
+            <ul class="hidden gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3">
+              <li v-for="m in n.list" :key="m.id"><MatchCard :match="m" :for-team="team || null" /></li>
+            </ul>
+          </section>
+        </div>
+      </UiTabs>
+    </div>
   </UiLoadGate>
 </template>

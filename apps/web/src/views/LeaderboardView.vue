@@ -194,7 +194,7 @@ const ready = useReady(
         </div>
       </template>
     </PageHeader>
-    <UiLoadGate :ready="ready" class="mx-auto max-w-7xl px-4 py-8 sm:px-6" label="Loading the leaderboard…">
+    <UiLoadGate :ready="ready" class="mx-auto max-w-7xl px-4 py-6 sm:px-6" label="Loading the leaderboard…">
       <UiTabs v-model="tab" :tabs="tabs" label="Leaderboard sections" hash-sync>
       <template #default="{ active: section }">
       <div v-if="section === 'players'" class="flex flex-col gap-6">

@@ -43,7 +43,7 @@ const shown = computed(() => (activeMode.value ? pool.value.filter((x) => x.mode
       title="Map pool"
       description="The maps we play and the modes on each. League matches use this pool, and so do 8s: the lobby votes on the mode, then the bot picks a random map from it."
     />
-    <UiLoadGate :ready="ready" class="mx-auto max-w-7xl px-4 py-8 sm:px-6" label="Loading the map pool…">
+    <UiLoadGate :ready="ready" class="mx-auto max-w-7xl px-4 py-6 sm:px-6" label="Loading the map pool…">
       <UiEmptyState v-if="pool.length === 0" title="No maps yet" description="The map pool hasn't been set up yet. Check back soon." />
       <UiTabs v-else v-model="filter" :tabs="tabs" label="Filter by mode" variant="pill">
         <Transition name="reveal" mode="out-in">

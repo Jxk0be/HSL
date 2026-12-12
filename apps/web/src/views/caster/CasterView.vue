@@ -79,7 +79,7 @@ async function refreshMembers() {
       title="Caster"
       description="Claim matches, go live with your own stream, and enter player stats: kills and deaths per player per map. Stats count once the match result is confirmed."
     />
-    <div class="flex flex-col gap-6 px-4 py-8 sm:px-6">
+    <div class="flex flex-col gap-6 px-4 py-6 sm:px-6">
       <UiLoadGate :ready="ready">
         <UiTabs v-model="tab" :tabs="tabs" label="Caster section" hash-sync>
           <div class="pt-6">

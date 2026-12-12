@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { weekLabel } from '@/lib/preseason'
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
-import { onClickOutside } from '@vueuse/core'
+import { computed, ref, useId, watch } from 'vue'
+import ActionsButton from '@/components/admin/ActionsButton.vue'
+import ActionsMenu from '@/components/admin/ActionsMenu.vue'
 import MatchEditModal from '@/components/admin/MatchEditModal.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
 import RecusedNotice from '@/components/admin/RecusedNotice.vue'
@@ -15,6 +16,7 @@ import UiSelect from '@/components/ui/UiSelect.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import LeagueTime from '@/components/match/LeagueTime.vue'
+import { useActionsMenu, type RowAction } from '@/composables/useActionsMenu'
 import { useRecusal } from '@/composables/useAdmin'
 import { useSeasonMatches, type AdminMatch } from '@/composables/useSeasonMatches'
 import { useToast } from '@/composables/useToast'
@@ -90,22 +92,9 @@ const outcome = (m: AdminMatch) =>
 const badgeVariant = (m: AdminMatch) =>
   m.status === 'confirmed' ? 'win' : m.status === 'disputed' || m.status === 'forfeit' ? 'loss' : 'neutral'
 
-// ---- Actions menu (one open at a time, in the row's flow so the list's chamfer can't clip it) ----
-const openId = ref<string | null>(null)
-const menu = useTemplateRef<HTMLElement>('menu')
-// Clicks inside a modal (score, forfeit, edit) don't close it: closing the modal leaves you where you were.
-onClickOutside(menu, () => (openId.value = null), { ignore: ['[data-actions-button]', 'dialog'] })
-async function toggle(id: string) {
-  openId.value = openId.value === id ? null : id
-  if (openId.value) {
-    await nextTick()
-    menu.value?.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
-  }
-}
-function closeMenu(id: string) {
-  openId.value = null
-  void nextTick(() => document.getElementById(`${uid}-btn-${id}`)?.focus())
-}
+const menu = useActionsMenu()
+const openId = menu.openId
+const subject = (m: AdminMatch) => `${team(m.homeTeamId).tag} vs ${team(m.awayTeamId).tag}`
 
 // Edit teams and times
 const editOpen = ref(false)
@@ -163,19 +152,19 @@ async function confirmForfeit() {
 }
 
 type Action = 'score' | 'stats' | 'forfeit' | 'edit' | 'page'
-function actionsFor(m: AdminMatch): { key: Action; label: string; hint: string; danger?: boolean }[] {
-  const list: { key: Action; label: string; hint: string; danger?: boolean }[] = []
+function actionsFor(m: AdminMatch): RowAction<Action>[] {
+  const list: RowAction<Action>[] = []
   if (m.status !== 'cancelled') {
     list.push({
       key: 'score',
       label: m.mapCount ? 'Change the score' : 'Enter the score',
       hint: m.status === 'forfeit' ? 'Replace the forfeit with each map’s real score' : 'Set each map’s score; this confirms the result',
     })
-    if (m.mapCount && m.status !== 'forfeit') list.push({ key: 'stats', label: 'Enter player stats', hint: 'Kills and deaths for each player and map' })
+    if (m.mapCount && m.status !== 'forfeit') list.push({ key: 'stats', label: 'Enter player stats', hint: 'Kills and deaths for each player and map', to: `/caster/matches/${m.id}` })
     list.push({ key: 'forfeit', label: 'Record a forfeit', hint: 'One team forfeits, or both (regular season only)', danger: true })
   }
   list.push({ key: 'edit', label: 'Edit teams, week or time', hint: 'Change who plays, the week or the match time' })
-  list.push({ key: 'page', label: 'Open the match page', hint: 'Reports, check-ins, screenshots and disputes' })
+  list.push({ key: 'page', label: 'Open the match page', hint: 'Reports, check-ins, screenshots and disputes', to: `/matches/${m.id}` })
   return list
 }
 // The menu stays open behind the modal, so closing the modal returns you to the same row.
@@ -204,7 +193,7 @@ function run(m: AdminMatch, a: Action) {
     <UiEmptyState v-else-if="!filtered.length" title="No matches" description="Nothing matches those filters." />
     <ul v-else class="chamfer relative flex flex-col divide-y divide-line border border-line bg-surface">
       <li v-for="m in filtered" :key="m.id" class="px-4 py-3 text-sm" :class="isRecused(m.homeTeamId, m.awayTeamId) ? 'opacity-70' : ''">
-        <div class="flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2" v-bind="menu.rowProps(m.id, !isRecused(m.homeTeamId, m.awayTeamId))">
           <span class="min-w-0 flex-1 basis-56">
             <RouterLink :to="`/matches/${m.id}`" class="font-medium link-hover">{{ team(m.homeTeamId).tag }} vs {{ team(m.awayTeamId).tag }}</RouterLink>
             <span class="block text-xs text-muted">
@@ -217,55 +206,17 @@ function run(m: AdminMatch, a: Action) {
           </span>
           <UiBadge :variant="badgeVariant(m)">{{ statusLabel(m.status) }}</UiBadge>
           <RecusedNotice v-if="isRecused(m.homeTeamId, m.awayTeamId)" />
-          <button
-            v-else
-            :id="`${uid}-btn-${m.id}`"
-            type="button"
-            data-actions-button
-            class="chamfer chamfer-sm relative flex h-9 items-center gap-2 border border-line-strong px-3 text-sm font-semibold ring-focus [--chamfer-line:var(--color-line-strong)]"
-            aria-haspopup="menu"
-            :aria-expanded="openId === m.id"
-            :aria-controls="`${uid}-menu-${m.id}`"
-            @click="toggle(m.id)"
-          >
-            Actions
-            <svg viewBox="0 0 16 16" class="size-3.5 transition-transform" :class="openId === m.id ? 'rotate-180' : ''" fill="none" aria-hidden="true">
-              <path d="m4 6 4 4 4-4" stroke="currentColor" stroke-width="1.5" />
-            </svg>
-          </button>
+          <ActionsButton v-else :id="menu.buttonId(m.id)" :menu-id="menu.menuId(m.id)" :open="openId === m.id" :subject="subject(m)" @toggle="menu.toggle(m.id)" />
         </div>
-        <div
+        <ActionsMenu
           v-if="openId === m.id"
-          :id="`${uid}-menu-${m.id}`"
-          ref="menu"
-          role="menu"
-          :aria-label="`Actions for ${team(m.homeTeamId).tag} vs ${team(m.awayTeamId).tag}`"
-          class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2"
-          @keydown.esc="closeMenu(m.id)"
-        >
-          <template v-for="a in actionsFor(m)" :key="a.key">
-            <RouterLink
-              v-if="a.key === 'stats' || a.key === 'page'"
-              :to="a.key === 'stats' ? `/caster/matches/${m.id}` : `/matches/${m.id}`"
-              role="menuitem"
-              class="chamfer chamfer-sm group relative flex items-center gap-3 border bg-surface-2 px-3 py-2.5 text-left transition-colors ring-focus hover:bg-surface-3 focus:bg-surface-3 focus:outline-none border-line-strong hover:border-text [--chamfer-line:var(--color-line-strong)]"
-            >
-              <span class="flex min-w-0 flex-1 flex-col"><span class="font-semibold">{{ a.label }}</span><span class="text-xs text-muted">{{ a.hint }}</span></span>
-              <svg viewBox="0 0 16 16" class="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text" fill="none" aria-hidden="true"><path d="m6 4 4 4-4 4" stroke="currentColor" stroke-width="1.75" /></svg>
-            </RouterLink>
-            <button
-              v-else
-              type="button"
-              role="menuitem"
-              class="chamfer chamfer-sm group relative flex items-center gap-3 border bg-surface-2 px-3 py-2.5 text-left transition-colors ring-focus hover:bg-surface-3 focus:bg-surface-3 focus:outline-none"
-              :class="a.danger ? 'border-loss/50 hover:border-loss [--chamfer-line:color-mix(in_srgb,var(--color-loss)_50%,transparent)]' : 'border-line-strong hover:border-text [--chamfer-line:var(--color-line-strong)]'"
-              @click="run(m, a.key)"
-            >
-              <span class="flex min-w-0 flex-1 flex-col"><span class="font-semibold" :class="a.danger ? 'text-loss' : ''">{{ a.label }}</span><span class="text-xs text-muted">{{ a.hint }}</span></span>
-              <svg viewBox="0 0 16 16" class="size-4 shrink-0 text-muted transition-transform group-hover:translate-x-0.5 group-hover:text-text" fill="none" aria-hidden="true"><path d="m6 4 4 4-4 4" stroke="currentColor" stroke-width="1.75" /></svg>
-            </button>
-          </template>
-        </div>
+          :id="menu.menuId(m.id)"
+          :subject="subject(m)"
+          :actions="actionsFor(m)"
+          @select="run(m, $event)"
+          @close="menu.close"
+          @escape="menu.closeToButton(m.id)"
+        />
       </li>
     </ul>
 

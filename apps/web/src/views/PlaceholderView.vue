@@ -14,7 +14,7 @@ const route = useRoute()
       :eyebrow="route.meta.eyebrow"
       :description="route.meta.description"
     />
-    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       <UiEmptyState
         title="Coming soon"
         :description="

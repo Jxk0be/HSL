@@ -31,7 +31,7 @@ const tiles = computed(() => {
     <PageHeader compact eyebrow="Admin" title="Health" description="Errors from the site and the Discord bot, the queue of Discord posts, and the scheduled jobs.">
       <template #actions><UiButton size="sm" variant="secondary" @click="reload">Refresh</UiButton></template>
     </PageHeader>
-    <div class="flex flex-col gap-6 px-4 py-8 sm:px-6">
+    <div class="flex flex-col gap-6 px-4 py-6 sm:px-6">
       <UiLoader v-if="!ready" />
       <template v-else-if="health">
         <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

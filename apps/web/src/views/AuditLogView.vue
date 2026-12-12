@@ -47,7 +47,7 @@ const when = (iso: string | null) =>
       title="Audit Log"
       description="Every action taken by league staff or the league bot, in public. Private details are never shown."
     />
-    <div class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-10 sm:px-6">
+    <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
       <div class="flex flex-wrap gap-3">
         <div class="w-full sm:w-56"><UiSelect v-model="table" label="Show" :options="tableOptions" /></div>
         <div class="w-full sm:w-44"><UiSelect v-model="role" label="Role" :options="roleOptions" /></div>

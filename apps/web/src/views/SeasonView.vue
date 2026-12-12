@@ -23,8 +23,8 @@ import { useTeamList } from '@/composables/useTeams'
 import { useRulebook } from '@/composables/useRulebook'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import { getSeasonPhase, nextMilestone, phaseLabel, seasonSteps } from '@/lib/seasonPhase'
-import { addDays, mondayOf, zonedToUtc } from '@/lib/time'
+import { getSeasonPhase, nextMilestone, phaseLabel, playoffsStart, seasonSteps } from '@/lib/seasonPhase'
+import { zonedToUtc } from '@/lib/time'
 import { site } from '@/config/site'
 
 const route = useRoute()
@@ -114,11 +114,9 @@ const dates = computed(() => {
   if (s.signups_open_at) out.push({ label: 'Signups open', iso: s.signups_open_at })
   if (s.starts_on) {
     out.push({ label: 'Season starts', iso: zonedToUtc(s.starts_on, s.team_scheduling ? '00:00' : s.match_time.slice(0, 5), tz).toISOString() })
-    out.push({
-      label: 'Playoffs',
-      iso: zonedToUtc(addDays(mondayOf(s.starts_on), s.regular_weeks * 7), '00:00', tz).toISOString(),
-    })
   }
+  const playoffs = playoffsStart(s)
+  if (playoffs) out.push({ label: 'Playoffs', iso: playoffs.toISOString() })
   if (s.roster_lock_at) out.push({ label: 'Roster lock', iso: s.roster_lock_at })
   return out.sort((a, b) => a.iso.localeCompare(b.iso))
 })
@@ -199,7 +197,7 @@ watch(
           <img v-if="season.banner_url" :src="season.banner_url" alt="" class="size-full object-cover" />
           <div class="absolute inset-0 bg-gradient-to-t from-bg via-bg/80 to-bg/30" />
         </div>
-        <div class="relative mx-auto max-w-7xl px-4 pt-10 pb-8 sm:px-6 sm:pt-16">
+        <div class="relative mx-auto max-w-7xl px-4 pt-6 pb-6 sm:px-6 sm:pt-8">
           <nav aria-label="Breadcrumb" class="text-sm text-muted">
             <ol class="flex flex-wrap items-center gap-1.5">
               <li><RouterLink to="/season" class="hover:text-text">Seasons</RouterLink></li>
@@ -207,7 +205,7 @@ watch(
               <li aria-current="page" class="text-text">{{ season.name }}</li>
             </ol>
           </nav>
-          <div class="mt-6 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
+          <div class="mt-4 flex flex-col gap-4 md:flex-row md:items-end md:justify-between">
             <div class="min-w-0">
               <p class="eyebrow-line text-faint">Season</p>
               <h1 class="title-xl mt-3">{{ season.name }}</h1>
@@ -227,11 +225,11 @@ watch(
               <UiBadge :variant="i === 0 ? 'accent' : 'neutral'">{{ c }}</UiBadge>
             </li>
           </ul>
-          <div class="mt-8"><UiStepper :steps="steps" :current-key="phase" label="Season progress" /></div>
+          <div class="mt-6"><UiStepper :steps="steps" :current-key="phase" label="Season progress" /></div>
         </div>
       </header>
 
-      <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+      <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         <UiTabs v-model="tab" label="Season sections" :tabs="tabs" hash-sync>
           <template #default="{ active }">
             <div class="pt-4">

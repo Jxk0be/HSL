@@ -158,7 +158,7 @@ const lockDate = computed(() =>
       </template>
     </PageHeader>
 
-    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       <UiLoader v-if="!ready" label="Loading your team…" />
 
       <!-- No team yet -->

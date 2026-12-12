@@ -3,6 +3,7 @@ import CardBackdrop from '@/components/cards/CardBackdrop.vue'
 import CallingCard from '@/components/cards/CallingCard.vue'
 import { resolveCallingCard } from '@/composables/useCallingCards'
 import { computed } from 'vue'
+import { ChevronRight } from 'lucide-vue-next'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import ProfileForm from '@/components/profile/ProfileForm.vue'
 import ProfileCustomizeForm from '@/components/profile/ProfileCustomizeForm.vue'
@@ -52,6 +53,13 @@ const roleLabel = computed(() => {
   if (t.isCoCaptain) return 'Co-captain'
   return t.role === 'starter' ? 'Starter' : 'Sub'
 })
+/** Your page as everyone else sees it; null while there isn't one (staff-only or setup not finished). */
+const publicPage = computed(() =>
+  auth.user && auth.isPlayer && auth.profile?.activision_id ? `/players/${auth.user.id}` : null,
+)
+/** Stretches a link over its nearest positioned parent, so the whole card is clickable. */
+const stretchedLink =
+  'after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-accent)]'
 const equippedCard = computed(() => resolveCallingCard(auth.profile?.calling_card))
 </script>
 
@@ -59,18 +67,24 @@ const equippedCard = computed(() => resolveCallingCard(auth.profile?.calling_car
   <div>
     <PageHeader eyebrow="Account" title="My Profile" />
 
-    <div class="mx-auto grid grid-cols-1 max-w-7xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[20rem_1fr]">
+    <div class="mx-auto grid grid-cols-1 max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[20rem_1fr]">
       <!-- Identity -->
       <aside class="flex flex-col gap-6">
         <UiCard>
-          <CardBackdrop :card="auth.profile?.calling_card" wash="soft" class="-m-2 flex items-center gap-4 p-2">
+          <CardBackdrop :card="auth.profile?.calling_card" wash="soft" class="group -m-2 flex items-center gap-4 p-2">
             <UiAvatar :src="auth.avatarUrl" :name="auth.displayName" size="lg" decorative />
-            <div class="min-w-0">
-              <p class="truncate font-heading text-2xl">{{ auth.displayName }}</p>
+            <div class="min-w-0 flex-1">
+              <p class="truncate font-heading text-2xl">
+                <RouterLink v-if="publicPage" :to="publicPage" class="link-hover" :class="stretchedLink">
+                  {{ auth.displayName }}<span class="sr-only"> (view your public page)</span>
+                </RouterLink>
+                <template v-else>{{ auth.displayName }}</template>
+              </p>
               <p class="truncate text-sm text-muted">
                 {{ auth.profile?.activision_id ?? 'No Activision ID yet' }}
               </p>
             </div>
+            <ChevronRight v-if="publicPage" class="size-5 shrink-0 text-muted transition-colors group-hover:text-text" aria-hidden="true" />
           </CardBackdrop>
           <dl class="mt-5 grid grid-cols-2 gap-3 border-t border-line pt-4 text-sm">
             <div>
@@ -98,14 +112,16 @@ const equippedCard = computed(() => resolveCallingCard(auth.profile?.calling_car
           </p>
         </UiCard>
 
-        <UiCard eyebrow="This season" title="Team">
+        <UiCard eyebrow="This season" title="Team" :interactive="Boolean(auth.team)" class="group">
           <div v-if="auth.team" class="flex items-center gap-3">
             <TeamLogo :tag="auth.team.tag" :name="auth.team.name" :logo-url="auth.team.logo_url" decorative />
             <div class="min-w-0 flex-1">
-              <p class="truncate font-medium">{{ auth.team.name }}</p>
+              <p class="truncate font-medium">
+                <RouterLink :to="`/teams/${auth.team.id}`" class="link-hover" :class="stretchedLink">{{ auth.team.name }}</RouterLink>
+              </p>
               <p class="text-xs text-muted">{{ roleLabel }} · {{ auth.team.seasonName }}</p>
             </div>
-            <UiButton to="/my-team" size="sm" variant="secondary">Open</UiButton>
+            <ChevronRight class="size-5 shrink-0 text-muted transition-colors group-hover:text-text" aria-hidden="true" />
           </div>
           <div v-else class="text-sm text-muted">
             <p>You're not on a team yet.</p>

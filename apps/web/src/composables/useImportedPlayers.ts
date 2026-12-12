@@ -4,7 +4,7 @@ import { dbErrorMessage } from '@/lib/errors'
 import { playerName } from '@/lib/players'
 import type { Result } from '@/composables/useAdmin'
 
-/** One player from the old site's import (Control center → Imported players). */
+/** A player from the old site's import, or added by name on a stat sheet (Control center → Imported players). */
 export interface ImportedPlayer {
   id: string
   name: string
@@ -22,6 +22,10 @@ export interface ImportedPlayer {
   kills: number
   deaths: number
   recused: boolean
+  /** Typed in by name on a stat sheet, not from the old site. */
+  addedByName: boolean
+  /** Tag of the last team they have stats for. */
+  playedTag: string | null
 }
 
 /** An imported team still without a captain, with the players who have signed in so far. */
@@ -85,6 +89,8 @@ export function useImportedPlayers() {
       kills: r.kills,
       deaths: r.deaths,
       recused: r.recused,
+      addedByName: r.source === 'sheet',
+      playedTag: r.played_tag,
     }))
     captainless.value = (teams.data ?? []).map((t) => ({
       id: t.id,

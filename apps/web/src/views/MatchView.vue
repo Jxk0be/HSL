@@ -65,6 +65,8 @@ const iReported = computed(() =>
   Boolean(reportStatus.value && (mySide.value === 'home' ? reportStatus.value.homeReportedAt : reportStatus.value.awayReportedAt)),
 )
 
+/** Map scores are in: the page leads with the scoreboards. */
+const played = computed(() => maps.value.length > 0)
 const final = computed(() => match.value?.status === 'confirmed' || match.value?.status === 'forfeit')
 /** Admins, and Staff not on either team, can override the scores; the server re-checks recusal. */
 const canOverride = computed(() => neutralStaff.value && Boolean(match.value) && match.value?.status !== 'cancelled')
@@ -122,35 +124,43 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
       <!-- Scoreboard header -->
       <section class="texture-crack relative overflow-hidden border-b border-line bg-surface" aria-labelledby="match-title">
         <div class="pointer-events-none absolute inset-0 bg-gradient-to-b from-transparent to-bg" aria-hidden="true" />
-        <div class="relative mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
-          <div class="flex flex-wrap items-center justify-between gap-3 text-sm text-muted">
+        <div class="relative mx-auto max-w-7xl px-4 py-5 sm:px-6">
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-2 text-sm text-muted">
             <span class="eyebrow-line">
               <template v-if="match.stage === 'playoff'">Playoffs · {{ slotName(match.bracketSlot) ?? weekLabel(match.week) }}</template>
               <template v-else>{{ weekLabel(match.week) }}</template>
               <template v-if="match.bestOf !== 3"> · Best of {{ match.bestOf }}</template>
             </span>
-            <MatchStatus :match="match" />
+            <span class="flex flex-wrap items-center gap-2">
+              <UiBadge v-if="!match.playBy && match.scheduledAt !== match.defaultAt" variant="outline">
+                Rescheduled from&nbsp;<LeagueTime :iso="match.defaultAt" />
+              </UiBadge>
+              <MatchStatus :match="match" />
+              <UiButton v-if="match.broadcastLive && match.broadcastUrl" size="sm" variant="accent" :to="{ path: '/watch', query: { match: match.id } }">LIVE · Watch here</UiButton>
+              <UiButton v-else-if="!match.vodUrl && match.broadcastUrl" size="sm" :href="match.broadcastUrl" variant="secondary">Watch on {{ streamPlatform(match.broadcastUrl) }}</UiButton>
+            </span>
           </div>
           <h1 id="match-title" class="sr-only">{{ match.home.name }} vs {{ match.away.name }}</h1>
-          <div class="mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-3 sm:gap-6">
-            <RouterLink :to="`/teams/${match.home.id}`" class="flex min-w-0 flex-col items-center gap-3 text-center link-hover">
-              <TeamLogo :tag="match.home.tag" :name="match.home.name" :logo-url="match.home.logoUrl" size="xl" decorative />
-              <span class="w-full truncate font-heading text-lg sm:text-2xl">{{ match.home.name }}</span>
+          <!-- One row from sm up: name, logo, score with the time under it, logo, name. Phones stack the logo over the name and put the time below. -->
+          <div class="mt-4 grid grid-cols-[1fr_auto_1fr] items-center gap-x-3 gap-y-3 sm:mt-2 sm:gap-x-8">
+            <RouterLink :to="`/teams/${match.home.id}`" class="flex min-w-0 flex-col items-center gap-2 text-center link-hover sm:flex-row-reverse sm:gap-4 sm:text-right">
+              <TeamLogo :tag="match.home.tag" :name="match.home.name" :logo-url="match.home.logoUrl" size="lg" decorative />
+              <span class="w-full truncate font-heading text-lg sm:w-auto sm:text-2xl lg:text-3xl">{{ match.home.name }}</span>
             </RouterLink>
-            <div class="flex flex-col items-center text-center" :aria-label="final ? `Series ${series('home')} to ${series('away')}` : 'Not played yet'">
-              <p v-if="final" class="title-xl tnum leading-none">
+            <div class="text-center" :aria-label="final ? `Series ${series('home')} to ${series('away')}` : 'Not played yet'" role="img">
+              <p v-if="final" class="tnum font-heading text-5xl leading-none sm:text-6xl">
                 <span :class="match.winnerTeamId === match.home.id ? 'text-text' : 'text-faint'">{{ series('home') }}</span>
                 <span class="mx-1 text-faint sm:mx-2">–</span>
                 <span :class="match.winnerTeamId === match.away.id ? 'text-text' : 'text-faint'">{{ series('away') }}</span>
               </p>
-              <p v-else class="title-xl text-faint">VS</p>
+              <p v-else class="font-heading text-5xl leading-none text-faint sm:text-6xl">VS</p>
             </div>
-            <RouterLink :to="`/teams/${match.away.id}`" class="flex min-w-0 flex-col items-center gap-3 text-center link-hover">
-              <TeamLogo :tag="match.away.tag" :name="match.away.name" :logo-url="match.away.logoUrl" size="xl" decorative />
-              <span class="w-full truncate font-heading text-lg sm:text-2xl">{{ match.away.name }}</span>
+            <RouterLink :to="`/teams/${match.away.id}`" class="flex min-w-0 flex-col items-center gap-2 text-center link-hover sm:flex-row sm:gap-4 sm:text-left">
+              <TeamLogo :tag="match.away.tag" :name="match.away.name" :logo-url="match.away.logoUrl" size="lg" decorative />
+              <span class="w-full truncate font-heading text-lg sm:w-auto sm:text-2xl lg:text-3xl">{{ match.away.name }}</span>
             </RouterLink>
           </div>
-          <div class="mt-6 flex flex-col items-center gap-2 text-center">
+          <div class="mt-2 flex flex-wrap items-baseline justify-center gap-x-4 gap-y-1 text-center text-sm">
             <template v-if="match.timeTbd && match.status === 'scheduled'">
               <p class="text-muted">Time not set yet · must start by <LeagueTime :iso="match.scheduledAt" /></p>
               <UiCountdown v-if="upcoming" :to="match.scheduledAt" precision="minutes" ended-label="Deadline passed" />
@@ -159,15 +169,15 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
               <p class="text-muted"><LeagueTime :iso="match.scheduledAt" /></p>
               <UiCountdown v-if="!final && upcoming" :to="match.scheduledAt" ended-label="Match time" />
             </template>
-            <p v-if="match.status === 'forfeit' && match.doubleForfeit" class="text-sm text-loss">Double forfeit: no time agreed by the deadline, a 0–2 loss for both teams.</p>
+            <p v-if="match.status === 'forfeit' && match.doubleForfeit" class="text-loss">Double forfeit: no time agreed by the deadline, a 0–2 loss for both teams.</p>
           </div>
 
-          <!-- Map strip -->
-          <ol v-if="maps.length" class="mt-8 flex flex-wrap justify-center gap-3 sm:gap-5" aria-label="Maps">
+          <!-- Map strip: one line per map, side by side from sm up. -->
+          <ol v-if="maps.length" class="mt-4 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:justify-center" aria-label="Maps">
             <li
               v-for="m in maps"
               :key="m.id"
-              class="chamfer relative isolate flex w-full items-center gap-4 overflow-hidden border bg-bg/60 px-4 py-3 [text-shadow:0_1px_8px_rgb(0_0_0/0.85)] sm:w-auto sm:min-w-64 sm:gap-5 sm:px-5 sm:py-4"
+              class="chamfer chamfer-sm relative isolate flex items-center gap-3 overflow-hidden border bg-bg/60 px-3 py-2 [text-shadow:0_1px_8px_rgb(0_0_0/0.85)]"
               :class="m.winnerTeamId ? 'border-line-strong [--chamfer-line:var(--color-line-strong)]' : 'border-line'"
             >
               <!-- The map's art behind the tile, like the scoreboards below, washed dark so the scores stay readable. -->
@@ -181,122 +191,120 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
                 />
                 <div class="absolute inset-0 -z-10 bg-gradient-to-r from-bg/90 via-bg/70 to-bg/85" aria-hidden="true" />
               </template>
-              <span class="tnum font-heading text-lg text-faint sm:text-xl">{{ m.number }}</span>
-              <span class="min-w-0 flex-1">
-                <span class="block font-heading text-base leading-tight sm:text-lg">{{ m.map }}</span>
-                <span class="block text-xs text-muted sm:text-sm">{{ m.mode }}</span>
+              <span class="tnum text-sm text-faint">{{ m.number }}</span>
+              <span class="flex min-w-0 flex-1 items-baseline gap-2">
+                <span class="font-heading text-base leading-tight">{{ m.map }}</span>
+                <span class="truncate text-xs text-muted">{{ m.mode }}</span>
               </span>
               <p
                 v-if="m.homeScore !== null"
-                class="flex items-end gap-2"
+                class="flex items-baseline gap-1.5"
+                role="img"
                 :aria-label="`${match.home.tag} ${m.homeScore}, ${match.away.tag} ${m.awayScore}`"
               >
-                <span class="flex flex-col items-end gap-1" aria-hidden="true">
-                  <span class="flex items-center gap-1.5">
-                    <TeamLogo :tag="match.home.tag" :logo-url="match.home.logoUrl" size="sm" decorative />
-                    <span class="eyebrow" :class="m.winnerTeamId === match.home.id ? 'text-text' : 'text-muted'">{{ match.home.tag }}</span>
-                  </span>
-                  <span class="tnum font-heading text-2xl leading-none sm:text-3xl" :class="m.winnerTeamId === match.home.id ? 'text-text' : 'text-faint'">{{ m.homeScore }}</span>
-                </span>
-                <span class="tnum pb-0.5 font-heading text-lg leading-none text-faint sm:text-xl" aria-hidden="true">–</span>
-                <span class="flex flex-col items-start gap-1" aria-hidden="true">
-                  <span class="flex items-center gap-1.5">
-                    <TeamLogo :tag="match.away.tag" :logo-url="match.away.logoUrl" size="sm" decorative />
-                    <span class="eyebrow" :class="m.winnerTeamId === match.away.id ? 'text-text' : 'text-muted'">{{ match.away.tag }}</span>
-                  </span>
-                  <span class="tnum font-heading text-2xl leading-none sm:text-3xl" :class="m.winnerTeamId === match.away.id ? 'text-text' : 'text-faint'">{{ m.awayScore }}</span>
-                </span>
+                <span class="eyebrow" :class="m.winnerTeamId === match.home.id ? 'text-text' : 'text-muted'">{{ match.home.tag }}</span>
+                <span class="tnum font-heading text-lg leading-none" :class="m.winnerTeamId === match.home.id ? 'text-text' : 'text-faint'">{{ m.homeScore }}</span>
+                <span class="text-faint">–</span>
+                <span class="tnum font-heading text-lg leading-none" :class="m.winnerTeamId === match.away.id ? 'text-text' : 'text-faint'">{{ m.awayScore }}</span>
+                <span class="eyebrow" :class="m.winnerTeamId === match.away.id ? 'text-text' : 'text-muted'">{{ match.away.tag }}</span>
               </p>
             </li>
           </ol>
-
-          <div class="mt-6 flex flex-wrap justify-center gap-2">
-            <UiButton v-if="match.broadcastLive && match.broadcastUrl" variant="accent" :to="{ path: '/watch', query: { match: match.id } }">LIVE · Watch here</UiButton>
-            <UiButton v-else-if="match.vodUrl" :to="{ hash: '#replay' }" variant="secondary">Watch the replay</UiButton>
-            <UiButton v-else-if="match.broadcastUrl" :href="match.broadcastUrl" variant="secondary">Watch on {{ streamPlatform(match.broadcastUrl) }}</UiButton>
-            <UiBadge v-if="!match.playBy && match.scheduledAt !== match.defaultAt" variant="outline">
-              Rescheduled from&nbsp;<LeagueTime :iso="match.defaultAt" />
-            </UiBadge>
-          </div>
         </div>
       </section>
 
-      <div class="mx-auto flex max-w-5xl flex-col gap-6 px-4 py-10 sm:px-6">
-        <ReplayCard :match="match" accent="neutral" @saved="reload" />
-        <UiCard
-          v-if="reportStatus && !['forfeit', 'cancelled'].includes(match.status)"
-          :accent="canReport && !iReported ? 'red' : 'neutral'"
-          eyebrow="Teams and staff only"
-          title="Match reports"
+      <!--
+        Played: scoreboards on the left, everything about the match (time, check-in, reports, staff) in a
+        side column. Not played yet: those cards come first, side by side, since they're what's needed.
+        On phones it's one column in the same order.
+      -->
+      <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6" :class="played ? 'lg:flex-row lg:items-start' : ''">
+        <div class="flex min-w-0 flex-col gap-4" :class="played ? 'lg:flex-1' : 'order-1'">
+          <ReplayCard :match="match" @saved="reload" />
+          <section aria-labelledby="maps-title">
+            <h2 id="maps-title" class="sr-only">Scoreboards</h2>
+            <p v-if="maps.length === 0" class="chamfer relative border border-line bg-surface px-4 py-3 text-sm text-muted sm:px-5">
+              {{
+                final
+                  ? 'This result was recorded without map details.'
+                  : match.status === 'cancelled'
+                    ? 'This match was canceled.'
+                    : 'Map scores appear here once both captains report and the result is confirmed.'
+              }}
+            </p>
+            <div v-else class="flex flex-col gap-4">
+              <MapScoreboard v-for="m in maps" :key="m.id" :map="m" :home="match.home" :away="match.away" />
+            </div>
+          </section>
+
+          <section v-if="screenshots.length" aria-labelledby="shots-title">
+            <h2 id="shots-title" class="eyebrow-line mb-1 text-muted">Screenshots</h2>
+            <p class="mb-3 text-xs text-muted">Visible to the two teams and league staff only. Until the result is confirmed, each team sees just its own.</p>
+            <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <li v-for="s in screenshots" :key="s.path">
+                <a :href="s.url" target="_blank" rel="noopener noreferrer" class="block overflow-hidden border border-line hover:border-line-strong">
+                  <img :src="s.url" :alt="`Scoreboard screenshot from ${teamName(s.teamId)}`" class="aspect-video w-full object-cover" loading="lazy" />
+                </a>
+              </li>
+            </ul>
+          </section>
+        </div>
+
+        <aside
+          aria-label="Match details"
+          class="gap-4 empty:hidden"
+          :class="played ? 'flex flex-col lg:w-[22rem] lg:shrink-0' : 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] items-start'"
         >
-          <ReportStatusPanel :status="reportStatus" :home-tag="match.home.tag" :away-tag="match.away.tag" :my-team-side="mySide" />
-          <div v-if="canReport" class="mt-4">
-            <UiButton :to="`/report/${match.id}`">{{ iReported ? 'Update your report' : 'Report this match' }}</UiButton>
-          </div>
-        </UiCard>
+          <UiCard
+            v-if="reportStatus && !['forfeit', 'cancelled'].includes(match.status)"
+            :accent="canReport && !iReported ? 'red' : 'neutral'"
+            eyebrow="Teams and staff only"
+            title="Match reports"
+          >
+            <ReportStatusPanel :status="reportStatus" :home-tag="match.home.tag" :away-tag="match.away.tag" :my-team-side="mySide" />
+            <div v-if="canReport" class="mt-4">
+              <UiButton :to="`/report/${match.id}`">{{ iReported ? 'Update your report' : 'Report this match' }}</UiButton>
+            </div>
+          </UiCard>
 
-        <UiCard v-if="canEnterStats && !canOverride" accent="neutral" eyebrow="Casters and staff" title="Player stats">
-          <p class="text-sm text-muted">Enter each player's kills and deaths for this match.</p>
-          <div class="mt-4"><UiButton :to="`/caster/matches/${match.id}`">Enter player stats</UiButton></div>
-        </UiCard>
-        <UiCard v-if="canOverride" accent="neutral" eyebrow="Staff only" :title="canEnterStats ? 'Scores and stats' : 'Override the scores'">
-          <p class="text-sm text-muted">
-            Set every map's score yourself. This replaces the current result (a forfeit included), settles open map mismatches and
-            updates the standings. You give a reason, and the public audit log records it with the old and new scores.
-          </p>
-          <div class="mt-4 flex flex-wrap gap-2">
-            <UiButton v-if="canEnterStats" :to="`/caster/matches/${match.id}`">Enter player stats</UiButton>
-            <UiButton variant="secondary" @click="overrideOpen = true">Override scores</UiButton>
-          </div>
-          <ResultEditorModal v-model="overrideOpen" :match="match" @saved="reload()" />
-        </UiCard>
+          <UiCard v-if="canEnterStats && !canOverride" accent="neutral" eyebrow="Casters and staff" title="Player stats">
+            <p class="text-sm text-muted">Enter each player's kills and deaths for this match.</p>
+            <div class="mt-4"><UiButton :to="`/caster/matches/${match.id}`">Enter player stats</UiButton></div>
+          </UiCard>
+          <UiCard v-if="canOverride" accent="neutral" eyebrow="Staff only" :title="canEnterStats ? 'Scores and stats' : 'Override the scores'">
+            <p class="text-sm text-muted">
+              Overriding replaces the current result, a forfeit included. You give a reason, and the public audit log records it.
+            </p>
+            <div class="mt-4 flex flex-wrap gap-2">
+              <UiButton v-if="canEnterStats" :to="`/caster/matches/${match.id}`">Enter player stats</UiButton>
+              <UiButton variant="secondary" @click="overrideOpen = true">Override scores</UiButton>
+            </div>
+            <ResultEditorModal v-model="overrideOpen" :match="match" @saved="reload()" />
+          </UiCard>
 
-        <DisputePanel v-if="auth.isSignedIn" :match="match" :captain-of="captainOf" :staff="neutralStaff" @changed="reload()" />
-        <UiCard v-else-if="dispute" eyebrow="Dispute" :title="dispute.status === 'open' ? 'Under review' : 'Resolved'">
-          <p class="text-sm text-muted">{{ dispute.reason }}</p>
-          <p v-if="dispute.resolution" class="mt-3 text-sm"><strong class="text-text">Decision:</strong> {{ dispute.resolution }}</p>
-        </UiCard>
+          <DisputePanel v-if="auth.isSignedIn" :match="match" :captain-of="captainOf" :staff="neutralStaff" @changed="reload()" />
+          <UiCard v-else-if="dispute" eyebrow="Dispute" :title="dispute.status === 'open' ? 'Under review' : 'Resolved'">
+            <p class="text-sm text-muted">{{ dispute.reason }}</p>
+            <p v-if="dispute.resolution" class="mt-3 text-sm"><strong class="text-text">Decision:</strong> {{ dispute.resolution }}</p>
+          </UiCard>
 
-        <MatchTimeCard v-if="match.playBy" :class="{ '-order-1': schedulingFirst }" :match="match" :captain-of="captainOf" @changed="reload()" />
-        <RescheduleCard
-          v-else-if="match.stage !== 'preseason'"
-          :class="{ '-order-1': schedulingFirst }"
-          accent="neutral"
-          :match="match" :captain-of="captainOf" @changed="reload()" />
-        <UiCard v-else-if="captainOf" eyebrow="Match time" title="Preseason match">
-          <p class="text-sm text-muted">
-            To move it, propose a new time on <RouterLink to="/my-team" class="link">My team</RouterLink> or with
-            <code>/preseason</code> in your shared preseason channel. The other captain accepts.
-          </p>
-        </UiCard>
+          <MatchTimeCard v-if="match.playBy" :class="{ '-order-1': schedulingFirst }" :match="match" :captain-of="captainOf" @changed="reload()" />
+          <RescheduleCard
+            v-else-if="match.stage !== 'preseason'"
+            :class="{ '-order-1': schedulingFirst }"
+            accent="neutral"
+            :match="match" :captain-of="captainOf" @changed="reload()" />
+          <UiCard v-else-if="captainOf" eyebrow="Match time" title="Preseason match">
+            <p class="text-sm text-muted">
+              To move it, propose a new time on <RouterLink to="/my-team" class="link">My team</RouterLink> or with
+              <code>/preseason</code> in your shared preseason channel. The other captain accepts.
+            </p>
+          </UiCard>
 
-        <CheckInCard v-if="!match.timeTbd" :accent="needsCheckin ? 'red' : 'neutral'" :match="match" :checkins="checkins" :captain-of="captainOf" @changed="reload()" />
+          <CheckInCard v-if="!match.timeTbd" :accent="needsCheckin ? 'red' : 'neutral'" :match="match" :checkins="checkins" :captain-of="captainOf" @changed="reload()" />
 
-        <EmergencySubCard accent="neutral" :match="match" :captain-of="captainOf" />
-
-        <section aria-labelledby="maps-title">
-          <h2 id="maps-title" class="eyebrow-line mb-3 text-faint">Scoreboards</h2>
-          <UiEmptyState
-            v-if="maps.length === 0"
-            :title="final ? 'No map details' : 'Not played yet'"
-            :description="final ? 'This result was recorded without map details.' : 'Map scores appear once both captains report and the result is confirmed.'"
-          />
-          <div v-else class="flex flex-col gap-4">
-            <MapScoreboard v-for="m in maps" :key="m.id" :map="m" :home="match.home" :away="match.away" />
-          </div>
-        </section>
-
-        <section v-if="screenshots.length" aria-labelledby="shots-title">
-          <h2 id="shots-title" class="eyebrow-line mb-1 text-muted">Screenshots</h2>
-          <p class="mb-3 text-xs text-muted">Visible to the two teams and league staff only. Until the result is confirmed, each team sees just its own.</p>
-          <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
-            <li v-for="s in screenshots" :key="s.path">
-              <a :href="s.url" target="_blank" rel="noopener noreferrer" class="block overflow-hidden border border-line hover:border-line-strong">
-                <img :src="s.url" :alt="`Scoreboard screenshot from ${teamName(s.teamId)}`" class="aspect-video w-full object-cover" loading="lazy" />
-              </a>
-            </li>
-          </ul>
-        </section>
+          <EmergencySubCard accent="neutral" :match="match" :captain-of="captainOf" />
+        </aside>
       </div>
     </template>
   </div>

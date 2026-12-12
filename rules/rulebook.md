@@ -6,6 +6,7 @@ Effective: December 3, 2026
 
 Recent changes:
 
+- **Dec 12, 2026** Corrected the Season 1 roster lock: rosters lock Sunday, December 13 at 11:59 PM ET, so they are locked all day Monday (3.10).
 - **Dec 11, 2026** A team's matches now need 1 hour between them (was 2); a waiting proposal that another match's time makes impossible is closed (6.4).
 - **Dec 10, 2026** Playoff series lengths and mode orders: quarterfinals best-of-3 (Hardpoint, Search and Destroy, Hijack), semifinals best-of-5 and the final best-of-7 in CDL order (5.3, 5.8, 8.2).
 - **Dec 10, 2026** Playoffs are now single elimination, played in one night; Season 1's regular season ends after week 4; no emergency subs after the roster lock or in the playoffs (3.10, 4.3, 5.2, 5.3, 5.8, 6.1, 6.6, 6.8, 8.2).
@@ -74,7 +75,7 @@ Recent changes:
 
 **3.9** Teams can add and drop players at any time until rosters lock (3.10).
 
-**3.10** Rosters lock before the playoffs. League staff publish the exact lock date for each season (Season 1: Monday, December 14, 2026). After the lock, no players can be added or dropped except by staff, and there are no emergency subs (4.3).
+**3.10** Rosters lock before the playoffs. League staff publish the exact lock date for each season (Season 1: Sunday, December 13, 2026, at 11:59 PM ET). After the lock, no players can be added or dropped except by staff, and there are no emergency subs (4.3).
 
 **3.11** A player who is dropped or leaves a team cannot join or create another team in the same division for 24 hours.
 

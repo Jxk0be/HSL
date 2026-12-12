@@ -49,7 +49,7 @@ function claimClosed(open: boolean) {
       title="Set up your player profile"
       description="Captains use this to find and invite you. You need it before you can join or create a team."
     />
-    <div class="mx-auto max-w-3xl px-4 py-10 sm:px-6">
+    <div class="mx-auto max-w-3xl px-4 py-6 sm:px-6">
       <div class="chamfer relative mb-8 flex items-center gap-4 border border-line bg-surface p-4">
         <UiAvatar :src="auth.avatarUrl" :name="auth.displayName" size="md" decorative />
         <div>

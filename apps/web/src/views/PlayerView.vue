@@ -124,7 +124,7 @@ const statSlots = computed(() => {
         :style="callingCard ? { borderTopColor: accent } : headerStyle"
         aria-labelledby="player-name"
       >
-        <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:flex-row sm:items-center sm:px-6 sm:py-14">
+        <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:flex-row sm:items-center sm:px-6 sm:py-8">
           <UiAvatar :src="player.avatarUrl" :name="player.name" size="lg" decorative />
           <div class="min-w-0 flex-1">
             <p class="eyebrow-line text-muted">Player</p>
@@ -170,7 +170,7 @@ const statSlots = computed(() => {
         </div>
       </CardBackdrop>
 
-      <div class="mx-auto grid grid-cols-1 max-w-7xl gap-6 px-4 py-10 sm:px-6 lg:grid-cols-[20rem_1fr]">
+      <div class="mx-auto grid grid-cols-1 max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[20rem_1fr]">
         <div class="flex flex-col gap-6">
         <UiCard eyebrow="This season" title="Team">
           <RouterLink v-if="player.team" :to="`/teams/${player.team.id}`" class="flex items-center gap-3 link-hover">

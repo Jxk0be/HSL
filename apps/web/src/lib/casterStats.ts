@@ -3,7 +3,9 @@
  * all of this; these give casters the same answers before they press Save.
  *
  * A sheet has one entry per map number, two sides of up to 4 lines each. A line's `key` is the
- * player's Discord id (only ever returned to casters, Admin and Staff by stat_player_options).
+ * player's Discord id (only ever returned to casters, Admin and Staff by stat_player_options),
+ * `i:<id>` for someone with no account yet (imported, or added by name before), or `new:<name>` for
+ * someone typed in by name: saving adds them, and Staff link their account once they join.
  */
 import { SERIES_MAX_MAPS } from './reporting'
 
@@ -11,6 +13,8 @@ export const SIDE_MAX = 4
 export const STAT_MAX = 300
 export const MAX_SHEET_SHOTS = 6
 export const NOTES_MAX = 1000
+export const NEW_NAME_MIN = 2
+export const NEW_NAME_MAX = 40
 
 export type Side = 'home' | 'away'
 
@@ -48,6 +52,14 @@ export function emptySheetMap(number: number): SheetMap {
 export function emptySheet(mapCount: number): Sheet {
   return { maps: Array.from({ length: mapCount }, (_, i) => emptySheetMap(i + 1)), notes: '' }
 }
+
+/** A line for someone typed in by name (no account, not in the Discord). Null if the name is too short or long. */
+export function newPlayer(typed: string): Pick<StatLine, 'key' | 'name'> | null {
+  const name = typed.trim().replace(/\s+/g, ' ')
+  if (name.length < NEW_NAME_MIN || name.length > NEW_NAME_MAX) return null
+  return { key: `new:${name.toLowerCase()}`, name }
+}
+export const isNewPlayer = (key: string) => key.startsWith('new:')
 
 export const isBlank = (l: StatLine) => !l.key && l.kills == null && l.deaths == null
 const filled = (lines: StatLine[]) => lines.filter((l) => !isBlank(l))
@@ -113,7 +125,13 @@ export function toSheetPayload(sheet: Sheet) {
       number: m.number,
       screenshots: m.screenshots,
       players: (['home', 'away'] as const).flatMap((side) =>
-        filled(m[side]).map((l) => ({ key: l.key, side, kills: l.kills ?? 0, deaths: l.deaths ?? 0 })),
+        filled(m[side]).map((l) => ({
+          key: l.key,
+          ...(isNewPlayer(l.key) ? { name: l.name } : {}),
+          side,
+          kills: l.kills ?? 0,
+          deaths: l.deaths ?? 0,
+        })),
       ),
     })),
   }

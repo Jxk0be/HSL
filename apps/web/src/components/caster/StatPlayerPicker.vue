@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, ref, useId, watch } from 'vue'
+import { isNewPlayer, newPlayer } from '@/lib/casterStats'
 import { searchStatPlayers, type StatPlayerOption } from '@/composables/useCaster'
 
 /**
  * Searchable player picker for the stat editor (ARIA combobox). Shows this side's roster first;
- * typing 2+ letters also searches every registered player and Discord server member.
+ * typing 2+ letters also searches every registered player and Discord server member. Someone who is
+ * in neither can be added by the name typed: Staff link their account when they join.
  */
 const props = defineProps<{
   matchId: string
@@ -24,12 +26,17 @@ const open = ref(false)
 const active = ref(0)
 const remote = ref<StatPlayerOption[]>([])
 const searching = ref(false)
+/** The text the remote results are for: "add by name" waits for it, so Enter never adds someone who exists. */
+const searched = ref('')
 
 const options = computed(() => {
   const q = query.value.trim().toLowerCase()
   const local = props.roster.filter((o) => !q || o.name.toLowerCase().includes(q))
   const extra = remote.value.filter((o) => !local.some((l) => l.key === o.key))
-  return [...local, ...extra].slice(0, 40)
+  const list = [...local, ...extra].slice(0, 40)
+  const typed = searched.value === query.value.trim() ? newPlayer(query.value) : null
+  if (typed) list.push({ ...typed, userId: null, teamId: null, sub: false, emergencySub: false, registered: false, inServer: false, banned: false })
+  return list
 })
 
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -37,11 +44,15 @@ watch(query, (q) => {
   clearTimeout(timer)
   if (q.trim().length < 2) {
     remote.value = []
+    searched.value = ''
     return
   }
   timer = setTimeout(async () => {
     searching.value = true
-    remote.value = await searchStatPlayers(props.matchId, q.trim())
+    const found = await searchStatPlayers(props.matchId, q.trim())
+    if (query.value !== q) return // typed on meanwhile: a newer search is coming
+    remote.value = found
+    searched.value = q.trim()
     searching.value = false
   }, 250)
 })
@@ -131,7 +142,7 @@ function onKeydown(e: KeyboardEvent) {
 }
 
 const tag = (o: StatPlayerOption) =>
-  [o.emergencySub ? 'emergency sub' : o.sub ? 'sub' : null, !o.registered ? 'not signed up' : null, o.registered && !o.inServer ? 'not in Discord' : null, o.banned ? 'banned' : null]
+  [o.unlinked ? (o.hint ? `no account · ${o.hint}` : 'no account') : null, o.emergencySub ? 'emergency sub' : o.sub ? 'sub' : null, !o.registered && !o.unlinked ? 'not signed up' : null, o.registered && !o.inServer ? 'not in Discord' : null, o.banned ? 'banned' : null]
     .filter(Boolean)
     .join(' · ')
 </script>
@@ -185,12 +196,18 @@ const tag = (o: StatPlayerOption) =>
         :aria-selected="i === active"
         :aria-disabled="disabled(o) || undefined"
         class="flex cursor-pointer items-baseline justify-between gap-2 px-3 py-1.5"
-        :class="[i === active ? 'bg-surface-2' : '', disabled(o) ? 'cursor-not-allowed text-faint' : '']"
+        :class="[i === active ? 'bg-surface-2' : '', disabled(o) ? 'cursor-not-allowed text-faint' : '', isNewPlayer(o.key) && i > 0 ? 'border-t border-line' : '']"
         @mousedown.prevent="choose(o)"
         @mouseenter="active = i"
       >
-        <span class="truncate">{{ o.name }}</span>
-        <span class="shrink-0 text-xs text-muted">{{ disabled(o) ? 'already listed' : tag(o) }}</span>
+        <template v-if="isNewPlayer(o.key)">
+          <span class="min-w-0 truncate">Add “{{ o.name }}”</span>
+          <span class="shrink-0 text-xs text-muted">{{ disabled(o) ? 'already listed' : 'not on the site' }}</span>
+        </template>
+        <template v-else>
+          <span class="truncate">{{ o.name }}</span>
+          <span class="shrink-0 text-xs text-muted">{{ disabled(o) ? 'already listed' : tag(o) }}</span>
+        </template>
       </li>
     </ul>
     </Teleport>

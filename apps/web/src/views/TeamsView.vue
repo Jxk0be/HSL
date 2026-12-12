@@ -48,7 +48,7 @@ const shown = computed(() => {
         </div>
       </template>
     </PageHeader>
-    <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-8 sm:px-6">
+    <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
       <div
         v-if="auth.team"
         class="chamfer card-accent texture-crack relative flex items-center gap-4 border border-line bg-surface p-4 [--card-accent:rgb(236_231_222/0.35)] [--chamfer-line:rgb(236_231_222/0.35)] sm:p-5"

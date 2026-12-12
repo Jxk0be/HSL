@@ -74,7 +74,7 @@ const tiles = computed(() => {
 <template>
   <div>
     <PageHeader compact eyebrow="Control center" title="Overview" description="What needs attention. Staff never act on matches or teams they play on; the database enforces it." />
-    <div class="px-4 py-8 sm:px-6">
+    <div class="px-4 py-6 sm:px-6">
       <template v-if="!auth.isAdmin">
         <p v-if="auth.isIntegrity" class="text-sm text-muted">Integrity Director: review flagged players on <RouterLink to="/admin/integrity" class="link">Player Integrity</RouterLink>.</p>
         <p v-if="auth.isCaster" class="text-sm text-muted">Casters: claim matches and go live from the <RouterLink to="/caster" class="link">Caster section</RouterLink>.</p>

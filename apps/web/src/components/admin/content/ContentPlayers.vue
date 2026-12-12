@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { reactive, ref } from 'vue'
 import { watchDebounced } from '@vueuse/core'
+import ActionsButton from '@/components/admin/ActionsButton.vue'
+import ActionsMenu from '@/components/admin/ActionsMenu.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
 import RecusedNotice from '@/components/admin/RecusedNotice.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
@@ -10,6 +12,7 @@ import UiCheckbox from '@/components/ui/UiCheckbox.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
+import { useActionsMenu, type RowAction } from '@/composables/useActionsMenu'
 import { useContentPlayers, useRecusal, type ContentPlayer } from '@/composables/useAdmin'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
@@ -103,6 +106,42 @@ async function clearFlag(p: ContentPlayer) {
   if (r.ok) toast.success(`${p.name}'s "Incomplete data" mark is removed.`)
   else toast.error(r.message)
 }
+
+// Actions menu (same pattern as Matches & results). Nobody acts on themselves or on a recused player.
+const menu = useActionsMenu()
+const openId = menu.openId
+const recused = (p: ContentPlayer) => Boolean(p.team && isRecused(p.team.id))
+const canAct = (p: ContentPlayer) => p.id !== auth.profile?.id && !recused(p)
+type Action = 'page' | 'flag' | 'unflag' | 'lift' | 'ban' | 'kick' | 'remove'
+function actionsFor(p: ContentPlayer): RowAction<Action>[] {
+  const list: RowAction<Action>[] = [
+    { key: 'page', label: 'Open the player page', hint: 'Their profile, stats and match history', to: `/players/${p.id}` },
+    p.statsFlag
+      ? { key: 'flag', label: 'Edit the stats note', hint: 'Change the note on their "Incomplete data" mark' }
+      : { key: 'flag', label: 'Mark stats incomplete', hint: 'Shows "Incomplete data" on the leaderboard' },
+  ]
+  if (p.statsFlag) list.push({ key: 'unflag', label: 'Clear the stats mark', hint: 'Takes "Incomplete data" off the leaderboard' })
+  if (banned(p)) list.push({ key: 'lift', label: 'Lift the ban', hint: 'They can play again right away' })
+  list.push(
+    banned(p)
+      ? { key: 'ban', label: 'Change the ban', hint: 'Set a new end date and reason', danger: true }
+      : { key: 'ban', label: 'Ban the player', hint: "They can't join or play for a team until it ends", danger: true },
+    { key: 'kick', label: 'Kick from Discord', hint: 'They can rejoin with an invite; their account stays', danger: true },
+    { key: 'remove', label: 'Remove the account', hint: 'Deletes it for good; not for anyone with league history', danger: true },
+  )
+  return list
+}
+// The menu stays open behind a modal, so closing the modal returns you to the same row.
+async function run(p: ContentPlayer, a: Action) {
+  if (a === 'flag') openFlag(p)
+  else if (a === 'lift') openBan(p, true)
+  else if (a === 'ban') openBan(p, false)
+  else if (a === 'kick' || a === 'remove') openAccount(p, a)
+  else if (a === 'unflag') {
+    await clearFlag(p)
+    menu.close()
+  }
+}
 </script>
 
 <template>
@@ -112,22 +151,27 @@ async function clearFlag(p: ContentPlayer) {
     <UiLoader v-if="loading" size="panel" />
     <ul v-else class="flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
       <li v-if="!players.length" class="px-4 py-3 text-sm text-muted">{{ query ? 'No players found.' : 'Nobody is banned or flagged.' }}</li>
-      <li v-for="p in players" :key="p.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
-        <span class="min-w-48 flex-1">
-          <RouterLink :to="`/players/${p.id}`" class="font-medium link-hover">{{ p.name }}</RouterLink>
-          <span class="block text-xs text-muted">{{ p.activisionId ?? 'No Activision ID' }}<template v-if="p.team"> · {{ p.team.tag }}</template></span>
-        </span>
-        <UiBadge v-if="banned(p)" variant="loss">Banned until <LeagueTime :iso="p.bannedUntil!" /></UiBadge>
-        <UiBadge v-if="p.statsFlag" variant="accent" :title="p.statsFlag.note ?? undefined">Incomplete data</UiBadge>
-        <RecusedNotice v-if="p.team && isRecused(p.team.id)" />
-        <span v-else-if="p.id !== auth.profile?.id" class="flex flex-wrap gap-1.5">
-          <UiButton size="sm" variant="ghost" @click="openFlag(p)">{{ p.statsFlag ? 'Edit stats note' : 'Mark stats incomplete' }}</UiButton>
-          <UiButton v-if="p.statsFlag" size="sm" variant="ghost" :disabled="busy" @click="clearFlag(p)">Clear stats mark</UiButton>
-          <UiButton v-if="banned(p)" size="sm" variant="secondary" @click="openBan(p, true)">Lift ban</UiButton>
-          <UiButton size="sm" variant="danger" @click="openBan(p, false)">{{ banned(p) ? 'Change ban' : 'Ban' }}</UiButton>
-          <UiButton size="sm" variant="ghost" @click="openAccount(p, 'kick')">Kick from Discord</UiButton>
-          <UiButton size="sm" variant="ghost" @click="openAccount(p, 'remove')">Remove account</UiButton>
-        </span>
+      <li v-for="p in players" :key="p.id" class="px-4 py-3 text-sm">
+        <div class="flex flex-wrap items-center gap-x-4 gap-y-2" v-bind="menu.rowProps(p.id, canAct(p))">
+          <span class="min-w-48 flex-1">
+            <RouterLink :to="`/players/${p.id}`" class="font-medium link-hover">{{ p.name }}</RouterLink>
+            <span class="block text-xs text-muted">{{ p.activisionId ?? 'No Activision ID' }}<template v-if="p.team"> · {{ p.team.tag }}</template></span>
+          </span>
+          <UiBadge v-if="banned(p)" variant="loss">Banned until <LeagueTime :iso="p.bannedUntil!" /></UiBadge>
+          <UiBadge v-if="p.statsFlag" variant="accent" :title="p.statsFlag.note ?? undefined">Incomplete data</UiBadge>
+          <RecusedNotice v-if="recused(p)" />
+          <ActionsButton v-else-if="canAct(p)" :id="menu.buttonId(p.id)" :menu-id="menu.menuId(p.id)" :open="openId === p.id" :subject="p.name" @toggle="menu.toggle(p.id)" />
+        </div>
+        <ActionsMenu
+          v-if="openId === p.id"
+          :id="menu.menuId(p.id)"
+          :subject="p.name"
+          :actions="actionsFor(p)"
+          :disabled="busy"
+          @select="run(p, $event)"
+          @close="menu.close"
+          @escape="menu.closeToButton(p.id)"
+        />
       </li>
     </ul>
 

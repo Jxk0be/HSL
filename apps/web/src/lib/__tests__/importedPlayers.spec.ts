@@ -18,6 +18,12 @@ describe('importedMatches', () => {
     expect(importedMatches(row, 'flagged', '')).toBe(false)
     expect(importedMatches({ ...row, note: 'Maybe the same person' }, 'flagged', '')).toBe(true)
   })
+  it('finds players added by name on a stat sheet', () => {
+    const added = { ...row, team: null, addedByName: true, playedTag: 'JKRZ' }
+    expect(importedMatches(added, 'added', '')).toBe(true)
+    expect(importedMatches(row, 'added', '')).toBe(false)
+    expect(importedMatches(added, '', 'jkrz')).toBe(true)
+  })
   it('searches name, Activision ID, account and team', () => {
     expect(importedMatches(row, '', 'reap')).toBe(true)
     expect(importedMatches(row, '', 'cra')).toBe(true)

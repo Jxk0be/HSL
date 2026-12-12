@@ -43,10 +43,11 @@ const nameSize = computed(() => Math.max(14, Math.round(props.size * 0.2)))
     :aria-hidden="decorative || undefined"
   >
     <img :src="artSrc" :width="artWidth" :height="size" alt="" draggable="false" decoding="async" />
-    <span class="mt-[0.6em] flex flex-col items-center font-heading leading-none" :style="{ fontSize: `${nameSize}px` }">
-      <span class="tracking-[0.06em] text-text">{{ site.wordmark[0] }}</span>
-      <span class="mt-[0.35em] h-px w-[1.6em] bg-accent" />
-      <span class="mt-[0.4em] text-[0.42em] tracking-[0.5em] text-muted">{{ site.wordmark[1] }}</span>
+    <span class="mt-[0.15em] flex flex-col items-center font-heading leading-none" :style="{ fontSize: `${nameSize}px` }">
+      <!-- Letter spacing also adds a gap after the last letter; the negative margins drop it so every line centers. -->
+      <span class="-mr-[0.06em] tracking-[0.06em] text-text">{{ site.wordmark[0] }}</span>
+      <span class="mt-[0.2em] h-px w-[1.6em] bg-accent" />
+      <span class="mt-[0.7em] -mr-[0.5em] text-[0.42em] tracking-[0.5em] text-muted">{{ site.wordmark[1] }}</span>
     </span>
   </span>
   <span v-else class="inline-flex shrink-0 items-center gap-2.5 select-none" :aria-hidden="decorative || undefined">

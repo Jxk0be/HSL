@@ -19,7 +19,7 @@ const { search, page, pages, players, total, loading, error } = usePlayerDirecto
 <template>
   <div>
     <PageHeader eyebrow="League" title="Players" description="Everyone registered for HSL this season." />
-    <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-10 sm:px-6">
+    <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
       <div class="max-w-md" role="search">
         <UiInput
           v-model="search"

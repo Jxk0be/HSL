@@ -20,6 +20,10 @@ export interface StatPlayerOption {
   registered: boolean
   inServer: boolean
   banned: boolean
+  /** No account yet: imported, or added by name on an earlier sheet. */
+  unlinked?: boolean
+  /** Tag of the team an unlinked player played for. */
+  hint?: string | null
 }
 
 /** Rosters first, then people matching `search` (casters, Admin and Staff only). */
@@ -35,6 +39,8 @@ export async function searchStatPlayers(matchId: string, search: string | null):
     registered: r.registered,
     inServer: r.in_server,
     banned: r.banned,
+    unlinked: r.unlinked,
+    hint: r.hint,
   }))
 }
 

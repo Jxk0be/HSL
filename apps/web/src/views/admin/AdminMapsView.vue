@@ -15,7 +15,7 @@ import GameDataPanel from '@/components/admin/GameDataPanel.vue'
         <RouterLink to="/maps" class="text-sm link">View the public page</RouterLink>
       </template>
     </PageHeader>
-    <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       <GameDataPanel />
     </div>
   </div>

@@ -7,7 +7,7 @@ import StreamPlayer from '@/components/broadcast/StreamPlayer.vue'
 import { setVod } from '@/composables/useBroadcasts'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import { isStreamUrl } from '@/lib/broadcast'
+import { isStreamUrl, streamPlatform } from '@/lib/broadcast'
 import type { MatchCardData } from '@/composables/useMatches'
 
 /** Match page: the replay player, and for the match's caster (or an admin) the replay link form. */
@@ -26,10 +26,18 @@ const canEdit = computed(
     (auth.isAdmin || (auth.isCaster && (!props.match.broadcastBy || props.match.broadcastBy === auth.user?.id))),
 )
 
+// Nothing loads from the streaming site (and the player takes no room) until the viewer presses play.
+const playing = ref(false)
+/** The link form: open when there's no replay yet, otherwise behind "Change link". */
+const editing = ref(false)
 const url = ref('')
 watch(
   () => props.match.vodUrl,
-  (v) => (url.value = v ?? ''),
+  (v) => {
+    url.value = v ?? ''
+    playing.value = false
+    editing.value = false
+  },
   { immediate: true },
 )
 const urlError = computed(() => (url.value.trim() && !isStreamUrl(url.value) ? 'Use an https:// link to Twitch, YouTube or Kick.' : undefined))
@@ -40,24 +48,42 @@ async function save(clear = false) {
   const r = await setVod(props.match.id, clear ? '' : url.value)
   saving.value = false
   if (!r.ok) return toast.error(r.message)
+  editing.value = false
   toast.success(clear ? 'Replay removed.' : 'Replay saved. It shows here and on the Watch page.')
   emit('saved')
 }
 </script>
 
 <template>
-  <UiCard v-if="match.vodUrl || canEdit" id="replay" eyebrow="Broadcast" title="Replay" class="scroll-mt-24">
-    <StreamPlayer v-if="match.vodUrl" :url="match.vodUrl" :title="`${match.home.tag} vs ${match.away.tag} replay`" click-to-load />
-    <p v-else class="text-sm text-muted">No replay yet.</p>
+  <UiCard v-if="match.vodUrl || canEdit" id="replay" :padded="false" class="scroll-mt-24">
+    <div v-if="match.vodUrl" class="flex flex-wrap items-center gap-x-4 gap-y-2" :class="canEdit ? 'pr-4 sm:pr-5' : ''">
+      <button type="button" class="group ring-focus flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 text-left transition-colors hover:bg-surface-2 sm:pl-5" :aria-expanded="playing" @click="playing = !playing">
+        <span class="grid size-10 shrink-0 place-items-center rounded-full bg-brand text-on-brand transition group-hover:bg-brand-strong" aria-hidden="true">
+          <svg v-if="playing" viewBox="0 0 20 20" class="size-4" fill="currentColor"><path d="M4 4h12v12H4z" /></svg>
+          <svg v-else viewBox="0 0 20 20" class="ml-0.5 size-5" fill="currentColor"><path d="M6 4l10 6-10 6z" /></svg>
+        </span>
+        <span class="min-w-0">
+          <span class="block font-heading text-lg leading-tight">{{ playing ? 'Close the replay' : 'Watch the replay' }}</span>
+          <span class="block truncate text-xs text-muted">{{ match.home.tag }} vs {{ match.away.tag }} on {{ streamPlatform(match.vodUrl) }}</span>
+        </span>
+      </button>
+      <UiButton v-if="canEdit" size="sm" variant="ghost" :aria-expanded="editing" @click="editing = !editing">{{ editing ? 'Cancel' : 'Change link' }}</UiButton>
+    </div>
+    <div v-if="match.vodUrl && playing" class="px-4 pt-1 pb-4 sm:px-5 sm:pb-5">
+      <StreamPlayer :url="match.vodUrl" :title="`${match.home.tag} vs ${match.away.tag} replay`" />
+    </div>
 
-    <form v-if="canEdit" class="mt-4 flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-end" @submit.prevent="save()">
+    <form
+      v-if="canEdit && (editing || !match.vodUrl)"
+      class="flex flex-col gap-3 px-4 py-3 sm:flex-row sm:items-end sm:px-5"
+      :class="match.vodUrl ? 'border-t border-line' : ''"
+      @submit.prevent="save()">
       <div class="flex-1">
         <UiInput
           v-model="url"
-          label="Replay link"
+          label="Replay link (Twitch, YouTube or Kick)"
           type="url"
           placeholder="https://www.twitch.tv/videos/…"
-          hint="The Twitch VOD, YouTube video or Kick link. Shown here and on the Watch page."
           :error="urlError"
           autocomplete="off"
         />

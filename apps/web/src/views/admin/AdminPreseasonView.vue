@@ -77,7 +77,7 @@ const answerOf = (t: (typeof teams.value)[number]) => (!t.invited ? ANSWER.none 
       title="Preseason"
       description="Optional preseason matches for casting: invite teams, pair the ones that say yes, and let them pick their times."
     />
-    <div class="@container flex flex-col gap-6 px-4 py-8 sm:px-6">
+    <div class="@container flex flex-col gap-6 px-4 py-6 sm:px-6">
       <UiLoader v-if="!ready" />
       <p v-else-if="error" role="alert" class="text-loss">{{ error }}</p>
       <UiEmptyState v-else-if="!season" title="No active season" description="Create a season and open signups first (Season & schedule)." />

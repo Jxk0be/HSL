@@ -122,7 +122,7 @@ async function submitForfeit(side: ForfeitSide, reason: string) {
       title="Scheduling"
       description="Every match time, proposal and reschedule request. Set a time, extend a deadline or record a forfeit; each action is publicly logged and posted in Discord."
     />
-    <div class="flex flex-col gap-6 px-4 py-8 sm:px-6">
+    <div class="flex flex-col gap-6 px-4 py-6 sm:px-6">
       <UiLoadGate :ready="ready">
         <UiEmptyState v-if="!season" title="No season running" description="The desk lists matches once a season has a schedule." />
         <UiEmptyState v-else-if="desk.error.value" title="Couldn't load the desk" :description="desk.error.value" />

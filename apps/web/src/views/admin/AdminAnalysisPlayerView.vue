@@ -97,7 +97,7 @@ const changeClass = (n: number | null) => (n == null || n === 0 ? 'text-muted' :
         <RouterLink to="/admin/analysis" class="link text-sm">← All players</RouterLink>
       </template>
     </PageHeader>
-    <div class="mx-auto flex max-w-6xl flex-col gap-6 px-4 py-6 sm:px-6">
+    <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
       <UiLoadGate :ready="ready">
         <p v-if="error" class="text-sm text-loss" role="alert">{{ error }}</p>
         <UiEmptyState v-else-if="!c" title="No stats for this player" description="They have no counted map, or the link is out of date." />

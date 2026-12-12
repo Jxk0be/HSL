@@ -146,9 +146,9 @@ const roleLabel = (p: ImportedPlayer) => (p.role === 'starter' ? 'Starter' : p.r
       compact
       eyebrow="Control center"
       title="Imported players"
-      description="Players and stats from the old site. Players with a Discord id are linked automatically when they sign in; everyone else can claim their player from their profile. Review claims, link accounts by hand, merge duplicates and pick captains for imported teams."
+      description="Players and stats from the old site, plus anyone added by name on a stat sheet. Players with a Discord id are linked automatically when they sign in; everyone else can claim their player from their profile. Review claims, link accounts by hand, merge duplicates and pick captains for imported teams."
     />
-    <div class="flex flex-col gap-8 px-4 py-8 sm:px-6">
+    <div class="flex flex-col gap-8 px-4 py-6 sm:px-6">
       <UiLoadGate :ready="ready">
         <UiEmptyState v-if="data.error.value" title="Couldn't load imported players" :description="data.error.value" />
         <UiEmptyState v-else-if="!data.players.value.length" title="Nothing imported" description="Run the CSV import (docs/IMPORT.md) to bring in the old site's season." />
@@ -210,6 +210,8 @@ const roleLabel = (p: ImportedPlayer) => (p.role === 'starter' ? 'Starter' : p.r
                   <p class="flex flex-wrap items-center gap-2">
                     <span class="font-semibold break-all">{{ p.name }}</span>
                     <UiBadge v-if="p.team" variant="outline">{{ p.team.tag }}<template v-if="roleLabel(p)"> · {{ roleLabel(p) }}</template></UiBadge>
+                    <UiBadge v-else-if="p.playedTag" variant="outline">Played for {{ p.playedTag }}</UiBadge>
+                    <UiBadge v-if="p.addedByName" variant="outline">Added by name</UiBadge>
                     <UiBadge v-if="p.isCaptain" variant="accent">Captain</UiBadge>
                     <UiBadge v-if="p.userId" variant="win">Linked</UiBadge>
                   </p>

@@ -104,7 +104,7 @@ function shots(n: number) {
 <template>
   <div>
     <UiLoader v-if="!ready" />
-    <div v-else-if="!match" class="px-4 py-10 sm:px-6">
+    <div v-else-if="!match" class="px-4 py-6 sm:px-6">
       <UiEmptyState title="Match not found" description="It may have been removed.">
         <UiButton to="/admin/mismatches" variant="secondary">Back to the queue</UiButton>
       </UiEmptyState>
@@ -118,7 +118,7 @@ function shots(n: number) {
         </template>
       </PageHeader>
 
-      <div class="flex flex-col gap-8 px-4 py-8 sm:px-6">
+      <div class="flex flex-col gap-8 px-4 py-6 sm:px-6">
         <p class="text-sm text-muted">
           {{ match.home.name }} (home) vs {{ match.away.name }} (away) · {{ weekLabel(match.week) }} · <LeagueTime :iso="match.scheduledAt" /> ·
           <UiBadge :variant="match.status === 'confirmed' ? 'win' : match.status === 'disputed' ? 'loss' : 'neutral'">{{ match.status }}</UiBadge>

@@ -13,7 +13,7 @@ const { season, matches, loading } = useSeasonSchedule()
       title="Every match, every week"
       :description="`${season?.name ?? 'This season'}. Times are shown in your time zone; hover a time for Eastern.`"
     />
-    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       <MatchesPanel :matches="matches" :loading="loading" sync-query />
     </div>
   </div>

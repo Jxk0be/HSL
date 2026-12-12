@@ -24,7 +24,7 @@ const ready = useReady(() => loading.value)
         <UiButton to="/playoffs" variant="secondary">Playoff bracket</UiButton>
       </template>
     </PageHeader>
-    <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       <UiLoader v-if="!ready" />
       <UiEmptyState v-else-if="!season" title="No season running" description="Standings appear once the season starts." />
       <StandingsPanel v-else :season-id="season.id" :season-name="season.name" :playoff-teams="season.playoff_teams" />

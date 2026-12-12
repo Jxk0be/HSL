@@ -36,7 +36,7 @@ async function review(q: RosterRequestRow, approve: boolean) {
 <template>
   <div>
     <PageHeader compact eyebrow="Admin" title="Roster approvals" description="Pending emergency subs, roster fixes and Iridescent rank exceptions. The free agent accepts first, then you approve; an approved emergency sub plays that one match only." />
-    <div class="px-4 py-8 sm:px-6">
+    <div class="px-4 py-6 sm:px-6">
       <UiLoader v-if="!ready" />
       <UiEmptyState v-else-if="!rows.length" title="No pending requests" description="Captains request emergency subs from the match page." />
       <ul v-else class="flex flex-col gap-3">

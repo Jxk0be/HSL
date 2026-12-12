@@ -199,7 +199,7 @@ const textareaClass =
       </template>
     </PageHeader>
 
-    <div class="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6">
+    <div class="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6">
       <!-- New card -->
       <section aria-labelledby="new-title" class="chamfer relative border border-line bg-surface p-4 sm:p-5">
         <h2 id="new-title" class="font-heading text-xl"><span class="eyebrow block text-muted">Upload</span>New calling card</h2>

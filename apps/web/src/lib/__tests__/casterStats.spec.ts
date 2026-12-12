@@ -3,7 +3,9 @@ import {
   casterShotPath,
   emptySheet,
   fromStoredSheet,
+  isNewPlayer,
   kd,
+  newPlayer,
   sheetMapCount,
   sheetWarnings,
   toSheetPayload,
@@ -20,6 +22,26 @@ function sample(): Sheet {
   s.maps[0]!.away = [line('55555', 18, 31), line('66666', 20, 20), line('77777', 15, 18), line('88888', 12, 14)]
   return s
 }
+
+describe('newPlayer', () => {
+  it('tidies the typed name and gives the same key however it is typed', () => {
+    expect(newPlayer('  Big   Mike ')).toEqual({ key: 'new:big mike', name: 'Big Mike' })
+    expect(newPlayer('BIG MIKE')?.key).toBe('new:big mike')
+    expect(newPlayer('x')).toBeNull()
+    expect(newPlayer('x'.repeat(41))).toBeNull()
+  })
+  it('sends the name only for people added by name, and counts them like anyone else', () => {
+    const s = sample()
+    s.maps[0]!.home[3] = { ...newPlayer('Big Mike')!, kills: 8, deaths: 9 }
+    expect(validateSheet(s)).toEqual([])
+    const players = toSheetPayload(s).maps[0]!.players
+    expect(players[3]).toEqual({ key: 'new:big mike', name: 'Big Mike', side: 'home', kills: 8, deaths: 9 })
+    expect(players[0]).not.toHaveProperty('name')
+    s.maps[0]!.away[0] = { ...newPlayer('big mike')!, kills: 1, deaths: 1 }
+    expect(validateSheet(s).map((i) => i.message)).toContain('A player is listed twice on this map.')
+    expect(isNewPlayer('11111')).toBe(false)
+  })
+})
 
 describe('validateSheet', () => {
   it('accepts a full map and ignores blank maps', () => {

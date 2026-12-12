@@ -110,7 +110,7 @@ async function issuePenalty() {
 <template>
   <div>
     <PageHeader compact eyebrow="Admin" title="Disputes" description="Open disputes first. Decisions are public on the match page; evidence stays with the teams and staff." />
-    <div class="px-4 py-8 sm:px-6">
+    <div class="px-4 py-6 sm:px-6">
       <UiLoader v-if="!ready" />
       <UiTabs v-else v-model="tab" label="Dispute status" :tabs="tabs">
         <UiEmptyState v-if="!shown.length" :title="tab === 'open' ? 'No open disputes' : 'No resolved disputes yet'" />

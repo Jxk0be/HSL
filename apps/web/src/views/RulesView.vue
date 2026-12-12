@@ -202,7 +202,7 @@ function mobileJump(number: string) {
       </div>
     </header>
 
-    <div class="mx-auto grid grid-cols-1 max-w-7xl gap-10 px-4 py-10 sm:px-6 lg:grid-cols-[15rem_1fr]">
+    <div class="mx-auto grid grid-cols-1 max-w-7xl gap-10 px-4 py-6 sm:px-6 lg:grid-cols-[15rem_1fr]">
       <!-- Desktop table of contents -->
       <nav aria-label="Rulebook sections" class="hidden lg:block print:hidden">
         <div class="sticky top-24">

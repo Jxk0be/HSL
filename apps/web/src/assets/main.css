@@ -394,6 +394,11 @@
     @apply outline-2 outline-offset-2 outline-accent;
   }
 
+  /* Everything you can press shows the hand cursor (Tailwind leaves buttons on the plain arrow). */
+  :is(button, summary, select, [role='button'], [role='tab'], [role='menuitem'], [type='checkbox'], [type='radio']):not(:disabled) {
+    cursor: pointer;
+  }
+
   ::selection {
     background: rgb(213 169 69 / 0.32);
   }

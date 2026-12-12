@@ -1677,6 +1677,7 @@ export type Database = {
         Row: {
           created_at: string
           deaths: number
+          from_sheet: boolean
           id: string
           imported_player_id: string
           kills: number
@@ -1688,6 +1689,7 @@ export type Database = {
         Insert: {
           created_at?: string
           deaths: number
+          from_sheet?: boolean
           id?: string
           imported_player_id: string
           kills: number
@@ -1698,6 +1700,7 @@ export type Database = {
         Update: {
           created_at?: string
           deaths?: number
+          from_sheet?: boolean
           id?: string
           imported_player_id?: string
           kills?: number
@@ -1835,6 +1838,7 @@ export type Database = {
           name: string
           note: string | null
           role: Database["public"]["Enums"]["member_role"] | null
+          source: string
           team_id: string | null
           user_id: string | null
         }
@@ -1850,6 +1854,7 @@ export type Database = {
           name: string
           note?: string | null
           role?: Database["public"]["Enums"]["member_role"] | null
+          source?: string
           team_id?: string | null
           user_id?: string | null
         }
@@ -1864,6 +1869,7 @@ export type Database = {
           name?: string
           note?: string | null
           role?: Database["public"]["Enums"]["member_role"] | null
+          source?: string
           team_id?: string | null
           user_id?: string | null
         }
@@ -5170,8 +5176,10 @@ export type Database = {
           maps: number
           name: string
           note: string
+          played_tag: string
           recused: boolean
           role: string
+          source: string
           team_has_captain: boolean
           team_id: string
           team_name: string
@@ -5769,6 +5777,10 @@ export type Database = {
       }
       import_key_row: { Args: { p_key: string }; Returns: string }
       import_run: { Args: { p: Json; p_batch_id: string }; Returns: Json }
+      imported_map_clash: {
+        Args: { p_imported_id: string; p_user_id: string }
+        Returns: boolean
+      }
       imported_note_without_flag: {
         Args: { p_name: string; p_note: string }
         Returns: string
@@ -6548,15 +6560,18 @@ export type Database = {
         Returns: {
           banned: boolean
           display_name: string
+          hint: string
           in_server: boolean
           is_esub: boolean
           is_sub: boolean
           player_key: string
           registered: boolean
           team_id: string
+          unlinked: boolean
           user_id: string
         }[]
       }
+      stat_sheet_key: { Args: { p_key: string }; Returns: string }
       sub_board: {
         Args: Record<PropertyKey, never>
         Returns: {
