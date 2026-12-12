@@ -108,7 +108,8 @@ begin
   if not exists (select 1 from jsonb_array_elements(v_json) e where (e ->> 'match_id')::uuid = v_m1 and (e ->> 'recused')::boolean) then
     raise exception 'FAIL: queue should flag recused matches: %', v_json;
   end if;
-  if exists (select 1 from public.stat_mismatches) then
+  -- Only this test's matches: real mismatches from other teams' matches are theirs to read.
+  if exists (select 1 from public.stat_mismatches s join public.match_maps mm on mm.id = s.match_map_id where mm.match_id in (v_m1, v_m2)) then
     raise exception 'FAIL: recused admin can read mismatch values';
   end if;
   reset role;

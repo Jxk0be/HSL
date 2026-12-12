@@ -175,7 +175,7 @@ App shell: skip link, rotating **Live banner**, a fixed **icon rail** on desktop
 - Pure message builders and planners in `_shared/` with Deno tests; REST calls go through one client with 429 handling; embeds share a red-bar league style.
 
 ### Server layout
-Info: #start-here, #rules, #announcements · League boards: #team-rosters, #standings, #match-schedule, #results, #player-of-the-week · Community: #general, #free-agents, #teams-recruiting, #sub-board, #lf-8s, #clips, #suggestions · Matches: private text + voice channel per team, Match Day / Match Archive categories, Preseason category · Support: #disputes (private threads) · Staff: #admin-only, #audit-log · Voice: Lobby, Waiting Room, Casting Stage, Admin, 8s Team A/B. Channel ids are set on Admin → Discord.
+Info: #start-here, #rules, #announcements · League boards: #team-rosters, #standings, #match-schedule, #results, #player-of-the-week, #achievements (optional) · Community: #general, #free-agents, #teams-recruiting, #sub-board, #lf-8s, #clips, #suggestions · Matches: private text + voice channel per team, Match Day / Match Archive categories, Preseason category · Support: #disputes (private threads) · Staff: #admin-only, #audit-log · Voice: Lobby, Waiting Room, Casting Stage, Admin, 8s Team A/B. Channel ids are set on Admin → Discord.
 
 ### Slash commands
 | Command | What it does |

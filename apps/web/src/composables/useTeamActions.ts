@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { compressImage } from '@/lib/image'
 import { useAuthStore } from '@/stores/auth'
 import { dbErrorMessage } from '@/lib/errors'
+import { removePublicFiles } from '@/lib/publicFiles'
 import type { MemberRole } from '@/lib/teams'
 
 const TAKEN = 'That team name or tag is already taken this season.'
@@ -48,9 +49,25 @@ export function useTeamActions() {
 
   const updateTeam = (
     teamId: string,
-    patch: { name?: string; tag?: string; logo_url?: string | null; banner_url?: string | null; description?: string | null },
+    patch: { name?: string; tag?: string; description?: string | null },
   ) =>
     run(() => supabase.from('teams').update(patch).eq('id', teamId), TAKEN)
+
+  /** Points the team at a new logo or banner (null = none), then removes whichever file ends up unused. */
+  async function setImage(teamId: string, column: 'logo_url' | 'banner_url', url: string | null): Promise<Result> {
+    busy.value = true
+    const { data: before } = await supabase.from('teams').select('logo_url, banner_url').eq('id', teamId).maybeSingle()
+    const { data, error } = await supabase
+      .from('teams')
+      .update(column === 'logo_url' ? { logo_url: url } : { banner_url: url })
+      .eq('id', teamId)
+      .select('id')
+    const saved = !error && data.length > 0
+    await removePublicFiles('team-logos', [saved ? before?.[column] : url])
+    busy.value = false
+    if (error) return { ok: false, message: dbErrorMessage(error) }
+    return saved ? { ok: true } : { ok: false, message: "You can't change this team's images." }
+  }
 
   async function uploadLogo(teamId: string, file: File): Promise<Result> {
     busy.value = true
@@ -63,7 +80,7 @@ export function useTeamActions() {
     busy.value = false
     if (error) return { ok: false, message: 'Could not upload the logo. Use a PNG, JPG or WebP under 1 MB.' }
     const { data } = supabase.storage.from('team-logos').getPublicUrl(path)
-    return updateTeam(teamId, { logo_url: data.publicUrl })
+    return setImage(teamId, 'logo_url', data.publicUrl)
   }
 
   /** Compress to WebP (1600px wide max) and upload next to the logo, then save the URL. */
@@ -85,8 +102,10 @@ export function useTeamActions() {
     busy.value = false
     if (error) return { ok: false, message: 'Could not upload the banner. Try a smaller image.' }
     const { data } = supabase.storage.from('team-logos').getPublicUrl(path)
-    return updateTeam(teamId, { banner_url: data.publicUrl })
+    return setImage(teamId, 'banner_url', data.publicUrl)
   }
+
+  const removeBanner = (teamId: string) => setImage(teamId, 'banner_url', null)
 
   const setRole = (memberId: string, role: MemberRole) =>
     run(() => supabase.from('team_members').update({ role }).eq('id', memberId))
@@ -124,6 +143,7 @@ export function useTeamActions() {
     updateTeam,
     uploadLogo,
     uploadBanner,
+    removeBanner,
     setRole,
     setCoCaptain,
     transferCaptaincy,

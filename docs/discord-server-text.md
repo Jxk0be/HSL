@@ -79,6 +79,7 @@ bot makes those in step 8.
 |                     | #match-schedule 🔒               | 🤖 one post per week                                                               | #match-schedule       |
 |                     | #results 🔒                      | 🤖 confirmed results                                                               | #results              |
 |                     | #player-of-the-week 🔒           | 🤖 Mondays at noon ET                                                              | #player-of-the-week   |
+|                     | #achievements 🔒 (optional)      | 🤖 Epic and Legendary unlocks, every 10th level                                    | #achievements         |
 | **COMMUNITY**       | #general                         | everyone                                                                           | —                     |
 |                     | #free-agents 🔒                  | 🤖 free agent cards (posted with the pinned guide's **Post as free agent** button) | #free-agents          |
 |                     | #teams-recruiting 🔒             | 🤖 team recruiting cards (captains post from My team on the site)                  | #teams-recruiting     |
@@ -102,8 +103,8 @@ bot makes those in step 8.
 
 1. Log in on the site → **Admin → Discord** → **Channels** card.
 2. For each field, right-click the matching channel in Discord → **Copy Channel ID** → paste.
-   Thirteen fields: #announcements, #results, #free-agents, #disputes, #admin-only, #team-rosters,
-   #standings, #match-schedule, #sub-board, #player-of-the-week, and for 8s #lf-8s, 🔊 8s Team A and
+   Fourteen fields: #announcements, #results, #free-agents, #disputes, #admin-only, #team-rosters,
+   #standings, #match-schedule, #sub-board, #player-of-the-week, #achievements (optional), and for 8s #lf-8s, 🔊 8s Team A and
    🔊 8s Team B (right-click the voice channels the same way). Press **Save channels**.
 
 ### Step 8: Let the bot build its roles
@@ -192,7 +193,7 @@ Then the restrictions:
 1. Paste the messages from part 2 into #start-here, #rules and the "pin this" channels, then pin them.
    Set the channel topics from part 3.
 2. Admin → Discord → **Post channel guides**. The bot pins a "how this channel works" message (with the
-   commands that work there) in #free-agents, #results, #disputes, #admin-only and every team channel.
+   commands that work there) in #free-agents, #results, #disputes, #achievements, #admin-only and every team channel.
 3. The live boards (#team-rosters, #standings, #match-schedule, #sub-board, #player-of-the-week) fill
    in by themselves within 5 minutes once there's data: approved teams, a running season, results.
    The 8s queue post appears in #lf-8s within 5 minutes of saving its channel ID.
@@ -373,6 +374,11 @@ Every Monday at noon ET the bot posts last week's top performer: best K/D with a
 Full season stats: https://thehellsentleague.netlify.app/leaderboard
 ```
 
+### #achievements
+
+Nothing to paste: **Post channel guides** pins the bot's own message here. The channel is optional; with no channel ID
+saved, nothing is posted, and what was unlocked meanwhile is not posted later.
+
 ---
 
 ## 3. Channel topics (Edit Channel → Topic)
@@ -387,6 +393,7 @@ Full season stats: https://thehellsentleague.netlify.app/leaderboard
 | #match-schedule     | This week's matches in your time zone, with results as they land.                                                                      |
 | #results            | Confirmed results, posted by the bot. Wrong? Captains /dispute in your team channel.                                                   |
 | #player-of-the-week | Monday noon ET: last week's top performer.                                                                                             |
+| #achievements       | Epic and Legendary unlocks and every 10th level, posted by the bot.                                                                    |
 | #free-agents        | Free agents: press Post as free agent on the pinned message (or /lfg post from any channel) · Captains: press Invite to team on a card |
 | #teams-recruiting   | Teams looking for players (posted from My team on the site) · Players: press I'm interested                                            |
 | #sub-board          | Teams short for a match. Not on a team? Press I'm available.                                                                           |

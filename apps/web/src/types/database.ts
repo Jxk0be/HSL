@@ -14,6 +14,100 @@ export type Database = {
   }
   public: {
     Tables: {
+      achievements: {
+        Row: {
+          active: boolean
+          backfilled_at: string | null
+          created_at: string
+          created_by: string | null
+          description: string
+          icon: string
+          id: string
+          image_url: string | null
+          metric: string
+          mode_id: string | null
+          name: string
+          rarity: string
+          season_id: string | null
+          sort_order: number
+          target: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          backfilled_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description: string
+          icon?: string
+          id?: string
+          image_url?: string | null
+          metric: string
+          mode_id?: string | null
+          name: string
+          rarity?: string
+          season_id?: string | null
+          sort_order?: number
+          target?: number
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          backfilled_at?: string | null
+          created_at?: string
+          created_by?: string | null
+          description?: string
+          icon?: string
+          id?: string
+          image_url?: string | null
+          metric?: string
+          mode_id?: string | null
+          name?: string
+          rarity?: string
+          season_id?: string | null
+          sort_order?: number
+          target?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "achievements_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "achievements_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "achievements_created_by_fkey"
+            columns: ["created_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "achievements_mode_id_fkey"
+            columns: ["mode_id"]
+            isOneToOne: false
+            referencedRelation: "game_modes"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "achievements_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       announcement_posts: {
         Row: {
           discord_channel_id: string | null
@@ -252,6 +346,53 @@ export type Database = {
           },
         ]
       }
+      builtin_calling_cards: {
+        Row: {
+          description: string | null
+          id: string
+          min_level: number
+          name: string
+          rarity: string
+        }
+        ComputedFields: never
+        Insert: {
+          description?: string | null
+          id: string
+          min_level?: number
+          name: string
+          rarity?: string
+        }
+        Update: {
+          description?: string | null
+          id?: string
+          min_level?: number
+          name?: string
+          rarity?: string
+        }
+        Relationships: []
+      }
+      calling_card_resets: {
+        Row: {
+          card_name: string
+          created_at: string
+          min_level: number
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          card_name: string
+          created_at?: string
+          min_level: number
+          user_id: string
+        }
+        Update: {
+          card_name?: string
+          created_at?: string
+          min_level?: number
+          user_id?: string
+        }
+        Relationships: []
+      }
       calling_cards: {
         Row: {
           active: boolean
@@ -261,6 +402,7 @@ export type Database = {
           id: string
           image_small_url: string
           image_url: string
+          min_level: number
           name: string
           rarity: string
           updated_at: string
@@ -274,6 +416,7 @@ export type Database = {
           id?: string
           image_small_url: string
           image_url: string
+          min_level?: number
           name: string
           rarity?: string
           updated_at?: string
@@ -286,6 +429,7 @@ export type Database = {
           id?: string
           image_small_url?: string
           image_url?: string
+          min_level?: number
           name?: string
           rarity?: string
           updated_at?: string
@@ -2943,6 +3087,93 @@ export type Database = {
           },
         ]
       }
+      player_achievements: {
+        Row: {
+          achievement_id: string
+          announced_at: string | null
+          grant_reason: string | null
+          granted_by: string | null
+          pinned_position: number | null
+          progress: number
+          seen_at: string | null
+          unlocked_at: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          achievement_id: string
+          announced_at?: string | null
+          grant_reason?: string | null
+          granted_by?: string | null
+          pinned_position?: number | null
+          progress?: number
+          seen_at?: string | null
+          unlocked_at?: string | null
+          user_id: string
+        }
+        Update: {
+          achievement_id?: string
+          announced_at?: string | null
+          grant_reason?: string | null
+          granted_by?: string | null
+          pinned_position?: number | null
+          progress?: number
+          seen_at?: string | null
+          unlocked_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_achievements_achievement_id_fkey"
+            columns: ["achievement_id"]
+            isOneToOne: false
+            referencedRelation: "achievements"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_achievements_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_achievements_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_achievements_granted_by_fkey"
+            columns: ["granted_by"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_achievements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_achievements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_achievements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_map_stats: {
         Row: {
           created_at: string
@@ -3011,6 +3242,59 @@ export type Database = {
             foreignKeyName: "player_map_stats_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      player_progress: {
+        Row: {
+          announced_level: number
+          level: number
+          seen_level: number
+          sources: NonNullable<Json>
+          updated_at: string
+          user_id: string
+          xp: number
+        }
+        ComputedFields: never
+        Insert: {
+          announced_level?: number
+          level?: number
+          seen_level?: number
+          sources?: NonNullable<Json>
+          updated_at?: string
+          user_id: string
+          xp?: number
+        }
+        Update: {
+          announced_level?: number
+          level?: number
+          seen_level?: number
+          sources?: NonNullable<Json>
+          updated_at?: string
+          user_id?: string
+          xp?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "player_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "player_progress_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
             referencedRelation: "profiles_public"
             referencedColumns: ["id"]
           },
@@ -4840,6 +5124,28 @@ export type Database = {
           },
         ]
       }
+      xp_rules: {
+        Row: {
+          key: string
+          label: string
+          points: number
+          sort_order: number
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          label: string
+          points: number
+          sort_order: number
+        }
+        Update: {
+          key?: string
+          label?: string
+          points?: number
+          sort_order?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       audit_log_public: {
@@ -5096,6 +5402,50 @@ export type Database = {
     Functions: {
       account_action_block: { Args: { p_user: string }; Returns: string }
       account_history: { Args: { p_user: string }; Returns: string }
+      achievement_by_hand: {
+        Args: {
+          p_achievement_id: string
+          p_give: boolean
+          p_reason: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      achievement_values: {
+        Args: { p_user_ids?: string[] }
+        Returns: {
+          achievement_id: string
+          user_id: string
+          value: number
+        }[]
+      }
+      achievements_for: {
+        Args: { p_user_id: string }
+        Returns: {
+          active: boolean
+          description: string
+          holders: number
+          icon: string
+          id: string
+          image_url: string
+          metric: string
+          mode_id: string
+          name: string
+          pinned_position: number
+          progress: number
+          rarity: string
+          season_id: string
+          seen_at: string
+          sort_order: number
+          target: number
+          unlocked_at: string
+          xp: number
+        }[]
+      }
+      achievements_refresh: {
+        Args: { p_user_ids?: string[] }
+        Returns: undefined
+      }
       add_dispute_comment: {
         Args: { p_body: string; p_dispute_id: string }
         Returns: string
@@ -5125,6 +5475,10 @@ export type Database = {
       admin_forfeit_match: {
         Args: { p_match_id: string; p_reason: string; p_side: string }
         Returns: Json
+      }
+      admin_grant_achievement: {
+        Args: { p_achievement_id: string; p_reason: string; p_user_id: string }
+        Returns: undefined
       }
       admin_health: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_hide_from_leaderboard: {
@@ -5249,6 +5603,15 @@ export type Database = {
         }[]
       }
       admin_player_career: { Args: { p_player_key: string }; Returns: Json }
+      admin_preview_achievement: {
+        Args: {
+          p_metric: string
+          p_mode_id?: string
+          p_season_id?: string
+          p_target: number
+        }
+        Returns: number
+      }
       admin_remove_account: {
         Args: { p_kick?: boolean; p_reason?: string; p_user: string }
         Returns: Json
@@ -5260,6 +5623,10 @@ export type Database = {
       admin_review_imported_claim: {
         Args: { p_approve: boolean; p_claim_id: string; p_note?: string }
         Returns: Json
+      }
+      admin_revoke_achievement: {
+        Args: { p_achievement_id: string; p_reason: string; p_user_id: string }
+        Returns: undefined
       }
       admin_set_match_counted: {
         Args: { p_counted: boolean; p_match_id: string; p_reason: string }
@@ -5279,6 +5646,10 @@ export type Database = {
       }
       admin_set_team_captain: {
         Args: { p_team_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      admin_set_xp_rule: {
+        Args: { p_key: string; p_points: number }
         Returns: undefined
       }
       admin_unhide_from_leaderboard: {
@@ -6019,6 +6390,7 @@ export type Database = {
         Returns: string
       }
       leave_team: { Args: { p_team_id: string }; Returns: undefined }
+      level_for_xp: { Args: { p_xp: number }; Returns: number }
       lfg_remove_as: { Args: { p_user_id: string }; Returns: Json }
       lfg_set_message: {
         Args: { p_channel_id: string; p_message_id: string; p_post_id: string }
@@ -6081,6 +6453,14 @@ export type Database = {
         Returns: string
       }
       match_mode_slots: { Args: { p_match_id: string }; Returns: number[] }
+      match_mvps: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          match_id: string
+          player_key: string
+          user_id: string
+        }[]
+      }
       match_of_dispute: { Args: { p_dispute_id: string }; Returns: string }
       match_of_map: { Args: { p_match_map_id: string }; Returns: string }
       match_propose_time: {
@@ -6214,6 +6594,25 @@ export type Database = {
           win_pct: number
         }[]
       }
+      player_xp: {
+        Args: { p_user_id: string }
+        Returns: {
+          level: number
+          level_needs: number
+          level_xp: number
+          sources: Json
+          xp: number
+        }[]
+      }
+      player_xp_lines: {
+        Args: { p_user_ids?: string[] }
+        Returns: {
+          count: number
+          key: string
+          points: number
+          user_id: string
+        }[]
+      }
       playoff_advance: { Args: { p_season_id: string }; Returns: number }
       playoff_auto_generate: { Args: { p_season_id: string }; Returns: boolean }
       playoff_generate: {
@@ -6289,6 +6688,8 @@ export type Database = {
         Args: { p_actor: string; p_interested: boolean; p_team_id: string }
         Returns: undefined
       }
+      progress_refresh: { Args: { p_user_ids?: string[] }; Returns: number }
+      progress_tick: { Args: Record<PropertyKey, never>; Returns: number }
       rank_block_reason: { Args: { p_user_id: string }; Returns: string }
       recruit_block_reason: {
         Args: { p_looking_for: string; p_team_id: string }
@@ -6543,6 +6944,7 @@ export type Database = {
         Args: { p_live: boolean; p_match_id: string; p_url?: string }
         Returns: undefined
       }
+      set_pinned_achievements: { Args: { p_ids: string[] }; Returns: undefined }
       set_rank_exception: {
         Args: { p_approve: boolean; p_user_id: string }
         Returns: undefined
@@ -6631,6 +7033,7 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["match_status"]
       }
+      take_unlock_news: { Args: Record<PropertyKey, never>; Returns: Json }
       team_discord_presence: {
         Args: { p_team_id: string }
         Returns: {
@@ -6711,6 +7114,7 @@ export type Database = {
         }[]
       }
       wins_needed: { Args: { p_best_of: number }; Returns: number }
+      xp_for_level: { Args: { p_level: number }; Returns: number }
     }
     Enums: {
       cod_rank:

@@ -2,6 +2,7 @@ import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { dbErrorMessage } from '@/lib/errors'
 import { playerName } from '@/lib/players'
+import { removePublicFiles } from '@/lib/publicFiles'
 import { useAuthStore } from '@/stores/auth'
 import type { Database, Json } from '@/types/database'
 
@@ -540,11 +541,14 @@ export function useContentTeams(seasonId: MaybeRefOrGetter<string | null | undef
    */
   async function deleteTeam(teamId: string): Promise<Result<{ deleted: boolean; released: number }>> {
     busy.value = true
+    const team = teams.value.find((t) => t.id === teamId)
     const { data, error } = await supabase.rpc('admin_delete_team', { p_team_id: teamId })
     busy.value = false
     if (error) return { ok: false, message: dbErrorMessage(error) }
-    await load()
     const r = (data ?? {}) as { deleted?: boolean; released?: number }
+    // A team kept as "removed" still shows its logo and banner.
+    if (r.deleted) await removePublicFiles('team-logos', [team?.logoUrl, team?.bannerUrl])
+    await load()
     return { ok: true, value: { deleted: r.deleted ?? true, released: r.released ?? 0 } }
   }
 

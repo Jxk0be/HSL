@@ -1,6 +1,7 @@
 import { ref } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { dbErrorMessage } from '@/lib/errors'
+import { removePublicFiles } from '@/lib/publicFiles'
 import { compressImage } from '@/lib/image'
 
 export interface GameMode {
@@ -82,6 +83,14 @@ export function useGameData() {
     }
   }
 
+  /** Points a map at new artwork (null = the bundled art), then removes whichever file ends up unused. */
+  async function setMapArt(mapId: string, url: string | null): Promise<Result> {
+    const old = maps.value.find((m) => m.id === mapId)?.imageUrl
+    const r = await run(() => supabase.from('maps').update({ image_url: url }).eq('id', mapId))
+    await removePublicFiles('map-media', [r.ok ? old : url])
+    return r
+  }
+
   /** Admins: compress (WebP, 1920px max) and upload a map's artwork to map-media, then save its URL. */
   async function uploadMapArt(mapId: string, file: File): Promise<Result> {
     let blob: Blob
@@ -97,7 +106,7 @@ export function useGameData() {
     busy.value = false
     if (error) return { ok: false, message: 'Could not upload the image. It must be under 3 MB.' }
     const { data } = supabase.storage.from('map-media').getPublicUrl(path)
-    return run(() => supabase.from('maps').update({ image_url: data.publicUrl }).eq('id', mapId))
+    return setMapArt(mapId, data.publicUrl)
   }
 
   /** Maps in a mode's pool, alphabetical. */
@@ -107,7 +116,7 @@ export function useGameData() {
     addMapToMode,
     uploadMapArt,
     /** Back to the bundled art (or none). */
-    clearMapArt: (mapId: string) => run(() => supabase.from('maps').update({ image_url: null }).eq('id', mapId)),
+    clearMapArt: (mapId: string) => setMapArt(mapId, null),
     mapsInMode,
     modes,
     maps,

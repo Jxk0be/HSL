@@ -3,7 +3,7 @@ import { GUIDE_KINDS, guideComponents, guideEmbed, helpEmbeds, type ChannelKind 
 import { COMMANDS } from './commands.ts'
 
 const SITE = 'https://hsl.example'
-const ALL: ChannelKind[] = ['team', 'lfg', 'results', 'disputes', 'announcements', 'admin', 'other']
+const ALL: ChannelKind[] = ['team', 'lfg', 'results', 'disputes', 'achievements', 'announcements', 'admin', 'other']
 
 const text = (kind: ChannelKind) => {
   const e = guideEmbed(kind, SITE)

@@ -9,10 +9,10 @@ import type { Embed } from './discord.ts'
 import { halEmbed } from './embeds.ts'
 
 /** Channels the bot knows about. "team" is any private team channel. */
-export type ChannelKind = 'team' | 'lfg' | 'results' | 'disputes' | 'announcements' | 'admin' | 'other'
+export type ChannelKind = 'team' | 'lfg' | 'results' | 'disputes' | 'achievements' | 'announcements' | 'admin' | 'other'
 
 /** Channels that get a pinned guide (announcements stays clean; "other" has no fixed channel). */
-export const GUIDE_KINDS = ['team', 'lfg', 'results', 'disputes', 'admin'] as const satisfies readonly ChannelKind[]
+export const GUIDE_KINDS = ['team', 'lfg', 'results', 'disputes', 'achievements', 'admin'] as const satisfies readonly ChannelKind[]
 
 export interface Viewer {
   /** Has a HSL account linked to this Discord user. */
@@ -110,6 +110,21 @@ function guideParts(kind: ChannelKind, siteUrl: string): { title: string; descri
           {
             name: 'After that',
             value: 'Talk it through in the thread. Admins may ask for VODs or POVs, and decide on the site. Admin decisions are final (10.4–10.5).',
+          },
+          ANYWHERE,
+        ],
+      }
+    case 'achievements':
+      return {
+        title: 'Achievements',
+        description: 'The rarest unlocks in the league, posted here by the bot. Read-only.',
+        fields: [
+          { name: 'What gets posted', value: 'Every **Epic** and **Legendary** achievement, and every 10th level. No pings.' },
+          {
+            name: 'How to get one',
+            value:
+              'League matches, 8s, casting and entering stats all give XP and count toward achievements. Nothing to claim: they unlock by themselves a few minutes after a result or stat sheet counts.\n' +
+              "Open your player page on the site and press **View all** to see every challenge, how close you are, and to pin up to 5 on your profile.",
           },
           ANYWHERE,
         ],

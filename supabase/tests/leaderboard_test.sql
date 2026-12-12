@@ -183,8 +183,9 @@ begin
   v_checks := v_checks + 2;
 
   -- Player of the week (bot): 2+ maps, best K/D, the guest with their Discord id for the mention.
-  if (select user_id from public.week_top_players(now() - interval '1 day', now(), 10) limit 1) <> a[2]
-     or not exists (select 1 from public.week_top_players(now() - interval '1 day', now(), 10) where discord_id = v_guest and name = 'Guest Slayer') then
+  -- (Only this test's match: real players from today's matches can fill the top 10.)
+  if (select user_id from public.week_top_players(now() - interval '2 hours 1 second', now() - interval '1 hour 59 minutes 59 seconds', 10) limit 1) <> a[2]
+     or not exists (select 1 from public.week_top_players(now() - interval '2 hours 1 second', now() - interval '1 hour 59 minutes 59 seconds', 10) where discord_id = v_guest and name = 'Guest Slayer') then
     raise exception 'FAIL: week_top_players wrong %', (select json_agg(w) from public.week_top_players(now() - interval '1 day', now(), 10) w);
   end if;
   set local role anon;

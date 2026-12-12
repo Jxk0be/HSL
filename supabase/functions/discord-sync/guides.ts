@@ -77,7 +77,7 @@ export async function postAllGuides(db: SupabaseClient): Promise<GuideStats> {
   const channels = await loadChannels(db)
 
   const targets: [string, ChannelKind][] = []
-  for (const kind of ['lfg', 'results', 'disputes', 'admin'] as const) {
+  for (const kind of ['lfg', 'results', 'disputes', 'achievements', 'admin'] as const) {
     const id = channels[kind]
     if (id) targets.push([id, kind])
   }

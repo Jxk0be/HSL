@@ -9,8 +9,10 @@ import PublicHeader from '@/components/layout/PublicHeader.vue'
 import AppFooter from '@/components/layout/AppFooter.vue'
 import LiveBanner from '@/components/layout/LiveBanner.vue'
 import AccountNotice from '@/components/layout/AccountNotice.vue'
+import CardResetNotice from '@/components/layout/CardResetNotice.vue'
 import UiToastHost from '@/components/ui/UiToastHost.vue'
 import AppSplash from '@/components/layout/AppSplash.vue'
+import { useUnlockNews } from '@/composables/useUnlockNews'
 import { pageKey } from '@/lib/pageKey'
 import { pageLoad } from '@/lib/pageLoad'
 import { useAuthStore } from '@/stores/auth'
@@ -35,6 +37,7 @@ watch(
   },
   { immediate: true, flush: 'sync' },
 )
+useUnlockNews()
 </script>
 
 <template>
@@ -68,6 +71,7 @@ watch(
       <LiveBanner />
       <ResultsStrip />
       <AccountNotice />
+      <CardResetNotice />
       <main id="main" tabindex="-1" class="flex-1 focus:outline-none">
         <RouterView v-slot="{ Component, route: r }">
           <Transition name="page" mode="out-in">

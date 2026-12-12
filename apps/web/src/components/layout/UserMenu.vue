@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import CardBackdrop from '@/components/cards/CardBackdrop.vue'
-import { ref, useId, useTemplateRef } from 'vue'
+import { ref, useId, useTemplateRef, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { onClickOutside, onKeyStroke } from '@vueuse/core'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import LevelBadge from '@/components/achievements/LevelBadge.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
+import { usePlayerLevel } from '@/composables/useAchievements'
 import { useMyNextMatch } from '@/composables/useMatches'
 
 const auth = useAuthStore()
@@ -17,6 +19,11 @@ const root = useTemplateRef<HTMLElement>('root')
 const trigger = useTemplateRef<HTMLButtonElement>('trigger')
 const id = useId()
 const { matchId: myMatchId } = useMyNextMatch()
+// Read each time the menu opens, so it's current without loading on every page.
+const { level, refresh: refreshLevel } = usePlayerLevel(() => (auth.isPlayer ? auth.user?.id : null))
+watch(open, (isOpen) => {
+  if (isOpen) void refreshLevel()
+})
 
 onClickOutside(root, () => (open.value = false))
 onKeyStroke('Escape', () => {
@@ -78,6 +85,7 @@ async function logout() {
       >
         <CardBackdrop as="p" :card="auth.profile?.calling_card" still class="truncate border-b border-line px-4 py-2.5 text-xs text-muted">
           Signed in as <span class="text-text">{{ auth.displayName }}</span>
+          <LevelBadge v-if="level != null" :level="level" size="sm" class="ml-1" />
           <span v-if="auth.roleName" class="ml-1 border border-line-strong px-1.5 py-0.5 text-[10px] font-bold tracking-[0.12em] text-text uppercase">{{ auth.roleName }}</span>
         </CardBackdrop>
         <RouterLink class="block px-4 py-2 text-sm text-muted hover:bg-surface-3 hover:text-text" to="/dashboard" @click="open = false">

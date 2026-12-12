@@ -1,0 +1,58 @@
+import type { Component } from 'vue'
+import {
+  Bomb,
+  BrushCleaning,
+  CalendarDays,
+  Castle,
+  Check,
+  Crosshair,
+  Crown,
+  Droplet,
+  Flag,
+  Flame,
+  Gem,
+  KeyRound,
+  Medal,
+  Mic,
+  Mountain,
+  Repeat,
+  Shield,
+  Skull,
+  Star,
+  Swords,
+  Target,
+  Trophy,
+  Users,
+  Zap,
+} from 'lucide-vue-next'
+
+/** achievements.icon → the mark in the middle of the drawn medal. */
+export const ACHIEVEMENT_ICONS: Record<string, Component> = {
+  bomb: Bomb,
+  broom: BrushCleaning,
+  calendar: CalendarDays,
+  castle: Castle,
+  check: Check,
+  crosshair: Crosshair,
+  crown: Crown,
+  droplet: Droplet,
+  flag: Flag,
+  flame: Flame,
+  gem: Gem,
+  key: KeyRound,
+  medal: Medal,
+  mic: Mic,
+  mountain: Mountain,
+  repeat: Repeat,
+  shield: Shield,
+  skull: Skull,
+  star: Star,
+  swords: Swords,
+  target: Target,
+  trophy: Trophy,
+  users: Users,
+  zap: Zap,
+}
+
+/** An unknown key falls back to the medal. */
+export const achievementIcon = (key: string): Component => ACHIEVEMENT_ICONS[key] ?? Medal

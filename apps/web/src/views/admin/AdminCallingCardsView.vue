@@ -2,6 +2,8 @@
 import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import CallingCard from '@/components/cards/CallingCard.vue'
+import RarityTag from '@/components/cards/RarityTag.vue'
+import CardLevelField from '@/components/admin/CardLevelField.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -11,12 +13,13 @@ import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import { rarityLabel, type CallingCardRarity } from '@/config/callingCards'
-import { useCallingCardAdmin, useCallingCards, type UploadedCallingCard } from '@/composables/useCallingCards'
+import { useCallingCardAdmin, useCallingCards, type ResolvedCallingCard, type UploadedCallingCard } from '@/composables/useCallingCards'
 import { useReady } from '@/composables/useReady'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { ACCEPTED_IMAGE_TYPES, CARD_SIZES } from '@/lib/image'
 import { CARD_RATIO, animatedCardProblem } from '@/lib/callingCardArt'
+import { parseLevel } from '@/lib/callingCardLevels'
 import { webpInfo } from '@/lib/webp'
 
 /**
@@ -26,19 +29,13 @@ import { webpInfo } from '@/lib/webp'
  */
 const auth = useAuthStore()
 const toast = useToast()
-const { uploaded, loading, error, reload } = useCallingCards()
+const { uploaded, builtins, loading, error, reload } = useCallingCards()
 const admin = useCallingCardAdmin()
 const ready = useReady(() => loading.value)
 void reload()
 
 const RARITIES: CallingCardRarity[] = ['legendary', 'epic', 'rare', 'common']
 const rarityOptions = RARITIES.map((r) => ({ value: r, label: rarityLabel[r] }))
-const rarityBadge: Record<CallingCardRarity, 'accent' | 'win' | 'outline' | 'neutral'> = {
-  legendary: 'accent',
-  epic: 'win',
-  rare: 'outline',
-  common: 'neutral',
-}
 const DESC_MAX = 200
 const sampleName = computed(() => auth.displayName || 'Player')
 
@@ -101,33 +98,37 @@ function usePicked() {
 
 // ---- New card ---------------------------------------------------------------------------------
 const fresh = usePicked()
-const form = reactive({ name: '', rarity: 'rare' as CallingCardRarity, description: '' })
+const form = reactive({ name: '', rarity: 'rare' as CallingCardRarity, description: '', level: '1' })
 const nameError = ref('')
-const canCreate = computed(() => !!fresh.picked.value && form.name.trim().length >= 2 && !admin.busy.value)
+const canCreate = computed(() => !!fresh.picked.value && form.name.trim().length >= 2 && parseLevel(form.level) !== null && !admin.busy.value)
 
 async function create() {
   nameError.value = ''
   const name = form.name.trim()
   if (name.length < 2 || name.length > 40) return void (nameError.value = 'Use 2 to 40 characters.')
-  if (!fresh.picked.value) return
-  const r = await admin.create({ name, rarity: form.rarity, description: form.description }, fresh.picked.value.file, fresh.focus.value / 100)
+  const minLevel = parseLevel(form.level)
+  if (!fresh.picked.value || minLevel === null) return
+  const r = await admin.create({ name, rarity: form.rarity, description: form.description, minLevel }, fresh.picked.value.file, fresh.focus.value / 100)
   if (!r.ok) return void toast.error(r.message)
   toast.success(`${name} is live. Players can equip it on Calling cards.`)
   fresh.clear()
   form.name = ''
   form.description = ''
+  form.level = '1'
 }
 
 // ---- Edit -------------------------------------------------------------------------------------
-const editing = ref<UploadedCallingCard | null>(null)
+/** An uploaded card, or a built-in design (no image to replace). */
+const editing = ref<UploadedCallingCard | ResolvedCallingCard | null>(null)
 const editOpen = ref(false)
-const edit = reactive({ name: '', rarity: 'rare' as CallingCardRarity, description: '' })
+const edit = reactive({ name: '', rarity: 'rare' as CallingCardRarity, description: '', level: '1' })
 const replacement = usePicked()
-function openEdit(c: UploadedCallingCard) {
+function openEdit(c: UploadedCallingCard | ResolvedCallingCard) {
   editing.value = c
   edit.name = c.name
   edit.rarity = c.rarity
   edit.description = c.description ?? ''
+  edit.level = String(c.minLevel)
   replacement.clear()
   editOpen.value = true
 }
@@ -139,10 +140,14 @@ async function saveEdit() {
   if (!c) return
   const name = edit.name.trim()
   if (name.length < 2 || name.length > 40) return void toast.error('The name needs 2 to 40 characters.')
-  const r = await admin.update(c.id, { name, rarity: edit.rarity, description: edit.description })
+  const minLevel = parseLevel(edit.level)
+  if (minLevel === null) return
+  const input = { name, rarity: edit.rarity, description: edit.description, minLevel }
+  const r = await (c.image ? admin.update(c.id, input) : admin.updateBuiltin(c.id, input))
   if (!r.ok) return void toast.error(r.message)
   if (replacement.picked.value) {
-    const fresh = uploaded.value.find((u) => u.id === c.id) ?? c
+    const fresh = uploaded.value.find((u) => u.id === c.id)
+    if (!fresh) return void toast.error('That card is gone. Refresh the page.')
     const img = await admin.replaceImage(fresh, replacement.picked.value.file, replacement.focus.value / 100)
     if (!img.ok) return void toast.error(img.message)
   }
@@ -246,6 +251,7 @@ const textareaClass =
           <div class="flex flex-col gap-4">
             <UiInput v-model="form.name" label="Name" required :error="nameError" placeholder="e.g. Ashen Crown" />
             <UiSelect v-model="form.rarity" label="Rarity" :options="rarityOptions" />
+            <CardLevelField v-model="form.level" />
             <div class="flex flex-col gap-1.5">
               <label for="cc-desc" class="eyebrow text-muted">Description</label>
               <textarea id="cc-desc" v-model="form.description" rows="3" :maxlength="DESC_MAX" :class="textareaClass" placeholder="One line about the card" />
@@ -262,7 +268,7 @@ const textareaClass =
         <h2 id="list-title" class="eyebrow-line text-muted">Uploaded cards</h2>
         <p v-if="error" role="alert" class="text-sm text-loss">{{ error }}</p>
         <UiLoadGate :ready="ready">
-          <UiEmptyState v-if="!uploaded.length" title="No uploaded cards yet" description="Upload one above. Players still have the 10 built-in designs." />
+          <UiEmptyState v-if="!uploaded.length" title="No uploaded cards yet" description="Upload one above. Players still have the built-in designs." />
           <ul v-else class="grid grid-cols-1 gap-6 lg:grid-cols-2" role="list">
             <li v-for="c in uploaded" :key="c.id" class="flex flex-col gap-3">
               <CallingCard :card="c.id" :image="c.image" :label="c.name" :name="sampleName" :tag="auth.team?.tag" :class="c.active ? '' : 'opacity-60'" />
@@ -270,7 +276,8 @@ const textareaClass =
                 <div class="min-w-0 flex-1">
                   <h3 class="flex flex-wrap items-center gap-2 font-heading text-lg">
                     {{ c.name }}
-                    <UiBadge :variant="rarityBadge[c.rarity]">{{ rarityLabel[c.rarity] }}</UiBadge>
+                    <RarityTag :rarity="c.rarity" />
+                    <UiBadge variant="outline">Level {{ c.minLevel }}</UiBadge>
                     <UiBadge v-if="!c.active" variant="neutral">Retired</UiBadge>
                   </h3>
                   <p v-if="c.description" class="text-sm text-muted">{{ c.description }}</p>
@@ -288,6 +295,19 @@ const textareaClass =
         </UiLoadGate>
         <p class="text-xs text-muted">Retired cards drop out of the player list; players who have one equipped keep it. Deleting a card removes it from everyone.</p>
       </section>
+
+      <section v-if="ready" aria-labelledby="builtin-title" class="flex flex-col gap-4">
+        <h2 id="builtin-title" class="eyebrow-line text-muted">Built-in designs</h2>
+        <ul class="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3" role="list">
+          <li v-for="c in builtins" :key="c.id" class="flex flex-col gap-3">
+            <CallingCard :card="c.id" :label="c.name" :name="sampleName" :tag="auth.team?.tag" />
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h3 class="flex flex-wrap items-center gap-2 font-heading text-lg">{{ c.name }}<RarityTag :rarity="c.rarity" /><UiBadge variant="outline">Level {{ c.minLevel }}</UiBadge></h3>
+              <UiButton size="sm" variant="secondary" :disabled="admin.busy.value" @click="openEdit(c)">Edit<span class="sr-only"> {{ c.name }}</span></UiButton>
+            </div>
+          </li>
+        </ul>
+      </section>
     </div>
 
     <UiModal v-model="editOpen" :title="editing ? `Edit ${editing.name}` : 'Edit card'" size="lg">
@@ -300,7 +320,7 @@ const textareaClass =
           :name="sampleName"
           :tag="auth.team?.tag"
         />
-        <label class="flex flex-col gap-1.5">
+        <label v-if="editing.image" class="flex flex-col gap-1.5">
           <span class="eyebrow text-muted">Replace image</span>
           <input type="file" :accept="ACCEPTED_IMAGE_TYPES.join(',')" :class="fileInputClass" :disabled="admin.busy.value" @change="replacement.pick" />
         </label>
@@ -313,6 +333,7 @@ const textareaClass =
           <UiInput v-model="edit.name" label="Name" required />
           <UiSelect v-model="edit.rarity" label="Rarity" :options="rarityOptions" />
         </div>
+        <CardLevelField v-model="edit.level" :card-id="editing.id" :current="editing.minLevel" />
         <div class="flex flex-col gap-1.5">
           <label for="cc-edit-desc" class="eyebrow text-muted">Description</label>
           <textarea id="cc-edit-desc" v-model="edit.description" rows="2" :maxlength="DESC_MAX" :class="textareaClass" />
@@ -321,7 +342,7 @@ const textareaClass =
       </form>
       <template #footer>
         <UiButton variant="ghost" @click="editOpen = false">Cancel</UiButton>
-        <UiButton type="submit" form="cc-edit" :loading="admin.busy.value">Save</UiButton>
+        <UiButton type="submit" form="cc-edit" :loading="admin.busy.value" :disabled="parseLevel(edit.level) === null">Save</UiButton>
       </template>
     </UiModal>
 

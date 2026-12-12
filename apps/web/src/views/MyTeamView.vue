@@ -40,7 +40,7 @@ async function uploadBanner(file: File) {
 }
 async function removeBanner() {
   if (!team.value) return
-  const r = await actions.updateTeam(team.value.id, { banner_url: null })
+  const r = await actions.removeBanner(team.value.id)
   if (!r.ok) return toast.error(r.message ?? 'Could not remove the banner.')
   toast.success('Banner removed.')
   await reload()

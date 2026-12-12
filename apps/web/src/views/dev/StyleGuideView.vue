@@ -5,6 +5,7 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import BrandLogo from '@/components/brand/BrandLogo.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
+import RarityTag from '@/components/cards/RarityTag.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiTable from '@/components/ui/UiTable.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
@@ -31,6 +32,13 @@ import TeamCard from '@/components/team/TeamCard.vue'
 import CallingCard from '@/components/cards/CallingCard.vue'
 import CardBackdrop from '@/components/cards/CardBackdrop.vue'
 import PlayerRankStrip from '@/components/players/PlayerRankStrip.vue'
+import AchievementCard from '@/components/achievements/AchievementCard.vue'
+import AchievementMedal from '@/components/achievements/AchievementMedal.vue'
+import AchievementShowcase from '@/components/achievements/AchievementShowcase.vue'
+import LevelBadge from '@/components/achievements/LevelBadge.vue'
+import { ACHIEVEMENT_ICONS } from '@/config/achievementIcons'
+import { RARITIES, type Achievement, type LevelInfo } from '@/lib/achievements'
+import sgEmblem from '@/assets/brand/emblem-192.webp'
 import type { EightsCard } from '@/lib/eightsTiers'
 import CasterStatSide from '@/components/caster/CasterStatSide.vue'
 import DeskMatchCard from '@/components/admin/scheduling/DeskMatchCard.vue'
@@ -143,6 +151,27 @@ const sgBackdropShapes = [
 ]
 // The player header's bottom strip: a normal rank, Iridescent, and no 8s games yet.
 const sgEightsCard: EightsCard = { played: 12, wins: 7, losses: 5, win_pct: 58.3, rating: 1142, place: 5, iridescent_place: 4 }
+const sgLevel: LevelInfo = { level: 12, xp: 5390, into: 240, needs: 750 }
+const sgTopLevel: LevelInfo = { level: 50, xp: 70000, into: 1400, needs: null }
+// Every rarity unlocked and locked; the last pair uses an uploaded image instead of the drawn medal.
+const sgAchievements: Achievement[] = [...RARITIES, 'rare' as const].flatMap((rarity, i) =>
+  [true, false].map((unlocked) => ({
+    id: `${i}-${unlocked}`,
+    name: ['Centurion', 'Hill Holder', 'Grand Theft', 'Champion', 'Uploaded image'][i]!,
+    description: ['100 league kills', '30 kills in one Hardpoint map', '50 kills in one Hijack map', 'Win an HSL season', 'Art from the Control center'][i]!,
+    metric: i === 4 ? 'manual' : 'kills',
+    target: 40,
+    rarity,
+    icon: ['crosshair', 'mountain', 'key', 'crown', 'medal'][i]!,
+    imageUrl: i === 4 ? sgEmblem : null,
+    active: i !== 1,
+    sortOrder: i,
+    xp: [100, 250, 500, 1000, 250][i]!,
+    progress: unlocked ? 40 : 31,
+    unlockedAt: unlocked ? `2026-12-0${i + 1}T12:00:00Z` : null,
+    pinned: null,
+  })),
+)
 const sgRankStrips: { card: EightsCard | null; calling: string | null }[] = [
   { card: sgEightsCard, calling: callingCards[0]?.id ?? null },
   { card: { played: 41, wins: 29, losses: 12, win_pct: 70.7, rating: 1310, place: 1, iridescent_place: 1 }, calling: callingCards[1]?.id ?? null },
@@ -334,6 +363,7 @@ const sgTeamCard: TeamSummary = {
           <UiBadge variant="loss">Disputed</UiBadge>
           <UiBadge variant="outline">Sub</UiBadge>
           <UiBadge variant="live">Live</UiBadge>
+          <RarityTag v-for="r in RARITIES" :key="r" :rarity="r" />
           <PlatformBadge platform="playstation" />
           <PlatformBadge platform="pc" />
           <ScoreChip :score="2" :opponent="1" />
@@ -476,6 +506,8 @@ const sgTeamCard: TeamSummary = {
             <div class="mt-6 flex flex-wrap gap-2">
               <UiButton size="sm" variant="secondary" @click="toast.success('Invite sent to Lumen.')">Success toast</UiButton>
               <UiButton size="sm" variant="secondary" @click="toast.error('Your roster is full (max 7 players).')">Error toast</UiButton>
+              <UiButton size="sm" variant="secondary" @click="toast.unlock({ eyebrow: 'Achievement unlocked', title: 'Untouchable', detail: '+1,000 XP', to: '/dev/ui', medal: { rarity: 'legendary', icon: 'flame', imageUrl: null } })">Unlock toast</UiButton>
+              <UiButton size="sm" variant="secondary" @click="toast.unlock({ eyebrow: 'Level up', title: 'Level 12', detail: 'Calling cards unlocked: Tokyo and Cosmic', to: '/dev/ui', level: 12 })">Level toast</UiButton>
               <UiButton size="sm" @click="modalOpen = true">Open modal</UiButton>
             </div>
           </UiCard>
@@ -517,13 +549,24 @@ const sgTeamCard: TeamSummary = {
         <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" data-sg="rank-strips">
           <CardBackdrop v-for="(s, i) in sgRankStrips" :key="i" :card="s.calling" wash="soft" class="border border-line">
             <p class="px-4 py-6 font-heading text-3xl sm:px-6">Kairo</p>
-            <PlayerRankStrip :card="s.card" />
+            <PlayerRankStrip :card="s.card"><div class="sm:w-56"><LevelBadge :level="sgLevel.level" :progress="sgLevel" /></div></PlayerRankStrip>
           </CardBackdrop>
           <div class="relative isolate overflow-hidden border border-line">
             <CallingCard card="sample" :image="sgCardImage" backdrop class="-z-10" />
             <p class="px-4 py-6 font-heading text-3xl sm:px-6">Kairo</p>
-            <PlayerRankStrip :card="sgEightsCard" />
+            <PlayerRankStrip :card="sgEightsCard"><div class="sm:w-56"><LevelBadge :level="sgTopLevel.level" :progress="sgTopLevel" /></div></PlayerRankStrip>
           </div>
+        </div>
+        <div class="mt-6 flex flex-col gap-6" data-sg="achievements">
+          <AchievementShowcase :achievements="sgAchievements" player-id="sample" />
+          <AchievementShowcase :achievements="[]" player-id="sample" own />
+          <ul class="grid grid-cols-1 gap-3 md:grid-cols-2">
+            <li v-for="a in sgAchievements" :key="a.id" class="grid"><AchievementCard :achievement="a" /></li>
+          </ul>
+          <div class="flex flex-wrap items-center gap-3">
+            <AchievementMedal v-for="(_, icon) in ACHIEVEMENT_ICONS" :key="icon" rarity="common" :icon="icon" :size="56" />
+          </div>
+          <p class="flex items-center gap-3"><LevelBadge :level="7" /><LevelBadge :level="7" size="sm" /><LevelBadge :level="50" size="sm" /></p>
         </div>
         <!-- An uploaded (image) card in the frame and as a backdrop in the shapes pages use:
              a list row, a profile card, a podium entry and a hero (tall on phones → top banner). -->

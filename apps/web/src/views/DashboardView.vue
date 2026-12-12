@@ -15,9 +15,12 @@ import { useReady } from '@/composables/useReady'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import MatchStatus from '@/components/match/MatchStatus.vue'
+import AchievementCard from '@/components/achievements/AchievementCard.vue'
+import { useAchievements } from '@/composables/useAchievements'
 import { useDashboard, nextMatchAction } from '@/composables/useDashboard'
 import { useAdminOverview } from '@/composables/useAdmin'
 import { useToast } from '@/composables/useToast'
+import { closestChallenges } from '@/lib/achievements'
 import { weekLabel } from '@/lib/preseason'
 import { phaseLabel } from '@/lib/seasonPhase'
 import { formatLeagueTime } from '@/lib/time'
@@ -29,7 +32,9 @@ const toast = useToast()
 
 const staffOnly = computed(() => auth.isStaff && !auth.isPlayer)
 const { overview, loading: overviewLoading } = useAdminOverview()
-const ready = useReady(() => d.loading.value || (staffOnly.value && overviewLoading.value))
+const { achievements, loading: achievementsLoading } = useAchievements(() => (staffOnly.value ? null : auth.user?.id))
+const challenges = computed(() => closestChallenges(achievements.value))
+const ready = useReady(() => d.loading.value || achievementsLoading.value || (staffOnly.value && overviewLoading.value))
 
 const name = computed(() => auth.profile?.activision_id?.split('#')[0] || auth.displayName)
 
@@ -246,6 +251,17 @@ const adminTiles = computed(() => {
           </dl>
           <div v-if="auth.user" class="mt-4"><UiButton :to="`/players/${auth.user.id}`" variant="ghost" size="sm">Full profile →</UiButton></div>
         </UiCard>
+
+        <!-- Beside My season with no team, on its own row with one -->
+        <section v-if="challenges.length && auth.user" aria-labelledby="dash-challenges" :class="auth.team ? 'lg:col-span-3' : 'lg:col-span-2'">
+          <div class="mb-3 flex items-baseline justify-between gap-3">
+            <h2 id="dash-challenges" class="eyebrow-line text-faint">Closest challenges</h2>
+            <RouterLink :to="`/players/${auth.user.id}/achievements`" class="link text-sm">All achievements</RouterLink>
+          </div>
+          <ul class="grid grid-cols-1 gap-3" :class="auth.team ? 'md:grid-cols-3' : 'md:grid-cols-2 xl:grid-cols-3'">
+            <li v-for="a in challenges" :key="a.id" class="grid"><AchievementCard :achievement="a" /></li>
+          </ul>
+        </section>
       </template>
 
       <!-- Season progress -->

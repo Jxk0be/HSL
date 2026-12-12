@@ -70,6 +70,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Player', eyebrow: 'Player', description: 'Profile, team and season stats.', buildStep: 7 },
   },
   {
+    path: '/players/:id/achievements',
+    name: 'player-achievements',
+    component: () => import('@/views/PlayerAchievementsView.vue'),
+    meta: { title: 'Achievements' },
+  },
+  {
     path: '/free-agents',
     name: 'free-agents',
     component: () => import('@/views/FreeAgentsView.vue'),
@@ -210,6 +216,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'preseason', name: 'admin-preseason', component: () => import('@/views/admin/AdminPreseasonView.vue'), meta: { title: 'Preseason', staff: 'admin' } },
       { path: 'maps', name: 'admin-maps', component: () => import('@/views/admin/AdminMapsView.vue'), meta: { title: 'Modes & maps', staff: 'admin' } },
       { path: 'calling-cards', name: 'admin-calling-cards', component: () => import('@/views/admin/AdminCallingCardsView.vue'), meta: { title: 'Calling cards', staff: 'admin' } },
+      { path: 'achievements', name: 'admin-achievements', component: () => import('@/views/admin/AdminAchievementsView.vue'), meta: { title: 'Achievements', staff: 'admin' } },
       { path: 'imported', name: 'admin-imported', component: () => import('@/views/admin/AdminImportedPlayersView.vue'), meta: { title: 'Imported players', staff: 'admin' } },
       { path: 'content', name: 'admin-content', component: () => import('@/views/admin/AdminContentView.vue'), meta: { title: 'Content', staff: 'admin' } },
       { path: 'roles', name: 'admin-roles', component: () => import('@/views/admin/AdminRolesView.vue'), meta: { title: 'User Roles', staff: 'owner' } },

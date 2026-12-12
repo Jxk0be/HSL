@@ -85,6 +85,7 @@ export const CHANNEL_KEYS = [
   'schedule',
   'subs',
   'potw',
+  'achievements',
   'eights',
   'eights_team_a',
   'eights_team_b',
@@ -95,6 +96,7 @@ export type ChannelKey = (typeof CHANNEL_KEYS)[number]
  * are the live boards (#team-rosters, #standings, #match-schedule, #sub-board, #player-of-the-week).
  * audit is #audit-log (every manual staff action, audit_feed.ts).
  * integrity is #integrity (Player Integrity flags, integrity_feed.ts; created by the bot under #admin-only's category).
+ * achievements is the optional #achievements channel (Epic and Legendary unlocks, every 10th level; unlock_flow.ts).
  * eights is the 8s text channel (#lf-8s); eights_team_a / eights_team_b are the 8s team voice channels.
  */
 export type ChannelSettings = Record<ChannelKey, string | null>

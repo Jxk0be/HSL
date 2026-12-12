@@ -9,6 +9,7 @@ declare
   v_season uuid;
   v_team uuid;
   v_checks int := 0;
+  v_n int;
   u uuid;
 begin
   foreach u in array array[v_cap, v_co, v_p, v_late] loop
@@ -82,6 +83,23 @@ begin
   perform public.leave_team(v_team);
   reset role;
   v_checks := v_checks + 3;
+
+  -- Logo and banner files: the captain can delete their own team's, nobody else's.
+  -- (allow_delete_query is what the Storage API sets; it deletes as the signed-in user, so RLS decides.)
+  insert into storage.objects (bucket_id, name) values ('team-logos', v_team || '/logo-1.webp'), ('team-logos', gen_random_uuid() || '/logo-1.webp');
+  perform set_config('storage.allow_delete_query', 'true', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_p, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  delete from storage.objects where bucket_id = 'team-logos' and name like '%/logo-1.webp';
+  if found then raise exception 'FAIL: a player who is not a captain deleted a team file'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_co, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  delete from storage.objects where bucket_id = 'team-logos' and name like '%/logo-1.webp';
+  get diagnostics v_n = row_count;
+  if v_n <> 1 then raise exception 'FAIL: the captain should delete exactly their own team file, deleted %', v_n; end if;
+  reset role;
+  v_checks := v_checks + 2;
 
   -- No new teams once the season leaves signups.
   perform set_config('request.jwt.claims', '', true);

@@ -19,6 +19,7 @@ const GROUPS: { title: string; fields: { key: keyof BotChannels; label: string; 
       { key: 'results', label: '#results', hint: 'Final scores, map by map, and the top performer.' },
       { key: 'lfg', label: '#free-agents', hint: 'Free agent cards with an Invite to team button. Players post with the buttons on the pinned guide.' },
       { key: 'recruiting', label: '#teams-recruiting', hint: "Teams' recruiting posts from My team, with an I'm interested button. Removed when the spot fills." },
+      { key: 'achievements', label: '#achievements', hint: 'Optional: Epic and Legendary unlocks and every 10th level, one post per player. No pings.' },
       { key: 'disputes', label: '#disputes', hint: 'A private thread per dispute with both captains and the non-recused admins.' },
       { key: 'admin', label: '#admin-only', hint: 'Everything waiting on an admin, with a HSL Staff ping.' },
       { key: 'audit', label: '#audit-log', hint: 'Every manual action by an Admin, Staff member or caster (the public audit log’s wording), posted within 5 minutes. No pings.' },

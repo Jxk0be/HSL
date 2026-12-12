@@ -9,6 +9,7 @@ export type CallingCardRarity = 'common' | 'rare' | 'epic' | 'legendary'
 
 export type CallingCardId = 'the-order' | 'zeroed-in' | 'contour'
 
+/** Staff edit these details in the Control center (table builtin_calling_cards); the list below is the fallback until it loads. */
 export interface CallingCardDef {
   id: CallingCardId
   name: string
@@ -17,7 +18,7 @@ export interface CallingCardDef {
 }
 
 export const callingCards: CallingCardDef[] = [
-  { id: 'the-order', name: 'The Order', rarity: 'legendary', description: 'The hood, the glow, the crown. Reserved for the ones who run the league.' },
+  { id: 'the-order', name: 'The Order', rarity: 'common', description: 'The hood, the glow, the crown. Reserved for the ones who run the league.' },
   { id: 'zeroed-in', name: 'Zeroed In', rarity: 'common', description: 'Range rings and a steady reticle. Every shot counted.' },
   { id: 'contour', name: 'Contour', rarity: 'common', description: 'Topographic lines from a map you know by heart.' },
 ]

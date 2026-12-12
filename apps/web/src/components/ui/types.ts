@@ -1,3 +1,5 @@
+import type { UnlockNotice } from '@/lib/unlockNews'
+
 export interface TableColumn {
   key: string
   label: string
@@ -20,4 +22,6 @@ export interface Toast {
   id: number
   kind: ToastKind
   message: string
+  /** A medal or level-up (UnlockToast) instead of `message`. */
+  unlock?: UnlockNotice
 }

@@ -103,3 +103,31 @@ function drawCard(bitmap: ImageBitmap, crop: ReturnType<typeof bannerCrop>, maxW
   ctx.drawImage(bitmap, crop.sx, crop.sy, crop.sw, crop.sh, 0, 0, width, height)
   return canvas
 }
+
+/** The side of an achievement picture, in px. */
+export const ART_SIZE = 512
+
+/**
+ * An achievement picture: the whole image centered in a 512×512 square. Anything see-through stays
+ * see-through, so browsers that can't make a WebP (Safari) save a PNG, never a JPEG.
+ */
+export async function renderAchievementArt(file: File): Promise<{ blob: Blob; ext: string }> {
+  const bitmap = await createImageBitmap(file)
+  try {
+    const canvas = document.createElement('canvas')
+    canvas.width = canvas.height = ART_SIZE
+    const ctx = canvas.getContext('2d')
+    if (!ctx) throw new Error('Canvas is not available')
+    const scale = ART_SIZE / Math.max(bitmap.width, bitmap.height)
+    const w = bitmap.width * scale
+    const h = bitmap.height * scale
+    ctx.imageSmoothingQuality = 'high'
+    ctx.drawImage(bitmap, (ART_SIZE - w) / 2, (ART_SIZE - h) / 2, w, h)
+    // Asked for a type it can't make, the canvas gives a PNG instead.
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.9))
+    if (!blob) throw new Error('Could not encode the image')
+    return { blob, ext: blob.type === 'image/webp' ? 'webp' : 'png' }
+  } finally {
+    bitmap.close()
+  }
+}

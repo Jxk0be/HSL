@@ -18,6 +18,7 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 | `profiles.is_player` (non-playing accounts) | `profiles_guard` | Admin | Admin | — |
 | `app_settings` insert/update/delete (Discord channels, guides) | RLS `owner manages settings` | Admin | Admin | — |
 | `announcement_settings` update (automatic posts toggle) | RLS | **Admin + Staff** | Admin | **Fixed**: policy now `is_owner()` |
+| XP values: `admin_set_xp_rule` (recalculates everyone; `xp_rules` has no direct writes) | `is_owner()` | Admin | Admin | — |
 | `season-media` bucket (season banners) | storage RLS | Admin | Admin | — |
 | `discord_sync_errors` read | RLS | Admin | Admin | — |
 | discord-sync `full_resync`, `post_guides` | Edge Function `has_role_for(owner)` | Admin | Admin | — |
@@ -45,6 +46,9 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 | Preseason: invites, cancel pairing | `preseason_send_invites`, `preseason_cancel_pairing` | Admin + Staff | Admin + Staff |
 | Preseason pairings | `preseason_generate` (stamps `seasons.preseason_generated_at` as SECURITY DEFINER) | Admin + Staff | Admin (Dec 8, 2026) |
 | Map pool: game_modes, maps, map_modes, GAs, `map-media` bucket | RLS `is_admin` | Admin + Staff | Admin + Staff (league content, not a season setting) |
+| Achievements (Dec 12, 2026): add, edit, retire, delete (`achievements`; the goal is locked and deleting refused once a player has it), pictures (`achievements` bucket, incl. read so old files can be deleted), `admin_preview_achievement` (counts who meets a goal, saves nothing) | RLS / storage RLS / function `is_admin`, `achievements_guard` | Admin + Staff | Admin + Staff |
+| Achievements given by hand: `admin_grant_achievement`, `admin_revoke_achievement` (reason required, audited without the reason) | `is_admin`; Staff can't change their own, Admins can | Admin + Staff | Admin + Staff |
+| Calling card levels (Dec 12, 2026): `calling_cards.min_level`, and `builtin_calling_cards` name, rarity, description and level (update only; rows come from migrations) | RLS `is_admin` | n/a | Admin + Staff |
 | Announcements: preview / post now / custom | discord-sync `is_admin_for` | Admin + Staff | Admin + Staff |
 | 8s: settle disputed match | `eights_resolve` (`is_admin_for`) | Admin + Staff | Admin + Staff |
 | Overview | `admin_overview` | Admin + Staff | Admin + Staff |

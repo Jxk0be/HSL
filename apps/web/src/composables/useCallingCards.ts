@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { supabase } from '@/lib/supabase'
-import { callingCardById, callingCards, type CallingCardRarity } from '@/config/callingCards'
+import { callingCardById, callingCards, type CallingCardDef, type CallingCardRarity } from '@/config/callingCards'
+import { byLevel } from '@/lib/callingCardLevels'
 import {
   animatedCardFileName,
   animatedCardProblem,
@@ -9,6 +10,7 @@ import {
   type CardImage,
 } from '@/lib/callingCardArt'
 import { CARD_SIZES, renderCallingCard, renderCardPoster } from '@/lib/image'
+import { removePublicFiles } from '@/lib/publicFiles'
 import { webpInfo } from '@/lib/webp'
 
 /**
@@ -24,6 +26,8 @@ export interface UploadedCallingCard {
   image: CardImage
   active: boolean
   createdAt: string
+  /** The level a player needs to equip it. */
+  minLevel: number
 }
 
 /** Any card a profile can hold. `image` is set for uploaded cards. */
@@ -35,34 +39,48 @@ export interface ResolvedCallingCard {
   image: CardImage | null
   active: boolean
   uploaded: boolean
+  minLevel: number
+  /** Null for built-in designs. */
+  createdAt: string | null
 }
 
 const BUCKET = 'calling-cards'
 const RARITIES: CallingCardRarity[] = ['common', 'rare', 'epic', 'legendary']
 
+const asRarity = (r: string): CallingCardRarity => (RARITIES.includes(r as CallingCardRarity) ? (r as CallingCardRarity) : 'common')
+
 const uploaded = ref<UploadedCallingCard[]>([])
+/** Built-in id → what Staff set for it (name, rarity, description, level). */
+const builtinDetails = ref<Record<string, Pick<ResolvedCallingCard, 'name' | 'rarity' | 'description' | 'minLevel'>>>({})
 const loading = ref(true)
 const error = ref<string | null>(null)
 let pending: Promise<void> | null = null
 let loadedOnce = false
 
 async function fetchCards(): Promise<void> {
-  const { data, error: e } = await supabase
-    .from('calling_cards')
-    .select('id, name, rarity, description, image_url, image_small_url, active, created_at')
-    .order('created_at', { ascending: false })
-  if (e) {
-    error.value = 'Could not load the uploaded calling cards.'
-  } else {
-    error.value = null
-    uploaded.value = (data ?? []).map((r) => ({
+  const [{ data, error: e }, builtins] = await Promise.all([
+    supabase
+      .from('calling_cards')
+      .select('id, name, rarity, description, image_url, image_small_url, active, created_at, min_level')
+      .order('created_at', { ascending: false }),
+    supabase.from('builtin_calling_cards').select('id, name, rarity, description, min_level'),
+  ])
+  if (builtins.data) {
+    builtinDetails.value = Object.fromEntries(
+      builtins.data.map((b) => [b.id, { name: b.name, rarity: asRarity(b.rarity), description: b.description ?? '', minLevel: b.min_level }]),
+    )
+  }
+  error.value = e || builtins.error ? 'Some calling cards could not be loaded.' : null
+  if (data) {
+    uploaded.value = data.map((r) => ({
       id: r.id,
       name: r.name,
-      rarity: RARITIES.includes(r.rarity as CallingCardRarity) ? (r.rarity as CallingCardRarity) : 'common',
+      rarity: asRarity(r.rarity),
       description: r.description,
       image: { src: r.image_url, small: r.image_small_url, animated: isAnimatedCardSrc(r.image_url) },
       active: r.active,
       createdAt: r.created_at,
+      minLevel: r.min_level,
     }))
   }
   loading.value = false
@@ -82,7 +100,20 @@ function reload(): Promise<void> {
 }
 
 function fromUploaded(c: UploadedCallingCard): ResolvedCallingCard {
-  return { id: c.id, name: c.name, rarity: c.rarity, description: c.description ?? '', image: c.image, active: c.active, uploaded: true }
+  return { id: c.id, name: c.name, rarity: c.rarity, description: c.description ?? '', image: c.image, active: c.active, uploaded: true, minLevel: c.minLevel, createdAt: c.createdAt }
+}
+
+function fromBuiltin(b: CallingCardDef): ResolvedCallingCard {
+  return { ...b, minLevel: 1, ...builtinDetails.value[b.id], image: null, active: true, uploaded: false, createdAt: null }
+}
+
+/** Names of the cards on offer that need a level above `from`, up to `to`. */
+export async function cardsOpenedBetween(from: number, to: number): Promise<string[]> {
+  await ensureLoaded()
+  return [...uploaded.value.filter((c) => c.active).map(fromUploaded), ...callingCards.map(fromBuiltin)]
+    .filter((c) => c.minLevel > from && c.minLevel <= to)
+    .sort(byLevel)
+    .map((c) => c.name)
 }
 
 /** The card behind a profiles.calling_card value; null for none or an unknown (deleted) card. */
@@ -94,17 +125,16 @@ export function resolveCallingCard(id: string | null | undefined): ResolvedCalli
     return c ? fromUploaded(c) : null
   }
   const b = callingCardById(id)
-  return b ? { ...b, image: null, active: true, uploaded: false } : null
+  if (b) void ensureLoaded()
+  return b ? fromBuiltin(b) : null
 }
 
 export function useCallingCards() {
   void ensureLoaded()
-  /** What a player can equip: active uploaded cards (newest first), then the built-in designs. */
-  const pickable = computed<ResolvedCallingCard[]>(() => [
-    ...uploaded.value.filter((c) => c.active).map(fromUploaded),
-    ...callingCards.map((b) => ({ ...b, image: null, active: true, uploaded: false })),
-  ])
-  return { uploaded, pickable, loading, error, reload, resolve: resolveCallingCard }
+  const builtins = computed(() => callingCards.map(fromBuiltin))
+  /** What's on offer, by level needed, then newest. */
+  const pickable = computed(() => [...uploaded.value.filter((c) => c.active).map(fromUploaded), ...builtins.value].sort(byLevel))
+  return { uploaded, builtins, pickable, loading, error, reload, resolve: resolveCallingCard }
 }
 
 // ---- Admin -----------------------------------------------------------------------------------
@@ -112,20 +142,16 @@ export function useCallingCards() {
 type Result = { ok: true } | { ok: false; message: string }
 
 export interface CallingCardInput {
+  minLevel: number
   name: string
   rarity: CallingCardRarity
   description: string
 }
 
-function storagePath(publicUrl: string): string | null {
-  const i = publicUrl.indexOf(`/${BUCKET}/`)
-  return i < 0 ? null : decodeURIComponent(publicUrl.slice(i + BUCKET.length + 2).split('?')[0] ?? '')
-}
-
 function dbMessage(e: { code?: string; message: string }): string {
   if (e.code === '23505') return 'There is already a card with that name.'
   if (e.code === '42501') return 'Only Admin and Staff can manage calling cards.'
-  if (e.code === '23514') return 'Check the name (2–40 characters) and description (up to 200).'
+  if (e.code === '23514') return 'Check the name (2–40 characters), the level (1–50) and the description (up to 200).'
   return 'Something went wrong. Try again.'
 }
 
@@ -205,6 +231,7 @@ export function useCallingCardAdmin() {
         description: input.description.trim() || null,
         image_url: up.image.src,
         image_small_url: up.image.small,
+        min_level: input.minLevel,
       })
       if (e) {
         await supabase.storage.from(BUCKET).remove(up.paths)
@@ -220,14 +247,33 @@ export function useCallingCardAdmin() {
   async function update(id: string, patch: Partial<CallingCardInput> & { active?: boolean }): Promise<Result> {
     busy.value = true
     try {
-      const row: { name?: string; rarity?: string; description?: string | null; active?: boolean } = {}
+      const row: { name?: string; rarity?: string; description?: string | null; active?: boolean; min_level?: number } = {}
       if (patch.name !== undefined) row.name = patch.name.trim()
       if (patch.rarity !== undefined) row.rarity = patch.rarity
       if (patch.description !== undefined) row.description = patch.description.trim() || null
       if (patch.active !== undefined) row.active = patch.active
+      if (patch.minLevel !== undefined) row.min_level = patch.minLevel
       const { data, error: e } = await supabase.from('calling_cards').update(row).eq('id', id).select('id')
       if (e) return { ok: false, message: dbMessage(e) }
       if (!data?.length) return { ok: false, message: 'That card is gone. Refresh the page.' }
+      await reload()
+      return { ok: true }
+    } finally {
+      busy.value = false
+    }
+  }
+
+  /** A built-in design's details; its artwork is drawn in code. */
+  async function updateBuiltin(id: string, input: CallingCardInput): Promise<Result> {
+    busy.value = true
+    try {
+      const { data, error: e } = await supabase
+        .from('builtin_calling_cards')
+        .update({ name: input.name.trim(), rarity: input.rarity, description: input.description.trim() || null, min_level: input.minLevel })
+        .eq('id', id)
+        .select('id')
+      if (e) return { ok: false, message: dbMessage(e) }
+      if (!data.length) return { ok: false, message: 'Only Admin and Staff can manage calling cards.' }
       await reload()
       return { ok: true }
     } finally {
@@ -248,8 +294,7 @@ export function useCallingCardAdmin() {
         await supabase.storage.from(BUCKET).remove(up.paths)
         return { ok: false, message: dbMessage(e) }
       }
-      const old = [storagePath(card.image.src), storagePath(card.image.small)].filter((p): p is string => !!p)
-      if (old.length) await supabase.storage.from(BUCKET).remove(old)
+      await removePublicFiles(BUCKET, [card.image.src, card.image.small])
       await reload()
       return { ok: true, soft: up.soft }
     } finally {
@@ -264,8 +309,7 @@ export function useCallingCardAdmin() {
       const { data, error: e } = await supabase.from('calling_cards').delete().eq('id', card.id).select('id')
       if (e) return { ok: false, message: dbMessage(e) }
       if (!data?.length) return { ok: false, message: 'That card is already gone.' }
-      const files = [storagePath(card.image.src), storagePath(card.image.small)].filter((p): p is string => !!p)
-      if (files.length) await supabase.storage.from(BUCKET).remove(files)
+      await removePublicFiles(BUCKET, [card.image.src, card.image.small])
       await reload()
       return { ok: true }
     } finally {
@@ -279,5 +323,5 @@ export function useCallingCardAdmin() {
     return e ? null : (count ?? 0)
   }
 
-  return { busy, create, update, replaceImage, remove, equippedCount }
+  return { busy, create, update, updateBuiltin, replaceImage, remove, equippedCount }
 }

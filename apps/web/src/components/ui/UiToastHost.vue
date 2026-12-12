@@ -1,7 +1,17 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
+import UnlockToast from '@/components/achievements/UnlockToast.vue'
 import { useToast } from '@/composables/useToast'
+import { pageLoad } from '@/lib/pageLoad'
 
 const { toasts, dismiss } = useToast()
+// Unlocks never sit on top of the loading screen; other toasts may (they answer something you just did).
+// They come back once its fade-out (220ms, AppSplash) is over.
+const behind = ref(pageLoad.covered.value)
+watch(pageLoad.covered, (on) => {
+  if (on) behind.value = true
+  else setTimeout(() => (behind.value = pageLoad.covered.value), 250)
+})
 
 const accents = {
   info: 'border-l-text',
@@ -19,10 +29,12 @@ const accents = {
       <template v-for="t in toasts" :key="t.id">
         <div
           v-if="t.kind !== 'error'"
+          v-show="!(t.unlock && behind)"
           class="pointer-events-auto flex w-full max-w-sm animate-toast-in items-start gap-3 border border-l-2 border-line-strong bg-surface-2 px-4 py-3 text-sm shadow-pop"
-          :class="accents[t.kind]"
+          :class="t.unlock ? 'border-l-accent' : accents[t.kind]"
         >
-          <p class="flex-1">{{ t.message }}</p>
+          <UnlockToast v-if="t.unlock" :notice="t.unlock" @open="dismiss(t.id)" />
+          <p v-else class="flex-1">{{ t.message }}</p>
           <button
             type="button"
             class="text-muted hover:text-text"

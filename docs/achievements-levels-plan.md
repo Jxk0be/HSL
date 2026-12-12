@@ -1,9 +1,9 @@
 # Achievements, XP and levels (plan)
 
-Status (Dec 12, 2026): step 1 (8s rank on the player page) is built; steps 2–7 are not. Build order and paste-ready prompts are at the bottom.
+Status (Dec 12, 2026): steps 1 (8s rank on the player page), 2 (XP and levels, database), 3 (achievements, database), 4 (player page and "View all"), 5 (Control center), 6 (calling card levels) and 7 (unlock messages) are built. That is every step. Build order and paste-ready prompts are at the bottom.
 
-**When to build:** step 1 can ship any time. Steps 2–7 add database triggers on matches, and a push to `main` applies
-migrations to the live site, so start them **after Season 1's playoffs (Dec 19, 2026)**. Nothing here changes results,
+**When to build:** any time. Results never wait on this feature: a scheduled job reads the record every 2 minutes, and there
+are no triggers on matches, stats or 8s (owner decision, Dec 12, 2026; see step 2). Nothing here changes results,
 standings, stats or rules.
 
 ## What the owner asked for
@@ -36,8 +36,7 @@ standings, stats or rules.
 an image, a rarity, XP). Until you meet the goal it's a challenge; after that it's an achievement.
 
 **Everything is calculated from results we already store.** Nobody claims anything. When a match is confirmed, a stat
-sheet is saved or an 8s game is confirmed, the players involved are put on a short list, and a background job recalculates
-them within about a minute. It works from the full record each time instead of adding points as it goes, so:
+sheet is saved or an 8s game is confirmed, the next pass of a background job picks it up within about 2 minutes. It works from the full record each time instead of adding points as it goes, so:
 
 - a corrected score fixes XP by itself and nothing is ever counted twice
 - Season 1 counts without a separate import
@@ -210,12 +209,12 @@ Run each in a new Claude Code session, in order, and check the site before start
 | Step | What | When |
 |---|---|---|
 | 1 | 8s rank on the player page | Done (Dec 12, 2026) |
-| 2 | XP and levels (database) | After Dec 19 |
-| 3 | Achievements (database) | After step 2 |
-| 4 | Player page and "View all" | After step 3 |
-| 5 | Control center | After step 3 |
-| 6 | Calling card levels | After step 2 |
-| 7 | Unlock messages, site and Discord | After step 4 |
+| 2 | XP and levels (database) | Done (Dec 12, 2026), with a scheduled job instead of triggers |
+| 3 | Achievements (database) | Done (Dec 12, 2026) |
+| 4 | Player page and "View all" | Done (Dec 12, 2026) |
+| 5 | Control center | Built (Dec 12, 2026) |
+| 6 | Calling card levels | Built (Dec 12, 2026); every card is still at level 1 |
+| 7 | Unlock messages, site and Discord | Built (Dec 12, 2026) |
 
 ## Step 1: 8s rank on the player page
 
@@ -246,6 +245,11 @@ what I should check by hand.
 ```
 
 ## Step 2: XP and levels (database)
+
+**Built Dec 12, 2026, differently from the prompt below** (owner decision: don't wait for the playoffs, so no triggers):
+there are no triggers on league tables and no `progress_queue`. `hsl-progress` (pg_cron, every 2 minutes) recalculates
+everyone from the record. Later steps follow the same rule: anything that depends on results is worked out inside
+`progress_refresh()`, never by a trigger on matches, stats or 8s. See CLAUDE.md for what exists.
 
 ```text
 Read CLAUDE.md first, then all of docs/achievements-levels-plan.md. Build the XP and level part of the database only:
@@ -300,6 +304,11 @@ Regenerate types, run typecheck, lint, tests and build, and update CLAUDE.md.
 
 ## Step 3: Achievements (database)
 
+Built Dec 12, 2026 as below, with these details: a "2–0 win" (Clean Sweep, Broom Closet) is any win without losing a
+map, so playoff 3–0 and 4–0 wins count; unlocks come from step 2's scheduled job, so they can take up to 2 minutes; the
+grant reason stays private and the public audit log only says who gave what to whom. On day one nobody had Regular
+(best: 16 of 25 maps), Closer, Broom Closet, Untouchable or the other long-term ones, which is expected after 4 weeks.
+
 ```text
 Read CLAUDE.md first, then docs/achievements-levels-plan.md ("Achievements" and "Images"). Step 2 is done. Build the
 achievements part of the database only: no pages.
@@ -346,6 +355,8 @@ Regenerate types, run typecheck, lint, tests and build, and update CLAUDE.md.
 
 ## Step 4: Player page and "View all"
 
+**Done (Dec 12, 2026).** What was built is in CLAUDE.md ("Achievements, XP and levels"); the prompt below is kept for reference.
+
 ```text
 Read CLAUDE.md first (Look, Tokens, Primitives, Loading), then docs/achievements-levels-plan.md ("Images" and "Where it
 shows"). Steps 1 to 3 are done. Build the player-facing pages in the Bone & Ash design system.
@@ -379,6 +390,8 @@ card. Run typecheck, lint, tests and build, and update CLAUDE.md.
 ```
 
 ## Step 5: Control center
+
+**Built (Dec 12, 2026).** Migration `20261212050000_achievements_admin.sql`; how it works is in CLAUDE.md ("Achievements, XP and levels").
 
 ```text
 Read CLAUDE.md first, then docs/achievements-levels-plan.md ("Rules for editing" and "Where it shows"). Steps 2 to 4 are

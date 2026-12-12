@@ -211,6 +211,31 @@ begin
   insert into public.app_settings (key, value) values ('roles_test_' || left(gen_random_uuid()::text, 6), '{}');
   v_checks := v_checks + 1;
 
+  -- 13b. Image files: Staff delete map art but not season banners, Casters neither, Admins both.
+  -- (allow_delete_query is what the Storage API sets; it deletes as the signed-in user, so RLS decides.)
+  reset role;
+  insert into storage.objects (bucket_id, name) values
+    ('season-media', v_season || '/banner-1.webp'), ('map-media', v_season || '/art-1.webp'), ('map-media', v_season || '/art-2.webp');
+  perform set_config('storage.allow_delete_query', 'true', true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_cas, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  delete from storage.objects where bucket_id in ('season-media', 'map-media') and name like v_season || '/%-_.webp';
+  if found then raise exception 'FAIL: Caster deleted season or map files'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_stf, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  delete from storage.objects where bucket_id = 'season-media' and name = v_season || '/banner-1.webp';
+  if found then raise exception 'FAIL: Staff deleted a season banner file'; end if;
+  delete from storage.objects where bucket_id = 'map-media' and name = v_season || '/art-1.webp';
+  if not found then raise exception 'FAIL: Staff could not delete a map art file'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_adm, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  delete from storage.objects where bucket_id in ('season-media', 'map-media') and name like v_season || '/%-_.webp';
+  get diagnostics v_n = row_count;
+  if v_n <> 2 then raise exception 'FAIL: Admin should delete the banner and map art files, deleted %', v_n; end if;
+  v_checks := v_checks + 4;
+
   -- 14. Several Admins: one can remove another, but the last one stays.
   delete from public.staff_roles where user_id = v_adm2 and role = 'owner';
   if not found then raise exception 'FAIL: Admin could not remove a second Admin'; end if;

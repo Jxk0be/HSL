@@ -16,9 +16,12 @@ import { useReady } from '@/composables/useReady'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
 import PlayerRankStrip from '@/components/players/PlayerRankStrip.vue'
 import RankBadge from '@/components/players/RankBadge.vue'
+import AchievementShowcase from '@/components/achievements/AchievementShowcase.vue'
+import LevelBadge from '@/components/achievements/LevelBadge.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import KdTrendChart from '@/components/players/KdTrendChart.vue'
+import { useAchievements } from '@/composables/useAchievements'
 import { usePlayer } from '@/composables/useDirectory'
 import { useEightsPlayerCard } from '@/composables/useEights'
 import { usePlayerBreakdown, usePlayerStats } from '@/composables/useStats'
@@ -27,7 +30,9 @@ import { bestBy, formatKd, percent, type NamedLine } from '@/lib/playerStats'
 import { profileColorVar, SOCIALS } from '@/lib/profileExtras'
 import { copyText } from '@/lib/clipboard'
 import { kdValue, sortRows, type SortState } from '@/lib/tableSort'
+import { useAuthStore } from '@/stores/auth'
 
+const auth = useAuthStore()
 const toast = useToast()
 const copied = ref(false)
 let copiedTimer: ReturnType<typeof setTimeout> | undefined
@@ -54,7 +59,10 @@ const current = computed(() => seasons.value[0] ?? null)
 const { breakdown: career, loading: careerLoading } = usePlayerBreakdown(id)
 const { breakdown: thisSeason, loading: seasonLoading } = usePlayerBreakdown(id, () => current.value?.season_id ?? null)
 const { card: eightsCard, loading: eightsLoading, failed: eightsFailed } = useEightsPlayerCard(id)
-const ready = useReady(() => loading.value || statsLoading.value || careerLoading.value || seasonLoading.value || eightsLoading.value)
+const { achievements, level, loading: achievementsLoading, failed: achievementsFailed } = useAchievements(id)
+const ready = useReady(
+  () => loading.value || statsLoading.value || careerLoading.value || seasonLoading.value || eightsLoading.value || achievementsLoading.value,
+)
 
 const callingCard = computed(() => resolveCallingCard(extras.value?.callingCard))
 const accent = computed(() => profileColorVar(extras.value?.color))
@@ -171,10 +179,13 @@ const statSlots = computed(() => {
             </ul>
           </div>
         </div>
-        <PlayerRankStrip v-if="!eightsFailed" :card="eightsCard" />
+        <PlayerRankStrip v-if="level || !eightsFailed" :card="eightsCard" :hide-rank="eightsFailed">
+          <div v-if="level" class="sm:w-64"><LevelBadge :level="level.level" :progress="level" /></div>
+        </PlayerRankStrip>
       </CardBackdrop>
 
       <div class="mx-auto grid grid-cols-1 max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[20rem_1fr]">
+        <AchievementShowcase v-if="!achievementsFailed" class="lg:col-span-2" :achievements="achievements" :player-id="player.id" :own="auth.user?.id === player.id" />
         <div class="flex flex-col gap-6">
         <UiCard eyebrow="This season" title="Team">
           <RouterLink v-if="player.team" :to="`/teams/${player.team.id}`" class="flex items-center gap-3 link-hover">

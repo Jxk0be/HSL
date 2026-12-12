@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { dbErrorMessage } from '@/lib/errors'
+import { removePublicFiles } from '@/lib/publicFiles'
 import { compressImage } from '@/lib/image'
 import type { Database } from '@/types/database'
 
@@ -132,12 +133,16 @@ export function useSeasonAdmin() {
 
   async function saveSeason(patch: SeasonPatch): Promise<Result> {
     if (!season.value) return { ok: false, message: 'No season to save.' }
-    const id = season.value.id
+    const { id, banner_url: oldBanner } = season.value
     const r = await run(
       () => supabase.from('seasons').update(patch).eq('id', id),
       'Could not save the season. Only one season can be in signups, regular season or playoffs at a time.',
     )
-    if (r.ok) await load()
+    if (r.ok) {
+      // A replaced or removed banner's file isn't used any more.
+      if (patch.banner_url !== undefined && patch.banner_url !== oldBanner) await removePublicFiles('season-media', [oldBanner])
+      await load()
+    }
     return r
   }
 
@@ -162,7 +167,9 @@ export function useSeasonAdmin() {
     busy.value = false
     if (error) return { ok: false, message: 'Could not upload the banner. Only the owner can, and it must be under 3 MB.' }
     const { data } = supabase.storage.from('season-media').getPublicUrl(path)
-    return saveSeason({ banner_url: data.publicUrl })
+    const r = await saveSeason({ banner_url: data.publicUrl })
+    if (!r.ok) await removePublicFiles('season-media', [data.publicUrl])
+    return r
   }
 
   async function addDivision(name: string): Promise<Result> {

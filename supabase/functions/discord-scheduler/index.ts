@@ -63,6 +63,7 @@ import { membersSyncDue, syncServerMembers } from '../_shared/members_sync.ts'
 import { handleClaimEvent } from '../_shared/claim_flow.ts'
 import { runAuditFeed } from '../_shared/audit_feed.ts'
 import { runIntegrityFeed } from '../_shared/integrity_feed.ts'
+import { runUnlockPosts } from '../_shared/unlock_flow.ts'
 import { disputeAlert, mismatchAlert, rankExceptionAlert, teamPendingAlert, unreportedAlert, withAdminPing } from '../_shared/admin_alerts.ts'
 
 const HANDLED = [
@@ -583,6 +584,13 @@ Deno.serve(async (req) => {
     await drainOutbox(ctx)
   } catch (err) {
     await logError(ctx, 'outbox', {}, err)
+  }
+  try {
+    // #achievements: one post per player for what they unlocked since the last pass (unlock_flow.ts).
+    const n = await runUnlockPosts(ctx.db, ctx.channels.achievements, ctx.siteUrl, (userId, err) => logError(ctx, 'player_unlocks', { user_id: userId }, err))
+    if (n) ctx.stats.unlocks = n
+  } catch (err) {
+    await logError(ctx, 'player_unlocks', {}, err)
   }
   try {
     // #audit-log: manual staff actions since the last pass (audit_feed.ts).
