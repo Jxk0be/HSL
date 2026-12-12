@@ -13,7 +13,7 @@ const seeds = computed(() => bracket.value?.seeds ?? [])
 </script>
 
 <template>
-  <UiLoadGate :ready="ready" variant="cards" :count="4" label="Loading the bracket…">
+  <UiLoadGate :ready="ready" label="Loading the bracket…">
     <PlayoffBracket :matches="matches" :seeds="seeds" :times="bracket?.times" :season-name="seasonName" :loading="loading" @changed="reload()" />
   </UiLoadGate>
 </template>

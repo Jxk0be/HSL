@@ -2,7 +2,7 @@
 import PageHeader from '@/components/layout/PageHeader.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import BotChannelsForm from '@/components/admin/BotChannelsForm.vue'
 import { useDiscordSync } from '@/composables/useDiscordSync'
 import { useToast } from '@/composables/useToast'
@@ -97,7 +97,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
         <template #actions>
           <UiButton size="sm" variant="ghost" @click="reloadErrors">Refresh</UiButton>
         </template>
-        <UiSkeleton v-if="loadingErrors" :lines="4" />
+        <UiLoader v-if="loadingErrors" size="panel" />
         <p v-else-if="errors.length === 0" class="text-sm text-muted">No sync errors. Everything is in step.</p>
         <ul v-else class="flex flex-col divide-y divide-line">
           <li v-for="e in errors" :key="e.id" class="py-3 text-sm">

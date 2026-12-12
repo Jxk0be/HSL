@@ -6,9 +6,8 @@ import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
 import { useReady } from '@/composables/useReady'
 import UiTable from '@/components/ui/UiTable.vue'
 import type { TableColumn, TableSort } from '@/components/ui/types'
@@ -196,13 +195,6 @@ const ready = useReady(
       </template>
     </PageHeader>
     <UiLoadGate :ready="ready" class="mx-auto max-w-7xl px-4 py-8 sm:px-6" label="Loading the leaderboard…">
-      <template #skeleton>
-        <div class="mb-6 flex gap-6 border-b border-line pb-3"><div v-for="n in 3" :key="n" class="skeleton h-4 w-20 rounded-sm" /></div>
-        <div class="mb-6 grid grid-cols-3 items-end gap-3 sm:gap-4">
-          <div class="skeleton h-40" /><div class="skeleton h-52" /><div class="skeleton h-36" />
-        </div>
-        <UiPageSkeleton variant="table" :count="8" />
-      </template>
       <UiTabs v-model="tab" :tabs="tabs" label="Leaderboard sections" hash-sync>
       <template #default="{ active: section }">
       <div v-if="section === 'players'" class="flex flex-col gap-6">
@@ -216,7 +208,7 @@ const ready = useReady(
         <UiSelect v-model="team" label="Show" :options="teamOptions" />
       </div>
 
-      <UiSkeleton v-if="seasonsLoading || loading" :lines="10" />
+      <UiLoader v-if="seasonsLoading || loading" size="panel" />
       <UiEmptyState v-else-if="!seasonId" title="No season yet" description="The leaderboard fills in once matches are confirmed." />
       <p v-else-if="error" class="text-sm text-loss" role="alert">{{ error }}</p>
       <UiEmptyState v-else-if="rows.length === 0" title="No stats yet" description="Players appear here once a caster has entered stats for a confirmed match." />
@@ -368,7 +360,7 @@ const ready = useReady(
 
       <!-- Teams -->
       <div v-else-if="section === 'teams'" class="flex flex-col gap-6">
-        <UiSkeleton v-if="standingsLoading" :lines="8" />
+        <UiLoader v-if="standingsLoading" size="panel" />
         <UiEmptyState v-else-if="!teamRows.length" title="No teams yet" description="Team rankings fill in once teams are approved." />
         <template v-else>
           <UiPodium v-if="teamPodium.length" :entries="teamPodium" label="Top 3 teams">
@@ -397,7 +389,7 @@ const ready = useReady(
 
       <!-- Hall of Champions -->
       <div v-else-if="section === 'champions'">
-        <UiSkeleton v-if="championsLoading" :lines="6" />
+        <UiLoader v-if="championsLoading" size="panel" />
         <UiEmptyState
           v-else-if="!champions.length"
           title="No champions yet"

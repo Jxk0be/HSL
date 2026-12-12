@@ -9,7 +9,7 @@ import UiBadge from '@/components/ui/UiBadge.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiCountdown from '@/components/ui/UiCountdown.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
@@ -163,10 +163,7 @@ watch(
 
 <template>
   <div>
-    <div v-if="!ready" role="status" aria-busy="true">
-      <span class="sr-only">Loading the season…</span>
-      <UiPageSkeleton variant="detail" />
-    </div>
+    <UiLoader v-if="!ready" label="Loading the season…" />
     <div v-else-if="!season" class="mx-auto max-w-7xl px-4 py-16 sm:px-6">
       <UiEmptyState
         :title="hub.notFound.value ? 'Season not found' : 'No season yet'"

@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import { useReady } from '@/composables/useReady'
 import StandingsTable from '@/components/stats/StandingsTable.vue'
@@ -29,9 +29,9 @@ const anyTies = computed(() => rows.value.some((r) => r.needs_admin_decision))
 </script>
 
 <template>
-  <UiLoadGate :ready="ready" class="flex flex-col gap-10" variant="table" label="Loading standings…">
+  <UiLoadGate :ready="ready" class="flex flex-col gap-10" label="Loading standings…">
     <UiTabs v-model="division" label="Divisions" :tabs="tabs" variant="pill" hide-single>
-      <UiSkeleton v-if="loading" :lines="8" />
+      <UiLoader v-if="loading" size="panel" />
       <UiEmptyState v-else-if="rows.length === 0" title="No teams yet" description="Approved teams appear here once signups close." />
       <template v-else>
         <StandingsTable :rows="rows" :cutoff="Math.min(playoffTeams, rows.length)" :caption="`${seasonName} standings`" />

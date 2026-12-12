@@ -149,7 +149,7 @@ const roleLabel = (p: ImportedPlayer) => (p.role === 'starter' ? 'Starter' : p.r
       description="Players and stats from the old site. Players with a Discord id are linked automatically when they sign in; everyone else can claim their player from their profile. Review claims, link accounts by hand, merge duplicates and pick captains for imported teams."
     />
     <div class="flex flex-col gap-8 px-4 py-8 sm:px-6">
-      <UiLoadGate :ready="ready" variant="list">
+      <UiLoadGate :ready="ready">
         <UiEmptyState v-if="data.error.value" title="Couldn't load imported players" :description="data.error.value" />
         <UiEmptyState v-else-if="!data.players.value.length" title="Nothing imported" description="Run the CSV import (docs/IMPORT.md) to bring in the old site's season." />
         <template v-else>

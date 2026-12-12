@@ -261,7 +261,7 @@ const textareaClass =
       <section aria-labelledby="list-title" class="flex flex-col gap-4">
         <h2 id="list-title" class="eyebrow-line text-muted">Uploaded cards</h2>
         <p v-if="error" role="alert" class="text-sm text-loss">{{ error }}</p>
-        <UiLoadGate :ready="ready" variant="cards">
+        <UiLoadGate :ready="ready">
           <UiEmptyState v-if="!uploaded.length" title="No uploaded cards yet" description="Upload one above. Players still have the 10 built-in designs." />
           <ul v-else class="grid grid-cols-1 gap-6 lg:grid-cols-2" role="list">
             <li v-for="c in uploaded" :key="c.id" class="flex flex-col gap-3">

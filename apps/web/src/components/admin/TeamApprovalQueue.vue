@@ -94,7 +94,7 @@ const created = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
                 <span v-else class="font-medium">{{ m.name }}</span>
                 <span class="text-xs text-muted"> · {{ m.isCaptain ? 'Captain' : m.role === 'sub' ? 'Sub' : 'Starter' }}</span>
               </span>
-              <span v-if="tiersLoading" class="skeleton h-5 w-24" aria-hidden="true" />
+              <span v-if="tiersLoading" class="text-faint" aria-hidden="true">…</span>
               <template v-else-if="statsFor(m.userId)">
                 <span class="tnum text-xs text-muted">
                   {{ statsFor(m.userId)!.maps }} maps · {{ (statsFor(m.userId)!.kills / Math.max(statsFor(m.userId)!.deaths, 1)).toFixed(2) }} K/D

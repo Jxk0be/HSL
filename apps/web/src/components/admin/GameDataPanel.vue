@@ -3,7 +3,7 @@ import { computed, ref, watch } from 'vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiInput from '@/components/ui/UiInput.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import { useGameData } from '@/composables/useGameData'
 import { useToast } from '@/composables/useToast'
@@ -102,7 +102,7 @@ async function onArtPicked(mapId: string, mapName: string, e: Event) {
   uploadingId.value = null
 }
 
-// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the skeleton.
+// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the loader.
 const ready = useReady(() => g.loading.value)
 </script>
 
@@ -114,7 +114,7 @@ const ready = useReady(() => g.loading.value)
       random map from that mode. Removing a map takes it out of that mode only; deactivate a mode
       instead of deleting it, so old results keep their modes.
     </p>
-    <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="list" :count="5" /></div>
+    <UiLoader v-if="!ready" />
 
     <div v-else class="grid grid-cols-1 gap-6 md:grid-cols-[16rem_1fr]">
       <!-- Modes -->

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { computed, ref, watch } from 'vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
@@ -7,7 +8,6 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import { useStaffRoster } from '@/composables/useAdmin'
 import { useFreeAgentSearch } from '@/composables/useFreeAgentSearch'
 import { useTeamImportedPlayers } from '@/composables/useImportedPlayers'
@@ -105,10 +105,7 @@ async function add(id: string, name: string) {
 <template>
   <UiModal v-model="open" :title="`Roster: ${teamName}`" size="lg">
     <div class="flex flex-col gap-6">
-      <div v-if="loading || heldLoading || !team" role="status" aria-busy="true" class="flex flex-col gap-2">
-        <span class="sr-only">Loading…</span>
-        <UiSkeleton v-for="n in 4" :key="n" class="h-12" />
-      </div>
+      <UiLoader v-if="loading || heldLoading || !team" size="panel" />
       <template v-else>
         <p class="text-sm text-muted">
           <span class="tnum">{{ spotsUsed }}/{{ rules?.max_roster ?? 7 }}</span> spots used<template v-if="held.length">

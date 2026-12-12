@@ -6,7 +6,7 @@ import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiModal from '@/components/ui/UiModal.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import RosterList from '@/components/team/RosterList.vue'
@@ -47,7 +47,7 @@ async function removeBanner() {
 }
 const { season, loading: seasonLoading } = useActiveSeason()
 const { team, loading: teamLoading, reload } = useTeam(() => auth.team?.id)
-// Latched: reloading the team after an edit keeps the page instead of flashing the skeleton.
+// Latched: reloading the team after an edit keeps the page instead of flashing the loader.
 const { status: discordStatus, loading: discordLoading } = useTeamDiscordPresence(() => auth.team?.id)
 const ready = useReady(() => seasonLoading.value || teamLoading.value || discordLoading.value)
 
@@ -159,10 +159,7 @@ const lockDate = computed(() =>
     </PageHeader>
 
     <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <div v-if="!ready" role="status" aria-busy="true">
-        <span class="sr-only">Loading your team…</span>
-        <UiPageSkeleton variant="panel" />
-      </div>
+      <UiLoader v-if="!ready" label="Loading your team…" />
 
       <!-- No team yet -->
       <template v-else-if="!team">

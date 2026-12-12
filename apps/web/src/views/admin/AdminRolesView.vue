@@ -7,7 +7,7 @@ import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiInput from '@/components/ui/UiInput.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import { useStaffRoles, type StaffRole, type UserWithRoles } from '@/composables/useAdmin'
 import { ROLE_HELP, roleLabel, sortRoles, STAFF_ROLE_ORDER } from '@/lib/roles'
@@ -17,7 +17,7 @@ import { useToast } from '@/composables/useToast'
 const toast = useToast()
 const s = useStaffRoles()
 const { staff, results, loading, busy } = s
-// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the skeleton.
+// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the loader.
 const ready = useReady(() => loading.value)
 const query = ref('')
 watchDebounced(query, (q) => void s.search(q), { debounce: 300 })
@@ -90,7 +90,7 @@ async function togglePlaying(u: UserWithRoles) {
 
       <section aria-labelledby="staff-title" class="flex flex-col gap-3">
         <h2 id="staff-title" class="eyebrow-line text-muted">Current staff</h2>
-        <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="list" :count="3" /></div>
+        <UiLoader v-if="!ready" />
         <ul v-else class="flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
           <li v-for="u in staff" :key="u.id" class="flex flex-wrap items-center gap-3 px-4 py-3 text-sm">
             <UiAvatar :src="u.avatarUrl" :name="u.name" size="sm" decorative />

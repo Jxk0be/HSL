@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { weekLabel } from '@/lib/preseason'
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
@@ -9,7 +10,6 @@ import TeamLogo from '@/components/ui/TeamLogo.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
 import { loadModeOrder, useGameData } from '@/composables/useGameData'
 import { useReport } from '@/composables/useReport'
 import { useToast } from '@/composables/useToast'
@@ -138,14 +138,7 @@ function discard() {
 
 <template>
   <div class="mx-auto max-w-5xl px-4 py-10 sm:px-6">
-    <div v-if="loading" role="status" aria-busy="true" class="flex flex-col gap-6">
-      <span class="sr-only">Loading the report form…</span>
-      <div class="flex flex-col gap-4 border-b border-line pb-6">
-        <div class="skeleton h-3 w-40 rounded-sm" />
-        <div class="flex items-center gap-4"><div class="skeleton size-12" /><div class="skeleton h-8 w-24" /><div class="skeleton size-12" /></div>
-      </div>
-      <UiPageSkeleton variant="table" :count="8" />
-    </div>
+    <UiLoader v-if="loading" label="Loading the report form…" />
 
     <UiEmptyState v-else-if="!match" title="Match not found" description="This match doesn’t exist or was removed.">
       <UiButton to="/matches" variant="secondary">All matches</UiButton>

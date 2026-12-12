@@ -7,7 +7,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiModal from '@/components/ui/UiModal.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import { broadcastActions, useCastingDesk, type CastingMatch } from '@/composables/useBroadcasts'
@@ -26,7 +26,7 @@ const props = defineProps<{ onlyMine?: boolean; streamUrl?: string | null }>()
 const auth = useAuthStore()
 const toast = useToast()
 const { matches, loading, reload } = useCastingDesk(7)
-// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the skeleton.
+// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the loader.
 const ready = useReady(() => loading.value)
 const { isRecused } = useRecusal()
 const me = computed(() => auth.profile?.id ?? null)
@@ -78,7 +78,7 @@ async function goLive() {
 <template>
   <div>
     <div class="flex flex-col gap-8">
-      <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="list" :count="5" /></div>
+      <UiLoader v-if="!ready" />
       <UiEmptyState
         v-else-if="!groups.length"
         :title="onlyMine ? 'You haven’t claimed a match' : 'Nothing to cast this week'"

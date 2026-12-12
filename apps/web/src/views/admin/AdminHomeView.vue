@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import UiStatTile from '@/components/ui/UiStatTile.vue'
 import UiCard from '@/components/ui/UiCard.vue'
@@ -79,7 +79,7 @@ const tiles = computed(() => {
         <p v-if="auth.isIntegrity" class="text-sm text-muted">Integrity Director: review flagged players on <RouterLink to="/admin/integrity" class="link">Player Integrity</RouterLink>.</p>
         <p v-if="auth.isCaster" class="text-sm text-muted">Casters: claim matches and go live from the <RouterLink to="/caster" class="link">Caster section</RouterLink>.</p>
       </template>
-      <div v-else-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="tiles" :count="3" /></div>
+      <UiLoader v-else-if="!ready" />
       <template v-else>
         <ul class="grid grid-cols-2 gap-3 xl:grid-cols-3">
           <li v-for="t in tiles" :key="t.label">

@@ -88,16 +88,6 @@ const ready = useReady(() => props.loading)
 
 <template>
   <UiLoadGate :ready="ready" class="flex flex-col gap-6" label="Loading matches…">
-    <template #skeleton>
-      <div class="flex flex-col gap-6">
-        <div class="flex flex-col gap-2 sm:w-64"><div class="skeleton h-3 w-12 rounded-sm" /><div class="skeleton h-11 w-full" /></div>
-        <div class="flex gap-2"><div v-for="n in 6" :key="n" class="skeleton h-9 w-14 rounded-full" /></div>
-        <div class="skeleton h-3 w-40 rounded-sm" />
-        <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div v-for="n in 6" :key="n" class="skeleton h-32" />
-        </div>
-      </div>
-    </template>
     <section v-if="live.length" aria-labelledby="live-title">
       <h2 id="live-title" class="eyebrow mb-3 text-live">Live now</h2>
       <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">

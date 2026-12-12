@@ -1,38 +1,37 @@
 <script setup lang="ts">
-import BrandLogo from '@/components/brand/BrandLogo.vue'
+import { computed } from 'vue'
+import LoaderCartoon from '@/components/ui/LoaderCartoon.vue'
 import { site } from '@/config/site'
+import { pageLoad } from '@/lib/pageLoad'
+import { useAuthStore } from '@/stores/auth'
+
+/**
+ * The loading screen: covers the whole site (nav included) on the first visit and while a page
+ * loads. lib/pageLoad.ts decides when. Toasts stay above it.
+ */
+const auth = useAuthStore()
+const show = computed(() => !auth.ready || pageLoad.covered.value)
+const label = computed(() => (auth.ready ? pageLoad.label.value : `Loading ${site.name}…`))
 </script>
 
 <template>
-  <!-- Shown once, while the session and profile load, so the shell never flashes the logged-out chrome. -->
-  <div class="grid min-h-dvh place-items-center bg-bg px-4" role="status" aria-live="polite">
-    <div class="flex flex-col items-center gap-6">
-      <BrandLogo variant="emblem" :size="72" decorative />
-      <div class="h-px w-40 overflow-hidden bg-track">
-        <div class="splash-bar h-full w-1/3 bg-brand" />
-      </div>
-      <span class="sr-only">Loading {{ site.name }}…</span>
+  <Transition name="splash">
+    <div v-if="show" class="fixed inset-0 z-[45] overflow-hidden bg-bg print:hidden">
+      <LoaderCartoon size="screen" :label="label" />
     </div>
-  </div>
+  </Transition>
 </template>
 
 <style scoped>
-.splash-bar {
-  animation: splash-slide 1.1s cubic-bezier(0.65, 0, 0.35, 1) infinite;
+.splash-enter-active {
+  transition: opacity 90ms ease-out;
 }
-@keyframes splash-slide {
-  from {
-    transform: translateX(-100%);
-  }
-  to {
-    transform: translateX(300%);
-  }
+.splash-leave-active {
+  transition: opacity 220ms ease-in;
+  pointer-events: none;
 }
-@media (prefers-reduced-motion: reduce) {
-  .splash-bar {
-    animation: none;
-    width: 100%;
-    opacity: 0.6;
-  }
+.splash-enter-from,
+.splash-leave-to {
+  opacity: 0;
 }
 </style>

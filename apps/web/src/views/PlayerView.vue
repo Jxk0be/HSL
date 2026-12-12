@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiLoader from '@/components/ui/UiLoader.vue'
 import CardBackdrop from '@/components/cards/CardBackdrop.vue'
 import { resolveCallingCard } from '@/composables/useCallingCards'
 import { computed, ref, watch } from 'vue'
@@ -10,7 +11,6 @@ import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
 import UiSortHeader from '@/components/ui/UiSortHeader.vue'
 import { useReady } from '@/composables/useReady'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
@@ -107,20 +107,7 @@ const statSlots = computed(() => {
 
 <template>
   <div>
-    <div v-if="!ready" role="status" aria-busy="true">
-      <span class="sr-only">Loading player…</span>
-      <div class="border-b border-line">
-        <div class="mx-auto flex max-w-7xl items-center gap-5 px-4 py-10 sm:px-6 sm:py-14">
-          <div class="skeleton size-20 shrink-0 rounded-full sm:size-24" />
-          <div class="flex flex-1 flex-col gap-3">
-            <div class="skeleton h-3 w-24 rounded-sm" />
-            <div class="skeleton h-9 w-3/5 max-w-sm" />
-            <div class="flex gap-2"><div class="skeleton h-6 w-16 rounded-full" /><div class="skeleton h-6 w-20 rounded-full" /></div>
-          </div>
-        </div>
-      </div>
-      <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6"><UiPageSkeleton variant="tiles" /></div>
-    </div>
+    <UiLoader v-if="!ready" label="Loading player…" />
     <div v-else-if="!player" class="mx-auto max-w-3xl px-4 py-16 sm:px-6">
       <UiEmptyState title="Player not found" description="This player doesn't exist or hasn't set up their profile.">
         <UiButton to="/players" variant="secondary">All players</UiButton>
@@ -279,28 +266,29 @@ const statSlots = computed(() => {
           <UiCard v-if="thisSeason.weeks.length" eyebrow="This season" title="K/D by week">
             <KdTrendChart :weeks="thisSeason.weeks" :color="accent" />
           </UiCard>
-          <div v-if="career.modes.length" class="grid grid-cols-1 gap-6 md:grid-cols-2">
+          <!-- Stacked, with the same fixed column widths, so the two tables line up. -->
+          <div v-if="career.modes.length" class="flex flex-col gap-6">
             <UiCard v-for="group in groups" :key="group.title" eyebrow="All seasons" :title="group.title">
-              <table class="w-full text-sm">
+              <table class="w-full table-fixed text-sm">
                 <caption class="sr-only">{{ group.title }}: maps played, K/D, maps won and win percentage</caption>
                 <thead>
                   <tr class="text-left text-xs text-muted">
-                    <UiSortHeader v-model:sort="groupSort[group.title]" col="name" :label="group.title === 'Modes' ? 'Mode' : 'Map'" class="pb-2 font-normal" />
-                    <UiSortHeader v-model:sort="groupSort[group.title]" col="maps" label="Played" numeric class="pb-2 text-right font-normal" />
-                    <UiSortHeader v-model:sort="groupSort[group.title]" col="kd" label="K/D" numeric class="pb-2 text-right font-normal" />
-                    <UiSortHeader v-model:sort="groupSort[group.title]" col="wins" label="Won" numeric class="pb-2 text-right font-normal" />
-                    <UiSortHeader v-model:sort="groupSort[group.title]" col="win" label="Win %" numeric class="pb-2 text-right font-normal" />
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="name" :label="group.title === 'Modes' ? 'Mode' : 'Map'" class="w-2/5 pb-3 font-normal" />
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="maps" label="Played" numeric class="pb-3 pl-2 text-right font-normal" />
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="kd" label="K/D" numeric class="pb-3 pl-2 text-right font-normal" />
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="wins" label="Won" numeric class="hidden pb-3 pl-2 text-right font-normal sm:table-cell" />
+                    <UiSortHeader v-model:sort="groupSort[group.title]" col="win" label="Win %" numeric class="pb-3 pl-2 text-right font-normal" />
                   </tr>
                 </thead>
-                <tbody class="tnum">
+                <tbody>
                   <tr v-for="l in groupRows(group.title, group.rows)" :key="l.name" class="border-t border-line">
-                    <th scope="row" class="py-1.5 text-left font-normal">
-                      {{ l.name }}<span v-if="group.best?.name === l.name" class="eyebrow ml-1 text-faint">best</span>
+                    <th scope="row" class="py-2.5 pr-2 text-left font-medium">
+                      {{ l.name }}<span v-if="group.best?.name === l.name" class="eyebrow ml-2 text-faint">best</span>
                     </th>
-                    <td class="py-1.5 text-right">{{ l.maps }}</td>
-                    <td class="py-1.5 text-right">{{ lineKd(l) }}</td>
-                    <td class="py-1.5 text-right">{{ l.wins }}</td>
-                    <td class="py-1.5 text-right">{{ percent(l.wins, l.maps) }}</td>
+                    <td class="tnum py-2.5 pl-2 text-right">{{ l.maps }}</td>
+                    <td class="tnum py-2.5 pl-2 text-right">{{ lineKd(l) }}</td>
+                    <td class="tnum hidden py-2.5 pl-2 text-right sm:table-cell">{{ l.wins }}</td>
+                    <td class="tnum py-2.5 pl-2 text-right">{{ percent(l.wins, l.maps) }}</td>
                   </tr>
                 </tbody>
               </table>

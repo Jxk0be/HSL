@@ -7,7 +7,6 @@ import UiButton from '@/components/ui/UiButton.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import TeamGrid from '@/components/season/TeamGrid.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
 import { useReady } from '@/composables/useReady'
 import { useTeamList } from '@/composables/useTeams'
 import { useActiveSeason } from '@/composables/useActiveSeason'
@@ -62,11 +61,7 @@ const shown = computed(() => {
         <UiButton to="/my-team" variant="secondary" size="sm">Manage</UiButton>
       </div>
 
-      <UiLoadGate :ready="ready" variant="cards" label="Loading teams…">
-        <template #skeleton>
-          <div class="mb-6 flex gap-2"><div v-for="n in 3" :key="n" class="skeleton h-9 w-24 rounded-full" /></div>
-          <UiPageSkeleton variant="cards" />
-        </template>
+      <UiLoadGate :ready="ready" label="Loading teams…">
         <UiTabs v-model="filter" :tabs="tabs" label="Filter teams" variant="pill">
           <TeamGrid :teams="shown" :loading="loading" :error="error" :season-id="season?.id" />
         </UiTabs>

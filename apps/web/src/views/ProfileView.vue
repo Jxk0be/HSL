@@ -118,7 +118,7 @@ const equippedCard = computed(() => resolveCallingCard(auth.profile?.calling_car
       </aside>
 
       <!-- Edit -->
-      <UiLoadGate :ready="ready" class="flex flex-col gap-6" variant="form" :count="5" label="Loading your profile…">
+      <UiLoadGate :ready="ready" class="flex flex-col gap-6" label="Loading your profile…">
         <TeamDiscordAlert
           v-if="myTeam"
           title="Reminder for your team"

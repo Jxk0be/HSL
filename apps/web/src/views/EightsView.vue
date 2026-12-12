@@ -5,7 +5,7 @@ import UiCard from '@/components/ui/UiCard.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiCountdown from '@/components/ui/UiCountdown.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import DiscordGlyph from '@/components/brand/DiscordGlyph.vue'
 import { TEAM_METHOD_LABELS, useEights, type EightsMatch } from '@/composables/useEights'
@@ -17,7 +17,7 @@ import EightsTiersPanel from '@/components/eights/EightsTiersPanel.vue'
 import { site } from '@/config/site'
 
 const { state, loading, error } = useEights()
-// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the skeleton.
+// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the loader.
 const ready = useReady(() => loading.value)
 const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
 const ranked = computed(() => (state.value?.leaderboard ?? []).filter((l) => l.ranked))
@@ -81,7 +81,7 @@ const side = (m: EightsMatch, t: 'a' | 'b') => ({
     </PageHeader>
 
     <div class="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-8 sm:px-6">
-      <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="panel" /></div>
+      <UiLoader v-if="!ready" />
       <p v-else-if="error" role="alert" class="text-loss">{{ error }}</p>
       <template v-else-if="state">
         <!-- Queue meter -->

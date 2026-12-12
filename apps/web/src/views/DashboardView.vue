@@ -74,31 +74,6 @@ const adminTiles = computed(() => {
     </PageHeader>
 
     <UiLoadGate :ready="ready" class="mx-auto grid grid-cols-1 max-w-7xl gap-6 px-4 py-8 sm:px-6 lg:grid-cols-3" label="Loading your dashboard…">
-      <template #skeleton>
-        <div class="chamfer relative flex flex-col gap-5 border border-line bg-surface p-5 lg:col-span-2">
-          <div class="skeleton h-3 w-40 rounded-sm" />
-          <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
-            <div class="flex flex-col items-center gap-2"><div class="skeleton size-20" /><div class="skeleton h-4 w-24 rounded-sm" /></div>
-            <div class="skeleton h-8 w-12" />
-            <div class="flex flex-col items-center gap-2"><div class="skeleton size-20" /><div class="skeleton h-4 w-24 rounded-sm" /></div>
-          </div>
-          <div class="mx-auto skeleton h-6 w-40" />
-          <div class="mx-auto flex gap-2"><div class="skeleton h-11 w-32" /><div class="skeleton h-11 w-32" /></div>
-        </div>
-        <div class="chamfer relative flex flex-col gap-4 border border-line bg-surface p-5">
-          <div class="skeleton h-3 w-16 rounded-sm" />
-          <div v-for="n in 3" :key="n" class="skeleton h-4 rounded-sm" :class="n === 3 ? 'w-1/2' : 'w-full'" />
-        </div>
-        <div class="chamfer relative flex flex-col gap-4 border border-line bg-surface p-5 lg:col-span-2">
-          <div class="skeleton h-3 w-32 rounded-sm" />
-          <div class="skeleton h-10 w-full" />
-        </div>
-        <div class="chamfer relative flex flex-col gap-4 border border-line bg-surface p-5">
-          <div class="skeleton h-3 w-24 rounded-sm" />
-          <div v-for="n in 3" :key="n" class="skeleton h-4 w-full rounded-sm" />
-        </div>
-      </template>
-
       <!-- Staff-only accounts -->
       <template v-if="staffOnly">
         <section class="lg:col-span-3" aria-labelledby="dash-admin">

@@ -5,6 +5,7 @@ import { onClickOutside, onKeyStroke } from '@vueuse/core'
 import { ChevronDown } from 'lucide-vue-next'
 import BrandLogo from '@/components/brand/BrandLogo.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import SiteSearch from './SiteSearch.vue'
 import UserMenu from './UserMenu.vue'
 import { mainNav, site } from '@/config/site'
 import { useAuthStore } from '@/stores/auth'
@@ -131,6 +132,7 @@ async function login() {
       <div class="flex-1 lg:hidden" />
 
       <div class="flex shrink-0 items-center gap-2">
+        <SiteSearch />
         <template v-if="!auth.isSignedIn">
           <span class="hidden sm:block">
             <UiButton variant="ghost" size="sm" @click="login">Sign in</UiButton>

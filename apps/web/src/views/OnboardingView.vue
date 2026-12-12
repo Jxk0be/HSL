@@ -8,7 +8,7 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import ProfileForm from '@/components/profile/ProfileForm.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiButton from '@/components/ui/UiButton.vue'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { safeNext } from '@/lib/redirect'
@@ -68,7 +68,7 @@ function claimClosed(open: boolean) {
         Your profile couldn't be loaded. Refresh the page; if it keeps happening, tell an admin.
         <UiButton size="sm" variant="secondary" class="mt-3 block" @click="auth.refresh()">Try again</UiButton>
       </div>
-      <UiSkeleton v-else :lines="6" />
+      <UiLoader v-else size="panel" />
       <ImportedClaimModal
         v-model="claimOpen"
         :state="claims"

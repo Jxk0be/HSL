@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
@@ -63,7 +63,7 @@ function openScore(m: BracketMatchIn) {
       </div>
     </div>
 
-    <UiSkeleton v-if="loading" :lines="6" />
+    <UiLoader v-if="loading" size="panel" />
     <UiEmptyState
       v-else-if="!seeds.length"
       title="The bracket isn't set yet"

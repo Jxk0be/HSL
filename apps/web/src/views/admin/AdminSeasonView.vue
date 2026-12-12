@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
@@ -24,7 +24,7 @@ const auth = useAuthStore()
 const toast = useToast()
 const admin = useSeasonAdmin()
 const { season, divisions, approved, pending, loading, busy } = admin
-// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the skeleton.
+// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the loader.
 const ready = useReady(() => loading.value)
 
 type Tab = 'season' | 'teams' | 'divisions' | 'schedule' | 'playoffs'
@@ -115,7 +115,7 @@ const review = (teamId: string, approve: boolean, note: string | null) =>
     </PageHeader>
 
     <div class="mx-auto max-w-7xl px-4 py-8 sm:px-6">
-      <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="form" :count="5" /></div>
+      <UiLoader v-if="!ready" />
       <UiEmptyState
         v-else-if="!season"
         title="No season yet"

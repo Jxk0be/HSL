@@ -79,7 +79,7 @@ const kindNote = (r: AnalysisRow) =>
         <UiInput v-model="search" label="Search" placeholder="Name, Activision ID, earlier name or team" autocomplete="off" />
       </div>
 
-      <UiLoadGate :ready="ready" variant="table">
+      <UiLoadGate :ready="ready">
         <p v-if="error" class="text-sm text-loss" role="alert">{{ error }}</p>
         <UiEmptyState
           v-else-if="!rows.length"

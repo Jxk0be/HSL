@@ -4,7 +4,7 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import RecruitingTabs from '@/components/players/RecruitingTabs.vue'
@@ -68,10 +68,7 @@ async function takeDown(p: RecruitCard) {
         to tell a team you're interested.
       </p>
 
-      <div v-if="!ready" role="status" aria-busy="true">
-        <span class="sr-only">Loading recruiting posts…</span>
-        <UiPageSkeleton variant="cards" :count="3" />
-      </div>
+      <UiLoader v-if="!ready" label="Loading recruiting posts…" />
       <p v-else-if="error" role="alert" class="text-loss">{{ error }}</p>
       <UiEmptyState
         v-else-if="posts.length === 0"

@@ -12,7 +12,7 @@ import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import { useRecusal } from '@/composables/useAdmin'
@@ -37,7 +37,7 @@ const props = defineProps<{
 const toast = useToast()
 const sm = useSeasonMatches(() => props.seasonId)
 const { matches, loading, busy } = sm
-// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the skeleton.
+// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the loader.
 const ready = useReady(() => loading.value)
 const { isRecused } = useRecusal()
 const uid = useId()
@@ -200,7 +200,7 @@ function run(m: AdminMatch, a: Action) {
       <div class="min-w-44"><UiSelect v-model="status" label="Status" :options="STATUS_OPTIONS" /></div>
     </div>
     <PublicLogNotice />
-    <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="table" :count="6" /></div>
+    <UiLoader v-if="!ready" />
     <UiEmptyState v-else-if="!filtered.length" title="No matches" description="Nothing matches those filters." />
     <ul v-else class="chamfer relative flex flex-col divide-y divide-line border border-line bg-surface">
       <li v-for="m in filtered" :key="m.id" class="px-4 py-3 text-sm" :class="isRecused(m.homeTeamId, m.awayTeamId) ? 'opacity-70' : ''">

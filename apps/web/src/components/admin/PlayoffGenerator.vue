@@ -4,7 +4,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
 import type { AdminTeam, Division } from '@/composables/useSeasonAdmin'
 import { usePlayoffBracket, usePlayoffSetup } from '@/composables/usePlayoffs'
@@ -121,7 +121,7 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
       its stats) on the bracket as it ends.
     </p>
 
-    <UiSkeleton v-if="loading" :lines="8" />
+    <UiLoader v-if="loading" size="panel" />
 
     <template v-else>
       <!-- Playoff night -->

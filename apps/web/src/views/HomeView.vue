@@ -87,30 +87,6 @@ const leaders = computed(() =>
 
 <template>
   <UiLoadGate :ready="ready" label="Loading the home page…">
-    <template #skeleton>
-      <div class="border-b border-line">
-        <div class="mx-auto flex max-w-4xl flex-col items-center gap-5 px-4 pt-14 pb-16 sm:px-6 sm:pt-20 sm:pb-24" :class="auth.isSignedIn ? 'lg:max-w-7xl lg:items-start' : ''">
-          <div v-if="!auth.isSignedIn" class="skeleton size-40" />
-          <div v-else class="skeleton h-20 w-full max-w-xl" />
-          <div class="skeleton h-3 w-40 rounded-sm" />
-          <div class="skeleton h-12 w-4/5 max-w-lg" />
-          <div class="skeleton h-12 w-3/5 max-w-md" />
-          <div class="skeleton h-4 w-full max-w-md rounded-sm" />
-          <div class="mt-3 flex gap-3">
-            <div class="skeleton h-12 w-40" />
-            <div class="skeleton h-12 w-40" />
-          </div>
-        </div>
-      </div>
-      <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-14 sm:px-6">
-        <div class="skeleton h-3 w-32 rounded-sm" />
-        <div class="skeleton h-8 w-72 max-w-full" />
-        <div class="mt-2 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <div v-for="n in 3" :key="n" class="skeleton h-36" />
-        </div>
-      </div>
-    </template>
-
     <!-- Logged out: landing hero -->
     <template v-if="!auth.isSignedIn">
       <div v-if="recentResults.length" class="h-11 border-b border-line bg-rail print:hidden"><div class="mx-auto flex h-full max-w-7xl px-2"><ResultsTicker /></div></div>

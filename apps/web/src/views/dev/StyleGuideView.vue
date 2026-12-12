@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { ref } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import BrandLogo from '@/components/brand/BrandLogo.vue'
@@ -11,7 +12,6 @@ import UiSelect from '@/components/ui/UiSelect.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import ScoreChip from '@/components/ui/ScoreChip.vue'
@@ -461,8 +461,8 @@ const sgTeamCard: TeamSummary = {
               </li>
             </ul>
           </UiCard>
-          <UiCard eyebrow="Loading" title="Skeleton">
-            <UiSkeleton :lines="4" />
+          <UiCard eyebrow="Loading" title="Loader (panel size)">
+            <UiLoader size="panel" />
             <div class="mt-6 flex flex-wrap gap-2">
               <UiButton size="sm" variant="secondary" @click="toast.success('Invite sent to Lumen.')">Success toast</UiButton>
               <UiButton size="sm" variant="secondary" @click="toast.error('Your roster is full (max 7 players).')">Error toast</UiButton>

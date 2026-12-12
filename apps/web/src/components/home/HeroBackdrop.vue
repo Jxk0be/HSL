@@ -8,9 +8,8 @@ import { bundledMapArt } from '@/lib/mapArt'
  *  1. the league's map screenshots, grayscale and dark, cross-fading with a slow push-in
  *  2. an ink wash, a low bone haze and one faint gold ember-light (the accent)
  *  3. the cracked-stone texture
- *  4. a bone grid floor sliding toward the viewer
- *  5. ash and a few gold embers drifting up
- *  6. a vignette and a fade into the page
+ *  4. ash and a few gold embers drifting up
+ *  5. a vignette and a fade into the page
  * Decorative only (aria-hidden). Pauses while the tab is hidden; reduced motion gets one still
  * frame with no movement.
  */
@@ -82,12 +81,7 @@ const glowPosition = computed(() => (props.focus === 'right' ? '72% 45%' : '50% 
     <!-- 3. Cracked stone -->
     <div class="texture-crack absolute inset-0 opacity-80" />
 
-    <!-- 4. Grid floor -->
-    <div class="hero-floor absolute inset-x-[-50%] bottom-0 h-[55%]">
-      <div class="hero-grid size-full" />
-    </div>
-
-    <!-- 5. Ash, with every fourth flake a gold ember -->
+    <!-- 4. Ash, with every fourth flake a gold ember -->
     <span
       v-for="(e, i) in embers"
       :key="i"
@@ -96,7 +90,7 @@ const glowPosition = computed(() => (props.focus === 'right' ? '72% 45%' : '50% 
       :style="{ left: e.left, width: e.size, height: e.size, '--dur': e.duration, '--delay': e.delay, '--drift': e.drift, '--o': e.opacity }"
     />
 
-    <!-- 6. Vignette, scanlines and the fade into the page -->
+    <!-- 5. Vignette, scanlines and the fade into the page -->
     <div class="hero-scan absolute inset-0" />
     <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_40%,rgb(0_0_0/0.65)_100%)]" />
     <div class="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-b from-transparent to-bg" />
@@ -140,25 +134,6 @@ const glowPosition = computed(() => (props.focus === 'right' ? '72% 45%' : '50% 
   }
 }
 
-.hero-floor {
-  perspective: 420px;
-  mask-image: linear-gradient(to top, black 15%, transparent 95%);
-}
-.hero-grid {
-  transform: rotateX(62deg);
-  transform-origin: 50% 100%;
-  background-image:
-    linear-gradient(to right, rgb(236 231 222 / 0.09) 1px, transparent 1px),
-    linear-gradient(to bottom, rgb(236 231 222 / 0.09) 1px, transparent 1px);
-  background-size: 56px 56px;
-  animation: hero-grid-run 2.4s linear infinite;
-}
-@keyframes hero-grid-run {
-  to {
-    background-position: 0 56px;
-  }
-}
-
 .hero-ember {
   opacity: 0;
   box-shadow: 0 0 5px 1px rgb(213 169 69 / 0.35);
@@ -187,8 +162,7 @@ const glowPosition = computed(() => (props.focus === 'right' ? '72% 45%' : '50% 
 
 /* Reduced motion: one still frame. */
 .still .hero-art,
-.still .hero-glow,
-.still .hero-grid {
+.still .hero-glow {
   animation: none;
 }
 .still .hero-ember {

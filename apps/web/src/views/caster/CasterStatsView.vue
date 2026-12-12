@@ -220,7 +220,7 @@ async function refreshMembers() {
     <div class="flex flex-col gap-6 px-4 py-6 sm:px-6">
       <RouterLink to="/caster#stats" class="link self-start text-sm">← Back to the Caster section</RouterLink>
 
-      <UiLoadGate :ready="ready" variant="form">
+      <UiLoadGate :ready="ready">
         <UiEmptyState v-if="!match || stored.error.value" title="Match not found" :description="stored.error.value ?? 'Check the link, or open the match from the Caster section.'" />
         <UiEmptyState v-else-if="noStats" title="No stats for this match" :description="`This match was ${match.status === 'forfeit' ? 'forfeited' : 'canceled'}, so there's nothing to enter.`" />
         <UiEmptyState v-else-if="!started" title="Not started yet" description="Stats open once the match has started or has a score." />

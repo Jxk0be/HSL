@@ -11,7 +11,7 @@ import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import UiPagination from '@/components/ui/UiPagination.vue'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
@@ -113,13 +113,6 @@ const posted = (iso: string | null) =>
       <RecruitingTabs />
 
       <UiLoadGate :ready="ready" class="flex flex-col gap-6" label="Loading free agents…">
-        <template #skeleton>
-          <div class="flex flex-col gap-6">
-            <div class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_12rem_10rem]"><div class="skeleton h-11" /><div class="skeleton h-11" /><div class="skeleton h-11" /></div>
-            <UiPageSkeleton variant="cards" />
-          </div>
-        </template>
-
       <!-- Your post -->
       <UiCard v-if="canPost && myPost.post.value" eyebrow="Your post" title="You're on the board">
         <p class="text-sm text-muted">
@@ -160,7 +153,7 @@ const posted = (iso: string | null) =>
       </div>
 
       <!-- Board -->
-      <UiPageSkeleton v-if="loading && rows.length === 0" variant="cards" />
+      <UiLoader v-if="loading && rows.length === 0" size="panel" />
       <p v-else-if="error" role="alert" class="text-loss">{{ error }}</p>
       <UiEmptyState
         v-else-if="rows.length === 0"

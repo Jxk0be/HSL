@@ -2,14 +2,14 @@
 import { computed } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import UiButton from '@/components/ui/UiButton.vue'
 import BracketPanel from '@/components/season/BracketPanel.vue'
 import { usePlayoffSeason } from '@/composables/usePlayoffs'
 
 const { season, loading } = usePlayoffSeason()
-// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the skeleton.
+// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the loader.
 const ready = useReady(() => loading.value)
 const size = computed(() => season.value?.playoffTeams ?? 8)
 </script>
@@ -27,7 +27,7 @@ const size = computed(() => season.value?.playoffTeams ?? 8)
     </PageHeader>
 
     <div class="mx-auto max-w-7xl px-4 py-10 sm:px-6">
-      <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="cards" :count="4" /></div>
+      <UiLoader v-if="!ready" />
       <UiEmptyState v-else-if="!season" title="No season yet" description="The bracket shows up once a season reaches the playoffs." />
       <BracketPanel v-else :season-id="season.id" :season-name="season.name" />
     </div>

@@ -6,7 +6,7 @@ import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import ScoreChip from '@/components/ui/ScoreChip.vue'
@@ -90,10 +90,7 @@ watch(team, (t) => {
 
 <template>
   <div>
-    <div v-if="!ready" role="status" aria-busy="true">
-      <span class="sr-only">Loading team…</span>
-      <UiPageSkeleton variant="detail" />
-    </div>
+    <UiLoader v-if="!ready" label="Loading team…" />
 
     <div v-else-if="!team" class="mx-auto max-w-3xl px-4 py-16 sm:px-6">
       <UiEmptyState title="Team not found" description="This team doesn't exist or was removed.">

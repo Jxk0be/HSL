@@ -4,13 +4,13 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import RecusedNotice from '@/components/admin/RecusedNotice.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import { useMismatchQueue } from '@/composables/useAdmin'
 
 const { items, loading } = useMismatchQueue()
-// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the skeleton.
+// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the loader.
 const ready = useReady(() => loading.value)
 </script>
 
@@ -18,7 +18,7 @@ const ready = useReady(() => loading.value)
   <div>
     <PageHeader compact eyebrow="Admin" title="Mismatch queue" description="Maps where the two captains' reports disagree, oldest first. The result waits until they're settled." />
     <div class="px-4 py-8 sm:px-6">
-      <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="list" :count="5" /></div>
+      <UiLoader v-if="!ready" />
       <UiEmptyState v-else-if="!items.length" title="Nothing to settle" description="Every report matches its opponent's." />
       <ul v-else class="flex flex-col gap-3">
         <li v-for="q in items" :key="q.match_id">

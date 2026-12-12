@@ -5,7 +5,7 @@ defineProps<{
   description?: string
   /** Smaller title for admin and tool pages. */
   compact?: boolean
-  /** The description depends on data that is still loading: show a placeholder line instead. */
+  /** The description depends on data that is still loading: keep its line empty until then. */
   pending?: boolean
 }>()
 </script>
@@ -20,7 +20,7 @@ defineProps<{
           <slot name="actions" />
         </div>
       </div>
-      <div v-if="pending" class="skeleton mt-4 h-5 w-full max-w-md rounded-sm" aria-hidden="true" />
+      <p v-if="pending" class="mt-3" :class="compact ? '' : 'sm:text-lg'" aria-hidden="true">&nbsp;</p>
       <p v-else-if="description" class="mt-3 max-w-2xl text-muted" :class="compact ? '' : 'sm:text-lg'">{{ description }}</p>
     </div>
   </div>

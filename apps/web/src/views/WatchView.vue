@@ -33,16 +33,6 @@ function pick(matchId: string) {
     <PageHeader eyebrow="Broadcasts" title="Watch" description="League matches, live from our casters. Replays stay here after the match." />
 
     <UiLoadGate :ready="ready" class="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-10 sm:px-6" label="Loading broadcasts…">
-      <template #skeleton>
-        <div class="flex flex-col gap-8">
-          <div class="skeleton aspect-video w-full" />
-          <div class="skeleton h-6 w-40" />
-          <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div v-for="n in 3" :key="n" class="skeleton h-28" />
-          </div>
-        </div>
-      </template>
-
       <!-- Live -->
       <section v-if="current" aria-labelledby="live-title" class="flex flex-col gap-4">
         <div class="flex flex-wrap items-center justify-between gap-3">

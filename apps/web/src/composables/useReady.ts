@@ -3,9 +3,9 @@ import { ref, watch, type WatchSource } from 'vue'
 /**
  * Page-level "has the data arrived?" flag. Starts false while `isLoading()` is true, flips to true
  * once the first load finishes (success or error) and then stays true, so realtime refreshes,
- * filter changes and paging never flash the page back to its skeleton.
+ * filter changes and paging never flash the page back to its loader.
  *
- * Pass `resetOn` (for example the route id) to show the skeleton again when the page switches to
+ * Pass `resetOn` (for example the route id) to show the loader again when the page switches to
  * a different record without remounting.
  */
 export function useReady(isLoading: () => boolean, resetOn?: WatchSource) {

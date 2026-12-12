@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import { useRankExceptions } from '@/composables/useAdmin'
 import { useToast } from '@/composables/useToast'
@@ -12,7 +12,7 @@ import { useToast } from '@/composables/useToast'
  */
 const toast = useToast()
 const { rows, loading, busy, setException } = useRankExceptions()
-// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the skeleton.
+// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the loader.
 const ready = useReady(() => loading.value)
 
 async function act(id: string, name: string, approve: boolean) {
@@ -32,7 +32,7 @@ const approvedOn = (iso: string) => new Date(iso).toLocaleDateString(undefined, 
         approves it here (rule 2.9). Approvals are logged publicly in the audit log.
       </p>
     </div>
-    <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="list" :count="3" /></div>
+    <UiLoader v-if="!ready" size="panel" />
     <p v-else-if="!rows.length" class="chamfer relative border border-dashed border-line-strong px-4 py-6 text-center text-sm text-muted">
       No Iridescent players right now.
     </p>

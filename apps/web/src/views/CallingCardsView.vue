@@ -76,7 +76,7 @@ async function equip(id: string | null) {
         <p v-else class="text-sm text-muted">Nothing equipped yet. Pick a card below.</p>
       </section>
 
-      <UiLoadGate :ready="ready" variant="cards">
+      <UiLoadGate :ready="ready">
       <UiTabs v-model="filter" :tabs="tabs" label="Filter by rarity" variant="pill">
         <ul class="grid grid-cols-1 gap-6 pt-2 lg:grid-cols-2">
           <li v-for="c in shown" :key="c.id" class="flex flex-col gap-3">

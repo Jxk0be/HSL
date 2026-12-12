@@ -6,7 +6,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiModal from '@/components/ui/UiModal.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
@@ -23,7 +23,7 @@ import { preseasonMatchCount, PRESEASON_GAP_HOURS } from '@/lib/preseason'
 const toast = useToast()
 const ps = usePreseasonAdmin()
 const { season, teams, pairings, loading, busy, error } = ps
-// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the skeleton.
+// Latched: later reloads (after an action, realtime) keep the content instead of re-showing the loader.
 const ready = useReady(() => loading.value)
 
 const yes = computed(() => teams.value.filter((t) => t.interested === true))
@@ -78,7 +78,7 @@ const answerOf = (t: (typeof teams.value)[number]) => (!t.invited ? ANSWER.none 
       description="Optional preseason matches for casting: invite teams, pair the ones that say yes, and let them pick their times."
     />
     <div class="@container flex flex-col gap-6 px-4 py-8 sm:px-6">
-      <div v-if="!ready" role="status" aria-busy="true"><span class="sr-only">Loading…</span><UiPageSkeleton variant="panel" /></div>
+      <UiLoader v-if="!ready" />
       <p v-else-if="error" role="alert" class="text-loss">{{ error }}</p>
       <UiEmptyState v-else-if="!season" title="No active season" description="Create a season and open signups first (Season & schedule)." />
 

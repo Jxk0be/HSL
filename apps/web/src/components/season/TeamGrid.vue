@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
-import UiPageSkeleton from '@/components/ui/UiPageSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import TeamCard from '@/components/team/TeamCard.vue'
 import { useTeamHub } from '@/composables/useTeamHub'
@@ -15,10 +15,7 @@ const ready = useReady(() => props.loading || hub.loading.value)
 </script>
 
 <template>
-  <div v-if="!ready" role="status" aria-busy="true">
-    <span class="sr-only">Loading teams…</span>
-    <UiPageSkeleton variant="cards" />
-  </div>
+  <UiLoader v-if="!ready" label="Loading teams…" />
   <p v-else-if="error" role="alert" class="text-loss">{{ error }}</p>
   <UiEmptyState v-else-if="teams.length === 0" title="No teams yet" description="Teams appear here as captains register them during signups.">
     <UiButton to="/my-team">Create a team</UiButton>

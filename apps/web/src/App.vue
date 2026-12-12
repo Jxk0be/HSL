@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { RouterView, useRoute } from 'vue-router'
 import AppHeader from '@/components/layout/AppHeader.vue'
 import ResultsStrip from '@/components/layout/ResultsStrip.vue'
@@ -12,6 +12,7 @@ import AccountNotice from '@/components/layout/AccountNotice.vue'
 import UiToastHost from '@/components/ui/UiToastHost.vue'
 import AppSplash from '@/components/layout/AppSplash.vue'
 import { pageKey } from '@/lib/pageKey'
+import { pageLoad } from '@/lib/pageLoad'
 import { useAuthStore } from '@/stores/auth'
 
 const auth = useAuthStore()
@@ -23,6 +24,17 @@ const isPublic = computed(
   () => route.meta.layout === 'public' || (route.name === 'home' && auth.ready && !auth.isSignedIn),
 )
 const menuOpen = ref(false)
+
+// Cover the site while a page loads (AppSplash). The first page is covered from the start: wait for
+// both the session and the route, so nothing shows in between. Same path (tabs, filters) = same page.
+pageLoad.cover()
+watch(
+  () => (auth.ready && route.matched.length ? route.path : null),
+  (path, old) => {
+    if (path) pageLoad.begin({ cover: !old })
+  },
+  { immediate: true, flush: 'sync' },
+)
 </script>
 
 <template>
@@ -33,8 +45,9 @@ const menuOpen = ref(false)
     Skip to content
   </a>
 
-  <AppSplash v-if="!auth.ready" />
+  <AppSplash />
 
+  <template v-if="!auth.ready" />
   <div v-else-if="isPublic" class="flex min-h-dvh flex-col">
     <PublicHeader />
     <LiveBanner />

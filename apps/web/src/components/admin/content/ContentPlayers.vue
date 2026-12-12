@@ -8,7 +8,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiCheckbox from '@/components/ui/UiCheckbox.vue'
 import UiModal from '@/components/ui/UiModal.vue'
-import UiSkeleton from '@/components/ui/UiSkeleton.vue'
+import UiLoader from '@/components/ui/UiLoader.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import { useContentPlayers, useRecusal, type ContentPlayer } from '@/composables/useAdmin'
 import { useAuthStore } from '@/stores/auth'
@@ -109,7 +109,7 @@ async function clearFlag(p: ContentPlayer) {
   <div class="flex flex-col gap-4">
     <div class="max-w-sm"><UiInput v-model="query" label="Search players" placeholder="Discord name or Activision ID" hint="Empty shows banned players and players marked as having incomplete stats." /></div>
     <PublicLogNotice />
-    <UiSkeleton v-if="loading" :lines="5" />
+    <UiLoader v-if="loading" size="panel" />
     <ul v-else class="flex flex-col divide-y divide-line chamfer relative border border-line bg-surface">
       <li v-if="!players.length" class="px-4 py-3 text-sm text-muted">{{ query ? 'No players found.' : 'Nobody is banned or flagged.' }}</li>
       <li v-for="p in players" :key="p.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">

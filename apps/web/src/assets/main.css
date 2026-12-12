@@ -267,31 +267,9 @@
 }
 
 /* Print: clean black on white, no site chrome. */
-/* Loading placeholder: a gray block with a slow shimmer. Size it with h- and w- utilities. */
-@utility skeleton {
-  position: relative;
-  overflow: hidden;
-  border-radius: var(--radius-md);
-  background-color: var(--color-surface-3);
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    transform: translateX(-100%);
-    background: linear-gradient(90deg, transparent, rgb(236 231 222 / 0.045), transparent);
-    animation: skeleton-shimmer 1.6s ease-in-out infinite;
-  }
-}
-
-@keyframes skeleton-shimmer {
-  to {
-    transform: translateX(100%);
-  }
-}
-
 /*
  * Motion for page changes (App.vue / AdminLayout <Transition name="page">) and for content
- * replacing its skeleton (UiLoadGate, <Transition name="reveal">). Reduced motion turns both off
+ * replacing the loader (UiLoadGate, <Transition name="reveal">). Reduced motion turns both off
  * through the global rule in the base layer.
  */
 .page-enter-active {
@@ -374,10 +352,6 @@
   .rise {
     animation: none;
   }
-  /* The global reduced-motion rule would make the infinite shimmer flicker; drop it instead. */
-  .skeleton::after {
-    display: none;
-  }
 }
 
 @media print {
@@ -403,6 +377,12 @@
   html {
     color-scheme: dark;
     -webkit-text-size-adjust: 100%;
+    /* No page scrollbar (owner decision); scrolling works as usual. Inner scroll areas keep theirs. */
+    scrollbar-width: none;
+  }
+  /* Safari before 18.2 */
+  html::-webkit-scrollbar {
+    display: none;
   }
 
   body {
