@@ -1,5 +1,6 @@
-import { onScopeDispose, ref, watch } from 'vue'
+import { onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { useDocumentVisibility } from '@vueuse/core'
+import type { EightsCard } from '@/lib/eightsTiers'
 import { supabase } from '@/lib/supabase'
 
 export type EightsTeamMethod = 'balanced' | 'random' | 'captains'
@@ -106,4 +107,28 @@ export function useEights() {
   )
   onScopeDispose(() => clearInterval(timer))
   return { state, loading, error, reload: load }
+}
+
+/** One player's 8s Elo, record and place. `card` is null with no confirmed game; check `failed` before saying "Unranked". */
+export function useEightsPlayerCard(userId: MaybeRefOrGetter<string | null | undefined>) {
+  const card = ref<EightsCard | null>(null)
+  const loading = ref(true)
+  const failed = ref(false)
+  async function load() {
+    const id = toValue(userId)
+    card.value = null
+    failed.value = false
+    if (!id) {
+      loading.value = false
+      return
+    }
+    loading.value = true
+    const { data, error } = await supabase.rpc('eights_player_card', { p_user_id: id })
+    if (id !== toValue(userId)) return
+    failed.value = !!error
+    card.value = data?.[0] ?? null
+    loading.value = false
+  }
+  watch(() => toValue(userId), load, { immediate: true })
+  return { card, loading, failed }
 }

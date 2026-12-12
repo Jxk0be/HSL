@@ -5652,6 +5652,18 @@ export type Database = {
       }
       eights_pick_seconds: { Args: Record<PropertyKey, never>; Returns: number }
       eights_pick_team: { Args: { p_pick: number }; Returns: string }
+      eights_player_card: {
+        Args: { p_user_id: string }
+        Returns: {
+          iridescent_place: number
+          losses: number
+          place: number
+          played: number
+          rating: number
+          win_pct: number
+          wins: number
+        }[]
+      }
       eights_public_state: { Args: Record<PropertyKey, never>; Returns: Json }
       eights_recompute_ratings: {
         Args: Record<PropertyKey, never>
@@ -5668,6 +5680,21 @@ export type Database = {
       eights_resolve: {
         Args: { p_actor: string; p_match_id: string; p_winner: string }
         Returns: undefined
+      }
+      eights_standings: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          discord_id: string
+          losses: number
+          name: string
+          place: number
+          played: number
+          ranked: boolean
+          rating: number
+          user_id: string
+          win_pct: number
+          wins: number
+        }[]
       }
       eights_start_rating: { Args: Record<PropertyKey, never>; Returns: number }
       eights_team_vote: {

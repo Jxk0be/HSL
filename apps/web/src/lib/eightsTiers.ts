@@ -5,6 +5,8 @@
  * PLACEMENT_GAMES confirmed games show as Unranked (placements).
  */
 
+import { ordinal } from '@/lib/ordinal'
+
 export type TierId = 'bronze' | 'silver' | 'gold' | 'platinum' | 'diamond' | 'crimson' | 'iridescent'
 
 export interface Tier {
@@ -26,6 +28,7 @@ export const START_RATING = 1000
 /** Matches the leaderboard's 1-game rule (owner decision, Dec 5, 2026: tier after the first game). */
 export const PLACEMENT_GAMES = 1
 export const IRIDESCENT_SPOTS = 3
+/** Also written into the SQL of eights_player_card() (iridescent_place): change both together. */
 export const IRIDESCENT_MIN_GAMES = 10
 
 const shade = (light: string, mid: string, dark: string) => `linear-gradient(180deg, ${light} 0%, ${mid} 55%, ${dark} 100%)`
@@ -78,12 +81,38 @@ export function iridescentIds(players: readonly TierPlayer[]): Set<string> {
   return new Set(eligible.slice(0, IRIDESCENT_SPOTS).map((p) => p.user_id))
 }
 
+/** The one tier rule, shared by the /8s leaderboard and the player page. */
+function pickTier(rating: number, played: number, holdsIridescent: boolean): Tier | null {
+  if (played < PLACEMENT_GAMES) return null
+  return holdsIridescent ? tierById('iridescent') : bandFor(rating)
+}
+
 /** A player's tier, or null while they're still in placements. */
 export function tierFor(p: TierPlayer, iridescent: Set<string>): Tier | null {
-  if (p.played < PLACEMENT_GAMES) return null
-  if (iridescent.has(p.user_id)) return tierById('iridescent')
-  return bandFor(p.rating)
+  return pickTier(p.rating, p.played, iridescent.has(p.user_id))
 }
+
+/** One player's 8s record from eights_player_card(). */
+export interface EightsCard {
+  played: number
+  wins: number
+  losses: number
+  win_pct: number
+  rating: number
+  /** Their # on the 8s leaderboard. */
+  place: number
+  /** Place among players with IRIDESCENT_MIN_GAMES games (the order iridescentIds() uses), null with fewer. */
+  iridescent_place: number | null
+}
+
+/** The same tier the /8s page gives this player, without loading the whole leaderboard. */
+export function tierForCard(c: EightsCard | null): Tier | null {
+  if (!c) return null
+  return pickTier(c.rating, c.played, c.iridescent_place != null && c.iridescent_place <= IRIDESCENT_SPOTS)
+}
+
+/** "1,142 Elo · 5th" */
+export const eloLine = (c: EightsCard) => `${c.rating.toLocaleString('en-US')} Elo · ${ordinal(c.place)}`
 
 /** Every player's tier (null = placements) plus how many players sit in each tier. */
 export function assignTiers(players: readonly TierPlayer[]): { tiers: Map<string, Tier | null>; counts: Record<TierId, number>; placing: number } {

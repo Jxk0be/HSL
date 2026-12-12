@@ -14,11 +14,13 @@ import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiSortHeader from '@/components/ui/UiSortHeader.vue'
 import { useReady } from '@/composables/useReady'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
+import PlayerRankStrip from '@/components/players/PlayerRankStrip.vue'
 import RankBadge from '@/components/players/RankBadge.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import KdTrendChart from '@/components/players/KdTrendChart.vue'
 import { usePlayer } from '@/composables/useDirectory'
+import { useEightsPlayerCard } from '@/composables/useEights'
 import { usePlayerBreakdown, usePlayerStats } from '@/composables/useStats'
 import { site } from '@/config/site'
 import { bestBy, formatKd, percent, type NamedLine } from '@/lib/playerStats'
@@ -51,7 +53,8 @@ const current = computed(() => seasons.value[0] ?? null)
 // Career totals, modes and maps across every season; the trend is this season's weeks.
 const { breakdown: career, loading: careerLoading } = usePlayerBreakdown(id)
 const { breakdown: thisSeason, loading: seasonLoading } = usePlayerBreakdown(id, () => current.value?.season_id ?? null)
-const ready = useReady(() => loading.value || statsLoading.value || careerLoading.value || seasonLoading.value)
+const { card: eightsCard, loading: eightsLoading, failed: eightsFailed } = useEightsPlayerCard(id)
+const ready = useReady(() => loading.value || statsLoading.value || careerLoading.value || seasonLoading.value || eightsLoading.value)
 
 const callingCard = computed(() => resolveCallingCard(extras.value?.callingCard))
 const accent = computed(() => profileColorVar(extras.value?.color))
@@ -168,6 +171,7 @@ const statSlots = computed(() => {
             </ul>
           </div>
         </div>
+        <PlayerRankStrip v-if="!eightsFailed" :card="eightsCard" />
       </CardBackdrop>
 
       <div class="mx-auto grid grid-cols-1 max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[20rem_1fr]">

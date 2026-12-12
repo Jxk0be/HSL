@@ -1,6 +1,6 @@
 # Achievements, XP and levels (plan)
 
-Status (Dec 12, 2026): planned, nothing built. Build order and paste-ready prompts are at the bottom.
+Status (Dec 12, 2026): step 1 (8s rank on the player page) is built; steps 2–7 are not. Build order and paste-ready prompts are at the bottom.
 
 **When to build:** step 1 can ship any time. Steps 2–7 add database triggers on matches, and a push to `main` applies
 migrations to the live site, so start them **after Season 1's playoffs (Dec 19, 2026)**. Nothing here changes results,
@@ -209,7 +209,7 @@ Run each in a new Claude Code session, in order, and check the site before start
 
 | Step | What | When |
 |---|---|---|
-| 1 | 8s rank on the player page | Any time |
+| 1 | 8s rank on the player page | Done (Dec 12, 2026) |
 | 2 | XP and levels (database) | After Dec 19 |
 | 3 | Achievements (database) | After step 2 |
 | 4 | Player page and "View all" | After step 3 |

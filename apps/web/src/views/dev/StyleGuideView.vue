@@ -29,6 +29,9 @@ import StandingsTable from '@/components/stats/StandingsTable.vue'
 import PlayoffBracket from '@/components/stats/PlayoffBracket.vue'
 import TeamCard from '@/components/team/TeamCard.vue'
 import CallingCard from '@/components/cards/CallingCard.vue'
+import CardBackdrop from '@/components/cards/CardBackdrop.vue'
+import PlayerRankStrip from '@/components/players/PlayerRankStrip.vue'
+import type { EightsCard } from '@/lib/eightsTiers'
 import CasterStatSide from '@/components/caster/CasterStatSide.vue'
 import DeskMatchCard from '@/components/admin/scheduling/DeskMatchCard.vue'
 import ForfeitDrawer from '@/components/admin/scheduling/ForfeitDrawer.vue'
@@ -137,6 +140,13 @@ const sgBackdropShapes = [
   { label: 'profile card', cls: 'flex h-20 items-center p-3', still: false },
   { label: 'podium entry', cls: 'flex h-44 items-end p-5 sm:max-w-80', still: false },
   { label: 'hero', cls: 'flex min-h-72 items-end p-6', still: false },
+]
+// The player header's bottom strip: a normal rank, Iridescent, and no 8s games yet.
+const sgEightsCard: EightsCard = { played: 12, wins: 7, losses: 5, win_pct: 58.3, rating: 1142, place: 5, iridescent_place: 4 }
+const sgRankStrips: { card: EightsCard | null; calling: string | null }[] = [
+  { card: sgEightsCard, calling: callingCards[0]?.id ?? null },
+  { card: { played: 41, wins: 29, losses: 12, win_pct: 70.7, rating: 1310, place: 1, iridescent_place: 1 }, calling: callingCards[1]?.id ?? null },
+  { card: null, calling: null },
 ]
 const sgTeams = [
   { id: 't1', name: 'Seraphs', tag: 'SRPH', logoUrl: null },
@@ -503,6 +513,17 @@ const sgTeamCard: TeamSummary = {
         </div>
         <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2">
           <CallingCard v-for="c in callingCards" :key="c.id" :card="c.id" name="Kairo" tag="SRPH" :label="c.name" />
+        </div>
+        <div class="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-2" data-sg="rank-strips">
+          <CardBackdrop v-for="(s, i) in sgRankStrips" :key="i" :card="s.calling" wash="soft" class="border border-line">
+            <p class="px-4 py-6 font-heading text-3xl sm:px-6">Kairo</p>
+            <PlayerRankStrip :card="s.card" />
+          </CardBackdrop>
+          <div class="relative isolate overflow-hidden border border-line">
+            <CallingCard card="sample" :image="sgCardImage" backdrop class="-z-10" />
+            <p class="px-4 py-6 font-heading text-3xl sm:px-6">Kairo</p>
+            <PlayerRankStrip :card="sgEightsCard" />
+          </div>
         </div>
         <!-- An uploaded (image) card in the frame and as a backdrop in the shapes pages use:
              a list row, a profile card, a podium entry and a hero (tall on phones → top banner). -->
