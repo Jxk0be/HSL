@@ -14,7 +14,7 @@ const mask = `url(${emblem}) center / contain no-repeat`
 </script>
 
 <template>
-  <span v-if="special" class="rt" :class="`rt-${rarity}`">
+  <span v-if="special" class="rt" :class="rarity === 'epic' ? 'rt-epic rarity-epic' : 'rt-legendary rarity-legendary'">
     <span class="rt-face">
       <span v-if="rarity === 'legendary'" class="size-3.5 shrink-0 bg-on-accent" :style="{ mask, WebkitMask: mask }" aria-hidden="true" />
       <svg v-else viewBox="0 0 12 12" class="size-3 shrink-0" aria-hidden="true">
@@ -75,17 +75,11 @@ const mask = `url(${emblem}) center / contain no-repeat`
 }
 .rt-legendary {
   --glow: rgb(213 169 69 / 0.55);
-  --edge: linear-gradient(180deg, #fff3c9, #a8761c 60%, #ffe08a);
-  --face: linear-gradient(100deg, #c08a27, #f3cf72 28%, #fff0bd 46%, #e2b24a 64%, #b98223);
-  --ink: var(--color-on-accent);
   --shine: rgb(255 255 255 / 0.85);
   --pace: 3.6s;
 }
 .rt-epic {
   --glow: rgb(139 99 240 / 0.5);
-  --edge: linear-gradient(100deg, #d9c5ff, #7a4fe0 45%, #c3a4ff);
-  --face: linear-gradient(100deg, #1d1236, #3d2279 55%, #24154a);
-  --ink: #e6d9ff;
   --shine: rgb(201 172 255 / 0.4);
   --pace: 5.2s;
 }

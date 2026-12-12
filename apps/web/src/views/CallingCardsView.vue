@@ -26,12 +26,19 @@ const ready = useReady(() => loading.value || levelLoading.value)
 const myLevel = computed(() => level.value?.level ?? null)
 const next = computed(() => (level.value ? nextUnlock(pickable.value, level.value.level) : null))
 
+// The filter chips wear the colors of the rarity tags on the cards.
+const RARITY_CHIP: Record<CallingCardRarity, string> = {
+  legendary: 'rarity-chip rarity-legendary',
+  epic: 'rarity-chip rarity-epic',
+  rare: 'border-win/40 bg-win-soft text-win',
+  common: 'border-line-strong bg-surface-3 text-muted',
+}
 type Filter = 'all' | 'unlocked' | CallingCardRarity
 const filter = ref<Filter>('all')
 const tabs = computed(() => [
   { value: 'all', label: 'All', count: pickable.value.length },
   { value: 'unlocked', label: 'Unlocked', count: pickable.value.filter((c) => !isLocked(c, myLevel.value)).length },
-  ...(['legendary', 'epic', 'rare', 'common'] as const).map((r) => ({ value: r, label: rarityLabel[r] })),
+  ...(['legendary', 'epic', 'rare', 'common'] as const).map((r) => ({ value: r, label: rarityLabel[r], chip: RARITY_CHIP[r] })),
 ])
 const shown = computed(() => 
   pickable.value.filter((c) => filter.value === 'all' || (filter.value === 'unlocked' ? !isLocked(c, myLevel.value) : c.rarity === filter.value)),

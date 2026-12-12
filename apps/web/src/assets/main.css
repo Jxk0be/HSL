@@ -187,6 +187,26 @@
   --cut: 8px;
 }
 
+/* Calling card rarity metals: gold foil and violet, shared by RarityTag and the filter chips. */
+@utility rarity-legendary {
+  --edge: linear-gradient(180deg, #fff3c9, #a8761c 60%, #ffe08a);
+  --face: linear-gradient(100deg, #c08a27, #f3cf72 28%, #fff0bd 46%, #e2b24a 64%, #b98223);
+  --ink: var(--color-on-accent);
+}
+@utility rarity-epic {
+  --edge: linear-gradient(100deg, #d9c5ff, #7a4fe0 45%, #c3a4ff);
+  --face: linear-gradient(100deg, #1d1236, #3d2279 55%, #24154a);
+  --ink: #e6d9ff;
+}
+/* The same metal on a plain bordered box. */
+@utility rarity-chip {
+  border-color: transparent;
+  background:
+    var(--face) padding-box,
+    var(--edge) border-box;
+  color: var(--ink);
+}
+
 /* Inset focus ring for clipped (chamfered) controls: gold ring with an ink gap inside. */
 @utility ring-focus {
   &:focus-visible {

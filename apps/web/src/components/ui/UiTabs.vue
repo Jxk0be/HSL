@@ -5,7 +5,8 @@ import { tabFromHash } from './tabsHash'
 
 const props = withDefaults(
   defineProps<{
-    tabs: readonly { value: T; label: string; count?: number }[]
+    /** `chip`: color classes for a pill that keeps its own color; selected, it gets a bone ring inside. */
+    tabs: readonly { value: T; label: string; count?: number; chip?: string }[]
     /** Accessible name for the tab list. */
     label: string
     /** 'underline' (default) or rounded 'pill' chips. */
@@ -86,7 +87,9 @@ const tabId = (v: string) => `${id}-tab-${v}`
           variant === 'pill'
             ? [
                 'h-9 border px-4 focus-visible:outline-offset-2',
-                model === tab.value
+                tab.chip
+                  ? [tab.chip, model === tab.value ? 'shadow-[inset_0_0_0_2px_var(--color-text),inset_0_0_0_4px_var(--color-bg)]' : 'hover:brightness-115']
+                : model === tab.value
                   ? 'border-brand bg-brand text-on-brand'
                   : 'border-line bg-chip text-muted hover:border-line-strong hover:text-text',
               ]
