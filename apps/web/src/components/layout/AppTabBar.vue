@@ -9,7 +9,7 @@ import { isNavActive, navIcons } from './navIcons'
 
 /**
  * Phone and tablet tab bar (below lg): Home, Matches, a raised "My match" button (your team's next
- * match, else the schedule), Teams, More.
+ * match, else the schedule), Rosters, More.
  */
 defineEmits<{ more: [] }>()
 defineProps<{ moreOpen: boolean }>()

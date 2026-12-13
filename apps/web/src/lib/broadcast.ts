@@ -86,3 +86,9 @@ export function streamEmbed(raw: string | null | undefined, parentHost: string):
   }
   return null
 }
+
+/** True for a link to one video (Twitch VOD, YouTube video), false for a channel page. */
+export function isVideoLink(raw: string | null | undefined): boolean {
+  const embed = streamEmbed(raw, '')
+  return !!embed && embed.platform !== 'Kick' && !embed.chatSrc
+}

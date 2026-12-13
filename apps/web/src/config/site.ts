@@ -57,13 +57,13 @@ export interface NavItem {
 export const mainNav: readonly NavItem[] = [
   { label: 'Home', to: '/', icon: 'home', header: true },
   { label: 'Dashboard', short: 'Me', to: '/dashboard', icon: 'dashboard', header: true, auth: true },
-  { label: 'Season', to: '/season', icon: 'season', header: true },
   { label: 'Matches', to: '/matches', icon: 'matches', header: true },
-  { label: 'Teams', to: '/teams', icon: 'teams', header: true },
+  { label: 'Rosters', to: '/teams', icon: 'teams', header: true },
+  { label: 'Standings', to: '/standings', icon: 'standings', header: true },
   { label: 'Leaderboard', short: 'Ranks', to: '/leaderboard', icon: 'leaderboard', header: true },
   { label: 'Watch', to: '/watch', icon: 'watch', header: true },
+  { label: 'Season', to: '/season', icon: 'season', header: false },
   { label: 'Free Agents', short: 'FAs', to: '/free-agents', icon: 'free-agents', header: false },
-  { label: 'Standings', to: '/standings', icon: 'standings', header: false },
   { label: 'Players', to: '/players', icon: 'players', header: false },
   { label: '8s', to: '/8s', icon: 'eights', header: false },
   { label: 'Maps', to: '/maps', icon: 'maps', header: false },
@@ -74,5 +74,5 @@ export const mainNav: readonly NavItem[] = [
   { label: 'Control center', to: '/admin', icon: 'admin', header: false, staff: true },
 ]
 
-/** Phone tab bar: Home, Matches, (raised "My match"), Teams, then "More". */
+/** Phone tab bar: Home, Matches, (raised "My match"), Rosters (/teams), then "More". */
 export const tabBarNav = ['/', '/matches', '/teams'] as const

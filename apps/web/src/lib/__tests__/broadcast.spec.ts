@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isStreamUrl, streamEmbed, streamPlatform } from '../broadcast'
+import { isStreamUrl, isVideoLink, streamEmbed, streamPlatform } from '../broadcast'
 
 describe('isStreamUrl', () => {
   it('accepts https Twitch, YouTube and Kick links', () => {
@@ -45,5 +45,12 @@ describe('streamEmbed', () => {
     for (const u of ['https://www.youtube.com/@bil/live', 'https://www.twitch.tv/bil/clip/x', 'http://twitch.tv/bil', 'https://evil.example/x', null]) {
       expect(streamEmbed(u, host), String(u)).toBeNull()
     }
+  })
+})
+
+describe('isVideoLink', () => {
+  it('tells videos from channel pages', () => {
+    for (const u of ['https://www.twitch.tv/videos/123456789', 'https://youtu.be/abcDEF12345', 'https://youtube.com/live/abcDEF12345']) expect(isVideoLink(u), u).toBe(true)
+    for (const u of ['https://www.twitch.tv/hellsentleague/', 'https://kick.com/hsl', 'https://www.youtube.com/@hsl', null]) expect(isVideoLink(u), String(u)).toBe(false)
   })
 })

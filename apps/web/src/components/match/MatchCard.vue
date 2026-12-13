@@ -6,6 +6,7 @@ import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from './LeagueTime.vue'
 import MatchStatus from './MatchStatus.vue'
 import { forfeitScore } from '@/lib/reporting'
+import { isVideoLink } from '@/lib/broadcast'
 import { teamOutcome } from '@/lib/matchOutcome'
 import type { MatchCardData } from '@/composables/useMatches'
 
@@ -124,14 +125,15 @@ const label = computed(() => {
       >
         Watch replay<span class="sr-only"> of {{ match.home.name }} vs {{ match.away.name }}</span>
       </RouterLink>
+      <!-- No replay saved, but the stream link was itself a video (YouTube live). A bare channel link isn't a replay. -->
       <a
-        v-else-if="match.broadcastUrl && !compact"
-        :href="match.broadcastUrl"
+        v-else-if="!match.broadcastLive && isVideoLink(match.broadcastUrl) && !compact"
+        :href="match.broadcastUrl!"
         target="_blank"
         rel="noopener noreferrer"
         class="relative z-10 text-xs text-muted link-hover"
       >
-        Watch broadcast<span class="sr-only"> of {{ match.home.name }} vs {{ match.away.name }} (opens in a new tab)</span>
+        Watch replay<span class="sr-only"> of {{ match.home.name }} vs {{ match.away.name }} (opens in a new tab)</span>
       </a>
     </div>
     <!-- Compact cards have no footer link: the whole card links to the match. -->

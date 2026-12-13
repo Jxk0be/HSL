@@ -70,8 +70,9 @@ async function logout() {
         @click="open = !open"
       >
         <UiAvatar :src="auth.avatarUrl" :name="auth.displayName" size="sm" decorative />
-        <span class="hidden max-w-32 truncate text-sm sm:inline">{{ auth.displayName }}</span>
-        <span class="sr-only sm:hidden">Account menu for {{ auth.displayName }}</span>
+        <!-- The name makes way for the header nav between lg and 90rem. -->
+        <span class="hidden max-w-32 truncate text-sm sm:inline lg:hidden min-[90rem]:inline" aria-hidden="true">{{ auth.displayName }}</span>
+        <span class="sr-only">Account menu for {{ auth.displayName }}</span>
         <svg viewBox="0 0 16 16" class="size-3.5 text-muted" fill="none" aria-hidden="true">
           <path d="M4 6l4 4 4-4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
         </svg>

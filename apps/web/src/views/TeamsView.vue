@@ -41,7 +41,7 @@ const shown = computed(() => {
 
 <template>
   <div>
-    <PageHeader eyebrow="Teams" title="Find your squad" :description="`Every team registered for ${season?.name ?? 'this season'}.`" :pending="!ready">
+    <PageHeader eyebrow="Rosters" title="Find your squad" :description="`Every team registered for ${season?.name ?? 'this season'}.`" :pending="!ready">
       <template #actions>
         <div class="w-full sm:w-72">
           <UiInput v-model="search" label="Search teams" type="search" placeholder="Name or tag" autocomplete="off" />
