@@ -391,7 +391,29 @@ export type Database = {
           min_level?: number
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "calling_card_resets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calling_card_resets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "calling_card_resets_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       calling_cards: {
         Row: {
@@ -5460,6 +5482,22 @@ export type Database = {
       }
       admin_clear_result: { Args: { p_match_id: string }; Returns: undefined }
       admin_delete_team: { Args: { p_team_id: string }; Returns: Json }
+      admin_eights_clear_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: number
+      }
+      admin_eights_queue: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          joined_at: string
+          name: string
+          user_id: string
+        }[]
+      }
+      admin_eights_remove_from_queue: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
       admin_end_season: {
         Args: { p_confirm: string; p_season_id: string }
         Returns: Json

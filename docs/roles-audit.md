@@ -50,6 +50,7 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 | Achievements given by hand: `admin_grant_achievement`, `admin_revoke_achievement` (reason required, audited without the reason) | `is_admin`; Staff can't change their own, Admins can | Admin + Staff | Admin + Staff |
 | Calling card levels (Dec 12, 2026): `calling_cards.min_level`, and `builtin_calling_cards` name, rarity, description and level (update only; rows come from migrations) | RLS `is_admin` | n/a | Admin + Staff |
 | Announcements: preview / post now / custom | discord-sync `is_admin_for` | Admin + Staff | Admin + Staff |
+| 8s: see, remove from and clear the queue | `admin_eights_queue`, `admin_eights_remove_from_queue`, `admin_eights_clear_queue` (`is_admin`) | Admin + Staff | Admin + Staff |
 | 8s: settle disputed match | `eights_resolve` (`is_admin_for`) | Admin + Staff | Admin + Staff |
 | Overview | `admin_overview` | Admin + Staff | Admin + Staff |
 | Health | `admin_health`, `client_errors` read (migration `client_errors_admin_only`) | Admin + Staff | Admin (Dec 8, 2026) |

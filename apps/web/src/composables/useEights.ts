@@ -1,6 +1,7 @@
-import { onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useDocumentVisibility } from '@vueuse/core'
 import type { EightsCard } from '@/lib/eightsTiers'
+import { dbErrorMessage } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
 
 export type EightsTeamMethod = 'balanced' | 'random' | 'captains'
@@ -107,6 +108,51 @@ export function useEights() {
   )
   onScopeDispose(() => clearInterval(timer))
   return { state, loading, error, reload: load }
+}
+
+export interface QueuedPlayer {
+  user_id: string
+  name: string
+  joined_at: string
+}
+
+/**
+ * The queue with player ids, for Admin and Staff to remove someone or clear it. Follows `state`, so it
+ * reloads with the page's own polling. `players` is null until loaded (and if it can't be): show the
+ * plain names then.
+ */
+export function useEightsQueueAdmin(enabled: MaybeRefOrGetter<boolean>, state: Ref<EightsState | null>, reload: () => Promise<void>) {
+  const players = ref<QueuedPlayer[] | null>(null)
+  const busy = ref<string | null>(null)
+  let latest = 0
+
+  async function load() {
+    const run = ++latest
+    if (!toValue(enabled)) {
+      players.value = null
+      return
+    }
+    const { data, error } = await supabase.rpc('admin_eights_queue')
+    if (run === latest) players.value = error ? null : (data ?? [])
+  }
+  watch([() => toValue(enabled), state], () => void load(), { immediate: true })
+
+  async function act(key: string, call: () => PromiseLike<{ error: { code?: string; message: string } | null }>) {
+    if (busy.value) return null
+    busy.value = key
+    try {
+      const { error } = await call()
+      // Reload on a refusal too: it usually means the queue moved on.
+      await reload()
+      await load()
+      return error ? { ok: false as const, message: dbErrorMessage(error) } : { ok: true as const }
+    } finally {
+      busy.value = null
+    }
+  }
+  const remove = (userId: string) => act(userId, () => supabase.rpc('admin_eights_remove_from_queue', { p_user_id: userId }))
+  const clear = () => act('all', () => supabase.rpc('admin_eights_clear_queue'))
+  return { players, busy, remove, clear }
 }
 
 /** One player's 8s Elo, record and place. `card` is null with no confirmed game; check `failed` before saying "Unranked". */

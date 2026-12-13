@@ -40,6 +40,8 @@ import { ACHIEVEMENT_ICONS } from '@/config/achievementIcons'
 import { RARITIES, type Achievement, type LevelInfo } from '@/lib/achievements'
 import sgEmblem from '@/assets/brand/emblem-192.webp'
 import type { EightsCard } from '@/lib/eightsTiers'
+import EightsQueueControls from '@/components/eights/EightsQueueControls.vue'
+import type { QueuedPlayer } from '@/composables/useEights'
 import CasterStatSide from '@/components/caster/CasterStatSide.vue'
 import DeskMatchCard from '@/components/admin/scheduling/DeskMatchCard.vue'
 import ForfeitDrawer from '@/components/admin/scheduling/ForfeitDrawer.vue'
@@ -151,6 +153,7 @@ const sgBackdropShapes = [
 ]
 // The player header's bottom strip: a normal rank, Iridescent, and no 8s games yet.
 const sgEightsCard: EightsCard = { played: 12, wins: 7, losses: 5, win_pct: 58.3, rating: 1142, place: 5, iridescent_place: 4 }
+const sgQueue = ref<QueuedPlayer[]>(['Kairo', 'Vex', 'averyverylongdisplayname_moth', 'Ashen', 'Rook'].map((name, i) => ({ user_id: `q${i}`, name, joined_at: '' })))
 const sgLevel: LevelInfo = { level: 12, xp: 5390, into: 240, needs: 750 }
 const sgTopLevel: LevelInfo = { level: 50, xp: 70000, into: 1400, needs: null }
 // Every rarity unlocked and locked; the last pair uses an uploaded image instead of the drawn medal.
@@ -580,6 +583,10 @@ const sgTeamCard: TeamSummary = {
             </div>
           </div>
         </div>
+        <UiCard v-if="sgQueue.length" id="sg-8s-queue" accent="neutral" striped class="mt-6">
+          <h3 class="eyebrow-line text-faint">8s queue (Admin and Staff)</h3>
+          <EightsQueueControls :players="sgQueue" :busy="null" @remove="(p) => (sgQueue = sgQueue.filter((x) => x !== p))" @clear="sgQueue = []" />
+        </UiCard>
       </section>
 
       <section aria-labelledby="sg-links">

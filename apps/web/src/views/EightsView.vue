@@ -8,15 +8,31 @@ import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import DiscordGlyph from '@/components/brand/DiscordGlyph.vue'
-import { TEAM_METHOD_LABELS, useEights, type EightsMatch } from '@/composables/useEights'
+import { TEAM_METHOD_LABELS, useEights, useEightsQueueAdmin, type EightsMatch, type QueuedPlayer } from '@/composables/useEights'
 import { formatLocalTime } from '@/lib/time'
 import { assignTiers } from '@/lib/eightsTiers'
 import { DEFAULT_EIGHTS_SORT, nextEightsSort, sortEightsRows, type EightsSort, type EightsSortKey } from '@/lib/eightsLeaderboard'
+import EightsQueueControls from '@/components/eights/EightsQueueControls.vue'
 import EightsTierMark from '@/components/eights/EightsTierMark.vue'
 import EightsTiersPanel from '@/components/eights/EightsTiersPanel.vue'
+import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 import { site } from '@/config/site'
 
-const { state, loading, error } = useEights()
+const { state, loading, error, reload } = useEights()
+const auth = useAuthStore()
+const toast = useToast()
+const { players: queuePlayers, busy: queueBusy, remove: removeQueued, clear: clearQueue } = useEightsQueueAdmin(() => auth.isAdmin, state, reload)
+async function onRemoveQueued(p: QueuedPlayer) {
+  const res = await removeQueued(p.user_id)
+  if (res?.ok) toast.success(`${p.name} is out of the queue.`)
+  else if (res) toast.error(res.message)
+}
+async function onClearQueue() {
+  const res = await clearQueue()
+  if (res?.ok) toast.success('The 8s queue is cleared.')
+  else if (res) toast.error(res.message)
+}
 // Latched: later reloads (after an action, realtime) keep the content instead of re-showing the loader.
 const ready = useReady(() => loading.value)
 const queued = computed(() => Math.min(state.value?.queue_count ?? 0, 8))
@@ -93,7 +109,8 @@ const side = (m: EightsMatch, t: 'a' | 'b') => ({
           <div class="mt-4 grid grid-cols-8 gap-1.5" role="meter" :aria-valuenow="queued" aria-valuemin="0" aria-valuemax="8" aria-label="Players in the queue">
             <span v-for="i in 8" :key="i" class="h-3" :class="i <= queued ? 'bg-brand' : 'bg-track'" />
           </div>
-          <p v-if="state.queue.length" class="mt-4 text-sm text-muted">In the queue: <span class="text-text">{{ state.queue.join(', ') }}</span></p>
+          <EightsQueueControls v-if="queuePlayers?.length" :players="queuePlayers" :busy="queueBusy" @remove="onRemoveQueued" @clear="onClearQueue" />
+          <p v-else-if="state.queue.length" class="mt-4 text-sm text-muted">In the queue: <span class="text-text">{{ state.queue.join(', ') }}</span></p>
           <p class="mt-2 text-xs text-muted">Spots expire after 2 hours. This page refreshes every 15 seconds.</p>
         </UiCard>
 
