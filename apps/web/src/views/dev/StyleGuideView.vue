@@ -24,6 +24,7 @@ import ChampionCard from '@/components/stats/ChampionCard.vue'
 import LeaderboardTable from '@/components/stats/LeaderboardTable.vue'
 import PodiumPlayer from '@/components/stats/PodiumPlayer.vue'
 import { formatKd, rankMap, statOf, type LeaderboardRow } from '@/lib/leaderboard'
+import UiDateTimePicker from '@/components/ui/UiDateTimePicker.vue'
 import UiCheckbox from '@/components/ui/UiCheckbox.vue'
 import UiPagination from '@/components/ui/UiPagination.vue'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
@@ -113,6 +114,9 @@ const rows = [
 ]
 
 const agree = ref(true)
+const sgPicked = ref<Date | null>(null)
+const sgPickMin = new Date(Date.now() + 3_600_000)
+const sgPickMax = new Date(Date.now() + 9 * 86_400_000)
 const page = ref(0)
 
 const swatches = [
@@ -460,6 +464,9 @@ const sgTeamCard: TeamSummary = {
           </UiInput>
           <div class="sm:col-span-3">
             <UiCheckbox v-model="agree" label="List me as a free agent" description="Captains can find and invite you." />
+          </div>
+          <div class="text-sm sm:col-span-3">
+            <UiDateTimePicker v-model="sgPicked" label="Start time" :min="sgPickMin" :max="sgPickMax" />
           </div>
         </div>
       </section>

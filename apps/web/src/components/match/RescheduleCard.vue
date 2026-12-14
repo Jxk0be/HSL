@@ -3,11 +3,12 @@ import { computed, ref } from 'vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
+import UiDateTimePicker from '@/components/ui/UiDateTimePicker.vue'
 import LeagueTime from './LeagueTime.vue'
 import { rescheduleActions, useMatchReschedules, type RescheduleRequest } from '@/composables/useMatchActions'
 import { useToast } from '@/composables/useToast'
 import { canReschedule, rescheduleProblem } from '@/lib/reschedule'
-import { formatLeagueTime, leagueWeekBounds, localTimeZone, toZoned, zonedToUtc } from '@/lib/time'
+import { formatLeagueTime, leagueWeekBounds } from '@/lib/time'
 
 /**
  * Reschedule requests on the match page. Captains of either team request a new time (picked in
@@ -29,20 +30,10 @@ const tag = (teamId: string) => (teamId === props.match.home.id ? props.match.ho
 const open = computed(() => ['scheduled', 'checkin_open'].includes(props.match.status) && canReschedule(props.match.defaultAt))
 
 // Picker in the viewer's time zone, limited to the league week.
-const tz = localTimeZone()
 const week = computed(() => leagueWeekBounds(props.match.defaultAt, props.timezone))
-const toLocalInput = (d: Date) => {
-  const z = toZoned(d.toISOString(), tz)
-  return `${z.date}T${z.time}`
-}
-const min = computed(() => toLocalInput(new Date(Math.max(Date.now() + 5 * 60_000, week.value.start.getTime()))))
-const max = computed(() => toLocalInput(new Date(week.value.end.getTime() - 60_000)))
-const value = ref('')
-const proposed = computed(() => {
-  if (!value.value) return null
-  const [date, time] = value.value.split('T')
-  return date && time ? zonedToUtc(date, time, tz) : null
-})
+const min = computed(() => new Date(Math.max(Date.now() + 5 * 60_000, week.value.start.getTime())))
+const max = computed(() => new Date(week.value.end.getTime() - 60_000))
+const proposed = ref<Date | null>(null)
 const problem = computed(() => (proposed.value ? rescheduleProblem(proposed.value, props.match, props.timezone) : null))
 const busy = ref(false)
 const showForm = ref(false)
@@ -65,7 +56,7 @@ async function submit() {
   if (!proposed.value || problem.value) return
   if (await run(rescheduleActions.request(props.match.id, proposed.value), 'Request sent. The other captain can accept or decline it.')) {
     showForm.value = false
-    value.value = ''
+    proposed.value = null
   }
 }
 const respond = (r: RescheduleRequest, accept: boolean) =>
@@ -103,19 +94,8 @@ const STATUS: Record<RescheduleRequest['status'], { label: string; variant: 'win
       <template v-else-if="captainOf && open">
         <UiButton v-if="!showForm" variant="secondary" class="self-start" @click="showForm = true">Request a new time</UiButton>
         <form v-else class="flex flex-col gap-3" @submit.prevent="submit">
-          <label class="flex flex-col gap-1.5">
-            <span class="font-medium">New time <span class="font-normal text-muted">(your time zone: {{ tz }})</span></span>
-            <input
-              v-model="value"
-              type="datetime-local"
-              :min="min"
-              :max="max"
-              class="h-10 max-w-xs rounded-md border border-line-strong bg-surface-2 px-3 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent"
-              aria-describedby="reschedule-help"
-            />
-          </label>
+          <UiDateTimePicker v-model="proposed" label="New time" :min="min" :max="max" describedby="reschedule-help" />
           <p id="reschedule-help" class="text-xs text-muted">
-            <template v-if="proposed && !problem">That is {{ formatLeagueTime(proposed.toISOString(), timezone) }}. </template>
             Same league week only, by Sunday 11:59 PM ET, agreed at least 24 hours before the default time.
           </p>
           <p v-if="problem" class="text-xs text-loss" role="alert">{{ problem }}</p>

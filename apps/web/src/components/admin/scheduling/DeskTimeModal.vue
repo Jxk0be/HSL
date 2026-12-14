@@ -2,8 +2,9 @@
 import { computed, ref, useId, watch } from 'vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiDateTimePicker from '@/components/ui/UiDateTimePicker.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
-import { formatLeagueTime, formatLocalTime, localTimeZone, toZoned, zonedToUtc } from '@/lib/time'
+import { formatLeagueTime, LEAGUE_TZ } from '@/lib/time'
 import type { DeskRow } from '@/lib/schedulingDesk'
 
 /**
@@ -18,31 +19,22 @@ const props = defineProps<{
 const open = defineModel<boolean>({ default: false })
 
 const id = useId()
-const value = ref('')
+const picked = ref<Date | null>(null)
+/** Set when the modal opens, so the picker doesn't offer days that have passed. */
+const min = ref<Date | null>(null)
 const reason = ref('')
 const error = ref<string | null>(null)
 const busy = ref(false)
-
-const toEtInput = (iso: string) => {
-  const z = toZoned(iso)
-  return `${z.date}T${z.time}`
-}
 
 watch(open, (v) => {
   if (!v || !props.match) return
   const m = props.match
   const start = props.mode === 'deadline' ? (m.playBy ?? m.scheduledAt) : m.timeTbd && m.pending ? m.pending.proposedAt : m.scheduledAt
-  value.value = toEtInput(start)
+  min.value = new Date(Date.now() + (props.mode === 'deadline' ? 3_600_000 : 0))
+  picked.value = new Date(start)
   reason.value = ''
   error.value = null
 })
-
-const picked = computed(() => {
-  const [date, time] = value.value.split('T')
-  return date && time ? zonedToUtc(date, time) : null
-})
-const localTz = localTimeZone()
-const sameZone = computed(() => localTz === 'America/New_York')
 
 const problem = computed(() => {
   const m = props.match
@@ -95,23 +87,7 @@ const description = computed(() =>
         <template v-if="match.playBy"> Current deadline: <strong class="text-text">{{ formatLeagueTime(match.playBy) }}</strong>.</template>
       </p>
 
-      <div class="flex flex-col gap-1.5">
-        <label :for="`${id}-at`" class="eyebrow text-muted">{{ mode === 'time' ? 'Start time' : 'New deadline' }} (Eastern)</label>
-        <input
-          :id="`${id}-at`"
-          v-model="value"
-          type="datetime-local"
-          required
-          :aria-describedby="`${id}-local`"
-          class="h-11 w-full border border-line-strong bg-surface-2 px-3 text-sm text-text [color-scheme:dark] focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1"
-        />
-        <p :id="`${id}-local`" class="text-xs text-muted">
-          <template v-if="picked">
-            {{ formatLeagueTime(picked.toISOString()) }}<template v-if="!sameZone"> · your time: {{ formatLocalTime(picked.toISOString()) }} ({{ localTz }})</template>
-          </template>
-          <template v-else>League time is Eastern (America/New_York).</template>
-        </p>
-      </div>
+      <UiDateTimePicker v-if="open" v-model="picked" :label="mode === 'time' ? 'Start time' : 'New deadline'" :tz="LEAGUE_TZ" :min="min" class="text-sm" />
 
       <div class="flex flex-col gap-1.5">
         <label :for="`${id}-reason`" class="eyebrow text-muted">Reason <span class="text-text" aria-hidden="true">*</span></label>

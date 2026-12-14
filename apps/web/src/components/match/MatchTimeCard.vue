@@ -3,12 +3,13 @@ import { computed, ref } from 'vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
+import UiDateTimePicker from '@/components/ui/UiDateTimePicker.vue'
 import UiCountdown from '@/components/ui/UiCountdown.vue'
 import LeagueTime from './LeagueTime.vue'
 import { matchTimeActions, useMatchTimeProposals, type TimeProposal } from '@/composables/useMatchActions'
 import { useToast } from '@/composables/useToast'
 import { afterDeadline, matchTimeProblem, proposalsStillCount, weekStart, type TimedMatch } from '@/lib/matchTime'
-import { formatLeagueTime, localTimeZone, toZoned, zonedToUtc } from '@/lib/time'
+import { formatLeagueTime } from '@/lib/time'
 
 /**
  * Team-scheduled matches (rule 6): the deadline, the proposed time waiting for an answer, and the
@@ -45,23 +46,13 @@ const stillCounts = computed(() => proposalsStillCount(playBy.value))
 const neitherOutcome = computed(() => (props.match.stage === 'playoff' ? 'the higher seed advances' : 'both forfeit'))
 
 // Picker in the viewer's time zone, from the match's week on. A time past the deadline is allowed but flagged.
-const tz = localTimeZone()
-const toLocalInput = (d: Date) => {
-  const z = toZoned(d.toISOString(), tz)
-  return `${z.date}T${z.time}`
-}
-const min = computed(() => toLocalInput(new Date(Math.max(Date.now() + 3_600_000, weekStart(playBy.value).getTime()))))
-const value = ref('')
-const proposed = computed(() => {
-  if (!value.value) return null
-  const [date, time] = value.value.split('T')
-  return date && time ? zonedToUtc(date, time, tz) : null
-})
+const min = computed(() => new Date(Math.max(Date.now() + 3_600_000, weekStart(playBy.value).getTime())))
+const proposed = ref<Date | null>(null)
 const problem = computed(() => (proposed.value ? matchTimeProblem(proposed.value, props.match) : null))
 const playoff = computed(() => props.match.stage === 'playoff')
 /** Playoffs: still at the night's start time, which nobody had to agree on. */
 const atDefault = computed(() => playoff.value && props.match.scheduledAt === props.match.defaultAt)
-const max = computed(() => (playoff.value ? toLocalInput(new Date(playBy.value)) : undefined))
+const max = computed(() => (playoff.value ? new Date(playBy.value) : null))
 const late = computed(() => Boolean(proposed.value && afterDeadline(proposed.value, props.match)))
 const busy = ref(false)
 const showForm = ref(false)
@@ -84,7 +75,7 @@ async function submit() {
   if (!proposed.value || problem.value) return
   if (await run(matchTimeActions.propose(props.match.id, proposed.value), 'Time proposed. The other team can accept it here or in Discord.')) {
     showForm.value = false
-    value.value = ''
+    proposed.value = null
   }
 }
 const respond = (p: TimeProposal, accept: boolean) =>
@@ -149,19 +140,8 @@ const STATUS: Record<TimeProposal['status'], { label: string; variant: 'win' | '
           {{ pending ? 'Propose a different time' : match.timeTbd ? 'Propose a time' : 'Propose a new time' }}
         </UiButton>
         <form v-else class="flex flex-col gap-3" @submit.prevent="submit">
-          <label class="flex flex-col gap-1.5">
-            <span class="font-medium">Start time <span class="font-normal text-muted">(your time zone: {{ tz }})</span></span>
-            <input
-              v-model="value"
-              type="datetime-local"
-              :min="min"
-              :max="max"
-              class="h-10 max-w-xs rounded-md border border-line-strong bg-surface-2 px-3 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent"
-              aria-describedby="match-time-help"
-            />
-          </label>
+          <UiDateTimePicker v-model="proposed" label="Start time" :min="min" :max="max" describedby="match-time-help" />
           <p id="match-time-help" class="text-xs text-muted">
-            <template v-if="proposed && !problem">That's {{ formatLeagueTime(proposed.toISOString()) }}. </template>
             At least 1 hour from now<template v-if="playoff">, and no later than {{ formatLeagueTime(playBy) }}.</template><template v-else> and 1 hour from either team's other matches. Play by the deadline.</template>
             <template v-if="pending"> This replaces the time that's waiting for an answer.</template>
           </p>

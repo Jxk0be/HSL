@@ -3,12 +3,13 @@ import { computed, reactive } from 'vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiCard from '@/components/ui/UiCard.vue'
+import UiDateTimePicker from '@/components/ui/UiDateTimePicker.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import { useTeamPreseason, type PreseasonPairing } from '@/composables/usePreseason'
 import { useToast } from '@/composables/useToast'
 import { preseasonTimeProblem, PRESEASON_GAP_HOURS } from '@/lib/preseason'
-import { formatLeagueTime, localTimeZone, toZoned, zonedToUtc } from '@/lib/time'
+import { formatLeagueTime, zonedToUtc } from '@/lib/time'
 
 /**
  * Preseason on My team (captains and co-captains only): answer the invite, then agree on a time for
@@ -26,23 +27,13 @@ const seasonStartsAt = computed(() =>
   season.value?.startsOn ? zonedToUtc(season.value.startsOn, '00:00', season.value.timezone) : null,
 )
 
-const tz = localTimeZone()
-const toLocalInput = (d: Date) => {
-  const z = toZoned(d.toISOString(), tz)
-  return `${z.date}T${z.time}`
-}
-const minInput = computed(() => toLocalInput(new Date(Date.now() + 60 * 60_000)))
-const maxInput = computed(() => (seasonStartsAt.value ? toLocalInput(new Date(seasonStartsAt.value.getTime() - 60_000)) : undefined))
+const minInput = computed(() => new Date(Date.now() + 60 * 60_000))
+const maxInput = computed(() => (seasonStartsAt.value ? new Date(seasonStartsAt.value.getTime() - 60_000) : null))
 
 // One picker per pairing.
-const inputs = reactive<Record<string, string>>({})
+const inputs = reactive<Record<string, Date | null>>({})
 const open = reactive<Record<string, boolean>>({})
-function proposedFor(id: string): Date | null {
-  const v = inputs[id]
-  if (!v) return null
-  const [date, time] = v.split('T')
-  return date && time ? zonedToUtc(date, time, tz) : null
-}
+const proposedFor = (id: string): Date | null => inputs[id] ?? null
 function problemFor(p: PreseasonPairing): string | null {
   const at = proposedFor(p.id)
   if (!at) return null
@@ -71,7 +62,7 @@ async function propose(p: PreseasonPairing) {
   const at = proposedFor(p.id)
   if (!at || problemFor(p)) return
   if (await done(await ps.propose(p.id, at), `Proposed. ${opponent(p).name}'s captain can accept it here or in Discord.`)) {
-    inputs[p.id] = ''
+    inputs[p.id] = null
     open[p.id] = false
   }
 }
@@ -151,19 +142,8 @@ const cancel = async (proposalId: string) => done(await ps.cancelProposal(propos
                 {{ p.match ? 'Propose a new time' : 'Propose a time' }}<span class="sr-only"> vs {{ opponent(p).name }}</span>
               </UiButton>
               <form v-else class="mt-3 flex flex-col gap-2" @submit.prevent="propose(p)">
-                <label class="flex flex-col gap-1.5">
-                  <span class="font-medium">Time <span class="font-normal text-muted">(your time zone: {{ tz }})</span></span>
-                  <input
-                    v-model="inputs[p.id]"
-                    type="datetime-local"
-                    :min="minInput"
-                    :max="maxInput"
-                    class="h-10 max-w-xs rounded-md border border-line-strong bg-surface-2 px-3 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent"
-                    :aria-describedby="`ps-help-${p.id}`"
-                  />
-                </label>
+                <UiDateTimePicker v-model="inputs[p.id]" label="Start time" :min="minInput" :max="maxInput" :describedby="`ps-help-${p.id}`" />
                 <p :id="`ps-help-${p.id}`" class="text-xs text-muted">
-                  <template v-if="proposedFor(p.id) && !problemFor(p)">That is {{ formatLeagueTime(proposedFor(p.id)!.toISOString()) }}. </template>
                   At least 1 hour from now and before the regular season starts.
                 </p>
                 <p v-if="problemFor(p)" class="text-xs text-loss" role="alert">{{ problemFor(p) }}</p>
