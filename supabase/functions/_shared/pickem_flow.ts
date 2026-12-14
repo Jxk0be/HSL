@@ -4,7 +4,7 @@
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { sendMessage, type MessagePayload } from './discord.ts'
-import { playoffMessage, playoffPost, weekMessage, weekToPost, type PickemLine, type PickemMatch } from './pickem_messages.ts'
+import { playoffMessage, playoffPost, roundOneStart, weekMessage, weekToPost, type PickemLine, type PickemMatch } from './pickem_messages.ts'
 import { LEAGUE_TZ } from './time.ts'
 
 /** A season ended right after its final still gets the winner post. */
@@ -64,7 +64,8 @@ export async function runPickemPosts(db: SupabaseClient, channelId: string | nul
 
   let posted = 0
   const b = bracketRow.data
-  const startAt = (b?.deadlines as { start?: string } | null)?.start
+  const night = (b?.deadlines as { start?: string } | null)?.start
+  const startAt = night && roundOneStart(matches, night)
   const kind = b && startAt ? playoffPost(startAt, matches, now) : null
   if (kind) {
     // created_at: changed seeds make a new bracket, and everyone has to pick again.

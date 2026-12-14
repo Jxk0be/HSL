@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SLOTS, buildBracket, champion, defaultPlayoffNight, playoffCountdown, slotName, type BracketMatchIn, type BracketTeam } from '../bracket'
+import { SLOTS, buildBracket, champion, defaultPlayoffNight, playoffCountdown, roundOneStart, slotName, type BracketMatchIn, type BracketTeam } from '../bracket'
 
 const seeds: BracketTeam[] = Array.from({ length: 8 }, (_, i) => ({ id: `t${i + 1}`, tag: `T${i + 1}`, name: `Team ${i + 1}`, logoUrl: null }))
 const t = (n: number) => seeds[n - 1]!
@@ -69,6 +69,16 @@ describe('defaultPlayoffNight', () => {
   it('is the Saturday after the regular season, 8:30 PM, starting by 10 PM', () => {
     const add = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
     expect(defaultPlayoffNight('2026-12-14', add)).toEqual({ date: '2026-12-19', start: '20:30', startBy: '22:00' })
+  })
+})
+
+describe('roundOneStart', () => {
+  it('is the earliest quarterfinal, else the start of the night', () => {
+    const qf = (slot: string, scheduledAt: string, status = 'scheduled') => ({ slot, scheduledAt, status })
+    const start = '2026-12-20T01:30:00.000Z'
+    expect(roundOneStart([], start)).toBe(start)
+    expect(roundOneStart([], undefined)).toBe('')
+    expect(roundOneStart([qf('QF1', start), qf('QF2', '2026-12-18T01:00:00Z'), qf('QF3', '2026-12-17T01:00:00Z', 'cancelled')], start)).toBe('2026-12-18T01:00:00.000Z')
   })
 })
 

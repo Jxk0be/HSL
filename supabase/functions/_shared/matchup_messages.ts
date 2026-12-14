@@ -64,15 +64,18 @@ export function dueDeadlineReminder(playBy: string, now: number): ReminderSlot |
   return null
 }
 
-/** Days a time can be picked on: from today (or the week's Monday) to the deadline's day. */
-export function scheduleDays(playBy: string, now: Date, tz: string = LEAGUE_TZ): { date: string; label: string }[] {
+/**
+ * Days a time can be picked on: from today (or the week's Monday) to the deadline's day. `hardLimit`:
+ * nothing after the deadline's day (playoff round 1, rule 6.8).
+ */
+export function scheduleDays(playBy: string, now: Date, tz: string = LEAGUE_TZ, hardLimit = false): { date: string; label: string }[] {
   const monday = mondayOf(zonedDate(playBy, tz))
   const today = zonedDate(now, tz)
   // Through the deadline day, and at least a week from today: a time after the deadline is allowed
   // (the deadline is a written rule staff enforce by hand).
   const deadlineDay = zonedDate(playBy, tz)
   const weekOut = addDays(today, 6)
-  const last = weekOut > deadlineDay ? weekOut : deadlineDay
+  const last = !hardLimit && weekOut > deadlineDay ? weekOut : deadlineDay
   const out: { date: string; label: string }[] = []
   for (let date = monday; date <= last; date = addDays(date, 1)) {
     if (date >= today) out.push({ date, label: dayLabel(date) })
@@ -226,14 +229,16 @@ export function timeProposalMessage(p: TimeProposalView, siteUrl: string, matchI
   }
 }
 
-export function timeDeclinedNotice(p: TimeProposalView, playBy: string): MessagePayload {
+/** `currentAt`: the time that stands because the new one was declined; null when none is agreed yet. */
+export function timeDeclinedNotice(p: TimeProposalView, playBy: string, currentAt: string | null = null): MessagePayload {
+  const stands = currentAt ? `Until then it stays set for ${discordTime(currentAt)}. ` : ''
   return {
     allowed_mentions: NO_PINGS,
     embeds: [
       halEmbed({
         title: 'Time declined',
         color: HAL_LOSS,
-        description: `**${p.other.name}** declined ${discordTime(p.proposedAt)}. Agree on another time here and propose it with **/schedule**. The match has to start by ${discordTime(playBy)}.`,
+        description: `**${p.other.name}** declined ${discordTime(p.proposedAt)}. Agree on another time here and propose it with **/schedule**. ${stands}The match has to start by ${discordTime(playBy)}.`,
       }),
     ],
   }

@@ -14,9 +14,11 @@ import { formatLeagueTime, localTimeZone, toZoned, zonedToUtc } from '@/lib/time
  * Team-scheduled matches (rule 6): the deadline, the proposed time waiting for an answer, and the
  * form for captains. The other team's captain or co-captain accepts; the database enforces it all
  * (match_propose_time / match_respond_time / match_cancel_time). Same flow as /schedule in Discord.
+ * Playoff round 1 (rule 6.8) uses it too: the match keeps its default time unless both teams agree on
+ * another one up to the start-by time, and nobody forfeits over it.
  */
 const props = defineProps<{
-  match: TimedMatch & { stage?: string; home: { id: string; tag: string; name: string }; away: { id: string; tag: string; name: string } }
+  match: TimedMatch & { defaultAt?: string; home: { id: string; tag: string; name: string }; away: { id: string; tag: string; name: string } }
   /** The viewer's team in this match when they captain or co-captain it, else null. */
   captainOf: string | null
 }>()
@@ -34,9 +36,9 @@ const open = computed(
     (props.match.timeTbd || new Date(props.match.scheduledAt).getTime() > Date.now() + 3_600_000),
 )
 const myTurn = computed(() => Boolean(props.captainOf && pending.value && pending.value.teamId !== props.captainOf))
-/** Red only when this captain has to act: answer a proposal, or no time agreed and nothing proposed by us. */
+/** Gold only when this captain has to act: answer a proposal, or no time agreed and nothing proposed by us. */
 const needsAction = computed(
-  () => Boolean(props.captainOf && open.value && props.match.timeTbd && (myTurn.value || !pending.value)),
+  () => Boolean(props.captainOf && open.value && (myTurn.value || (props.match.timeTbd && !pending.value))),
 )
 const stillCounts = computed(() => proposalsStillCount(playBy.value))
 /** What happens when neither team (or both) proposed in time: playoffs need a winner. */
@@ -56,6 +58,10 @@ const proposed = computed(() => {
   return date && time ? zonedToUtc(date, time, tz) : null
 })
 const problem = computed(() => (proposed.value ? matchTimeProblem(proposed.value, props.match) : null))
+const playoff = computed(() => props.match.stage === 'playoff')
+/** Playoffs: still at the night's start time, which nobody had to agree on. */
+const atDefault = computed(() => playoff.value && props.match.scheduledAt === props.match.defaultAt)
+const max = computed(() => (playoff.value ? toLocalInput(new Date(playBy.value)) : undefined))
 const late = computed(() => Boolean(proposed.value && afterDeadline(proposed.value, props.match)))
 const busy = ref(false)
 const showForm = ref(false)
@@ -111,6 +117,12 @@ const STATUS: Record<TimeProposal['status'], { label: string; variant: 'win' | '
         </p>
         <p class="tnum text-muted"><UiCountdown :to="playBy" compact precision="minutes" ended-label="Deadline passed" /> left</p>
       </div>
+      <p v-else-if="playoff && match.status === 'scheduled'">
+        <template v-if="atDefault">Set for <strong><LeagueTime :iso="match.scheduledAt" /></strong> unless both teams agree on another time.</template>
+        <template v-else>Agreed: <strong><LeagueTime :iso="match.scheduledAt" /></strong>.</template>
+        A captain proposes a time and the other team's captain accepts it, until an hour before the start. Round 1 has to start by
+        <LeagueTime :iso="playBy" />. <RouterLink to="/rules#6.8" class="link">Rule 6.8</RouterLink>
+      </p>
       <p v-else-if="match.status === 'scheduled'">
         Agreed: <strong><LeagueTime :iso="match.scheduledAt" /></strong>. Either team can propose a new time until an hour before the start, as long as it's by
         <LeagueTime :iso="playBy" />.
@@ -143,13 +155,14 @@ const STATUS: Record<TimeProposal['status'], { label: string; variant: 'win' | '
               v-model="value"
               type="datetime-local"
               :min="min"
+              :max="max"
               class="h-10 max-w-xs rounded-md border border-line-strong bg-surface-2 px-3 focus-visible:border-accent focus-visible:outline-2 focus-visible:outline-accent"
               aria-describedby="match-time-help"
             />
           </label>
           <p id="match-time-help" class="text-xs text-muted">
             <template v-if="proposed && !problem">That's {{ formatLeagueTime(proposed.toISOString()) }}. </template>
-            At least 1 hour from now and 1 hour from either team's other matches. Play by the deadline.
+            At least 1 hour from now<template v-if="playoff">, and no later than {{ formatLeagueTime(playBy) }}.</template><template v-else> and 1 hour from either team's other matches. Play by the deadline.</template>
             <template v-if="pending"> This replaces the time that's waiting for an answer.</template>
           </p>
           <p v-if="problem" class="text-xs text-loss" role="alert">{{ problem }}</p>

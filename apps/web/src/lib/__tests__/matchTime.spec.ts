@@ -40,6 +40,19 @@ describe('matchTimeProblem', () => {
   })
 })
 
+describe('playoff round 1', () => {
+  // Default Sat Jan 9, 8:30 PM ET; has to start by 10 PM.
+  const qf = { ...m, stage: 'playoff', timeTbd: false, scheduledAt: '2027-01-10T01:30:00Z', playBy: '2027-01-10T03:00:00Z' }
+  it('can move earlier in the week and up to the start-by time, not past it', () => {
+    expect(matchTimeProblem(new Date('2027-01-08T02:00:00Z'), qf, [], NOW)).toBeNull()
+    expect(matchTimeProblem(new Date(qf.playBy), qf, [], NOW)).toBeNull()
+    expect(matchTimeProblem(new Date('2027-01-10T03:01:00Z'), qf, [], NOW)).toMatch(/Round 1 of the playoffs has to start by/)
+  })
+  it("doesn't cover later rounds, which have no start-by time", () => {
+    expect(matchTimeProblem(new Date('2027-01-08T02:00:00Z'), { ...qf, playBy: null }, [], NOW)).toMatch(/Only round 1/)
+  })
+})
+
 describe('helpers', () => {
   it('finds Monday 12 AM ET of the deadline week', () => {
     expect(weekStart(PLAY_BY).toISOString()).toBe('2027-01-04T05:00:00.000Z')

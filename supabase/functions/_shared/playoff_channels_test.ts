@@ -53,6 +53,10 @@ Deno.test('the matchup intro names the format, the mode order and the start', ()
   assertStringIncludes(e.description!, 'Best of 7')
   assertStringIncludes(e.description!, 'Hardpoint → Search & Destroy → Hijack → Hardpoint')
   assertStringIncludes(e.description!, 'Starts <t:')
+  assert(!e.description!.includes('/schedule')) // only round 1 has a start-by time
+  const qf = playoffIntro({ id: 'm3', slot: 'QF1', round: 1, bestOf: 3, scheduledAt: '2026-12-20T01:30:00Z', playBy: '2026-12-20T03:00:00Z', home: team('A'), away: team('B'), modes: [] }, 'https://x.test', now)
+  assertStringIncludes(qf.embeds![0]!.description!, '/schedule')
+  assertStringIncludes(qf.embeds![0]!.description!, 'start by <t:')
   // A later round made after its start time is played now.
   const later = playoffIntro({ id: 'm2', slot: 'SF1', round: 2, bestOf: 5, scheduledAt: '2026-12-20T01:30:00Z', home: team('A'), away: team('B'), modes: [] }, 'https://x.test', Date.parse('2026-12-20T03:00:00Z'))
   assertStringIncludes(later.embeds![0]!.description!, 'You play now')

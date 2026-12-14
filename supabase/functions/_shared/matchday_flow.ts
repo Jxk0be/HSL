@@ -189,7 +189,7 @@ export async function syncMatchdayChannels(
         withMentions(
           playoffMatch
             ? playoffIntro(
-                { id: m.id, slot: m.bracket_slot, round: m.playoff_round, bestOf: m.best_of, scheduledAt: m.scheduled_at, home: m.home, away: m.away, modes },
+                { id: m.id, slot: m.bracket_slot, round: m.playoff_round, bestOf: m.best_of, scheduledAt: m.scheduled_at, playBy: m.play_by, home: m.home, away: m.away, modes },
                 siteUrl,
                 now,
               )

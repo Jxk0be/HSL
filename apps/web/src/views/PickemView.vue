@@ -22,6 +22,7 @@ import { usePlayoffBracket, usePlayoffSeason } from '@/composables/usePlayoffs'
 import { useReady } from '@/composables/useReady'
 import { useToast } from '@/composables/useToast'
 import { pickemPrizes } from '@/config/pickem'
+import { roundOneStart } from '@/lib/bracket'
 import { FINAL_MAPS, bracketScore, cleanPicks, crowdShare, picksLeft, weekToShow, type Picks } from '@/lib/pickem'
 import { useAuthStore } from '@/stores/auth'
 
@@ -42,7 +43,7 @@ useIntervalFn(() => (now.value = Date.now()), 5_000)
 
 // ---- Playoffs --------------------------------------------------------------------------------
 const seeds = computed(() => bracket.value?.seeds ?? [])
-const closesAt = computed(() => bracket.value?.times.start ?? '')
+const closesAt = computed(() => roundOneStart(bracketMatches.value, bracket.value?.times.start))
 /** The clock closes it without a reload; the database decides. */
 const open = computed(() => bracketOpen.value && now.value < Date.parse(closesAt.value))
 const picks = ref<Picks>({})

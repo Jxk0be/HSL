@@ -128,8 +128,9 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
       <section aria-labelledby="po-night" class="flex flex-col gap-3">
         <h3 id="po-night" class="font-heading text-xl">Playoff night</h3>
         <p class="text-sm text-muted">
-          The quarterfinals start at the start time; each later match is played straight after the round before. Times are
-          Eastern.
+          The quarterfinals start at the start time unless their two teams agree on another time, up to the start-by time.
+          Each later match is played straight after the round before. Changing the night keeps times the teams agreed on.
+          Times are Eastern.
         </p>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <UiInput v-model="night.date" type="date" label="Date (ET)" :disabled="!canEdit || played" />

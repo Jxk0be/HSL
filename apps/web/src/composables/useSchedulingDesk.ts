@@ -51,6 +51,7 @@ function toRow(r: RawRow): DeskRow {
     status: r.status,
     timeTbd: r.time_tbd,
     scheduledAt: r.scheduled_at,
+    defaultAt: r.default_at,
     playBy: r.play_by ?? null,
     doubleForfeit: r.double_forfeit,
     forfeitTeamId: r.forfeit_team_id ?? null,

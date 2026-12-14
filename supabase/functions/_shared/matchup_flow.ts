@@ -186,7 +186,7 @@ export async function finishTimeProposal(db: SupabaseClient, proposalId: string,
     return
   }
   if (p.view.status === 'declined') {
-    await sendMessage(channel, withMentions(timeDeclinedNotice(p.view, p.match.playBy), p.proposer.captainDiscordIds))
+    await sendMessage(channel, withMentions(timeDeclinedNotice(p.view, p.match.playBy, p.match.timeTbd ? null : p.match.scheduledAt), p.proposer.captainDiscordIds))
     return
   }
   if (p.view.status !== 'accepted') return
@@ -195,10 +195,12 @@ export async function finishTimeProposal(db: SupabaseClient, proposalId: string,
     .select('id', { count: 'exact', head: true })
     .eq('match_id', p.match.id)
     .eq('status', 'accepted')
+  // A playoff quarterfinal always had a time (the night's start), so its first agreed time is a move too.
+  const moved = p.match.stage === 'playoff' || (count ?? 0) > 1
   const [home, away] = await Promise.all([loadRosterDiscordIds(db, p.match.home.id), loadRosterDiscordIds(db, p.match.away.id)])
   await sendMessage(
     channel,
-    withMentions(timeSetNotice({ home: p.match.home, away: p.match.away, at: p.view.proposedAt, matchId: p.match.id, moved: (count ?? 0) > 1 }, siteUrl), [
+    withMentions(timeSetNotice({ home: p.match.home, away: p.match.away, at: p.view.proposedAt, matchId: p.match.id, moved }, siteUrl), [
       ...home,
       ...away,
     ]),

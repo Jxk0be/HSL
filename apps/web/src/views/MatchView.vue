@@ -299,11 +299,11 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
 
           <MatchTimeCard v-if="match.playBy" :class="{ '-order-1': schedulingFirst }" :match="match" :captain-of="captainOf" @changed="reload()" />
           <RescheduleCard
-            v-else-if="match.stage !== 'preseason'"
+            v-else-if="match.stage === 'regular'"
             :class="{ '-order-1': schedulingFirst }"
             accent="neutral"
             :match="match" :captain-of="captainOf" @changed="reload()" />
-          <UiCard v-else-if="captainOf" eyebrow="Match time" title="Preseason match">
+          <UiCard v-else-if="match.stage === 'preseason' && captainOf" eyebrow="Match time" title="Preseason match">
             <p class="text-sm text-muted">
               To move it, propose a new time on <RouterLink to="/my-team" class="link">My team</RouterLink> or with
               <code>/preseason</code> in your shared preseason channel. The other captain accepts.

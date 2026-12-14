@@ -44,7 +44,7 @@ export const COMMANDS: CommandDefinition[] = [
   },
   {
     name: 'schedule',
-    description: "Propose a time for this week's match (captains); the other team accepts",
+    description: "Propose a time for this week's or a playoff round 1 match (captains); the other team accepts",
     type: 1,
     dm_permission: false,
     options: [

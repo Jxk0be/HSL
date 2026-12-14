@@ -1,6 +1,7 @@
 /**
  * Team-scheduled matches (rule 6): /schedule day:<autocomplete> time:<autocomplete> [match:<autocomplete>]
  * and the Accept/Decline buttons on a proposed time ("mtime:accept|decline:<proposalId>").
+ * Playoff round 1 too (rule 6.8): it keeps its default time until the other team accepts another one.
  * Inside a matchup channel the match is that channel's; elsewhere the captain picks it. Every rule
  * lives in match_propose_time_as / match_respond_time_as, the same functions the site uses.
  */
@@ -58,7 +59,7 @@ export const scheduleAutocomplete: Handler = {
     if (focused?.name === 'day') {
       const m = pickMatch(matches, option(options, 'match'), interaction.channel_id) ?? matches[0]
       if (!m) return { kind: 'autocomplete', choices: [] }
-      return { kind: 'autocomplete', choices: scheduleDays(m.play_by, new Date()).map((d) => ({ name: d.label, value: d.date })) }
+      return { kind: 'autocomplete', choices: scheduleDays(m.play_by, new Date(), LEAGUE_TZ, m.stage === 'playoff').map((d) => ({ name: d.label, value: d.date })) }
     }
 
     const q = typed.toLowerCase()
@@ -84,7 +85,7 @@ export const scheduleCommand: Handler = {
         if (!time) return { embeds: [noticeEmbed('Pick a time from the list, or type one like `9pm` or `21:30` (Eastern).', 'error')] }
         const matches = await schedulable(profile.id)
         if (!matches.length) {
-          return { embeds: [noticeEmbed("You don't have a match that needs a time. Only captains and co-captains can schedule, and only this week's matches.", 'error')] }
+          return { embeds: [noticeEmbed("You don't have a match that needs a time. Only captains and co-captains can schedule, and only this week's matches. In the playoffs that means round 1.", 'error')] }
         }
         const m = pickMatch(matches, picked, interaction.channel_id)
         if (!m) return { embeds: [noticeEmbed('Which match? Run `/schedule` in its matchup channel, or pick it in the `match` option.', 'error')] }

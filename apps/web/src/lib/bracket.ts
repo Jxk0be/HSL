@@ -145,6 +145,15 @@ export function champion(matches: BracketMatchIn[]): BracketTeam | null {
 }
 
 /**
+ * When round 1 really starts: the earliest quarterfinal (its two teams can agree on their own time),
+ * else the night's start. Pick'em closes then (pickem_bracket_open).
+ */
+export function roundOneStart(matches: Pick<BracketMatchIn, 'slot' | 'status' | 'scheduledAt'>[], start?: string): string {
+  const times = matches.filter((m) => m.slot?.startsWith('QF') && m.status !== 'cancelled').map((m) => Date.parse(m.scheduledAt))
+  return times.length ? new Date(Math.min(...times)).toISOString() : (start ?? '')
+}
+
+/**
  * The default playoff night: the Saturday of the first week after the regular season
  * (`firstMonday` is that week's Monday), round 1 at 8:30 PM and starting by 10 PM ET. Season 1:
  * Saturday, Dec 19, 2026.

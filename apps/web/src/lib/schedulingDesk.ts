@@ -47,6 +47,7 @@ export interface DeskRow {
   status: string
   timeTbd: boolean
   scheduledAt: string
+  defaultAt?: string
   playBy: string | null
   doubleForfeit: boolean
   forfeitTeamId: string | null
@@ -77,12 +78,17 @@ export const DESK_STATUS_LABELS: Record<DeskStatus, string> = {
 const SETTLED = ['confirmed', 'forfeit', 'cancelled']
 export const isSettled = (r: Pick<DeskRow, 'status'>) => SETTLED.includes(r.status)
 
+/** Nobody agreed on this time: a fixed-time match, or a playoff quarterfinal still at the night's start (rule 6.8). */
+export const onDefaultTime = (r: Pick<DeskRow, 'playBy' | 'stage' | 'scheduledAt' | 'defaultAt'>) =>
+  !r.playBy || (r.stage === 'playoff' && r.scheduledAt === r.defaultAt)
+
 /** One status per match, for the badge and the filter. */
 export function deskStatus(r: DeskRow): DeskStatus {
   if (isSettled(r)) return 'settled'
   if (r.reschedule?.status === 'pending') return 'reschedule'
   if (r.timeTbd) return r.pending ? 'proposed' : 'needs_time'
-  return r.playBy ? 'agreed' : 'fixed'
+  if (onDefaultTime(r)) return r.pending ? 'proposed' : 'fixed'
+  return 'agreed'
 }
 
 /** True when a team-scheduled match has no agreed time and its deadline has passed. Nothing settles it automatically: staff decide. */

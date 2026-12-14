@@ -207,7 +207,9 @@ begin
   perform set_config('request.jwt.claims', '', true);
 
   -- Round 1 starts (the clock alone closes it), then favorites win out: 6 maps in the final.
-  update public.playoff_brackets set deadlines = jsonb_set(deadlines, '{start}', to_jsonb(now() - interval '1 minute')) where season_id = v_season;
+  perform set_config('hal.internal', 'on', true);
+  update public.matches set scheduled_at = now() - interval '1 minute' where season_id = v_season and bracket_slot = 'QF2';
+  perform set_config('hal.internal', '', true);
   if public.pickem_bracket_open(v_season) then raise exception 'FAIL: open after round 1 started'; end if;
   if (select picks from public.pickem_crowd(v_season) where pick = 'F' and team_id = t[1]) <> 2 then raise exception 'FAIL: crowd after closing'; end if;
   perform set_config('request.jwt.claims', json_build_object('sub', u[10], 'role', 'authenticated')::text, true);

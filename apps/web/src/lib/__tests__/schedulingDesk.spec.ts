@@ -51,6 +51,12 @@ describe('deskStatus', () => {
     expect(deskStatus(row({ timeTbd: false, playBy: null, reschedule: { id: 'r', teamId: 'h', proposedAt: 'x', status: 'pending', createdAt: 'x', respondedAt: null } }))).toBe('reschedule')
     expect(deskStatus(row({ status: 'forfeit' }))).toBe('settled')
   })
+  it("reads a playoff quarterfinal at the night's start as fixed, until the teams agree on another time", () => {
+    const qf = { stage: 'playoff' as const, timeTbd: false, scheduledAt: '2026-12-20T01:30:00Z', defaultAt: '2026-12-20T01:30:00Z', playBy: '2026-12-20T03:00:00Z' }
+    expect(deskStatus(row(qf))).toBe('fixed')
+    expect(deskStatus(row({ ...qf, pending: { id: 'p', teamId: 'h', proposedAt: 'x', createdAt: 'x', by: null } }))).toBe('proposed')
+    expect(deskStatus(row({ ...qf, scheduledAt: '2026-12-18T01:30:00Z' }))).toBe('agreed')
+  })
   it('flags a missed deadline', () => {
     expect(pastDeadline(row(), new Date('2027-01-11T00:00:00Z').getTime())).toBe(true)
     expect(pastDeadline(row(), new Date('2027-01-09T00:00:00Z').getTime())).toBe(false)

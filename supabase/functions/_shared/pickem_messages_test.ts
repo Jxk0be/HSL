@@ -1,5 +1,5 @@
 import { assert, assertEquals, assertStringIncludes } from 'jsr:@std/assert@1'
-import { playoffMessage, playoffPost, weekMessage, weekToPost, type PickemMatch } from './pickem_messages.ts'
+import { playoffMessage, playoffPost, roundOneStart, weekMessage, weekToPost, type PickemMatch } from './pickem_messages.ts'
 
 const start = '2026-12-20T01:30:00Z'
 const m = (slot: string, winner: string | null, status = winner ? 'confirmed' : 'scheduled'): PickemMatch =>
@@ -20,6 +20,12 @@ Deno.test('one playoff post fits each moment', () => {
   assertEquals(playoffPost(start, qfs('a'), night), 'qf')
   assertEquals(playoffPost(start, [...qfs('a'), m('SF1', 'a'), m('SF2', 'a')], night), 'sf')
   assertEquals(playoffPost(start, [...qfs('a'), m('SF1', 'a'), m('SF2', 'a'), m('F', 'a', 'forfeit')], night), 'final')
+})
+
+Deno.test('picks close at the earliest quarterfinal, else the start of the night', () => {
+  assertEquals(roundOneStart([], start), start)
+  const early = { ...m('QF2', null), scheduledAt: '2026-12-18T01:00:00Z' }
+  assertEquals(roundOneStart([m('QF1', null), early, m('SF1', null)], start), '2026-12-18T01:00:00.000Z')
 })
 
 Deno.test('weekly posts wait for Monday 10 AM Eastern and need an open match that week', () => {

@@ -15,6 +15,7 @@ import {
   DESK_STATUS_LABELS,
   deskActions,
   deskStatus,
+  onDefaultTime,
   isSettled,
   outcomeLabel,
   pastDeadline,
@@ -207,10 +208,10 @@ function pick(action: 'setTime' | 'extend' | 'forfeit') {
         </dd>
       </template>
       <template v-else-if="!match.timeTbd">
-        <dt class="text-muted">{{ match.playBy ? 'Agreed time' : 'Fixed time' }}</dt>
+        <dt class="text-muted">{{ !onDefaultTime(match) ? 'Agreed time' : match.playBy ? 'Default time' : 'Fixed time' }}</dt>
         <dd>
           <LeagueTime :iso="match.scheduledAt" />
-          <span v-if="match.playBy" class="text-muted"> · deadline {{ formatLeagueTime(match.playBy) }}</span>
+          <span v-if="match.playBy" class="text-muted"> · {{ match.stage === 'playoff' ? 'start by' : 'deadline' }} {{ formatLeagueTime(match.playBy) }}</span>
         </dd>
       </template>
       <template v-if="pendingLine && !isSettled(match)">

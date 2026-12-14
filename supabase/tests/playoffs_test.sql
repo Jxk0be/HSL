@@ -48,7 +48,7 @@ begin
   v_dl := jsonb_build_object('start', now() + interval '3 days', 'start_by', now() + interval '3 days 90 minutes');
 
   -- 1. A captain can't set up the playoffs; an Admin can. The quarterfinals are 1v8, 4v5, 2v7, 3v6,
-  --    all fixed-time matches at the start time (no team scheduling).
+  --    all set for the start time, with the start-by time as their limit (play_by).
   perform set_config('request.jwt.claims', json_build_object('sub', u[1], 'role', 'authenticated')::text, true);
   set local role authenticated;
   begin
@@ -74,7 +74,7 @@ begin
     raise exception 'FAIL: quarterfinal pairings';
   end if;
   if exists (select 1 from public.matches where season_id = v_season and bracket_slot like 'QF%'
-              and (best_of <> 3 or time_tbd or play_by is not null or scheduled_at <> (v_dl ->> 'start')::timestamptz
+              and (best_of <> 3 or time_tbd or play_by is distinct from (v_dl ->> 'start_by')::timestamptz or scheduled_at <> (v_dl ->> 'start')::timestamptz
                    or playoff_round <> 1 or stage <> 'playoff')) then
     raise exception 'FAIL: quarterfinal time / best-of';
   end if;

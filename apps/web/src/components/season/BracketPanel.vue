@@ -4,6 +4,7 @@ import { useIntervalFn } from '@vueuse/core'
 import PlayoffBracket from '@/components/stats/PlayoffBracket.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
+import { roundOneStart } from '@/lib/bracket'
 import { useReady } from '@/composables/useReady'
 import { usePlayoffBracket } from '@/composables/usePlayoffs'
 
@@ -18,7 +19,7 @@ useIntervalFn(() => (now.value = Date.now()), 30_000)
 /** Pick'em closes when round 1 starts; after that the link is for its leaderboard. */
 const picksOpen = computed(
   () =>
-    now.value < Date.parse(bracket.value?.times.start ?? '') &&
+    now.value < Date.parse(roundOneStart(matches.value, bracket.value?.times.start)) &&
     matches.value.every((m) => ['scheduled', 'checkin_open', 'cancelled'].includes(m.status)),
 )
 </script>

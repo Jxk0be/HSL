@@ -32,6 +32,15 @@ export interface PickemLine {
   points: number
 }
 
+/**
+ * When round 1 really starts: the earliest quarterfinal (its teams can agree on their own time), else
+ * the night's start. Picks close then (pickem_bracket_open; roundOneStart on the site).
+ */
+export function roundOneStart(matches: readonly PickemMatch[], start: string): string {
+  const times = matches.filter((m) => m.slot?.startsWith('QF') && m.status !== 'cancelled').map((m) => Date.parse(m.scheduledAt))
+  return times.length ? new Date(Math.min(...times)).toISOString() : start
+}
+
 /** The one playoff post that fits this moment; null between round 1 starting and its last result. */
 export function playoffPost(startAt: string, matches: readonly PickemMatch[], now: Date): PlayoffPost | null {
   const decided = (slots: string[]) =>

@@ -57,7 +57,7 @@ export function playoffChannelName(slot: string | null, round: number | null, ho
 export const modeOrderText = (modes: (string | null)[]) => modes.map((m) => m ?? 'Any mode').join(' → ')
 
 export function playoffIntro(
-  m: { id: string; slot: string | null; round: number | null; bestOf: number; scheduledAt: string; home: PlayoffTeam; away: PlayoffTeam; modes: (string | null)[] },
+  m: { id: string; slot: string | null; round: number | null; bestOf: number; scheduledAt: string; playBy?: string | null; home: PlayoffTeam; away: PlayoffTeam; modes: (string | null)[] },
   siteUrl: string,
   now: number,
 ): MessagePayload {
@@ -67,6 +67,10 @@ export function playoffIntro(
       ? `Starts ${discordTime(m.scheduledAt)}.`
       : 'You play now: straight after the round before. Staff will call the match.'
   const order = m.modes.some(Boolean) ? `\nMode order: ${modeOrderText(m.modes)}.` : ''
+  // Round 1 only: play_by is the time it has to start by (rule 6.8).
+  const schedule = m.playBy
+    ? `**Want another time?** A captain or co-captain proposes it here with **/schedule** or on the [match page](${siteUrl}/matches/${m.id}), and the other team's captain presses Accept. It has to start by ${discordTime(m.playBy)}. If you don't agree on one, the time above stands. If you play before the playoff night, report the score with **/report**.\n\n`
+    : ''
   return {
     allowed_mentions: { parse: [] },
     embeds: [
@@ -75,6 +79,7 @@ export function playoffIntro(
         url: `${siteUrl}/matches/${m.id}`,
         description:
           `Best of ${m.bestOf}. ${m.home.name} is the higher seed: home, and picks the first map.${order}\n${when}\n\n` +
+          schedule +
           'Use this channel for lobbies, invites and anything both teams need before and during the series. Lose and you are out; the winner moves on and this channel is archived once the result is in.\n\n' +
           `• Staff score each match on the [bracket](${siteUrl}/playoffs) as it ends.\n` +
           '• Problem with the other team? Tell staff here, or captains use `/dispute`.',
@@ -97,7 +102,7 @@ export function generalIntro(
   const pairs: [number, number][] = [[1, 8], [4, 5], [2, 7], [3, 6]]
   const pairLine = ([a, b]: [number, number]) => `${o.seeds[a - 1]?.tag ?? a} v ${o.seeds[b - 1]?.tag ?? b}`
   const night = o.start
-    ? `Round 1 starts ${discordTime(o.start)}${o.startBy ? ` and must start by ${discordTime(o.startBy)}` : ''}.`
+    ? `Round 1 starts ${discordTime(o.start)}${o.startBy ? ` and must start by ${discordTime(o.startBy)}` : ''}. The two teams in a quarterfinal can agree on another time with **/schedule** in their matchup channel or on the match page.`
     : 'The playoff night is on the bracket.'
   return {
     allowed_mentions: { parse: [] },

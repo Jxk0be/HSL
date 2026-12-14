@@ -1,8 +1,11 @@
 /**
  * Team-scheduled match times (rulebook 6). Mirrors match_time_problem() in the database so the
  * form can explain a problem before submitting; the database is the real check.
+ *
+ * Playoffs (rule 6.8): only round 1 has a `playBy` (the night's start-by time). Those matches keep
+ * their default time unless the two teams agree on another one, and the limit is a hard one.
  */
-import { leagueWeekBounds, LEAGUE_TZ } from './time'
+import { formatLeagueTime, leagueWeekBounds, LEAGUE_TZ } from './time'
 
 const HOUR = 3_600_000
 /** Proposals made later than this before the deadline don't count when deciding who forfeits. */
@@ -16,6 +19,7 @@ export interface TimedMatch {
   scheduledAt: string
   timeTbd: boolean
   playBy: string | null
+  stage?: string
   home: { id: string }
   away: { id: string }
 }
@@ -28,12 +32,13 @@ export function weekStart(playBy: string, tz: string = LEAGUE_TZ): Date {
 /** Why `at` can't be proposed for the match (null when it can). `others` are the season's other matches. */
 export function matchTimeProblem(at: Date, m: TimedMatch, others: TimedMatch[] = [], now = Date.now()): string | null {
   if (Number.isNaN(at.getTime())) return 'Choose a date and time.'
-  if (!m.playBy) return 'This match has a fixed time.'
+  if (!m.playBy) return m.stage === 'playoff' ? 'Only round 1 playoff matches can be scheduled by the teams.' : 'This match has a fixed time.'
   if (m.status !== 'scheduled') return "This match has started or finished, so its time can't change."
   if (!m.timeTbd && new Date(m.scheduledAt).getTime() < now + HOUR) return "The match starts within an hour, so its time can't change now."
   if (at.getTime() < now + HOUR) return 'Pick a time at least 1 hour from now.'
   if (at < weekStart(m.playBy)) return "Pick a time in the match's week (from Monday)."
   if (!m.timeTbd && at.getTime() === new Date(m.scheduledAt).getTime()) return "That's already the match time."
+  if (m.stage === 'playoff' && at.getTime() > new Date(m.playBy).getTime()) return `Round 1 of the playoffs has to start by ${formatLeagueTime(m.playBy)}. Pick an earlier time.`
   const teams = [m.home.id, m.away.id]
   const clash = others.find(
     (x) =>
