@@ -88,6 +88,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Playoffs', eyebrow: 'Postseason', description: 'The playoff bracket, filled in as results are confirmed.' },
   },
   {
+    path: '/pickem',
+    name: 'pickem',
+    component: () => import('@/views/PickemView.vue'),
+    meta: { title: "Pick'em", eyebrow: 'Play along', description: 'Call the winners of HSL matches and the playoffs.', tabHash: true },
+  },
+  {
     path: '/watch',
     name: 'watch',
     component: () => import('@/views/WatchView.vue'),

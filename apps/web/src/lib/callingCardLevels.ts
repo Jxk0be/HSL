@@ -6,18 +6,24 @@ interface LeveledCard {
   minLevel: number
   /** Null for the built-in designs, which go after uploaded cards of the same level. */
   createdAt: string | null
+  /** Only for the players Staff gave it to (`owned`); levels don't matter. */
+  exclusive?: boolean
+  owned?: boolean
 }
 
-/** Lowest level first, then newest. */
+const outOfReach = (c: LeveledCard) => Number(Boolean(c.exclusive && !c.owned))
+
+/** Lowest level first, then newest; exclusive cards you don't have go last. */
 export const byLevel = (a: LeveledCard, b: LeveledCard) =>
-  a.minLevel - b.minLevel || (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
+  outOfReach(a) - outOfReach(b) || a.minLevel - b.minLevel || (b.createdAt ?? '').localeCompare(a.createdAt ?? '')
 
 /** A level that couldn't be read (null) locks nothing: the database still refuses, with the reason. */
-export const isLocked = (card: LeveledCard, level: number | null) => level !== null && card.minLevel > level
+export const isLocked = (card: LeveledCard, level: number | null) =>
+  card.exclusive ? !card.owned : level !== null && card.minLevel > level
 
 /** The next level with cards to unlock, and their names; null when the player has them all. */
 export function nextUnlock(cards: readonly LeveledCard[], level: number): { level: number; names: string[] } | null {
-  const ahead = cards.filter((c) => c.minLevel > level).sort(byLevel)
+  const ahead = cards.filter((c) => !c.exclusive && c.minLevel > level).sort(byLevel)
   const next = ahead[0]?.minLevel
   return next === undefined ? null : { level: next, names: ahead.filter((c) => c.minLevel === next).map((c) => c.name) }
 }

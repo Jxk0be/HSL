@@ -2,6 +2,7 @@ import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useActiveSeason } from './useActiveSeason'
 import { useSeasonSchedule, type MatchCardData } from './useMatches'
+import { usePickemTodo } from './usePickem'
 import { useMyInvites } from './useInvites'
 import { useMyEmergencySubRequests } from './useEmergencySubs'
 import { useTeamRequests } from './useMatchActions'
@@ -96,6 +97,7 @@ export function useDashboard() {
         )
       : [],
   )
+  const pickem = usePickemTodo(() => season.value?.id, matches)
   const reschedulesForMe = computed(() =>
     isCaptain.value ? reschedules.value.filter((r) => r.teamId !== teamId.value) : [],
   )
@@ -123,7 +125,8 @@ export function useDashboard() {
       reschedulesForMe.value.length +
       toSchedule.value.length +
       toReport.value.length +
-      disputed.value.length,
+      disputed.value.length +
+      (pickem.needsBracket.value || pickem.matchesLeft.value ? 1 : 0),
   )
 
   return {
@@ -143,6 +146,7 @@ export function useDashboard() {
     toSchedule,
     toReport,
     disputed,
+    pickem,
     todoCount,
     standing,
     seasonLine,

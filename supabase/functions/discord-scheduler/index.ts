@@ -63,6 +63,7 @@ import { membersSyncDue, syncServerMembers } from '../_shared/members_sync.ts'
 import { handleClaimEvent } from '../_shared/claim_flow.ts'
 import { runAuditFeed } from '../_shared/audit_feed.ts'
 import { runIntegrityFeed } from '../_shared/integrity_feed.ts'
+import { runPickemPosts } from '../_shared/pickem_flow.ts'
 import { runUnlockPosts } from '../_shared/unlock_flow.ts'
 import { disputeAlert, mismatchAlert, rankExceptionAlert, teamPendingAlert, unreportedAlert, withAdminPing } from '../_shared/admin_alerts.ts'
 
@@ -591,6 +592,13 @@ Deno.serve(async (req) => {
     if (n) ctx.stats.unlocks = n
   } catch (err) {
     await logError(ctx, 'player_unlocks', {}, err)
+  }
+  try {
+    // Pick'em: open, last call, results (pickem_messages.ts decides what's due).
+    const n = await runPickemPosts(ctx.db, ctx.channels.pickem ?? ctx.channels.announcements, ctx.siteUrl)
+    if (n) ctx.stats.pickem = n
+  } catch (err) {
+    await logError(ctx, 'pickem', {}, err)
   }
   try {
     // #audit-log: manual staff actions since the last pass (audit_feed.ts).

@@ -13,6 +13,7 @@ import {
   Settings2,
   Shield,
   Swords,
+  Target,
   Trophy,
   Tv,
   UserSearch,
@@ -38,6 +39,7 @@ export const navIcons: Record<NavIcon, Component> = {
   audit: ScrollText,
   standings: ListOrdered,
   eights: Dices,
+  pickem: Target,
   admin: Settings2,
 }
 

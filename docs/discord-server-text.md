@@ -80,6 +80,7 @@ bot makes those in step 8.
 |                     | #results 🔒                      | 🤖 confirmed results                                                               | #results              |
 |                     | #player-of-the-week 🔒           | 🤖 Mondays at noon ET                                                              | #player-of-the-week   |
 |                     | #achievements 🔒 (optional)      | 🤖 Epic and Legendary unlocks, every 10th level                                    | #achievements         |
+|                     | #pickem 🔒 (optional)            | 🤖 Pick'em opening, last call and results (else in #announcements)                 | #pickem               |
 | **COMMUNITY**       | #general                         | everyone                                                                           | —                     |
 |                     | #free-agents 🔒                  | 🤖 free agent cards (posted with the pinned guide's **Post as free agent** button) | #free-agents          |
 |                     | #teams-recruiting 🔒             | 🤖 team recruiting cards (captains post from My team on the site)                  | #teams-recruiting     |
@@ -104,7 +105,7 @@ bot makes those in step 8.
 1. Log in on the site → **Admin → Discord** → **Channels** card.
 2. For each field, right-click the matching channel in Discord → **Copy Channel ID** → paste.
    Fourteen fields: #announcements, #results, #free-agents, #disputes, #admin-only, #team-rosters,
-   #standings, #match-schedule, #sub-board, #player-of-the-week, #achievements (optional), and for 8s #lf-8s, 🔊 8s Team A and
+   #standings, #match-schedule, #sub-board, #player-of-the-week, #achievements (optional), #pickem (optional), and for 8s #lf-8s, 🔊 8s Team A and
    🔊 8s Team B (right-click the voice channels the same way). Press **Save channels**.
 
 ### Step 8: Let the bot build its roles

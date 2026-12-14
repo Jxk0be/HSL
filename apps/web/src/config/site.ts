@@ -39,6 +39,7 @@ export type NavIcon =
   | 'audit'
   | 'standings'
   | 'eights'
+  | 'pickem'
   | 'admin'
   | 'dashboard'
 
@@ -62,6 +63,7 @@ export const mainNav: readonly NavItem[] = [
   { label: 'Standings', to: '/standings', icon: 'standings', header: true },
   { label: 'Leaderboard', short: 'Ranks', to: '/leaderboard', icon: 'leaderboard', header: true },
   { label: 'Watch', to: '/watch', icon: 'watch', header: true },
+  { label: "Pick'em", to: '/pickem', icon: 'pickem', header: false },
   { label: 'Season', to: '/season', icon: 'season', header: false },
   { label: 'Free Agents', short: 'FAs', to: '/free-agents', icon: 'free-agents', header: false },
   { label: 'Players', to: '/players', icon: 'players', header: false },

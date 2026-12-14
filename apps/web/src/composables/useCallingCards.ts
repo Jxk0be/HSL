@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { callingCardById, callingCards, type CallingCardDef, type CallingCardRarity } from '@/config/callingCards'
 import { byLevel } from '@/lib/callingCardLevels'
@@ -12,6 +12,7 @@ import {
 import { CARD_SIZES, renderCallingCard, renderCardPoster } from '@/lib/image'
 import { removePublicFiles } from '@/lib/publicFiles'
 import { webpInfo } from '@/lib/webp'
+import { useAuthStore } from '@/stores/auth'
 
 /**
  * Calling cards from both sources: the built-in SVG designs (config/callingCards.ts) and the cards
@@ -28,6 +29,8 @@ export interface UploadedCallingCard {
   createdAt: string
   /** The level a player needs to equip it. */
   minLevel: number
+  /** Only the players Staff gave it to can equip it, whatever their level. */
+  exclusive: boolean
 }
 
 /** Any card a profile can hold. `image` is set for uploaded cards. */
@@ -40,6 +43,9 @@ export interface ResolvedCallingCard {
   active: boolean
   uploaded: boolean
   minLevel: number
+  exclusive: boolean
+  /** An exclusive card the signed-in player was given. */
+  owned: boolean
   /** Null for built-in designs. */
   createdAt: string | null
 }
@@ -53,6 +59,8 @@ const uploaded = ref<UploadedCallingCard[]>([])
 /** Built-in id → what Staff set for it (name, rarity, description, level). */
 const builtinDetails = ref<Record<string, Pick<ResolvedCallingCard, 'name' | 'rarity' | 'description' | 'minLevel'>>>({})
 const loading = ref(true)
+/** Exclusive cards the signed-in player was given. */
+const ownedIds = ref<string[]>([])
 const error = ref<string | null>(null)
 let pending: Promise<void> | null = null
 let loadedOnce = false
@@ -61,7 +69,7 @@ async function fetchCards(): Promise<void> {
   const [{ data, error: e }, builtins] = await Promise.all([
     supabase
       .from('calling_cards')
-      .select('id, name, rarity, description, image_url, image_small_url, active, created_at, min_level')
+      .select('id, name, rarity, description, image_url, image_small_url, active, created_at, min_level, exclusive')
       .order('created_at', { ascending: false }),
     supabase.from('builtin_calling_cards').select('id, name, rarity, description, min_level'),
   ])
@@ -81,10 +89,17 @@ async function fetchCards(): Promise<void> {
       active: r.active,
       createdAt: r.created_at,
       minLevel: r.min_level,
+      exclusive: r.exclusive,
     }))
   }
   loading.value = false
   loadedOnce = true
+}
+
+async function loadOwned(userId: string | undefined): Promise<void> {
+  // Staff can read everyone's rows, so ask for our own.
+  const { data } = userId ? await supabase.from('calling_card_holders').select('card_id').eq('user_id', userId) : { data: [] }
+  if (data) ownedIds.value = data.map((r) => r.card_id)
 }
 
 /** Loads the shared list once (later calls reuse it). */
@@ -100,18 +115,18 @@ function reload(): Promise<void> {
 }
 
 function fromUploaded(c: UploadedCallingCard): ResolvedCallingCard {
-  return { id: c.id, name: c.name, rarity: c.rarity, description: c.description ?? '', image: c.image, active: c.active, uploaded: true, minLevel: c.minLevel, createdAt: c.createdAt }
+  return { id: c.id, name: c.name, rarity: c.rarity, description: c.description ?? '', image: c.image, active: c.active, uploaded: true, minLevel: c.minLevel, exclusive: c.exclusive, owned: ownedIds.value.includes(c.id), createdAt: c.createdAt }
 }
 
 function fromBuiltin(b: CallingCardDef): ResolvedCallingCard {
-  return { ...b, minLevel: 1, ...builtinDetails.value[b.id], image: null, active: true, uploaded: false, createdAt: null }
+  return { ...b, minLevel: 1, ...builtinDetails.value[b.id], image: null, active: true, uploaded: false, exclusive: false, owned: false, createdAt: null }
 }
 
 /** Names of the cards on offer that need a level above `from`, up to `to`. */
 export async function cardsOpenedBetween(from: number, to: number): Promise<string[]> {
   await ensureLoaded()
   return [...uploaded.value.filter((c) => c.active).map(fromUploaded), ...callingCards.map(fromBuiltin)]
-    .filter((c) => c.minLevel > from && c.minLevel <= to)
+    .filter((c) => !c.exclusive && c.minLevel > from && c.minLevel <= to)
     .sort(byLevel)
     .map((c) => c.name)
 }
@@ -131,10 +146,21 @@ export function resolveCallingCard(id: string | null | undefined): ResolvedCalli
 
 export function useCallingCards() {
   void ensureLoaded()
+  const auth = useAuthStore()
+  const ownedLoading = ref(true)
+  watch(
+    () => auth.user?.id,
+    async (id) => {
+      await loadOwned(id)
+      ownedLoading.value = false
+    },
+    { immediate: true },
+  )
   const builtins = computed(() => callingCards.map(fromBuiltin))
   /** What's on offer, by level needed, then newest. */
   const pickable = computed(() => [...uploaded.value.filter((c) => c.active).map(fromUploaded), ...builtins.value].sort(byLevel))
-  return { uploaded, builtins, pickable, loading, error, reload, resolve: resolveCallingCard }
+  const refresh = () => Promise.all([reload(), loadOwned(auth.user?.id)])
+  return { uploaded, builtins, pickable, loading: computed(() => loading.value || ownedLoading.value), error, reload: refresh, resolve: resolveCallingCard }
 }
 
 // ---- Admin -----------------------------------------------------------------------------------
@@ -142,6 +168,8 @@ export function useCallingCards() {
 type Result = { ok: true } | { ok: false; message: string }
 
 export interface CallingCardInput {
+  /** Uploaded cards only. */
+  exclusive?: boolean
   minLevel: number
   name: string
   rarity: CallingCardRarity
@@ -232,6 +260,7 @@ export function useCallingCardAdmin() {
         image_url: up.image.src,
         image_small_url: up.image.small,
         min_level: input.minLevel,
+        exclusive: input.exclusive ?? false,
       })
       if (e) {
         await supabase.storage.from(BUCKET).remove(up.paths)
@@ -247,12 +276,13 @@ export function useCallingCardAdmin() {
   async function update(id: string, patch: Partial<CallingCardInput> & { active?: boolean }): Promise<Result> {
     busy.value = true
     try {
-      const row: { name?: string; rarity?: string; description?: string | null; active?: boolean; min_level?: number } = {}
+      const row: { name?: string; rarity?: string; description?: string | null; active?: boolean; min_level?: number; exclusive?: boolean } = {}
       if (patch.name !== undefined) row.name = patch.name.trim()
       if (patch.rarity !== undefined) row.rarity = patch.rarity
       if (patch.description !== undefined) row.description = patch.description.trim() || null
       if (patch.active !== undefined) row.active = patch.active
       if (patch.minLevel !== undefined) row.min_level = patch.minLevel
+      if (patch.exclusive !== undefined) row.exclusive = patch.exclusive
       const { data, error: e } = await supabase.from('calling_cards').update(row).eq('id', id).select('id')
       if (e) return { ok: false, message: dbMessage(e) }
       if (!data?.length) return { ok: false, message: 'That card is gone. Refresh the page.' }

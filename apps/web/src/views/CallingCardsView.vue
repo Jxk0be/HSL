@@ -82,7 +82,7 @@ async function equip(id: string | null) {
           <template v-if="next">
             <span class="font-semibold">Level {{ next.level }}</span> unlocks {{ nameList(next.names) }}.
           </template>
-          <template v-else>You've unlocked every calling card.</template>
+          <template v-else>You've unlocked every calling card levels can open.</template>
           {{ ' ' }}<RouterLink v-if="auth.user" :to="`/players/${auth.user.id}/achievements`" class="link">How to earn XP</RouterLink>
         </p>
       </section>
@@ -94,6 +94,7 @@ async function equip(id: string | null) {
             <p class="font-heading text-lg">
               {{ equipped.name }}
               <span v-if="!equipped.active" class="ml-1 align-middle text-xs font-normal text-muted normal-case">(retired: you keep it, but it's no longer in the list)</span>
+              <span v-else-if="equipped.exclusive && !equipped.owned" class="ml-1 align-middle text-xs font-normal text-muted normal-case">(exclusive now: you keep it until you switch)</span>
               <span v-else-if="isLocked(equipped, myLevel)" class="ml-1 align-middle text-xs font-normal text-muted normal-case">(needs level {{ equipped.minLevel }} now: you keep it until you switch)</span>
             </p>
             <UiButton size="sm" variant="ghost" :loading="busy === 'none'" :disabled="busy !== null" @click="equip(null)">Remove</UiButton>
@@ -116,7 +117,7 @@ async function equip(id: string | null) {
               />
               <p v-if="equipped?.id !== c.id && isLocked(c, myLevel)" class="pointer-events-none absolute inset-0 grid place-items-center">
                 <span class="flex items-center gap-2 border border-line-strong bg-bg/90 px-3 py-1.5 text-sm font-semibold">
-                  <Lock class="size-4" aria-hidden="true" /><span class="sr-only">Locked: needs </span>Level {{ c.minLevel }}
+                  <Lock class="size-4" aria-hidden="true" /><span class="sr-only">{{ c.exclusive ? 'Locked: ' : 'Locked: needs ' }}</span>{{ c.exclusive ? 'Exclusive' : `Level ${c.minLevel}` }}
                 </span>
               </p>
             </div>

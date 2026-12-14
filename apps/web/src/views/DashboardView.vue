@@ -203,6 +203,14 @@ const adminTiles = computed(() => {
             <li v-for="m in d.disputed.value" :key="m.id" class="py-3">
               <RouterLink :to="`/matches/${m.id}`" class="link-hover">Dispute open: {{ m.home.tag }} vs {{ m.away.tag }}</RouterLink>
             </li>
+            <li v-if="d.pickem.needsBracket.value" class="py-3">
+              <RouterLink to="/pickem#playoffs" class="link-hover">Make your playoff pick'em bracket</RouterLink>
+            </li>
+            <li v-else-if="d.pickem.matchesLeft.value" class="py-3">
+              <RouterLink to="/pickem#weekly" class="link-hover">
+                Pick'em: <span class="tnum">{{ d.pickem.matchesLeft.value }}</span> {{ d.pickem.matchesLeft.value === 1 ? 'match' : 'matches' }} to pick this week
+              </RouterLink>
+            </li>
             <li v-if="!d.todoCount.value && (auth.canPlay || !auth.isPlayer)" class="py-3 text-muted">You're all caught up.</li>
           </ul>
         </UiCard>

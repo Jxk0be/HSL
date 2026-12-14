@@ -3,10 +3,12 @@ import { computed, onBeforeUnmount, reactive, ref, watch } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import CallingCard from '@/components/cards/CallingCard.vue'
 import RarityTag from '@/components/cards/RarityTag.vue'
+import CardHolders from '@/components/admin/CardHolders.vue'
 import CardLevelField from '@/components/admin/CardLevelField.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import UiCheckbox from '@/components/ui/UiCheckbox.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
@@ -14,6 +16,7 @@ import UiModal from '@/components/ui/UiModal.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import { rarityLabel, type CallingCardRarity } from '@/config/callingCards'
 import { useCallingCardAdmin, useCallingCards, type ResolvedCallingCard, type UploadedCallingCard } from '@/composables/useCallingCards'
+import { useCardHolders, type CardAccount } from '@/composables/useCardHolders'
 import { useReady } from '@/composables/useReady'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
@@ -31,7 +34,8 @@ const auth = useAuthStore()
 const toast = useToast()
 const { uploaded, builtins, loading, error, reload } = useCallingCards()
 const admin = useCallingCardAdmin()
-const ready = useReady(() => loading.value)
+const holders = useCardHolders()
+const ready = useReady(() => loading.value || holders.loading.value)
 void reload()
 
 const RARITIES: CallingCardRarity[] = ['legendary', 'epic', 'rare', 'common']
@@ -98,7 +102,7 @@ function usePicked() {
 
 // ---- New card ---------------------------------------------------------------------------------
 const fresh = usePicked()
-const form = reactive({ name: '', rarity: 'rare' as CallingCardRarity, description: '', level: '1' })
+const form = reactive({ name: '', rarity: 'rare' as CallingCardRarity, description: '', level: '1', exclusive: false })
 const nameError = ref('')
 const canCreate = computed(() => !!fresh.picked.value && form.name.trim().length >= 2 && parseLevel(form.level) !== null && !admin.busy.value)
 
@@ -108,20 +112,21 @@ async function create() {
   if (name.length < 2 || name.length > 40) return void (nameError.value = 'Use 2 to 40 characters.')
   const minLevel = parseLevel(form.level)
   if (!fresh.picked.value || minLevel === null) return
-  const r = await admin.create({ name, rarity: form.rarity, description: form.description, minLevel }, fresh.picked.value.file, fresh.focus.value / 100)
+  const r = await admin.create({ name, rarity: form.rarity, description: form.description, minLevel, exclusive: form.exclusive }, fresh.picked.value.file, fresh.focus.value / 100)
   if (!r.ok) return void toast.error(r.message)
-  toast.success(`${name} is live. Players can equip it on Calling cards.`)
+  toast.success(form.exclusive ? `${name} is uploaded. Pick who can use it under the card.` : `${name} is live. Players can equip it on Calling cards.`)
   fresh.clear()
   form.name = ''
   form.description = ''
   form.level = '1'
+  form.exclusive = false
 }
 
 // ---- Edit -------------------------------------------------------------------------------------
 /** An uploaded card, or a built-in design (no image to replace). */
 const editing = ref<UploadedCallingCard | ResolvedCallingCard | null>(null)
 const editOpen = ref(false)
-const edit = reactive({ name: '', rarity: 'rare' as CallingCardRarity, description: '', level: '1' })
+const edit = reactive({ name: '', rarity: 'rare' as CallingCardRarity, description: '', level: '1', exclusive: false })
 const replacement = usePicked()
 function openEdit(c: UploadedCallingCard | ResolvedCallingCard) {
   editing.value = c
@@ -129,6 +134,7 @@ function openEdit(c: UploadedCallingCard | ResolvedCallingCard) {
   edit.rarity = c.rarity
   edit.description = c.description ?? ''
   edit.level = String(c.minLevel)
+  edit.exclusive = c.exclusive
   replacement.clear()
   editOpen.value = true
 }
@@ -143,7 +149,7 @@ async function saveEdit() {
   const minLevel = parseLevel(edit.level)
   if (minLevel === null) return
   const input = { name, rarity: edit.rarity, description: edit.description, minLevel }
-  const r = await (c.image ? admin.update(c.id, input) : admin.updateBuiltin(c.id, input))
+  const r = await (c.image ? admin.update(c.id, { ...input, exclusive: edit.exclusive }) : admin.updateBuiltin(c.id, input))
   if (!r.ok) return void toast.error(r.message)
   if (replacement.picked.value) {
     const fresh = uploaded.value.find((u) => u.id === c.id)
@@ -153,6 +159,15 @@ async function saveEdit() {
   }
   toast.success(`${name} saved.`)
   editOpen.value = false
+}
+
+async function giveCard(c: UploadedCallingCard, player: CardAccount) {
+  if (await holders.give(c.id, player.id)) toast.success(`${player.name} can now equip ${c.name}.`)
+  else toast.error(`Could not give ${c.name} to ${player.name}. Refresh the page and try again.`)
+}
+async function takeBackCard(c: UploadedCallingCard, player: CardAccount) {
+  if (await holders.takeBack(c.id, player.id)) toast.success(`${c.name} taken back from ${player.name}.`)
+  else toast.error(`Could not take ${c.name} back. Refresh the page and try again.`)
 }
 
 async function toggleActive(c: UploadedCallingCard) {
@@ -251,7 +266,8 @@ const textareaClass =
           <div class="flex flex-col gap-4">
             <UiInput v-model="form.name" label="Name" required :error="nameError" placeholder="e.g. Ashen Crown" />
             <UiSelect v-model="form.rarity" label="Rarity" :options="rarityOptions" />
-            <CardLevelField v-model="form.level" />
+            <UiCheckbox v-model="form.exclusive" label="Exclusive" description="Only players you give it to can equip it, whatever their level." />
+            <CardLevelField v-if="!form.exclusive" v-model="form.level" />
             <div class="flex flex-col gap-1.5">
               <label for="cc-desc" class="eyebrow text-muted">Description</label>
               <textarea id="cc-desc" v-model="form.description" rows="3" :maxlength="DESC_MAX" :class="textareaClass" placeholder="One line about the card" />
@@ -266,7 +282,7 @@ const textareaClass =
       <!-- Uploaded cards -->
       <section aria-labelledby="list-title" class="flex flex-col gap-4">
         <h2 id="list-title" class="eyebrow-line text-muted">Uploaded cards</h2>
-        <p v-if="error" role="alert" class="text-sm text-loss">{{ error }}</p>
+        <p v-if="error || holders.error.value" role="alert" class="text-sm text-loss">{{ error ?? holders.error.value }}</p>
         <UiLoadGate :ready="ready">
           <UiEmptyState v-if="!uploaded.length" title="No uploaded cards yet" description="Upload one above. Players still have the built-in designs." />
           <ul v-else class="grid grid-cols-1 gap-6 lg:grid-cols-2" role="list">
@@ -277,7 +293,7 @@ const textareaClass =
                   <h3 class="flex flex-wrap items-center gap-2 font-heading text-lg">
                     {{ c.name }}
                     <RarityTag :rarity="c.rarity" />
-                    <UiBadge variant="outline">Level {{ c.minLevel }}</UiBadge>
+                    <UiBadge variant="outline">{{ c.exclusive ? 'Exclusive' : `Level ${c.minLevel}` }}</UiBadge>
                     <UiBadge v-if="!c.active" variant="neutral">Retired</UiBadge>
                   </h3>
                   <p v-if="c.description" class="text-sm text-muted">{{ c.description }}</p>
@@ -290,10 +306,19 @@ const textareaClass =
                   <UiButton size="sm" variant="danger" :disabled="admin.busy.value" @click="askDelete(c)">Delete<span class="sr-only"> {{ c.name }}</span></UiButton>
                 </div>
               </div>
+              <CardHolders
+                v-if="c.exclusive"
+                :card-name="c.name"
+                :accounts="holders.accounts.value"
+                :holders="holders.holdersOf(c.id)"
+                :busy="holders.busy.value"
+                @give="(player) => giveCard(c, player)"
+                @take-back="(player) => takeBackCard(c, player)"
+              />
             </li>
           </ul>
         </UiLoadGate>
-        <p class="text-xs text-muted">Retired cards drop out of the player list; players who have one equipped keep it. Deleting a card removes it from everyone.</p>
+        <p class="text-xs text-muted">Retired cards drop out of the player list; players who have one equipped keep it. Deleting a card removes it from everyone. Taking an exclusive card back also takes it off the player's profile.</p>
       </section>
 
       <section v-if="ready" aria-labelledby="builtin-title" class="flex flex-col gap-4">
@@ -333,7 +358,8 @@ const textareaClass =
           <UiInput v-model="edit.name" label="Name" required />
           <UiSelect v-model="edit.rarity" label="Rarity" :options="rarityOptions" />
         </div>
-        <CardLevelField v-model="edit.level" :card-id="editing.id" :current="editing.minLevel" />
+        <UiCheckbox v-if="editing.image" v-model="edit.exclusive" label="Exclusive" description="Only players you give it to can equip it, whatever their level." />
+        <CardLevelField v-if="!edit.exclusive" v-model="edit.level" :card-id="editing.id" :current="editing.minLevel" />
         <div class="flex flex-col gap-1.5">
           <label for="cc-edit-desc" class="eyebrow text-muted">Description</label>
           <textarea id="cc-edit-desc" v-model="edit.description" rows="2" :maxlength="DESC_MAX" :class="textareaClass" />

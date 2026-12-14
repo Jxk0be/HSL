@@ -95,6 +95,7 @@ export const BOT_CHANNEL_KEYS = [
   'subs',
   'potw',
   'achievements',
+  'pickem',
   'eights',
   'eights_team_a',
   'eights_team_b',

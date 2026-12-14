@@ -25,6 +25,15 @@ describe('calling card levels', () => {
     expect(nextUnlock(cards, 5)).toEqual({ level: 10, names: ['high'] })
     expect(nextUnlock(cards, 10)).toBeNull()
   })
+  it('ties an exclusive card to who was given it, never to a level', () => {
+    const prize = { ...card('prize', 1), exclusive: true, owned: false }
+    const won = { ...prize, name: 'won', owned: true }
+    expect(isLocked(prize, 50)).toBe(true)
+    expect(isLocked(prize, null)).toBe(true)
+    expect(isLocked(won, 1)).toBe(false)
+    expect(nextUnlock([{ ...prize, minLevel: 9 }], 1)).toBeNull()
+    expect([prize, card('high', 10), won].sort(byLevel).map((c) => c.name)).toEqual(['won', 'high', 'prize'])
+  })
   it('lists names', () => {
     expect(nameList(['A'])).toBe('A')
     expect(nameList(['A', 'B'])).toBe('A and B')

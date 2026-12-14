@@ -189,7 +189,7 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
       <section v-else-if="bracket && replacing" aria-labelledby="po-seed-edit" class="flex flex-col gap-3">
         <h3 id="po-seed-edit" class="font-heading text-xl">Change seeds</h3>
         <p class="text-sm text-muted">
-          Only for a tie the rules leave to an admin decision. Move teams with the arrows; saving makes the quarterfinals again.
+          Only for a tie the rules leave to an admin decision. Move teams with the arrows; saving makes the quarterfinals again and clears everyone's pick'em brackets.
         </p>
         <ol class="chamfer relative flex flex-col divide-y divide-line border border-line bg-surface">
           <li
