@@ -141,6 +141,18 @@ begin
   reset role;
   v_checks := v_checks + 9;
 
+  -- Admins read every bracket, even while picks are open. Staff don't.
+  insert into public.staff_roles (user_id, role) values (u[8], 'owner');
+  foreach v_x in array array[u[8], u[9]] loop
+    perform set_config('request.jwt.claims', json_build_object('sub', v_x, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    if (select count(*) from public.pickem_brackets where season_id = v_season) <> (case v_x when u[8] then 3 else 0 end) then
+      raise exception 'FAIL: who reads every bracket';
+    end if;
+    reset role;
+  end loop;
+  v_checks := v_checks + 2;
+
   -- Discord names only for signed-in viewers.
   perform set_config('request.jwt.claims', json_build_object('role', 'anon')::text, true);
   set local role anon;
@@ -164,6 +176,35 @@ begin
   reset role;
   perform set_config('request.jwt.claims', '', true);
   v_checks := v_checks + 1;
+
+  -- The first score closes picks even before the start time: one captain's report, or Staff entering the result.
+  foreach v_msg in array array['report', 'staff'] loop
+    begin
+      select * into r from public.matches where season_id = v_season and bracket_slot = 'QF1';
+      if not public.pickem_bracket_open(v_season) then raise exception 'FAIL: closed before any score (%)', v_msg; end if;
+      perform set_config('hal.internal', 'on', true);
+      if v_msg = 'report' then
+        insert into public.report_submissions (match_id, team_id, submitted_by, home_series, away_series) values (r.id, r.home_team_id, u[1], 2, 0);
+      else
+        update public.matches set status = 'confirmed', winner_team_id = home_team_id, home_series = 2, away_series = 0 where id = r.id;
+      end if;
+      perform set_config('hal.internal', '', true);
+      if public.pickem_bracket_open(v_season) then raise exception 'FAIL: still open after the first score (%)', v_msg; end if;
+      perform set_config('request.jwt.claims', json_build_object('sub', u[10], 'role', 'authenticated')::text, true);
+      set local role authenticated;
+      begin
+        perform public.pickem_save_bracket(v_season, v_upset, 7);
+        raise exception 'FAIL: saved after the first score (%)', v_msg;
+      exception when raise_exception then
+        if sqlerrm like 'FAIL%' then raise; end if;
+      end;
+      raise exception using errcode = 'UNDO1';
+    exception when sqlstate 'UNDO1' then null;
+    end;
+    v_checks := v_checks + 1;
+  end loop;
+  perform set_config('hal.internal', '', true);
+  perform set_config('request.jwt.claims', '', true);
 
   -- Round 1 starts (the clock alone closes it), then favorites win out: 6 maps in the final.
   update public.playoff_brackets set deadlines = jsonb_set(deadlines, '{start}', to_jsonb(now() - interval '1 minute')) where season_id = v_season;

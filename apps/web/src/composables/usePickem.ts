@@ -105,6 +105,16 @@ export function usePickem(seasonId: MaybeRefOrGetter<string | null | undefined>,
   return { bracketOpen, myBracket, myPicks, playoffBoard, seasonBoard, weekBoard, crowd, loading, failed, saving, saveBracket, pickMatch, reload: load }
 }
 
+export interface PlayerBracket extends MyBracket {
+  userId: string
+}
+
+/** Every bracket of the season, oldest first. RLS returns only your own unless you're an Admin. Null when it failed. */
+export async function loadAllBrackets(seasonId: string): Promise<PlayerBracket[] | null> {
+  const { data } = await supabase.from('pickem_brackets').select('user_id, picks, final_maps, saved_at').eq('season_id', seasonId).order('saved_at')
+  return data?.map((b) => ({ userId: b.user_id, picks: b.picks as Picks, finalMaps: b.final_maps, savedAt: b.saved_at })) ?? null
+}
+
 /** What the signed-in player can still pick, for the dashboard: an unmade playoff bracket, or matches this week. */
 export function usePickemTodo(seasonId: MaybeRefOrGetter<string | null | undefined>, matches: MaybeRefOrGetter<MatchCardData[]>) {
   const auth = useAuthStore()

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { slotDef, type BracketMatchIn, type BracketTeam } from '../bracket'
-import { MAX_POINTS, bracketScore, cleanPicks, crowdShare, isMatchOpen, matchVerdict, picksLeft, sides, verdict, weekToShow, withPick, type Picks } from '../pickem'
+import { MAX_POINTS, bracketScore, cleanPicks, crowdOf, crowdShare, isMatchOpen, matchVerdict, picksLeft, sides, verdict, weekToShow, withPick, type Picks } from '../pickem'
 
 const seeds: BracketTeam[] = Array.from({ length: 8 }, (_, i) => ({ id: `t${i + 1}`, tag: `T${i + 1}`, name: `Team ${i + 1}`, logoUrl: null }))
 const favorites: Picks = { QF1: 't1', QF2: 't4', QF3: 't2', QF4: 't3', SF1: 't1', SF2: 't2', F: 't1' }
@@ -56,6 +56,12 @@ describe('weekly picks', () => {
     expect(matchVerdict(m(1, '', { status: 'confirmed', winnerTeamId: 'a' }), 'b')).toBe('wrong')
     expect(matchVerdict(m(1, '', { status: 'forfeit', winnerTeamId: null }), 'b')).toBe('pending')
     expect(matchVerdict(m(1, ''), undefined)).toBeNull()
+  })
+  it('counts brackets into a crowd', () => {
+    const crowd = crowdOf([favorites, favorites, { ...favorites, F: 't2' }])
+    expect(crowdShare(crowd, 'F', 't1')).toBe(67)
+    expect(crowdShare(crowd, 'QF1', 't1')).toBe(100)
+    expect(crowdOf([])).toEqual([])
   })
   it('shares out the crowd', () => {
     const crowd = [{ pick: 'F', team_id: 'a', picks: 2 }, { pick: 'F', team_id: 'b', picks: 1 }]

@@ -78,7 +78,7 @@ function choose(slot: string, team: BracketTeam | null) {
               <TeamLogo :tag="t.team.tag" :logo-url="t.team.logoUrl" size="sm" decorative />
             </template>
             <span class="min-w-0 flex-1 truncate">{{ t.label }}</span>
-            <span v-if="!open && t.picked" class="sr-only">(your pick)</span>
+            <span v-if="!open && t.picked" class="sr-only">(picked)</span>
             <Check v-if="open && t.picked" class="size-4 shrink-0" aria-hidden="true" />
             <span v-if="t.share !== null" class="tnum text-xs" :title="`${t.share}% of brackets picked them here`">{{ t.share }}%</span>
           </component>

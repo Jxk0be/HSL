@@ -94,6 +94,14 @@ export function weekToShow(matches: readonly WeeklyMatch[], now = Date.now()): n
   return weeks.length ? Math.max(...weeks.map((m) => m.week)) : null
 }
 
+/** Counts brackets into the same rows as pickem_crowd (Admins, while that is still hidden). */
+export function crowdOf(brackets: readonly Picks[]): { pick: string; team_id: string; picks: number }[] {
+  return SLOTS.flatMap(({ slot }) => {
+    const teams = brackets.map((b) => b[slot]).filter((id): id is string => !!id)
+    return [...new Set(teams)].map((id) => ({ pick: slot, team_id: id, picks: teams.filter((t) => t === id).length }))
+  })
+}
+
 /** Share of everyone's picks for a match, 0 to 100; null while it's hidden or nobody picked. */
 export function crowdShare(crowd: readonly { pick: string; team_id: string; picks: number }[], pick: string, teamId: string): number | null {
   const rows = crowd.filter((c) => c.pick === pick)

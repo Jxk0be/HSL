@@ -7,6 +7,7 @@ import CallingCard from '@/components/cards/CallingCard.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import PickemBoard from '@/components/pickem/PickemBoard.vue'
 import PickemBracket from '@/components/pickem/PickemBracket.vue'
+import PickemEveryone from '@/components/pickem/PickemEveryone.vue'
 import PickemWeek from '@/components/pickem/PickemWeek.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -221,6 +222,8 @@ watch(tabs, (list) => {
                   {{ !auth.isSignedIn ? 'Sign in to play' : myBracket ? 'Save changes' : 'Lock in my bracket' }}
                 </UiButton>
               </div>
+
+              <PickemEveryone v-if="auth.isOwner && seasonId" class="mt-6" :season-id="seasonId" :people="playoffBoard" :seeds="seeds" :matches="bracketMatches" />
             </section>
 
             <aside class="flex min-w-0 flex-col gap-8">
