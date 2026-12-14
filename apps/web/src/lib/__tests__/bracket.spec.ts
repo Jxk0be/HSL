@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SLOTS, buildBracket, champion, defaultPlayoffNight, slotName, type BracketMatchIn, type BracketTeam } from '../bracket'
+import { SLOTS, buildBracket, champion, defaultPlayoffNight, playoffCountdown, slotName, type BracketMatchIn, type BracketTeam } from '../bracket'
 
 const seeds: BracketTeam[] = Array.from({ length: 8 }, (_, i) => ({ id: `t${i + 1}`, tag: `T${i + 1}`, name: `Team ${i + 1}`, logoUrl: null }))
 const t = (n: number) => seeds[n - 1]!
@@ -69,5 +69,20 @@ describe('defaultPlayoffNight', () => {
   it('is the Saturday after the regular season, 8:30 PM, starting by 10 PM', () => {
     const add = (d: string, n: number) => new Date(Date.parse(`${d}T12:00:00Z`) + n * 864e5).toISOString().slice(0, 10)
     expect(defaultPlayoffNight('2026-12-14', add)).toEqual({ date: '2026-12-19', start: '20:30', startBy: '22:00' })
+  })
+})
+
+describe('playoffCountdown', () => {
+  const start = '2026-12-20T01:30:00Z' // Sat, Dec 19, 8:30 PM ET
+  const at = (now: string, decided = false) => playoffCountdown(start, decided, new Date(now))
+  it('counts league calendar days, then says tonight', () => {
+    expect(at('2026-12-13T15:00:00Z')).toBe('6 days')
+    expect(at('2026-12-19T04:59:00Z')).toBe('1 day') // Friday 11:59 PM ET
+    expect(at('2026-12-19T05:00:00Z')).toBe('Tonight')
+  })
+  it('is live from the start until the final is settled', () => {
+    expect(at('2026-12-20T01:30:00Z')).toBe('Live now')
+    expect(at('2026-12-20T05:00:00Z', true)).toBeNull()
+    expect(playoffCountdown(null, false, new Date())).toBeNull()
   })
 })

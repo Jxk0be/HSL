@@ -4,6 +4,7 @@
  * (playoff_advance), so a slot with no match yet shows where its teams come from
  * ("Winner of QF 1", a seed's team).
  */
+import { toZoned } from './time'
 
 export type BracketRound = 1 | 2 | 3
 
@@ -150,4 +151,17 @@ export function champion(matches: BracketMatchIn[]): BracketTeam | null {
  */
 export function defaultPlayoffNight(firstMonday: string, addDays: (date: string, n: number) => string) {
   return { date: firstMonday ? addDays(firstMonday, 5) : '', start: '20:30', startBy: '22:00' }
+}
+
+/**
+ * The short status on the nav's Playoffs button: "6 days" (league calendar days), "Tonight", then
+ * "Live now" from the start until the final is settled. Null without a start time or once decided.
+ */
+export function playoffCountdown(start: string | null | undefined, decided: boolean, now: Date): string | null {
+  if (!start || decided) return null
+  if (now.getTime() >= Date.parse(start)) return 'Live now'
+  const day = (iso: string) => Date.parse(`${toZoned(iso).date}T00:00:00Z`)
+  const days = Math.round((day(start) - day(now.toISOString())) / 86_400_000)
+  if (days <= 0) return 'Tonight'
+  return days === 1 ? '1 day' : `${days} days`
 }

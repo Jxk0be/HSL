@@ -1,4 +1,6 @@
-import { ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { computed, effectScope, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
+import { useIntervalFn } from '@vueuse/core'
+import { playoffCountdown } from '@/lib/bracket'
 import { supabase } from '@/lib/supabase'
 import { useRealtime } from './useRealtime'
 import type { BracketMatchIn, BracketTeam, PlayoffTimes } from '@/lib/bracket'
@@ -153,4 +155,46 @@ export function usePlayoffSetup() {
     return error ? { ok: false as const, message: error.message } : { ok: true as const }
   }
   return { busy, generate, setNight }
+}
+
+// One shared read and one realtime channel for the whole app (the nav's Playoffs button).
+const navPlayoffs = ref<{ start: string | null; decided: boolean } | null>(null)
+let navStarted = false
+
+async function loadNav() {
+  const { data, error } = await supabase
+    .from('playoff_brackets')
+    .select('season_id, deadlines, season:seasons!playoff_brackets_season_id_fkey!inner(status)')
+    .in('season.status', ['regular', 'playoffs'])
+    .limit(1)
+    .maybeSingle()
+  if (error) return // keep what's shown
+  if (!data) {
+    navPlayoffs.value = null
+    return
+  }
+  const { data: final } = await supabase
+    .from('matches')
+    .select('id')
+    .eq('season_id', data.season_id)
+    .eq('bracket_slot', 'F')
+    .in('status', ['confirmed', 'forfeit'])
+    .limit(1)
+  navPlayoffs.value = { start: ((data.deadlines ?? {}) as PlayoffTimes).start ?? null, decided: Boolean(final?.length) }
+}
+
+/** Whether the running season has a bracket (the nav shows Playoffs only then) and its short status. */
+export function usePlayoffNav() {
+  if (!navStarted) {
+    navStarted = true
+    // Detached scope: the subscription lives as long as the app, not the first component.
+    effectScope(true).run(() => useRealtime('playoff-nav', [{ table: 'matches' }], () => void loadNav(), 1500))
+    void loadNav()
+  }
+  const now = ref(new Date())
+  useIntervalFn(() => (now.value = new Date()), 30_000)
+  return {
+    show: computed(() => navPlayoffs.value !== null),
+    status: computed(() => playoffCountdown(navPlayoffs.value?.start, navPlayoffs.value?.decided ?? false, now.value)),
+  }
 }

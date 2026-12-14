@@ -5,6 +5,7 @@ import { onClickOutside, onKeyStroke } from '@vueuse/core'
 import { ChevronDown } from 'lucide-vue-next'
 import BrandLogo from '@/components/brand/BrandLogo.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import PlayoffsButton from './PlayoffsButton.vue'
 import SiteSearch from './SiteSearch.vue'
 import UserMenu from './UserMenu.vue'
 import { mainNav, site } from '@/config/site'
@@ -132,6 +133,8 @@ async function login() {
       <div class="flex-1 lg:hidden" />
 
       <div class="flex shrink-0 items-center gap-2">
+        <!-- Signed-out phones have no room beside "Join the league": it's in the More sheet there. -->
+        <span :class="auth.isSignedIn ? 'contents' : 'hidden sm:contents'"><PlayoffsButton /></span>
         <SiteSearch />
         <template v-if="!auth.isSignedIn">
           <span class="hidden sm:block">
@@ -151,7 +154,7 @@ async function login() {
   display: inline-flex;
   align-items: center;
   height: var(--spacing-topbar);
-  padding: 0 0.8rem;
+  padding: 0 0.5rem;
   font-family: var(--font-display);
   font-weight: 700;
   font-size: 1rem;
@@ -173,9 +176,9 @@ async function login() {
 .nav-link.is-active::after {
   content: '';
   position: absolute;
-  right: 0.8rem;
+  right: 0.5rem;
   bottom: -1px;
-  left: 0.8rem;
+  left: 0.5rem;
   height: 2px;
   background: var(--color-text);
 }

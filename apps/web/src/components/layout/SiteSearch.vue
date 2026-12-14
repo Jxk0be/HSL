@@ -87,7 +87,7 @@ useEventListener(window, 'keydown', (e: KeyboardEvent) => {
 <template>
   <button
     type="button"
-    class="chamfer chamfer-sm ring-focus relative flex size-10 shrink-0 items-center justify-center gap-2 border border-line bg-surface text-sm text-muted transition-colors hover:border-line-strong hover:text-text xl:w-52 xl:justify-start xl:px-3"
+    class="chamfer chamfer-sm ring-focus relative flex size-10 shrink-0 items-center justify-center gap-2 border border-line bg-surface text-sm text-muted transition-colors hover:border-line-strong hover:text-text xl:w-36 xl:justify-start xl:px-3"
     aria-label="Search teams and players"
     aria-haspopup="dialog"
     :aria-expanded="open"
@@ -95,7 +95,7 @@ useEventListener(window, 'keydown', (e: KeyboardEvent) => {
     @click="show"
   >
     <Search class="size-4 shrink-0" aria-hidden="true" />
-    <span class="hidden truncate xl:inline" aria-hidden="true">Search teams, players</span>
+    <span class="hidden truncate xl:inline" aria-hidden="true">Search</span>
     <kbd class="ml-auto hidden border border-line px-1.5 font-mono text-xs text-faint xl:inline" aria-hidden="true">/</kbd>
   </button>
 

@@ -6,6 +6,7 @@ import BrandLogo from '@/components/brand/BrandLogo.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import { mainNav, site, tabBarNav } from '@/config/site'
 import { useAuthStore } from '@/stores/auth'
+import PlayoffsButton from './PlayoffsButton.vue'
 import { isNavActive, navIcons } from './navIcons'
 
 /** The phone "More" sheet: a full-height native <dialog> with every page not in the tab bar. */
@@ -60,6 +61,7 @@ watch(() => route.fullPath, () => (open.value = false))
         </button>
       </div>
       <nav aria-label="More pages" class="flex-1 overflow-y-auto px-4 py-5">
+        <PlayoffsButton block class="mb-5" />
         <p class="eyebrow mb-3 text-faint">League</p>
         <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3">
           <li v-for="item in items" :key="item.to">

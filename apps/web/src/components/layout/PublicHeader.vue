@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import BrandLogo from '@/components/brand/BrandLogo.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import PlayoffsButton from './PlayoffsButton.vue'
 import SiteSearch from './SiteSearch.vue'
 import UserMenu from './UserMenu.vue'
 import { site } from '@/config/site'
@@ -23,6 +24,7 @@ import { site } from '@/config/site'
         </ul>
       </nav>
       <div class="ml-auto flex items-center gap-2">
+        <PlayoffsButton />
         <SiteSearch />
         <span class="hidden sm:block">
           <UiButton :href="site.discordInviteUrl" variant="secondary" size="sm">Join Discord</UiButton>
