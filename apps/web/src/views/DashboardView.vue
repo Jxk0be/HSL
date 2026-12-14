@@ -218,7 +218,10 @@ const adminTiles = computed(() => {
                 <template v-if="d.standing.value"> · #{{ d.standing.value.rank }} in standings</template>
               </p>
             </div>
-            <UiButton to="/my-team" variant="secondary" size="sm">My team</UiButton>
+            <div class="flex flex-wrap gap-2">
+              <UiButton to="/my-team#vod-review" variant="secondary" size="sm">VOD review</UiButton>
+              <UiButton to="/my-team" variant="secondary" size="sm">My team</UiButton>
+            </div>
           </div>
           <ul class="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
             <CardBackdrop v-for="p in roster" :key="p.userId" as="li" :card="p.callingCard" still class="flex items-center gap-3 px-3 py-2" :class="p.callingCard ? '' : 'bg-surface-2'">

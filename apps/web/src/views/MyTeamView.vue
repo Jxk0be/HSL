@@ -6,6 +6,7 @@ import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiModal from '@/components/ui/UiModal.vue'
+import UiTabs from '@/components/ui/UiTabs.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
@@ -15,6 +16,7 @@ import InvitePanel from '@/components/team/InvitePanel.vue'
 import TeamRequestsPanel from '@/components/team/TeamRequestsPanel.vue'
 import TeamIdentityForm from '@/components/team/TeamIdentityForm.vue'
 import TeamBannerField from '@/components/team/TeamBannerField.vue'
+import VodReviewPanel from '@/components/team/VodReviewPanel.vue'
 import PreseasonCard from '@/components/team/PreseasonCard.vue'
 import RecruitPostCard from '@/components/team/RecruitPostCard.vue'
 import TeamDiscordAlert from '@/components/team/TeamDiscordAlert.vue'
@@ -50,6 +52,12 @@ const { team, loading: teamLoading, reload } = useTeam(() => auth.team?.id)
 // Latched: reloading the team after an edit keeps the page instead of flashing the loader.
 const { status: discordStatus, loading: discordLoading } = useTeamDiscordPresence(() => auth.team?.id)
 const ready = useReady(() => seasonLoading.value || teamLoading.value || discordLoading.value)
+
+const TABS = [
+  { value: 'team', label: 'Team' },
+  { value: 'vod-review', label: 'VOD review' },
+] as const
+const tab = ref<(typeof TABS)[number]['value']>('team')
 
 const uid = computed(() => auth.user?.id)
 const isCaptain = computed(() => team.value?.captainId === uid.value)
@@ -205,148 +213,152 @@ const lockDate = computed(() =>
       </template>
 
       <!-- Manage team -->
-      <div v-else class="flex flex-col gap-6">
-        <div class="flex flex-wrap items-center gap-4">
-          <TeamLogo :tag="team.tag" :name="team.name" :logo-url="team.logoUrl" size="lg" decorative />
-          <div class="flex flex-wrap items-center gap-2">
-            <UiBadge variant="outline">{{ team.tag }}</UiBadge>
-            <UiBadge v-if="team.status === 'pending'" variant="accent">Awaiting approval</UiBadge>
-            <UiBadge v-else-if="team.status === 'approved'" variant="win">Approved</UiBadge>
-            <UiBadge v-else variant="loss">Removed</UiBadge>
-          </div>
-        </div>
-        <p
-          v-if="team.status === 'removed' && team.reviewNote"
-          role="status"
-          class="border border-loss/40 bg-loss-soft px-4 py-3 text-sm"
-        >
-          <strong class="text-loss">Note from league staff:</strong> {{ team.reviewNote }}
-        </p>
-
-        <TeamDiscordAlert :status="discordStatus" :roster="team.roster" :can-manage="canManage" />
-
-        <dl class="chamfer relative grid grid-cols-1 overflow-hidden border border-line bg-line sm:grid-cols-3" style="gap: 1px">
-          <div class="bg-surface p-4">
-            <dt class="eyebrow text-muted">Roster</dt>
-            <dd class="tnum mt-1 font-heading text-2xl">{{ counts.total }} <span class="text-base text-muted">of {{ rules?.max_roster }}</span></dd>
-          </div>
-          <div class="bg-surface p-4">
-            <dt class="eyebrow text-muted">Starters · Subs</dt>
-            <dd class="tnum mt-1 font-heading text-2xl">
-              {{ counts.starters }}/{{ rules?.max_starters }} <span class="text-muted">·</span> {{ counts.subs }}/{{ rules?.max_subs }}
-            </dd>
-          </div>
-          <div class="bg-surface p-4">
-            <dt class="eyebrow text-muted">Roster lock</dt>
-            <dd class="mt-1 font-heading text-2xl">
-              <span v-if="locked" class="text-loss">Locked</span>
-              <span v-else-if="lockDate">{{ lockDate }}</span>
-              <span v-else class="text-muted">Not set</span>
-            </dd>
-          </div>
-        </dl>
-        <p class="-mt-3 text-xs text-muted">
-          Adds and drops have no limit until the roster lock. Players must be on the roster 24 hours before a match to play in it.
-        </p>
-
-        <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_24rem]">
-          <UiCard eyebrow="Roster" title="Players" :padded="true">
-            <RosterList :players="team.roster" :caption="`${team.name} roster`" link-players>
-              <template v-if="canManage" #actions="{ player }">
-                <UiButton
-                  v-if="!player.isCaptain || isCaptain"
-                  size="sm"
-                  variant="ghost"
-                  @click="manage(player)"
-                >
-                  Manage<span class="sr-only"> {{ player.name }}</span>
-                </UiButton>
-              </template>
-            </RosterList>
-            <div v-if="!isCaptain" class="mt-5 border-t border-line pt-4">
-              <UiButton variant="danger" size="sm" @click="leaveOpen = true">Leave team</UiButton>
+      <UiTabs v-else v-model="tab" :tabs="TABS" label="My team" hash-sync>
+        <VodReviewPanel v-if="tab === 'vod-review'" :team-id="team.id" />
+        <!-- Kept in the page while hidden so a half-filled form survives a look at the replays. -->
+        <div v-show="tab === 'team'" class="flex flex-col gap-6">
+          <div class="flex flex-wrap items-center gap-4">
+            <TeamLogo :tag="team.tag" :name="team.name" :logo-url="team.logoUrl" size="lg" decorative />
+            <div class="flex flex-wrap items-center gap-2">
+              <UiBadge variant="outline">{{ team.tag }}</UiBadge>
+              <UiBadge v-if="team.status === 'pending'" variant="accent">Awaiting approval</UiBadge>
+              <UiBadge v-else-if="team.status === 'approved'" variant="win">Approved</UiBadge>
+              <UiBadge v-else variant="loss">Removed</UiBadge>
             </div>
-            <div v-else class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
-              <template v-if="team.status === 'approved'">
-                <p class="text-xs text-muted">
-                  To leave, make another player captain first. Approved teams stay in the league with their record, so they
-                  can't be disbanded; ask an Admin or Staff member if you need to step away.
-                </p>
-              </template>
-              <template v-else>
-                <p class="text-xs text-muted">To leave, make another player captain first, or disband the team.</p>
-                <UiButton variant="danger" size="sm" @click="disbandOpen = true">Disband team</UiButton>
-              </template>
-            </div>
-          </UiCard>
-
-          <div class="flex flex-col gap-6">
-            <PreseasonCard v-if="canManage && team.status === 'approved'" :team-id="team.id" :season-id="team.seasonId" />
-            <UiCard v-if="canManage" eyebrow="Matches" title="Requests">
-              <TeamRequestsPanel :team-id="team.id" />
-            </UiCard>
-            <RecruitPostCard v-if="canManage" :team-id="team.id" :locked="locked" />
-            <UiCard v-if="canManage" eyebrow="Recruit" title="Invite players">
-              <InvitePanel :team-id="team.id" :open-spots="openSpots" :locked="locked" />
-            </UiCard>
-            <UiCard v-if="canManage" eyebrow="Settings" title="Team identity">
-              <TeamIdentityForm
-                :initial="{ name: team.name, tag: team.tag, logoUrl: team.logoUrl, description: team.description }"
-                submit-label="Save changes"
-                :busy="actions.busy.value"
-                :server-error="settingsError"
-                @submit="saveIdentity"
-              />
-            </UiCard>
-            <UiCard v-if="canManage" eyebrow="Settings" title="Team banner">
-              <TeamBannerField
-                :banner-url="team.bannerUrl"
-                :busy="actions.busy.value"
-                @upload="uploadBanner"
-                @remove="removeBanner"
-              />
-            </UiCard>
           </div>
-        </div>
-
-        <ManagePlayerModal
-          v-model="manageOpen"
-          :team-id="team.id"
-          :player="managing"
-          :viewer-is-captain="isCaptain"
-          :starters-full="counts.starters >= (rules?.max_starters ?? 4)"
-          :subs-full="counts.subs >= (rules?.max_subs ?? 3)"
-          @changed="afterChange"
-        />
-
-        <UiModal v-model="leaveOpen" :title="`Leave ${team.name}?`" size="sm">
-          <p class="text-sm text-muted">
-            You'll go back on the free agent list.
-            You can't join or create another team for 24 hours.
+          <p
+            v-if="team.status === 'removed' && team.reviewNote"
+            role="status"
+            class="border border-loss/40 bg-loss-soft px-4 py-3 text-sm"
+          >
+            <strong class="text-loss">Note from league staff:</strong> {{ team.reviewNote }}
           </p>
-          <template #footer>
-            <UiButton variant="ghost" @click="leaveOpen = false">Stay</UiButton>
-            <UiButton variant="danger" :loading="actions.busy.value" @click="leave">Leave team</UiButton>
-          </template>
-        </UiModal>
 
-        <UiModal v-model="disbandOpen" :title="`Disband ${team.name}?`" size="sm">
-          <div class="flex flex-col gap-3 text-sm text-muted">
-            <p>
-              Everyone on the roster, you included, leaves the team and goes back on the free agent list. The team's Discord role and
-              channel are deleted.
-            </p>
-            <p>
-              If the team has already been scheduled for matches, it stays on record as removed and an admin sorts out those matches.
-              This can't be undone, and it's shown on the public audit log.
-            </p>
+          <TeamDiscordAlert :status="discordStatus" :roster="team.roster" :can-manage="canManage" />
+
+          <dl class="chamfer relative grid grid-cols-1 overflow-hidden border border-line bg-line sm:grid-cols-3" style="gap: 1px">
+            <div class="bg-surface p-4">
+              <dt class="eyebrow text-muted">Roster</dt>
+              <dd class="tnum mt-1 font-heading text-2xl">{{ counts.total }} <span class="text-base text-muted">of {{ rules?.max_roster }}</span></dd>
+            </div>
+            <div class="bg-surface p-4">
+              <dt class="eyebrow text-muted">Starters · Subs</dt>
+              <dd class="tnum mt-1 font-heading text-2xl">
+                {{ counts.starters }}/{{ rules?.max_starters }} <span class="text-muted">·</span> {{ counts.subs }}/{{ rules?.max_subs }}
+              </dd>
+            </div>
+            <div class="bg-surface p-4">
+              <dt class="eyebrow text-muted">Roster lock</dt>
+              <dd class="mt-1 font-heading text-2xl">
+                <span v-if="locked" class="text-loss">Locked</span>
+                <span v-else-if="lockDate">{{ lockDate }}</span>
+                <span v-else class="text-muted">Not set</span>
+              </dd>
+            </div>
+          </dl>
+          <p class="-mt-3 text-xs text-muted">
+            Adds and drops have no limit until the roster lock. Players must be on the roster 24 hours before a match to play in it.
+          </p>
+
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_24rem]">
+            <UiCard eyebrow="Roster" title="Players" :padded="true">
+              <RosterList :players="team.roster" :caption="`${team.name} roster`" link-players>
+                <template v-if="canManage" #actions="{ player }">
+                  <UiButton
+                    v-if="!player.isCaptain || isCaptain"
+                    size="sm"
+                    variant="ghost"
+                    @click="manage(player)"
+                  >
+                    Manage<span class="sr-only"> {{ player.name }}</span>
+                  </UiButton>
+                </template>
+              </RosterList>
+              <div v-if="!isCaptain" class="mt-5 border-t border-line pt-4">
+                <UiButton variant="danger" size="sm" @click="leaveOpen = true">Leave team</UiButton>
+              </div>
+              <div v-else class="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                <template v-if="team.status === 'approved'">
+                  <p class="text-xs text-muted">
+                    To leave, make another player captain first. Approved teams stay in the league with their record, so they
+                    can't be disbanded; ask an Admin or Staff member if you need to step away.
+                  </p>
+                </template>
+                <template v-else>
+                  <p class="text-xs text-muted">To leave, make another player captain first, or disband the team.</p>
+                  <UiButton variant="danger" size="sm" @click="disbandOpen = true">Disband team</UiButton>
+                </template>
+              </div>
+            </UiCard>
+
+            <div class="flex flex-col gap-6">
+              <PreseasonCard v-if="canManage && team.status === 'approved'" :team-id="team.id" :season-id="team.seasonId" />
+              <UiCard v-if="canManage" eyebrow="Matches" title="Requests">
+                <TeamRequestsPanel :team-id="team.id" />
+              </UiCard>
+              <RecruitPostCard v-if="canManage" :team-id="team.id" :locked="locked" />
+              <UiCard v-if="canManage" eyebrow="Recruit" title="Invite players">
+                <InvitePanel :team-id="team.id" :open-spots="openSpots" :locked="locked" />
+              </UiCard>
+              <UiCard v-if="canManage" eyebrow="Settings" title="Team identity">
+                <TeamIdentityForm
+                  :initial="{ name: team.name, tag: team.tag, logoUrl: team.logoUrl, description: team.description }"
+                  submit-label="Save changes"
+                  :busy="actions.busy.value"
+                  :server-error="settingsError"
+                  @submit="saveIdentity"
+                />
+              </UiCard>
+              <UiCard v-if="canManage" eyebrow="Settings" title="Team banner">
+                <TeamBannerField
+                  :banner-url="team.bannerUrl"
+                  :busy="actions.busy.value"
+                  @upload="uploadBanner"
+                  @remove="removeBanner"
+                />
+              </UiCard>
+            </div>
           </div>
-          <template #footer>
-            <UiButton variant="ghost" @click="disbandOpen = false">Keep team</UiButton>
-            <UiButton variant="danger" :loading="actions.busy.value" @click="disband">Disband team</UiButton>
-          </template>
-        </UiModal>
-      </div>
+
+          <ManagePlayerModal
+            v-model="manageOpen"
+            :team-id="team.id"
+            :player="managing"
+            :viewer-is-captain="isCaptain"
+            :starters-full="counts.starters >= (rules?.max_starters ?? 4)"
+            :subs-full="counts.subs >= (rules?.max_subs ?? 3)"
+            @changed="afterChange"
+          />
+
+          <UiModal v-model="leaveOpen" :title="`Leave ${team.name}?`" size="sm">
+            <p class="text-sm text-muted">
+              You'll go back on the free agent list.
+              You can't join or create another team for 24 hours.
+            </p>
+            <template #footer>
+              <UiButton variant="ghost" @click="leaveOpen = false">Stay</UiButton>
+              <UiButton variant="danger" :loading="actions.busy.value" @click="leave">Leave team</UiButton>
+            </template>
+          </UiModal>
+
+          <UiModal v-model="disbandOpen" :title="`Disband ${team.name}?`" size="sm">
+            <div class="flex flex-col gap-3 text-sm text-muted">
+              <p>
+                Everyone on the roster, you included, leaves the team and goes back on the free agent list. The team's Discord role and
+                channel are deleted.
+              </p>
+              <p>
+                If the team has already been scheduled for matches, it stays on record as removed and an admin sorts out those matches.
+                This can't be undone, and it's shown on the public audit log.
+              </p>
+            </div>
+            <template #footer>
+              <UiButton variant="ghost" @click="disbandOpen = false">Keep team</UiButton>
+              <UiButton variant="danger" :loading="actions.busy.value" @click="disband">Disband team</UiButton>
+            </template>
+          </UiModal>
+        </div>
+      </UiTabs>
     </div>
   </div>
 </template>

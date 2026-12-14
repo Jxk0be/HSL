@@ -2,12 +2,12 @@
 import { computed } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import PageHeader from '@/components/layout/PageHeader.vue'
-import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import { useReady } from '@/composables/useReady'
 import LeagueTime from '@/components/match/LeagueTime.vue'
+import ReplayTile from '@/components/broadcast/ReplayTile.vue'
 import StreamPlayer from '@/components/broadcast/StreamPlayer.vue'
 import { useLiveBroadcasts, useWatchSchedule } from '@/composables/useBroadcasts'
 import { streamPlatform } from '@/lib/broadcast'
@@ -85,14 +85,7 @@ function pick(matchId: string) {
         <h2 id="replays-title" class="eyebrow-line mb-3 text-muted">Replays</h2>
         <p v-if="!schedule.replays.value.length" class="text-sm text-muted">No replays yet. Casters add them after the match.</p>
         <ul v-else class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <li v-for="m in schedule.replays.value" :key="m.id" class="flex flex-col gap-2">
-            <StreamPlayer :url="m.vodUrl!" :title="`${m.home.tag} vs ${m.away.tag} replay`" :art="m.art" click-to-load />
-            <div class="flex items-center justify-between gap-2">
-              <RouterLink :to="`/matches/${m.id}`" class="truncate font-medium link-hover">{{ m.home.name }} vs {{ m.away.name }}</RouterLink>
-              <UiBadge v-if="m.homeSeries != null && m.awaySeries != null" variant="outline">{{ m.homeSeries }}–{{ m.awaySeries }}</UiBadge>
-            </div>
-            <p class="text-xs text-muted"><LeagueTime :iso="m.scheduledAt" /><template v-if="m.caster"> · {{ m.caster }}</template></p>
-          </li>
+          <li v-for="m in schedule.replays.value" :key="m.id"><ReplayTile :match="m" /></li>
         </ul>
       </section>
     </UiLoadGate>

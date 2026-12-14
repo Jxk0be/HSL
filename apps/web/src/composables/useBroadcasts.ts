@@ -134,7 +134,35 @@ export interface WatchMatch {
   art: string[]
 }
 
-const WATCH_COLUMNS =
+interface WatchRow {
+  id: string
+  scheduled_at: string
+  home_series: number | null
+  away_series: number | null
+  vod_url: string | null
+  home: { id: string; tag: string; name: string }
+  away: { id: string; tag: string; name: string }
+  maps: { map_number: number; map: { name: string; image_url: string | null } | null }[]
+}
+
+export const toWatchMatch = (m: WatchRow, casters: Record<string, string>): WatchMatch => ({
+  id: m.id,
+  scheduledAt: m.scheduled_at,
+  home: m.home,
+  away: m.away,
+  homeSeries: m.home_series,
+  awaySeries: m.away_series,
+  caster: casters[m.id] ?? null,
+  vodUrl: m.vod_url,
+  art: [...m.maps]
+    .sort((a, b) => a.map_number - b.map_number)
+    .flatMap(({ map }) => {
+      const a = map && mapArt({ name: map.name, imageUrl: map.image_url })
+      return a ? [a.srcSm ?? a.src] : []
+    }),
+})
+
+export const WATCH_COLUMNS =
   'id, scheduled_at, home_series, away_series, vod_url, broadcast_by, home:teams!matches_home_team_id_fkey(id, tag, name), away:teams!matches_away_team_id_fkey(id, tag, name), maps:match_maps(map_number, map:maps(name, image_url))'
 
 /** Watch page when nobody is live: upcoming cast matches and recent replays. */
@@ -159,24 +187,8 @@ export function useWatchSchedule() {
     ])
     const rows = [...(next ?? []), ...(past ?? [])]
     const names = await loadCasters(rows.map((m) => m.id))
-    const map = (m: (typeof rows)[number]): WatchMatch => ({
-      id: m.id,
-      scheduledAt: m.scheduled_at,
-      home: m.home,
-      away: m.away,
-      homeSeries: m.home_series,
-      awaySeries: m.away_series,
-      caster: names[m.id] ?? null,
-      vodUrl: m.vod_url,
-      art: [...m.maps]
-        .sort((a, b) => a.map_number - b.map_number)
-        .flatMap(({ map }) => {
-          const a = map && mapArt({ name: map.name, imageUrl: map.image_url })
-          return a ? [a.srcSm ?? a.src] : []
-        }),
-    })
-    upcoming.value = (next ?? []).map(map)
-    replays.value = (past ?? []).map(map)
+    upcoming.value = (next ?? []).map((m) => toWatchMatch(m, names))
+    replays.value = (past ?? []).map((m) => toWatchMatch(m, names))
     loading.value = false
   }
 

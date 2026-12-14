@@ -183,7 +183,7 @@ const routes: RouteRecordRaw[] = [
     path: '/my-team',
     name: 'my-team',
     component: () => import('@/views/MyTeamView.vue'),
-    meta: { title: 'My Team', eyebrow: 'Captain', description: 'Create or manage your team: roster, invites, logo and co-captain.', buildStep: 6, requiresAuth: true, player: true },
+    meta: { title: 'My Team', eyebrow: 'Captain', description: 'Create or manage your team: roster, invites, logo and co-captain.', buildStep: 6, requiresAuth: true, player: true, tabHash: true },
   },
   {
     // Captains report map scores here; Discord's /report submits directly (step 7) and links to the match.

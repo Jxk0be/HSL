@@ -19,6 +19,7 @@ import RescheduleCard from '@/components/match/RescheduleCard.vue'
 import MatchTimeCard from '@/components/match/MatchTimeCard.vue'
 import CheckInCard from '@/components/match/CheckInCard.vue'
 import EmergencySubCard from '@/components/match/EmergencySubCard.vue'
+import MatchVodReview from '@/components/match/MatchVodReview.vue'
 import ReplayCard from '@/components/match/ReplayCard.vue'
 import MapScoreboard from '@/components/match/MapScoreboard.vue'
 import ResultEditorModal from '@/components/admin/ResultEditorModal.vue'
@@ -61,6 +62,12 @@ const captainOf = computed(() => (mySide.value && (auth.team?.isCaptain || auth.
 const schedulingFirst = computed(() => Boolean(mySide.value && match.value && ['scheduled', 'checkin_open'].includes(match.value.status)))
 /** Staff not on either team, or any Admin (Admins are never recused). */
 const neutralStaff = computed(() => auth.isAdmin && (auth.isOwner || !mySide.value))
+/** The other team, for members of either side while the match is still to play (VOD review). */
+const scoutTeam = computed(() => {
+  const m = match.value
+  if (!m || !schedulingFirst.value) return null
+  return mySide.value === 'home' ? m.away : m.home
+})
 const iReported = computed(() =>
   Boolean(reportStatus.value && (mySide.value === 'home' ? reportStatus.value.homeReportedAt : reportStatus.value.awayReportedAt)),
 )
@@ -236,6 +243,8 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
               <MapScoreboard v-for="m in maps" :key="m.id" :map="m" :home="match.home" :away="match.away" />
             </div>
           </section>
+
+          <MatchVodReview v-if="scoutTeam && auth.team" :team-id="auth.team.id" :opponent="scoutTeam" />
 
           <section v-if="screenshots.length" aria-labelledby="shots-title">
             <h2 id="shots-title" class="eyebrow-line mb-1 text-muted">Screenshots</h2>
