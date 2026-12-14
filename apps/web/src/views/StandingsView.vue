@@ -14,17 +14,13 @@ const ready = useReady(() => loading.value)
 
 <template>
   <div>
-    <PageHeader
-      :eyebrow="season?.name ?? 'Season'"
-      title="Standings"
-      description="Series win % first, then map differential, head-to-head and deciding-map rounds (rules 5.4 and 5.5). The top 8 make the playoffs."
-    >
+    <PageHeader compact :eyebrow="season?.name ?? 'Season'" title="Standings" :description="season ? `The top ${season.playoff_teams} make the playoffs.` : undefined" :pending="!ready">
       <template #actions>
-        <UiButton to="/season" variant="secondary">Season hub</UiButton>
-        <UiButton to="/playoffs" variant="secondary">Playoff bracket</UiButton>
+        <UiButton to="/season" variant="secondary" size="sm">Season hub</UiButton>
+        <UiButton to="/playoffs" variant="secondary" size="sm">Playoff bracket</UiButton>
       </template>
     </PageHeader>
-    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
       <UiLoader v-if="!ready" />
       <UiEmptyState v-else-if="!season" title="No season running" description="Standings appear once the season starts." />
       <StandingsPanel v-else :season-id="season.id" :season-name="season.name" :playoff-teams="season.playoff_teams" />

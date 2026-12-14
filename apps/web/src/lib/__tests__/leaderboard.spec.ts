@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { boardTeams, filterRows, formatKd, formatWinPct, minMapsToRank, playerLink, sortRows, splitRanked, topBy, type LeaderboardRow } from '../leaderboard'
+import { boardTeams, filterRows, firstRows, formatKd, formatWinPct, minMapsToRank, playerLink, rankMap, sortRows, splitRanked, statOf, statText, topBy, type LeaderboardRow } from '../leaderboard'
 
 const row = (over: Partial<LeaderboardRow>): LeaderboardRow => ({
   player_key: 'u',
@@ -94,5 +94,23 @@ describe('sortRows', () => {
   it('sorts text columns A to Z when ascending', () => {
     expect(sortRows(rows, { key: 'name', dir: 'asc' }).map((r) => r.name)).toEqual(['Face', 'Guest', 'Kee', 'recursion'])
     expect(sortRows(rows, { key: 'kills', dir: 'asc' }).map((r) => r.player_key)).toEqual(['m:x', 'b', 'c', 'a'])
+  })
+})
+
+describe('ranks', () => {
+  const list = [row({ player_key: 'x', user_id: 'x', kd: 1, kills: 30 }), row({ player_key: 'y', user_id: 'y', kd: 2, kills: 10 }), row({ player_key: 'z', user_id: 'z', kd: 1.5, kills: 20 })]
+  it('gives each player their place in a stat', () => {
+    expect([...rankMap(list, 'kd')]).toEqual([['y', 1], ['z', 2], ['x', 3]])
+    expect(rankMap(list, 'kills').get('x')).toBe(1)
+  })
+  it('keeps the viewer in a shortened list', () => {
+    expect(firstRows(list, 1, 'z').map((r) => r.player_key)).toEqual(['x', 'z'])
+    expect(firstRows(list, 2).map((r) => r.player_key)).toEqual(['x', 'y'])
+  })
+  it('ranks by K/D when the sort is not a stat', () => {
+    expect(statOf('name')).toBe('kd')
+    expect(statOf('kills')).toBe('kills')
+    expect(statText(list[0]!, 'kills')).toBe('30')
+    expect(statText(list[0]!, 'kd')).toBe('1.00')
   })
 })

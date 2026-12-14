@@ -1,24 +1,25 @@
 <script setup lang="ts">
-import CardBackdrop from '@/components/cards/CardBackdrop.vue'
 import { computed, ref, watch } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
-import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import { useReady } from '@/composables/useReady'
-import UiTable from '@/components/ui/UiTable.vue'
-import type { TableColumn, TableSort } from '@/components/ui/types'
+import type { TableSort } from '@/components/ui/types'
 import { useActiveSeason } from '@/composables/useActiveSeason'
-import { useHallOfChampions, useLeaderboardSeasons, usePlayerRanks, useSeasonLeaderboard, useStandings } from '@/composables/useStats'
+import { useHallOfChampions, useLeaderboardSeasons, useSeasonLeaderboard, useStandings } from '@/composables/useStats'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import UiPodium from '@/components/ui/UiPodium.vue'
-import TeamLogo from '@/components/ui/TeamLogo.vue'
-import RankBadge from '@/components/players/RankBadge.vue'
+import ChampionCard from '@/components/stats/ChampionCard.vue'
+import LeaderboardTable from '@/components/stats/LeaderboardTable.vue'
+import PodiumPlayer from '@/components/stats/PodiumPlayer.vue'
+import PodiumTeam from '@/components/stats/PodiumTeam.vue'
+import StandingsTable from '@/components/stats/StandingsTable.vue'
+import { Search } from 'lucide-vue-next'
 import { formatLeagueTime } from '@/lib/time'
-import { ALWAYS_RANKED_MAPS, boardTeams, filterRows, formatKd, formatWinPct, minMapsToRank, playerLink, sortRows, splitRanked, type LeaderboardRow } from '@/lib/leaderboard'
+import { ALWAYS_RANKED_MAPS, boardTeams, filterRows, firstRows, formatKd, minMapsToRank, playerLink, rankMap, sortRows, splitRanked, STATS, statOf, statText, type LeaderboardRow, type StatKey } from '@/lib/leaderboard'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
@@ -62,7 +63,6 @@ async function confirmHide() {
   hideBusy.value = false
   if (!res.ok) return toast.error(res.message)
   hideOpen.value = false
-  openRow.value = null
   toast.success(`${r.name} is hidden from the leaderboards.`)
   await reload()
 }
@@ -84,8 +84,8 @@ const teamOptions = computed(() => [
   { value: 'free', label: 'No team' },
   ...boardTeams(rows.value).map((t) => ({ value: t.id, label: `${t.tag} · ${t.name}` })),
 ])
-// Default order: K/D, then kills. The table, the phone list and the podium share one sort.
-const sort = ref<TableSort | null>({ key: 'kd', dir: 'desc' })
+// Default order: K/D, then kills. The table and the stat pills share one sort.
+const sort = ref<TableSort>({ key: 'kd', dir: 'desc' })
 // Only players with enough maps are ranked (half the leader's maps, rounded up; 5+ always counts).
 const minMaps = computed(() => minMapsToRank(rows.value))
 const split = computed(() => splitRanked(filterRows(rows.value, { team: team.value || 'all', search: search.value }), minMaps.value))
@@ -93,33 +93,24 @@ const shown = computed(() => sortRows(split.value.ranked, sort.value))
 const notRanked = computed(() => sortRows(split.value.unranked, { key: 'maps_played', dir: 'desc' }))
 const incompleteCount = computed(() => shown.value.filter((r) => r.incomplete).length)
 
-const columns: TableColumn[] = [
-  { key: 'rank', label: '#', class: 'w-10 text-muted' },
-  { key: 'name', label: 'Player', sortable: true, class: 'sticky left-0 z-10 bg-surface min-w-40' },
-  { key: 'team_tag', label: 'Team', sortable: true },
-  { key: 'maps_played', label: 'Maps Played', sortable: true, numeric: true },
-  { key: 'kills', label: 'Kills', sortable: true, numeric: true },
-  { key: 'deaths', label: 'Deaths', sortable: true, numeric: true },
-  { key: 'kd', label: 'K/D', sortable: true, numeric: true },
-  { key: 'win_pct', label: 'Win %', sortable: true, numeric: true },
-]
-const playerColumns = computed<TableColumn[]>(() =>
-  canHide.value ? [...columns, { key: 'actions', label: 'Staff', class: 'w-20 text-right' }] : columns,
-)
-// Phones: K/D and Win % stay visible, the rest opens under the row.
-const openRow = ref<string | null>(null)
-const phoneSortOptions = [
-  { value: 'kd', label: 'K/D' },
-  { value: 'kills', label: 'Kills' },
-  { value: 'win_pct', label: 'Win %' },
-  { value: 'maps_played', label: 'Maps Played' },
-  { value: 'deaths', label: 'Deaths' },
-]
-const phoneSort = computed({
-  get: () => sort.value?.key ?? 'kd',
-  set: (key: string) => (sort.value = { key, dir: 'desc' }),
+// The stat the board is ranked by: the pills, or a click on that column.
+const stat = computed<StatKey>({
+  get: () => statOf(sort.value.key),
+  set: (key) => (sort.value = { key, dir: 'desc' }),
 })
-const asRow = (r: unknown) => r as LeaderboardRow
+const statLabel = computed(() => STATS.find((s) => s.value === stat.value)!.label)
+// Ranks and the podium are for the whole season; a filter only narrows the list.
+const allRanked = computed(() => splitRanked(rows.value, minMaps.value).ranked)
+const ranks = computed(() => rankMap(allRanked.value, stat.value))
+const filtering = computed(() => Boolean(search.value.trim()) || (team.value !== 'all' && team.value !== ''))
+const podium = computed(() =>
+  filtering.value ? [] : sortRows(allRanked.value, { key: stat.value, dir: 'desc' }).slice(0, 3).map((row) => ({ key: row.player_key, row })),
+)
+// The list opens with 20 players, plus your own row; a filter shows everyone it finds.
+const FIRST = 20
+const showAll = ref(false)
+const me = computed(() => auth.user?.id ?? null)
+const listed = computed(() => (showAll.value || filtering.value ? shown.value : firstRows(shown.value, FIRST, me.value)))
 
 type Tab = 'players' | 'teams' | 'champions'
 const tab = ref<Tab>('players')
@@ -129,53 +120,12 @@ const tabs = [
   { value: 'champions', label: 'Hall of Champions' },
 ] as const
 
-// ---- Podium: the top 3 by whatever the table is sorted by -------------------------
-const statLabel: Record<string, string> = {
-  kills: 'Kills', deaths: 'Deaths', kd: 'K/D', win_pct: 'Win %', maps_played: 'Maps Played',
-}
-// Sorting by name or team still ranks the podium by K/D.
-const podiumKey = computed(() => (sort.value && statLabel[sort.value.key] ? sort.value.key : 'kd'))
-function statValue(r: LeaderboardRow, key: string): string {
-  if (key === 'kd') return formatKd(r.kd)
-  if (key === 'win_pct') return formatWinPct(r.win_pct)
-  return String(r[key] ?? 0)
-}
-const podiumRows = computed(() =>
-  sortRows(shown.value.filter((r) => r.maps_played > 0), { key: podiumKey.value, dir: sort.value?.key === podiumKey.value ? sort.value.dir : 'desc' }).slice(0, 3),
-)
-const podium = computed(() =>
-  podiumRows.value.map((r) => ({
-    key: r.player_key,
-    name: r.name,
-    meta: r.team_tag ?? 'No team',
-    to: playerLink(r) ?? undefined,
-    card: r.calling_card ?? null,
-    row: r,
-  })),
-)
-const { ranks } = usePlayerRanks(() => podiumRows.value.flatMap((r) => (r.user_id ? [r.user_id] : [])))
-
 // ---- Teams --------------------------------------------------------------------------
 const { rows: standings, loading: standingsLoading } = useStandings(seasonId, null)
 // The standings order (series win %, then the rule 5.5 tiebreaks): the same order that seeds the playoffs.
 const teamRows = computed(() => [...standings.value].sort((a, b) => a.rank - b.rank))
-type TeamRow = (typeof teamRows.value)[number]
-const asTeam = (r: unknown) => r as TeamRow
-const teamSort = ref<TableSort | null>(null)
-const teamColumns: TableColumn[] = [
-  { key: 'pos', label: '#', class: 'w-10 text-muted' },
-  { key: 'name', label: 'Team', sortable: true, class: 'min-w-40' },
-  { key: 'wins', label: 'Series', sortable: true, numeric: true },
-  { key: 'maps_won', label: 'Maps', sortable: true, numeric: true },
-  { key: 'map_diff', label: 'Map +/-', sortable: true, numeric: true },
-  { key: 'win_pct', label: 'Win %', sortable: true, numeric: true },
-]
-const teamPodium = computed(() =>
-  teamRows.value
-    .filter((t) => t.played > 0)
-    .slice(0, 3)
-    .map((t) => ({ key: t.team_id, name: t.name, meta: `${t.wins}–${t.losses} · ${t.map_diff > 0 ? '+' : ''}${t.map_diff} maps`, to: `/teams/${t.team_id}`, row: t })),
-)
+const teamPodium = computed(() => teamRows.value.filter((t) => t.played > 0).slice(0, 3).map((row) => ({ key: row.team_id, row })))
+const playoffTeams = computed(() => (active.value?.id === seasonId.value ? active.value.playoff_teams : 0))
 
 // ---- Hall of Champions -------------------------------------------------------------
 const { champions, loading: championsLoading } = useHallOfChampions()
@@ -187,135 +137,58 @@ const ready = useReady(
 
 <template>
   <div>
-    <PageHeader eyebrow="Leaderboard" title="Rankings across players and teams" :description="`${seasonName ?? 'This season'}, from confirmed results. Click a column to sort.`" :pending="!ready">
-      <template v-if="ready && tab === 'players'" #actions>
-        <div class="w-full sm:w-64">
-          <UiInput v-model="search" label="Search players" type="search" placeholder="Name or team tag" autocomplete="off" />
+    <PageHeader compact eyebrow="League" title="Leaderboard" :description="`${seasonName ?? 'This season'}, from confirmed results.`" :pending="!ready">
+      <template v-if="seasons.length > 1 && tab !== 'champions'" #actions>
+        <div class="w-full sm:w-56">
+          <UiSelect v-model="seasonId" label="Season" hide-label :options="seasons.map((s) => ({ value: s.id, label: s.name }))" />
         </div>
       </template>
     </PageHeader>
-    <UiLoadGate :ready="ready" class="mx-auto max-w-7xl px-4 py-6 sm:px-6" label="Loading the leaderboard…">
+    <UiLoadGate :ready="ready" class="mx-auto max-w-7xl px-4 py-5 sm:px-6" label="Loading the leaderboard…">
       <UiTabs v-model="tab" :tabs="tabs" label="Leaderboard sections" hash-sync>
       <template #default="{ active: section }">
       <div v-if="section === 'players'" class="flex flex-col gap-6">
-      <div class="grid grid-cols-1 gap-4 sm:grid-cols-[repeat(2,minmax(0,16rem))]">
-        <UiSelect
-          v-if="seasons.length > 1"
-          v-model="seasonId"
-          label="Season"
-          :options="seasons.map((s) => ({ value: s.id, label: s.name }))"
-        />
-        <UiSelect v-model="team" label="Show" :options="teamOptions" />
-      </div>
-
       <UiLoader v-if="seasonsLoading || loading" size="panel" />
       <UiEmptyState v-else-if="!seasonId" title="No season yet" description="The leaderboard fills in once matches are confirmed." />
       <p v-else-if="error" class="text-sm text-loss" role="alert">{{ error }}</p>
       <UiEmptyState v-else-if="rows.length === 0" title="No stats yet" description="Players appear here once a caster has entered stats for a confirmed match." />
       <template v-else>
-        <UiPodium v-if="podium.length" :entries="podium" :label="`Top 3 by ${statLabel[podiumKey]}`">
-          <template #corner="{ entry }">
-            <RankBadge :rank="ranks[entry.key]?.rank" :exception-at="ranks[entry.key]?.exceptionAt" />
-          </template>
-          <template #media="{ entry }">
-            <UiAvatar :src="entry.row.avatar_url" :name="entry.name" decorative />
-          </template>
-          <template #stat="{ entry, rank }">
-            <p class="mt-4 flex items-baseline justify-between gap-2 border-t border-line pt-3">
-              <span class="eyebrow text-faint">{{ statLabel[podiumKey] }}</span>
-              <span class="tnum text-3xl font-bold" :class="rank === 1 ? 'text-text' : 'text-muted'">{{ statValue(entry.row, podiumKey) }}</span>
-            </p>
-            <p class="tnum mt-1 text-xs text-muted">{{ formatKd(entry.row.kd) }} K/D · {{ entry.row.maps_played }} maps</p>
+        <UiPodium v-if="podium.length" :entries="podium" :label="`Top 3 by ${statLabel}`">
+          <template #default="{ entry, rank }">
+            <PodiumPlayer :row="entry.row" :rank="rank" :label="statLabel" :value="statText(entry.row, stat)" />
           </template>
         </UiPodium>
-        <!-- Phones: rank, player + team, K/D and Win %; tap a row for the rest. -->
-        <div class="flex flex-col gap-3 sm:hidden">
-          <UiSelect v-model="phoneSort" label="Sort by" :options="phoneSortOptions" />
-          <ol class="chamfer relative divide-y divide-line border border-line bg-surface" :aria-label="`${seasonName ?? 'Season'} player leaderboard`">
-            <li v-if="!shown.length" class="px-4 py-6 text-sm text-muted">No players match these filters.</li>
-            <li v-for="(r, i) in shown" :key="r.player_key">
-              <CardBackdrop :card="r.calling_card" still class="flex items-center gap-3 px-3 py-2.5">
-                <span class="tnum w-6 shrink-0 font-heading text-base text-muted">{{ i + 1 }}</span>
-                <span class="min-w-0 flex-1">
-                  <RouterLink v-if="playerLink(r)" :to="playerLink(r)!" class="block truncate font-medium link-hover">{{ r.name }}</RouterLink>
-                  <span v-else class="block truncate font-medium">{{ r.name }}</span>
-                  <span class="block truncate text-xs text-muted">{{ r.team_tag ?? 'No team' }}<template v-if="r.incomplete"> · Incomplete data</template></span>
-                </span>
-                <span class="text-right">
-                  <span class="tnum block font-semibold">{{ formatKd(r.kd) }}</span>
-                  <span class="eyebrow block text-faint">K/D</span>
-                </span>
-                <span class="w-14 text-right">
-                  <span class="tnum block font-semibold">{{ formatWinPct(r.win_pct) }}</span>
-                  <span class="eyebrow block text-faint">Win</span>
-                </span>
-                <button
-                  type="button"
-                  class="flex size-9 shrink-0 items-center justify-center text-muted hover:text-text focus-visible:outline-2 focus-visible:outline-accent"
-                  :aria-expanded="openRow === r.player_key"
-                  :aria-controls="`lb-more-${i}`"
-                  :aria-label="`More stats for ${r.name}`"
-                  @click="openRow = openRow === r.player_key ? null : r.player_key"
-                >
-                  <span aria-hidden="true" class="transition-transform" :class="openRow === r.player_key ? 'rotate-180' : ''">▾</span>
-                </button>
-              </CardBackdrop>
-              <dl v-if="openRow === r.player_key" :id="`lb-more-${i}`" class="grid grid-cols-3 gap-2 border-t border-line bg-surface-2 px-3 py-2.5 text-sm">
-                <div><dt class="eyebrow text-faint">Maps Played</dt><dd class="tnum font-semibold">{{ r.maps_played }}</dd></div>
-                <div><dt class="eyebrow text-faint">Kills</dt><dd class="tnum font-semibold">{{ r.kills }}</dd></div>
-                <div><dt class="eyebrow text-faint">Deaths</dt><dd class="tnum font-semibold">{{ r.deaths }}</dd></div>
-                <div v-if="r.team_id" class="col-span-3">
-                  <dt class="sr-only">Team</dt>
-                  <dd><RouterLink :to="`/teams/${r.team_id}`" class="link text-xs">{{ r.team_name }}</RouterLink></dd>
-                </div>
-                <p v-if="r.incomplete && r.incomplete_reason" class="col-span-3 text-xs text-muted">{{ r.incomplete_reason }}</p>
-                <div v-if="canHide" class="col-span-3">
-                  <UiButton size="sm" variant="ghost" @click="askHide(r)">Hide from leaderboards</UiButton>
-                </div>
-              </dl>
-            </li>
-          </ol>
-        </div>
-        <div class="hidden sm:block">
-        <UiTable v-model:sort="sort" :columns="playerColumns" :rows="shown" row-key="player_key" :caption="`${seasonName ?? 'Season'} player leaderboard`">
-          <template #cell-rank="{ index }"><span class="font-heading text-base">{{ index + 1 }}</span></template>
-          <template #cell-name="{ row }">
-            <CardBackdrop :card="asRow(row).calling_card" still class="-mx-2 -my-1 flex max-w-80 items-center gap-2.5 px-2 py-1">
-              <UiAvatar :src="asRow(row).avatar_url" :name="asRow(row).name" size="xs" decorative />
-              <span class="min-w-0">
-                <RouterLink v-if="playerLink(asRow(row))" :to="playerLink(asRow(row))!" class="block truncate font-medium link-hover">
-                  {{ asRow(row).name }}
-                </RouterLink>
-                <span v-else class="block truncate font-medium">{{ asRow(row).name }}</span>
-                <span
-                  v-if="asRow(row).incomplete"
-                  class="mt-0.5 inline-flex items-center gap-1 border border-line-strong px-1.5 text-[0.65rem] font-semibold tracking-wide text-muted uppercase"
-                  :title="asRow(row).incomplete_reason ?? undefined"
-                >
-                  Incomplete data<span class="sr-only">: {{ asRow(row).incomplete_reason }}</span>
-                </span>
-              </span>
-            </CardBackdrop>
-          </template>
-          <template #cell-team_tag="{ row }">
-            <RouterLink v-if="asRow(row).team_id" :to="`/teams/${asRow(row).team_id}`" class="font-medium link">
-              {{ asRow(row).team_tag }}<span class="sr-only"> ({{ asRow(row).team_name }})</span>
-            </RouterLink>
-            <span v-else class="text-muted">No team</span>
-          </template>
-          <template #cell-kills="{ row }"><span class="font-semibold text-text">{{ asRow(row).kills }}</span></template>
-          <template #cell-kd="{ row }"><span class="font-semibold">{{ formatKd(asRow(row).kd) }}</span></template>
-          <template #cell-win_pct="{ row }">{{ formatWinPct(asRow(row).win_pct) }}</template>
-          <template #cell-actions="{ row }">
-            <UiButton size="sm" variant="ghost" :aria-label="`Hide ${asRow(row).name} from the leaderboards`" @click="askHide(asRow(row))">Hide</UiButton>
-          </template>
-          <template #empty>No players match these filters.</template>
-        </UiTable>
+
+        <div class="flex flex-col gap-3">
+          <div class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_15rem]" role="search">
+            <UiInput v-model="search" label="Search players" hide-label type="search" placeholder="Name or team tag" autocomplete="off">
+              <template #prefix><Search class="size-4" aria-hidden="true" /></template>
+            </UiInput>
+            <UiSelect v-model="team" label="Team" hide-label :options="teamOptions" />
+          </div>
+          <UiTabs v-model="stat" :tabs="STATS" label="Rank players by" variant="pill">
+            <p v-if="!shown.length" class="chamfer relative border border-line bg-surface px-4 py-6 text-sm text-muted">No ranked players match.</p>
+            <template v-else>
+              <LeaderboardTable
+                v-model:sort="sort"
+                :rows="listed"
+                :ranks="ranks"
+                :stat="stat"
+                :caption="`${seasonName ?? 'Season'} player leaderboard`"
+                :me="me"
+                :can-hide="canHide"
+                @hide="askHide"
+              />
+              <UiButton v-if="!filtering && shown.length > FIRST" variant="secondary" block class="mt-3" @click="showAll = !showAll">
+                {{ showAll ? 'Show fewer' : `Show all ${shown.length} players` }}
+              </UiButton>
+            </template>
+          </UiTabs>
         </div>
         <details v-if="notRanked.length" class="chamfer group relative border border-line bg-surface">
           <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
             <span>
-              <span class="eyebrow-line text-muted">Not ranked yet ({{ notRanked.length }})</span>
+              <span class="font-heading text-lg">Not ranked yet ({{ notRanked.length }})</span>
               <span class="mt-1 block text-xs text-muted">Fewer than {{ minMaps }} {{ minMaps === 1 ? 'map' : 'maps' }} played this season.</span>
             </span>
             <span aria-hidden="true" class="text-muted transition-transform group-open:rotate-180">▾</span>
@@ -331,15 +204,10 @@ const ready = useReady(
             </li>
           </ul>
         </details>
-        <p class="text-xs text-muted">
-          Everyone with {{ minMaps }}+ {{ minMaps === 1 ? 'map' : 'maps' }} is ranked ({{ shown.length }} {{ shown.length === 1 ? 'player' : 'players' }}):
-          the bar is half the most maps anyone has played this season, rounded up, and never more than {{ ALWAYS_RANKED_MAPS }}.
-          <template v-if="incompleteCount">
-            <span class="font-semibold text-text">Incomplete data</span> means some of a player's numbers are missing or still being checked;
-            hover it for the reason. Their totals cover the maps we have.
-          </template>
-          Stats are entered by the league's casters and count once a result is confirmed. K/D with no deaths is shown as kills;
-          Win % is maps their team won out of maps they played. Team is the team they played the most maps for.
+        <p class="text-sm text-muted">
+          You're ranked once you've played {{ minMaps }} {{ minMaps === 1 ? 'map' : 'maps' }} (half the most anyone has played this season, never more than {{ ALWAYS_RANKED_MAPS }}).
+          Win % is maps won out of maps played. Stats come from the league's casters and count once a result is confirmed.
+          <template v-if="incompleteCount"><span class="font-semibold text-text">Incomplete data</span> means some of a player's maps are missing or being checked.</template>
         </p>
       </template>
 
@@ -364,26 +232,10 @@ const ready = useReady(
         <UiEmptyState v-else-if="!teamRows.length" title="No teams yet" description="Team rankings fill in once teams are approved." />
         <template v-else>
           <UiPodium v-if="teamPodium.length" :entries="teamPodium" label="Top 3 teams">
-            <template #media="{ entry }">
-              <TeamLogo :tag="entry.row.tag" :logo-url="entry.row.logo_url" size="lg" decorative />
-            </template>
+            <template #default="{ entry, rank }"><PodiumTeam :row="entry.row" :rank="rank" /></template>
           </UiPodium>
-          <UiTable v-model:sort="teamSort" :columns="teamColumns" :rows="teamRows" row-key="team_id" caption="Team rankings" sort-rows>
-            <template #cell-pos="{ index }"><span class="font-heading text-base">{{ index + 1 }}</span></template>
-            <template #cell-name="{ row }">
-              <span class="flex items-center gap-2.5">
-                <TeamLogo :tag="asTeam(row).tag" :logo-url="asTeam(row).logo_url" size="sm" decorative />
-                <RouterLink :to="`/teams/${asTeam(row).team_id}`" class="truncate font-medium link-hover">{{ asTeam(row).name }}</RouterLink>
-              </span>
-            </template>
-            <template #cell-wins="{ row }"><span class="font-semibold">{{ asTeam(row).wins }}–{{ asTeam(row).losses }}</span></template>
-            <template #cell-maps_won="{ row }">{{ asTeam(row).maps_won }}–{{ asTeam(row).maps_lost }}</template>
-            <template #cell-map_diff="{ row }">
-              <span :class="asTeam(row).map_diff > 0 ? 'text-win' : asTeam(row).map_diff < 0 ? 'text-loss' : ''">{{ asTeam(row).map_diff > 0 ? '+' : '' }}{{ asTeam(row).map_diff }}</span>
-            </template>
-            <template #cell-win_pct="{ row }">{{ asTeam(row).win_pct }}%</template>
-          </UiTable>
-          <p class="text-xs text-muted">Regular season only. Ranked by series win % (series won out of series played), then map differential: the same order that seeds the playoffs. Forfeits count: a win (2–0) for the other team and a loss (0–2) for the team that forfeited.</p>
+          <StandingsTable :rows="teamRows" :cutoff="playoffTeams < teamRows.length ? playoffTeams : 0" :caption="`${seasonName ?? 'Season'} team rankings`" />
+          <p class="text-sm text-muted">Regular season only, in the same order as the standings: series win %, then map differential. A forfeit counts as a 2–0 loss.</p>
         </template>
       </div>
 
@@ -394,27 +246,13 @@ const ready = useReady(
           v-else-if="!champions.length"
           title="No champions yet"
           :description="`${seasons[seasons.length - 1]?.name ?? 'Season 1'}'s champion will be crowned here.`"
-        />
-        <ul v-else class="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <li
-            v-for="c in champions"
-            :key="`${c.season_id}-${c.team_id}`"
-            class="chamfer card-accent texture-crack relative border border-line bg-surface p-6 [--card-accent:var(--color-text)] [--chamfer-line:rgb(236_231_222/0.35)]"
-          >
-            <p class="eyebrow-line text-faint">{{ c.season_name }}</p>
-            <div class="mt-4 flex items-center gap-4">
-              <TeamLogo :tag="c.team_tag" :logo-url="c.logo_url" size="xl" decorative />
-              <div class="min-w-0">
-                <RouterLink :to="`/teams/${c.team_id}`" class="block truncate font-heading text-3xl link-hover">{{ c.team_name }}</RouterLink>
-                <p class="tnum text-sm text-muted">
-                  Beat {{ c.opponent_tag }} <span class="font-heading text-text">{{ c.champion_series }}–{{ c.opponent_series }}</span> ·
-                  {{ formatLeagueTime(c.final_at) }}
-                </p>
-              </div>
-            </div>
-            <ul v-if="c.starters.length" class="mt-4 flex flex-wrap gap-2" aria-label="Starters in the final">
-              <li v-for="p in c.starters" :key="p" class="border border-line bg-chip px-3 py-1 text-sm text-text">{{ p }}</li>
-            </ul>
+        >
+          <UiButton to="/playoffs" variant="secondary">Playoffs</UiButton>
+        </UiEmptyState>
+        <!-- Newest champion across the page, earlier ones below. -->
+        <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
+          <li v-for="(c, i) in champions" :key="`${c.season_id}-${c.team_id}`" class="min-w-0" :class="i === 0 ? 'md:col-span-2' : ''">
+            <ChampionCard :champion="c" :featured="i === 0" />
           </li>
         </ul>
       </div>

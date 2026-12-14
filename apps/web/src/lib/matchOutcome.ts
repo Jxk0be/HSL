@@ -10,3 +10,9 @@ export function teamOutcome(
   if (m.doubleForfeit) return { won: false, label: 'Loss · Double forfeit' }
   return { won, label: won ? 'Win · Forfeit' : 'Loss · Forfeit' }
 }
+
+/** What a match's status means to a visitor, in a word or two. Null while it's simply scheduled. */
+export function statusWord(m: { status: string; doubleForfeit?: boolean | null }): string | null {
+  if (m.status === 'forfeit') return m.doubleForfeit ? 'Double forfeit' : 'Forfeit'
+  return { confirmed: 'Final', cancelled: 'Canceled', disputed: 'Disputed', awaiting_reports: 'Waiting on reports', checkin_open: 'Check-in open', live: 'In progress' }[m.status] ?? null
+}

@@ -1,8 +1,11 @@
 import { onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter, type Ref } from 'vue'
 import { useDocumentVisibility } from '@vueuse/core'
 import type { EightsCard } from '@/lib/eightsTiers'
+import { findFace, indexFaces, type EightsFace } from '@/lib/eightsFaces'
 import { dbErrorMessage } from '@/lib/errors'
 import { supabase } from '@/lib/supabase'
+import { useAuthStore } from '@/stores/auth'
+import { loadAllPlayers } from './useDirectory'
 
 export type EightsTeamMethod = 'balanced' | 'random' | 'captains'
 
@@ -108,6 +111,31 @@ export function useEights() {
   )
   onScopeDispose(() => clearInterval(timer))
   return { state, loading, error, reload: load }
+}
+
+/**
+ * The pictures for the 8s page: players' avatars and calling cards by name, and uploaded map art.
+ * Decoration only: if it can't load, the page shows initials and the bundled map art.
+ */
+export function useEightsArt() {
+  const auth = useAuthStore()
+  const faces = ref<Map<string, EightsFace>>(new Map())
+  const mapImages = ref<Map<string, string>>(new Map())
+  const loading = ref(true)
+  let latest = 0
+
+  async function load() {
+    const run = ++latest
+    loading.value = true
+    const [players, maps] = await Promise.all([loadAllPlayers().catch(() => []), supabase.from('maps').select('name, image_url')])
+    if (run !== latest) return
+    faces.value = indexFaces(players)
+    mapImages.value = new Map((maps.data ?? []).flatMap((m) => (m.image_url ? [[m.name, m.image_url]] : [])))
+    loading.value = false
+  }
+  // Discord names (what signed-in viewers see) come with the sign-in.
+  watch(() => auth.isSignedIn, load, { immediate: true })
+  return { face: (name: string) => findFace(faces.value, name), mapImages, loading }
 }
 
 export interface QueuedPlayer {

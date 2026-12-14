@@ -13,6 +13,7 @@ import { homeContent as c } from '@/content/home'
 import { currentWeek, useSeasonSchedule } from '@/composables/useMatches'
 import { useLeaderboards, useStandings } from '@/composables/useStats'
 import { formatWinPct } from '@/lib/leaderboard'
+import { byPlay } from '@/lib/matchGroups'
 import { useLiveBroadcasts } from '@/composables/useBroadcasts'
 import { streamPlatform } from '@/lib/broadcast'
 import { formatLeagueTime, toZoned } from '@/lib/time'
@@ -67,14 +68,14 @@ const nextNight = computed(() => {
     date,
     isTonight: date === toZoned(new Date(now).toISOString(), season.value?.timezone).date,
     startsAt: first.scheduledAt,
-    matches: upcoming.value.filter((m) => toZoned(m.scheduledAt, season.value?.timezone).date === date),
+    matches: upcoming.value.filter((m) => toZoned(m.scheduledAt, season.value?.timezone).date === date).sort(byPlay),
   }
 })
 const latest = computed(() =>
   matches.value
     .filter((m) => (m.status === 'confirmed' || m.status === 'forfeit') && m.counted)
     .sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt))
-    .slice(0, 4),
+    .slice(0, 5),
 )
 const leaders = computed(() =>
   [
@@ -183,8 +184,8 @@ const leaders = computed(() =>
             </div>
             <UiCountdown :to="nextNight.startsAt" ended-label="Matches are on" />
           </div>
-          <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <li v-for="(m, i) in nextNight.matches" :key="m.id" v-reveal="i * 70"><MatchCard :match="m" /></li>
+          <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2" :class="nextNight.matches.length % 4 ? 'lg:grid-cols-3' : 'xl:grid-cols-4'">
+            <li v-for="(m, i) in nextNight.matches" :key="m.id" v-reveal="i * 70" class="min-w-0"><MatchCard :match="m" /></li>
           </ul>
         </template>
       </section>
@@ -196,8 +197,8 @@ const leaders = computed(() =>
             <h2 id="results-title" class="font-heading text-2xl">Latest results</h2>
             <RouterLink to="/matches" class="text-sm link">All matches →</RouterLink>
           </div>
-          <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <li v-for="m in latest" :key="m.id"><MatchCard :match="m" compact /></li>
+          <ul class="grid grid-cols-1 gap-2">
+            <li v-for="m in latest" :key="m.id" class="min-w-0"><MatchCard :match="m" layout="row" /></li>
           </ul>
         </section>
 
@@ -213,9 +214,9 @@ const leaders = computed(() =>
           <section v-if="leaders.length" aria-labelledby="leaders-title">
             <h2 id="leaders-title" class="mb-4 font-heading text-2xl">Season leaders</h2>
             <dl class="chamfer relative grid grid-cols-3 gap-px overflow-hidden border border-line bg-line">
-              <div v-for="l in leaders" :key="l.label" class="bg-surface p-4">
+              <div v-for="l in leaders" :key="l.label" class="min-w-0 bg-surface px-3 py-4 sm:px-4">
                 <dt class="eyebrow text-muted">{{ l.label }}</dt>
-                <dd class="tnum mt-1 text-2xl font-bold text-text">{{ l.value }}</dd>
+                <dd class="tnum mt-1 text-xl font-bold text-text sm:text-2xl">{{ l.value }}</dd>
                 <dd class="mt-1 truncate text-xs">
                   <RouterLink v-if="l.row?.user_id" :to="`/players/${l.row.user_id}`" class="link-hover">{{ l.row.name }}</RouterLink>
                   <span v-else>{{ l.row?.name }}</span>

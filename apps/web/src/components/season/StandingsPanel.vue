@@ -6,8 +6,8 @@ import UiLoader from '@/components/ui/UiLoader.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import { useReady } from '@/composables/useReady'
 import StandingsTable from '@/components/stats/StandingsTable.vue'
-import StatLeaderboard from '@/components/stats/StatLeaderboard.vue'
-import { formatWinPct } from '@/lib/leaderboard'
+import LeaderCard from './LeaderCard.vue'
+import { formatKd, formatWinPct, type LeaderboardRow } from '@/lib/leaderboard'
 import { useDivisions, useLeaderboards, useStandings } from '@/composables/useStats'
 
 const props = defineProps<{ seasonId: string; seasonName: string; playoffTeams: number }>()
@@ -22,35 +22,44 @@ const tabs = computed(() =>
 )
 
 const { rows, loading } = useStandings(seasonId, divisionId)
-const { boards, loading: boardsLoading } = useLeaderboards(seasonId)
+const { boards, loading: boardsLoading } = useLeaderboards(seasonId, 3)
 // First paint waits for divisions, the table and the leaderboards; later reloads stay in place.
 const ready = useReady(() => divisionsLoading.value || loading.value || boardsLoading.value)
+const leaders = computed(() => [
+  { title: 'K/D', rows: boards.value.kd, value: (r: LeaderboardRow) => formatKd(r.kd) },
+  { title: 'Kills', rows: boards.value.kills, value: (r: LeaderboardRow) => String(r.kills) },
+  { title: 'Map wins', rows: boards.value.win_pct, value: (r: LeaderboardRow) => formatWinPct(r.win_pct) },
+])
 const anyTies = computed(() => rows.value.some((r) => r.needs_admin_decision))
 </script>
 
 <template>
-  <UiLoadGate :ready="ready" class="flex flex-col gap-10" label="Loading standings…">
-    <UiTabs v-model="division" label="Divisions" :tabs="tabs" variant="pill" hide-single>
+  <UiLoadGate
+    :ready="ready"
+    class="grid grid-cols-1 items-start gap-6"
+    :class="boards.kd.length ? 'lg:grid-cols-[minmax(0,1fr)_19rem]' : ''"
+    label="Loading standings…"
+  >
+    <UiTabs v-model="division" label="Divisions" :tabs="tabs" variant="pill" hide-single class="min-w-0">
       <UiLoader v-if="loading" size="panel" />
       <UiEmptyState v-else-if="rows.length === 0" title="No teams yet" description="Approved teams appear here once signups close." />
       <template v-else>
-        <StandingsTable :rows="rows" :cutoff="Math.min(playoffTeams, rows.length)" :caption="`${seasonName} standings`" />
-        <p class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted">
-          <span><span class="mr-1 inline-block h-0.5 w-6 bg-line-strong align-middle" aria-hidden="true" />Playoff line: top {{ playoffTeams }}</span>
-          <span v-if="anyTies"><span class="text-text">*</span> Still tied after every tiebreak; league staff decide the order.</span>
+        <StandingsTable :rows="rows" :cutoff="playoffTeams < rows.length ? playoffTeams : 0" :caption="`${seasonName} standings`" />
+        <p class="mt-3 text-sm text-muted">
+          Ranked by series win %, then map differential, head-to-head and deciding-map rounds
+          (<RouterLink to="/rules#5.4" class="link">rules 5.4 and 5.5</RouterLink>).
+          <template v-if="anyTies"><span class="text-text">*</span> Still tied after every tiebreak; league staff decide the order.</template>
         </p>
       </template>
     </UiTabs>
 
-    <section aria-labelledby="leaders-title">
-      <h2 id="leaders-title" class="eyebrow-line mb-1 text-faint">Leaderboards</h2>
-      <p class="mb-4 text-xs text-muted">
-        Top 10 for each stat. <RouterLink to="/leaderboard" class="link">Full leaderboard →</RouterLink>
-      </p>
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
-        <StatLeaderboard title="K/D" :rows="boards.kd" :value="(r) => (r.kd ?? 0).toFixed(2)" />
-        <StatLeaderboard title="Kills" :rows="boards.kills" :value="(r) => String(r.kills ?? 0)" />
-        <StatLeaderboard title="Map win %" :rows="boards.win_pct" :value="(r) => formatWinPct(r.win_pct)" />
+    <section v-if="boards.kd.length" aria-labelledby="leaders-title" class="min-w-0 lg:pt-5">
+      <div class="mb-3 flex items-center justify-between gap-3">
+        <h2 id="leaders-title" class="font-heading text-2xl">Leaders</h2>
+        <RouterLink to="/leaderboard" class="link text-sm">Full leaderboard</RouterLink>
+      </div>
+      <div class="grid grid-cols-1 gap-3 sm:grid-cols-3 lg:grid-cols-1">
+        <LeaderCard v-for="l in leaders" :key="l.title" :title="l.title" :rows="l.rows" :value="l.value" />
       </div>
     </section>
   </UiLoadGate>

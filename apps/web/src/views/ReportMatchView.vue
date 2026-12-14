@@ -232,7 +232,7 @@ function discard() {
           aria-live="polite"
         >
           <span class="eyebrow-line text-muted">Series winner</span>
-          <span v-if="winnerLine" class="tnum font-heading text-xl text-text">{{ winnerLine }}</span>
+          <span v-if="winnerLine" class="tnum font-heading text-xl whitespace-normal text-text">{{ winnerLine }}</span>
           <span v-else class="text-sm text-muted">Not decided yet: one team needs {{ winsNeeded(bestOf) }} map wins.</span>
         </div>
 

@@ -1,144 +1,172 @@
 <script setup lang="ts">
-import { weekLabel } from '@/lib/preseason'
-import { slotName } from '@/lib/bracket'
 import { computed } from 'vue'
-import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from './LeagueTime.vue'
-import MatchStatus from './MatchStatus.vue'
-import { forfeitScore } from '@/lib/reporting'
-import { isVideoLink } from '@/lib/broadcast'
-import { teamOutcome } from '@/lib/matchOutcome'
 import type { MatchCardData } from '@/composables/useMatches'
+import { slotName } from '@/lib/bracket'
+import { isVideoLink } from '@/lib/broadcast'
+import { statusWord, teamOutcome } from '@/lib/matchOutcome'
+import { weekLabel } from '@/lib/preseason'
+import { seriesScore } from '@/lib/reporting'
+import { formatLocalDate, formatLocalDay } from '@/lib/time'
+import { useAuthStore } from '@/stores/auth'
 
+/**
+ * A match, the same everywhere on the site: both logos, each side lit by its own logo, the score or
+ * VS between them. 'card' is the poster; 'row' is a one-line strip for long lists and phones.
+ * The whole thing opens the match; the viewer's own matches have a bone edge, live ones a gold one.
+ */
 const props = withDefaults(
   defineProps<{
     match: MatchCardData
-    compact?: boolean
-    /** 'card' (default) or a one-line 'row', like a ticker item. */
     layout?: 'card' | 'row'
     /** The team the list is filtered to: settled matches show Win / Loss for it. */
     forTeam?: string | null
+    /** Playoff seeds by team id, shown before the names (cards only). */
+    seeds?: ReadonlyMap<string, number>
   }>(),
-  { layout: 'card' },
+  { layout: 'card', forTeam: null, seeds: undefined },
 )
+const auth = useAuthStore()
 
-const final = computed(() => props.match.status === 'confirmed' || props.match.status === 'forfeit')
-const score = (side: 'home' | 'away') => {
-  const m = props.match
-  if (m.status === 'forfeit') return forfeitScore(m, m[side].id)
-  return side === 'home' ? m.homeSeries : m.awaySeries
-}
-const won = (side: 'home' | 'away') => final.value && props.match.winnerTeamId === props.match[side].id
+const SIDES = ['home', 'away'] as const
+type Side = (typeof SIDES)[number]
+const settled = computed(() => props.match.status === 'confirmed' || props.match.status === 'forfeit')
+const off = computed(() => props.match.status === 'cancelled')
+const lost = (side: Side) => settled.value && props.match.winnerTeamId !== props.match[side].id
+const dim = (side: Side) => lost(side) || off.value
+/** Not when the list is one team's own: every match would be marked. */
+const mine = computed(() => !props.forTeam && Boolean(auth.team) && SIDES.some((s) => props.match[s].id === auth.team?.id))
 const outcome = computed(() => teamOutcome(props.match, props.forTeam))
+const word = computed(() => statusWord(props.match))
+const rescheduled = computed(() => !props.match.playBy && props.match.scheduledAt !== props.match.defaultAt && !settled.value && !off.value)
+const edge = computed(() =>
+  props.match.broadcastLive ? 'border-accent [--chamfer-line:var(--color-accent)]'
+  : mine.value ? 'border-text [--chamfer-line:var(--color-text)]'
+  : 'border-line hover:border-muted hover:[--chamfer-line:var(--color-muted)]',
+)
 const label = computed(() => {
   const m = props.match
-  const s = final.value ? `, final ${score('home')} to ${score('away')}` : ''
-  const o = outcome.value ? `, ${outcome.value.label.toLowerCase()}` : ''
-  return `${m.home.name} versus ${m.away.name}${s}${o}`
+  const s = settled.value ? `, final ${seriesScore(m, 'home')} to ${seriesScore(m, 'away')}` : ''
+  return `${m.home.name} vs ${m.away.name}${s}${outcome.value ? `, ${outcome.value.label.toLowerCase()}` : ''}${mine.value ? ' (your match)' : ''}`
 })
+/** A saved replay, or a stream link that was itself a video. A bare channel link isn't a replay. */
+const replay = computed(() => !props.match.broadcastLive && (props.match.vodUrl ? 'page' : isVideoLink(props.match.broadcastUrl) ? 'link' : null))
 </script>
 
 <template>
-  <!-- Row: week · home · score/time · away · status -->
   <article
-    v-if="layout === 'row'"
-    class="chamfer chamfer-sm relative flex items-center gap-2 border bg-surface px-3 py-2.5 transition-colors hover:bg-surface-2"
-    :class="match.broadcastLive ? 'texture-crack border-accent-dim [--chamfer-line:var(--color-accent-dim)]' : 'border-line hover:border-line-strong hover:[--chamfer-line:var(--color-line-strong)]'"
-    :aria-label="label"
+    class="chamfer relative isolate overflow-hidden border bg-surface"
+    :class="[edge, layout === 'row' ? 'chamfer-sm' : '@container flex h-full flex-col']"
   >
-    <span class="w-9 shrink-0 font-heading text-xs text-faint">{{ match.stage === 'playoff' ? 'PO' : weekLabel(match.week, true) }}</span>
-    <span class="flex min-w-0 flex-1 items-center justify-end gap-2">
-      <span class="truncate font-heading" :class="final && !won('home') ? 'text-muted' : ''">{{ match.home.tag }}</span>
-      <TeamLogo :tag="match.home.tag" :logo-url="match.home.logoUrl" size="sm" decorative />
-    </span>
-    <span class="tnum w-20 shrink-0 text-center font-heading" aria-hidden="true">
-      <template v-if="final">
-        <span :class="won('home') ? 'text-text' : 'text-faint'">{{ score('home') }}</span>
-        <span class="text-faint">–</span>
-        <span :class="won('away') ? 'text-text' : 'text-faint'">{{ score('away') }}</span>
-      </template>
-      <span v-else-if="match.timeTbd" class="text-xs text-muted">Time TBD</span>
-      <span v-else class="text-xs text-muted"><LeagueTime :iso="match.scheduledAt" short /></span>
-    </span>
-    <span class="flex min-w-0 flex-1 items-center gap-2">
-      <TeamLogo :tag="match.away.tag" :logo-url="match.away.logoUrl" size="sm" decorative />
-      <span class="truncate font-heading" :class="final && !won('away') ? 'text-muted' : ''">{{ match.away.tag }}</span>
-    </span>
-    <span
-      v-if="outcome"
-      class="w-5 shrink-0 text-center font-heading text-sm"
-      :class="outcome.won ? 'text-win' : 'text-loss'"
-      :title="outcome.label"
-      aria-hidden="true"
-    >{{ outcome.won ? 'W' : 'L' }}</span>
-    <span v-if="match.broadcastLive" class="shrink-0 bg-live px-1.5 py-0.5 font-heading text-[10px] tracking-wider text-on-accent">LIVE</span>
-    <RouterLink :to="`/matches/${match.id}`" class="ring-focus absolute inset-0">
-      <span class="sr-only">{{ label }}</span>
-    </RouterLink>
-  </article>
-
-  <article
-    v-else
-    class="chamfer relative flex flex-col gap-3 border bg-surface p-4 shadow-panel transition-[border-color,background-color,transform] duration-150 hover:-translate-y-px hover:bg-surface-2 motion-reduce:hover:translate-y-0"
-    :class="match.broadcastLive ? 'texture-crack card-accent border-accent-dim [--chamfer-line:var(--color-accent)]' : 'border-line hover:border-line-strong hover:[--chamfer-line:var(--color-line-strong)]'"
-    :aria-label="label"
-  >
-    <div class="flex items-center justify-between gap-2 text-xs text-muted">
-      <span>
-        <template v-if="match.stage === 'playoff'">{{ slotName(match.bracketSlot) ?? `Playoffs · ${weekLabel(match.week)}` }}</template>
-        <template v-else>{{ weekLabel(match.week) }}</template>
-        <!-- A scheduled match's time (or "Time TBD") is in the status tag; here only the deadline or a past match's time. -->
-        <template v-if="match.timeTbd"> · by <LeagueTime :iso="match.scheduledAt" /></template>
-        <template v-else-if="match.status !== 'scheduled' || outcome"> · <LeagueTime :iso="match.scheduledAt" /></template>
-      </span>
-      <MatchStatus :match="match" :for-team="forTeam" />
-    </div>
-
-    <div class="flex flex-col gap-2">
-      <div v-for="side in ['home', 'away'] as const" :key="side" class="flex items-center gap-3">
-        <TeamLogo :tag="match[side].tag" :name="match[side].name" :logo-url="match[side].logoUrl" size="sm" decorative />
-        <span class="min-w-0 flex-1 truncate" :class="final && !won(side) ? 'text-muted' : 'font-medium'">{{ match[side].name }}</span>
-        <span
-          v-if="final"
-          class="tnum w-6 text-right font-heading text-xl"
-          :class="won(side) ? 'text-text' : 'text-faint'"
-          aria-hidden="true"
-        >{{ score(side) }}</span>
+    <!-- Each half glows in its team's own colors. -->
+    <div class="pointer-events-none absolute inset-0 -z-10 grid grid-cols-2" aria-hidden="true">
+      <div v-for="side in SIDES" :key="side" class="relative overflow-hidden" :class="dim(side) ? 'opacity-35' : ''">
+        <img v-if="match[side].logoUrl" :src="match[side].logoUrl!" alt="" loading="lazy" decoding="async" class="absolute inset-0 size-full scale-150 object-cover blur-2xl saturate-200" :class="layout === 'row' ? 'opacity-70' : 'opacity-45'" />
       </div>
+      <div v-if="layout === 'row'" class="absolute inset-0 bg-gradient-to-r from-surface/30 via-surface to-surface/30" />
+      <div v-else class="absolute inset-0 bg-gradient-to-t from-surface from-15% via-surface/50 to-surface/20" />
     </div>
 
-    <div v-if="!compact || match.broadcastLive" class="flex items-center justify-between gap-2">
-      <RouterLink :to="`/matches/${match.id}`" class="text-sm font-semibold text-text after:absolute after:inset-0 link-hover focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-accent)]">
-        {{ final ? 'Match details' : 'Preview' }}<span class="sr-only">: {{ match.home.name }} vs {{ match.away.name }}</span>
-      </RouterLink>
-      <RouterLink
-        v-if="match.broadcastLive && match.broadcastUrl"
-        :to="{ path: '/watch', query: { match: match.id } }"
-        class="chamfer chamfer-sm ring-focus relative z-10 bg-accent px-3 py-1 font-heading text-xs tracking-wider text-on-accent [--chamfer-line:var(--color-accent)] hover:bg-accent-strong"
+    <!-- Strip: home · score or time · away -->
+    <div v-if="layout === 'row'" class="grid min-h-16 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1 px-2 py-1.5 sm:gap-2 sm:px-3">
+      <div
+        v-for="side in SIDES"
+        :key="side"
+        class="flex min-w-0 items-center gap-2 sm:gap-3"
+        :class="[side === 'home' ? 'flex-row-reverse text-right' : 'order-3', dim(side) ? 'opacity-55' : '']"
       >
-        <span aria-hidden="true">●</span> LIVE · Watch<span class="sr-only"> {{ match.home.name }} vs {{ match.away.name }} live</span>
-      </RouterLink>
-      <RouterLink
-        v-else-if="match.vodUrl && !compact"
-        :to="{ path: `/matches/${match.id}`, hash: '#replay' }"
-        class="relative z-10 text-xs text-muted link-hover"
-      >
-        Watch replay<span class="sr-only"> of {{ match.home.name }} vs {{ match.away.name }}</span>
-      </RouterLink>
-      <!-- No replay saved, but the stream link was itself a video (YouTube live). A bare channel link isn't a replay. -->
-      <a
-        v-else-if="!match.broadcastLive && isVideoLink(match.broadcastUrl) && !compact"
-        :href="match.broadcastUrl!"
-        target="_blank"
-        rel="noopener noreferrer"
-        class="relative z-10 text-xs text-muted link-hover"
-      >
-        Watch replay<span class="sr-only"> of {{ match.home.name }} vs {{ match.away.name }} (opens in a new tab)</span>
-      </a>
+        <img v-if="match[side].logoUrl" :src="match[side].logoUrl!" alt="" loading="lazy" decoding="async" class="logo-art size-10 shrink-0 object-contain mix-blend-lighten" />
+        <span v-else class="grid size-10 shrink-0 place-items-center" aria-hidden="true"><span class="grid size-8 place-items-center border border-line-strong font-heading text-sm text-muted">{{ match[side].tag.slice(0, 1) }}</span></span>
+        <span class="truncate font-heading text-base sm:hidden">{{ match[side].tag }}</span>
+        <span class="hidden truncate font-heading text-base sm:block">{{ match[side].name }}</span>
+      </div>
+      <div class="order-2 min-w-26 text-center leading-tight whitespace-nowrap">
+        <p v-if="settled" class="tnum text-xl font-bold" aria-hidden="true">
+          <span :class="lost('home') ? 'text-muted' : ''">{{ seriesScore(match, 'home') }}</span><span class="text-muted">–</span><span :class="lost('away') ? 'text-muted' : ''">{{ seriesScore(match, 'away') }}</span>
+        </p>
+        <p v-else-if="match.broadcastLive" class="font-heading text-base text-accent">Live now</p>
+        <p v-else-if="off" class="text-sm font-semibold text-muted">Canceled</p>
+        <p v-else class="text-sm font-semibold"><template v-if="match.timeTbd">Time TBD</template><LeagueTime v-else :iso="match.scheduledAt" short /></p>
+        <p class="mt-0.5 text-[0.6875rem] text-muted">
+          <template v-if="settled">
+            <span v-if="outcome" class="font-semibold" :class="outcome.won ? 'text-win' : 'text-loss'">{{ outcome.won ? 'Win' : 'Loss' }}<template v-if="match.status === 'forfeit'"> · FF</template></span>
+            <template v-else>{{ match.status === 'forfeit' ? (match.doubleForfeit ? 'Double FF' : 'Forfeit') : 'Final' }}</template>
+            · {{ formatLocalDate(match.scheduledAt) }}
+          </template>
+          <template v-else-if="word && !off">{{ word }}</template>
+          <template v-else><template v-if="match.timeTbd">by </template>{{ formatLocalDay(match.scheduledAt) }}</template>
+        </p>
+        <p v-if="match.counted === false" class="text-[0.6875rem] text-muted" title="Kept as history. It doesn't count in standings or stats.">Not counted</p>
+      </div>
+      <RouterLink :to="`/matches/${match.id}`" class="ring-focus absolute inset-0 z-[1]"><span class="sr-only">{{ label }}</span></RouterLink>
     </div>
-    <!-- Compact cards have no footer link: the whole card links to the match. -->
-    <RouterLink v-else :to="`/matches/${match.id}`" class="ring-focus absolute inset-0">
-      <span class="sr-only">{{ label }}</span>
-    </RouterLink>
+
+    <!-- Poster -->
+    <template v-else>
+      <div class="flex items-center justify-between gap-3 pt-3 pr-6 pl-4 text-xs text-muted">
+        <span class="font-semibold whitespace-nowrap text-text">{{ slotName(match.bracketSlot) ?? (match.stage === 'playoff' ? 'Playoffs' : weekLabel(match.week)) }}</span>
+        <span class="truncate">
+          <span v-if="outcome" class="font-semibold" :class="outcome.won ? 'text-win' : 'text-loss'">{{ outcome.label }}</span>
+          <span v-else-if="match.counted === false" title="Kept as history. It doesn't count in standings or stats.">Not counted</span>
+          <template v-else-if="rescheduled">Rescheduled</template>
+          <span v-else-if="mine" class="font-semibold text-text">Your match</span>
+          <template v-else>Best of {{ match.bestOf }}</template>
+        </span>
+      </div>
+
+      <div class="grid flex-1 grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-1.5 px-2 py-1 @xs:gap-2 @xs:px-3 sm:py-3">
+        <div
+          v-for="side in SIDES"
+          :key="side"
+          class="flex min-w-0 flex-col items-center gap-1 text-center sm:gap-2"
+          :class="[side === 'away' ? 'order-3' : '', dim(side) ? 'opacity-55' : '']"
+        >
+          <img v-if="match[side].logoUrl" :src="match[side].logoUrl!" alt="" loading="lazy" decoding="async" class="logo-art size-14 object-contain mix-blend-lighten sm:size-20" />
+          <span v-else class="grid h-14 place-items-center font-heading text-3xl text-muted sm:h-20" aria-hidden="true">{{ match[side].tag }}</span>
+          <p class="flex min-h-[2lh] items-center font-heading text-base leading-tight text-balance @xs:text-lg">
+            <span class="line-clamp-2"><span v-if="seeds?.has(match[side].id)" class="tnum mr-1.5 text-xs text-muted"><span class="sr-only">Seed </span>{{ seeds.get(match[side].id) }}</span>{{ match[side].name }}</span>
+          </p>
+        </div>
+        <p v-if="settled" class="tnum order-2 text-2xl font-bold @xs:text-3xl" aria-hidden="true">
+          <span :class="lost('home') ? 'text-muted' : ''">{{ seriesScore(match, 'home') }}</span><span class="text-muted">–</span><span :class="lost('away') ? 'text-muted' : ''">{{ seriesScore(match, 'away') }}</span>
+        </p>
+        <p v-else class="order-2 font-heading text-2xl text-muted" aria-hidden="true">VS</p>
+      </div>
+
+      <div class="flex min-h-9 items-center gap-3 border-t border-line/70 px-4 py-1.5 text-sm sm:min-h-11" :class="match.broadcastLive || replay ? 'justify-between' : 'justify-center'">
+        <RouterLink
+          :to="`/matches/${match.id}`"
+          class="min-w-0 truncate after:absolute after:inset-0 after:z-[1] focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-accent)]"
+        >
+          <span class="sr-only">{{ label }}: </span>
+          <template v-if="match.timeTbd && !settled && !off">Time TBD <span class="text-muted">· by {{ formatLocalDay(match.scheduledAt) }}</span></template>
+          <template v-else-if="word">{{ word }} <span class="text-muted">· {{ formatLocalDay(match.scheduledAt) }}</span></template>
+          <LeagueTime v-else :iso="match.scheduledAt" />
+        </RouterLink>
+        <RouterLink
+          v-if="match.broadcastLive"
+          :to="{ path: '/watch', query: { match: match.id } }"
+          class="chamfer chamfer-sm ring-focus relative z-10 shrink-0 bg-accent px-3 py-1 font-heading text-xs tracking-wider whitespace-nowrap text-on-accent [--chamfer-line:var(--color-accent)] hover:bg-accent-strong"
+        >
+          <span aria-hidden="true">●</span> LIVE · Watch<span class="sr-only"> {{ match.home.name }} vs {{ match.away.name }} live</span>
+        </RouterLink>
+        <RouterLink v-else-if="replay === 'page'" :to="{ path: `/matches/${match.id}`, hash: '#replay' }" class="link relative z-10 shrink-0 text-xs">
+          Replay<span class="sr-only"> of {{ match.home.name }} vs {{ match.away.name }}</span>
+        </RouterLink>
+        <a v-else-if="replay === 'link'" :href="match.broadcastUrl!" target="_blank" rel="noopener noreferrer" class="link relative z-10 shrink-0 text-xs">
+          Replay<span class="sr-only"> of {{ match.home.name }} vs {{ match.away.name }} (opens in a new tab)</span>
+        </a>
+      </div>
+    </template>
   </article>
 </template>
+
+<style scoped>
+/* Soft edges, so a logo on a solid square doesn't read as a box (same as TeamCard). */
+.logo-art {
+  mask-image: radial-gradient(closest-side, #000 82%, transparent 100%), linear-gradient(#000, #000);
+  mask-size: 100% 100%, 76% 76%;
+  mask-position: center;
+  mask-repeat: no-repeat;
+}
+</style>

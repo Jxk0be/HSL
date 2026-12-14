@@ -9,11 +9,13 @@ const { season, matches, loading } = useSeasonSchedule()
 <template>
   <div>
     <PageHeader
+      compact
       eyebrow="Schedule"
-      title="Every match, every week"
-      :description="`${season?.name ?? 'This season'}. Times are shown in your time zone; hover a time for Eastern.`"
+      title="Matches"
+      :description="`${season?.name ?? 'This season'}. Times are in your time zone.`"
+      :pending="loading"
     />
-    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
+    <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
       <MatchesPanel :matches="matches" :loading="loading" sync-query />
     </div>
   </div>

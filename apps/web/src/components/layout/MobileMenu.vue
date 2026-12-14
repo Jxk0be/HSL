@@ -107,7 +107,7 @@ watch(() => route.fullPath, () => (open.value = false))
           :aria-current="isNavActive('/profile', route.path) ? 'page' : undefined"
           @click="open = false"
         >
-          <CardBackdrop :card="auth.profile?.calling_card" still class="flex items-center gap-3 px-3 py-3">
+          <CardBackdrop :card="auth.profile?.calling_card" still eager class="flex items-center gap-3 px-3 py-3">
             <UiAvatar :src="auth.avatarUrl" :name="auth.displayName" size="md" decorative />
             <span class="min-w-0 flex-1">
               <span class="flex items-center gap-2">

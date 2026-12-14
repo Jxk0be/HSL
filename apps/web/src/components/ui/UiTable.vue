@@ -61,7 +61,7 @@ function ariaSort(col: TableColumn) {
             :key="col.key"
             scope="col"
             :aria-sort="ariaSort(col)"
-            class="eyebrow px-4 py-3 text-faint"
+            class="eyebrow px-2 py-3 text-faint sm:px-4"
             :class="[
               col.numeric ? 'text-right' : 'text-left',
               col.hideOnMobile ? 'hidden sm:table-cell' : '',
@@ -104,7 +104,7 @@ function ariaSort(col: TableColumn) {
           <td
             v-for="col in columns"
             :key="col.key"
-            class="px-4 py-3"
+            class="px-2 py-3 sm:px-4"
             :class="[
               col.numeric ? 'tnum text-right' : 'text-left',
               col.hideOnMobile ? 'hidden sm:table-cell' : '',

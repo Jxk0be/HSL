@@ -218,7 +218,7 @@ const roleLabel = (p: ImportedPlayer) => (p.role === 'starter' ? 'Starter' : p.r
                   <p class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-sm text-muted">
                     <span v-if="p.activisionId" class="break-all">{{ p.activisionId }}</span>
                     <span v-if="p.discordHint">Discord ID ends in <span class="tnum">{{ p.discordHint }}</span></span>
-                    <span class="tnum">{{ importedStatLine(p.maps, p.kills, p.deaths) }}</span>
+                    <span class="tnum whitespace-normal">{{ importedStatLine(p.maps, p.kills, p.deaths) }}</span>
                     <span v-if="p.userId">Account: <span class="text-text">{{ p.userName ?? 'unnamed' }}</span></span>
                   </p>
                   <p v-if="p.note" class="mt-1 text-sm text-text card-accent pt-1">{{ p.note }}</p>

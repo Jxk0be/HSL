@@ -112,7 +112,7 @@ const consequence = computed(() => {
             <p class="mt-1 font-semibold break-all">{{ c.imported.name }}</p>
             <p class="break-all">{{ c.imported.activisionId ?? 'No Activision ID' }}</p>
             <p class="text-xs text-muted">{{ teamLine(c) }}</p>
-            <p class="tnum text-xs text-muted">{{ importedStatLine(c.imported.maps, c.imported.kills, c.imported.deaths) }}</p>
+            <p class="tnum text-xs whitespace-normal text-muted">{{ importedStatLine(c.imported.maps, c.imported.kills, c.imported.deaths) }}</p>
           </div>
         </div>
 

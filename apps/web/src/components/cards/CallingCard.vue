@@ -32,6 +32,8 @@ const props = defineProps<{
   backdrop?: boolean
   /** No motion (long lists, so a page of rows stays cheap). */
   still?: boolean
+  /** Load the image right away, even while hidden (menus, so it's there when they open). */
+  eager?: boolean
 }>()
 
 const root = useTemplateRef<HTMLElement>('root')
@@ -81,7 +83,8 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
       class="absolute inset-0 size-full scale-125 object-cover opacity-30 blur-2xl"
     />
     <div :class="layout.mode === 'banner' ? 'cc-banner absolute inset-x-0 top-0 aspect-[15/4]' : 'absolute inset-0'">
-    <picture v-if="image && layout.drawWidth > 0">
+    <!-- Only `sizes` needs the measured width; `still` art renders at once, so a hidden menu keeps its card. -->
+    <picture v-if="image && (still || layout.drawWidth > 0)">
       <!-- Animated cards: the original plays; reduced motion gets the still first frame. -->
       <source v-if="image.animated && !still" media="(prefers-reduced-motion: reduce)" :srcset="image.small" />
       <img
@@ -90,8 +93,8 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
         :sizes="still || image.animated ? undefined : `${layout.drawWidth}px`"
         alt=""
         aria-hidden="true"
-        decoding="async"
-        loading="lazy"
+        :decoding="eager ? 'sync' : 'async'"
+        :loading="eager ? 'eager' : 'lazy'"
         draggable="false"
         class="absolute inset-0 size-full object-cover object-center"
         :style="imagePosition ? { objectPosition: imagePosition } : undefined"

@@ -9,7 +9,8 @@ import { useReady } from '@/composables/useReady'
 import UiButton from '@/components/ui/UiButton.vue'
 import MatchCard from '@/components/match/MatchCard.vue'
 import { currentWeek, type MatchCardData } from '@/composables/useMatches'
-import { formatLocalDay } from '@/lib/time'
+import { groupMatches, type MatchGroup, type MatchView } from '@/lib/matchGroups'
+import { playoffSeeds } from '@/lib/seasonHub'
 import { site } from '@/config/site'
 
 const props = withDefaults(defineProps<{ matches: MatchCardData[]; loading: boolean; syncQuery?: boolean }>(), {
@@ -58,30 +59,18 @@ const teamOptions = computed(() => {
   return [{ value: '', label: 'All teams' }, ...[...teams].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label }))]
 })
 
-function inWeek(m: MatchCardData, w: string) {
-  if (!w || w === 'all') return true
-  if (w === 'pre') return m.stage === 'preseason'
-  if (w === 'po') return m.stage === 'playoff'
-  return m.stage === 'regular' && `w${m.week}` === w
-}
-const filtered = computed(() =>
-  props.matches.filter((m) => inWeek(m, week.value) && (!team.value || m.home.id === team.value || m.away.id === team.value)),
+const groups = computed(() =>
+  groupMatches(
+    team.value ? props.matches.filter((m) => m.home.id === team.value || m.away.id === team.value) : props.matches,
+    (week.value || 'all') as MatchView,
+  ),
 )
-/**
- * Grouped by match day (the viewer's calendar day). Matches the teams haven't set a time for yet
- * go in one group per deadline, after the scheduled ones of that week.
- */
-const nights = computed(() => {
-  const groups = new Map<string, MatchCardData[]>()
-  const sorted = [...filtered.value].sort(
-    (a, b) => a.week - b.week || Number(a.timeTbd) - Number(b.timeTbd) || a.scheduledAt.localeCompare(b.scheduledAt),
-  )
-  for (const m of sorted) {
-    const day = m.timeTbd ? `Time not set yet · must start by ${formatLocalDay(m.scheduledAt)}` : formatLocalDay(m.scheduledAt)
-    groups.set(day, [...(groups.get(day) ?? []), m])
-  }
-  return [...groups].map(([day, list]) => ({ day, list }))
-})
+/** Long lists (the whole season) are strips; a week or the playoffs are posters, from sm up. */
+const strips = computed(() => week.value === 'all')
+/** A playoff round fills the row, so the matches get bigger as the bracket narrows. */
+const posterCols = (g: MatchGroup<MatchCardData>) =>
+  g.round === 3 ? '' : g.round === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
+const seeds = computed(() => playoffSeeds(props.matches))
 const live = computed(() => props.matches.filter((m) => m.broadcastLive))
 const ready = useReady(() => props.loading)
 </script>
@@ -90,8 +79,8 @@ const ready = useReady(() => props.loading)
   <UiLoadGate :ready="ready" class="flex flex-col gap-6" label="Loading matches…">
     <section v-if="live.length" aria-labelledby="live-title">
       <h2 id="live-title" class="eyebrow mb-3 text-live">Live now</h2>
-      <ul class="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <li v-for="m in live" :key="m.id"><MatchCard :match="m" /></li>
+      <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <li v-for="m in live" :key="m.id" class="min-w-0" :class="live.length % 2 ? 'first:sm:col-span-2' : ''"><MatchCard :match="m" :seeds="seeds" /></li>
       </ul>
     </section>
 
@@ -106,16 +95,16 @@ const ready = useReady(() => props.loading)
     <div v-else class="relative flex flex-col gap-4">
       <div class="sm:w-64 lg:absolute lg:top-0 lg:right-0 lg:z-[1]"><UiSelect v-model="team" label="Team" hide-label :options="teamOptions" /></div>
       <UiTabs v-model="week" :tabs="weekTabs" label="Week" variant="pill">
-        <UiEmptyState v-if="filtered.length === 0" title="No matches" description="Nothing matches these filters." />
+        <UiEmptyState v-if="!groups.length" title="No matches" description="Nothing matches these filters." />
         <div v-else class="flex flex-col gap-8 pt-2" aria-live="polite">
-          <section v-for="n in nights" :key="n.day" :aria-label="n.day">
-            <h3 class="eyebrow-line mb-3 text-faint">{{ n.day }}</h3>
-            <!-- Phones: compact rows. Larger screens: cards. -->
-            <ul class="flex flex-col gap-2 sm:hidden">
-              <li v-for="m in n.list" :key="m.id"><MatchCard :match="m" layout="row" :for-team="team || null" /></li>
+          <section v-for="g in groups" :key="g.key" :aria-label="g.key">
+            <h3 v-if="g.title" class="mb-3 flex items-center gap-3 font-heading text-2xl before:h-px before:w-6 before:bg-accent sm:text-3xl">{{ g.title }}</h3>
+            <!-- Phones always get strips: a week of matches fits in a couple of screens. -->
+            <ul class="grid grid-cols-1 gap-2" :class="strips ? 'lg:grid-cols-2' : 'sm:hidden'">
+              <li v-for="m in g.matches" :key="m.id" class="min-w-0"><MatchCard :match="m" layout="row" :for-team="team || null" /></li>
             </ul>
-            <ul class="hidden gap-4 sm:grid sm:grid-cols-2 lg:grid-cols-3">
-              <li v-for="m in n.list" :key="m.id"><MatchCard :match="m" :for-team="team || null" /></li>
+            <ul v-if="!strips" class="hidden gap-3 sm:grid" :class="posterCols(g)">
+              <li v-for="m in g.matches" :key="m.id" class="min-w-0"><MatchCard :match="m" :for-team="team || null" :seeds="g.round ? seeds : undefined" /></li>
             </ul>
           </section>
         </div>

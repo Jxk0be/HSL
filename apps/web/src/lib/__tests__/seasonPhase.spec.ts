@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getSeasonPhase, nextMilestone, phaseLabel, playoffsStart, seasonSteps, weekAt } from '../seasonPhase'
+import { getSeasonPhase, nextMilestone, phaseLabel, playoffsStart, seasonSteps, stepDates, weekAt } from '../seasonPhase'
 
 // Starts Wednesday Jan 7 2026 → week 1 is Mon Jan 5.
 const base = {
@@ -34,6 +34,16 @@ describe('weekAt', () => {
   })
 })
 
+describe('stepDates', () => {
+  it('gives each week its Monday to Sunday and the playoffs their night', () => {
+    const d = stepDates(base)
+    expect(d['week-1']).toBe('Jan 5–11')
+    expect(d['week-4']).toBe('Jan 26–Feb 1')
+    expect(d.playoffs).toBe('Mar 7')
+    expect(stepDates({ ...base, starts_on: null })).toEqual({})
+  })
+})
+
 describe('getSeasonPhase', () => {
   it('maps statuses to steps', () => {
     expect(getSeasonPhase({ ...base, status: 'signups' })).toBe('signups')
@@ -42,10 +52,11 @@ describe('getSeasonPhase', () => {
     expect(getSeasonPhase({ ...base, status: 'complete' })).toBe('complete')
     expect(getSeasonPhase({ ...base, status: 'draft' })).toBe('draft')
   })
-  it('clamps the regular-season week', () => {
+  it('follows the regular-season week, then the playoffs', () => {
     expect(getSeasonPhase(base, new Date('2026-01-20T12:00:00Z'))).toBe('week-3')
     expect(getSeasonPhase(base, new Date('2025-12-30T12:00:00Z'))).toBe('week-1')
-    expect(getSeasonPhase(base, new Date('2026-06-01T12:00:00Z'))).toBe('week-8')
+    expect(getSeasonPhase(base, new Date('2026-03-01T12:00:00Z'))).toBe('week-8')
+    expect(getSeasonPhase(base, new Date('2026-03-02T12:00:00Z'))).toBe('playoffs')
   })
   it('labels', () => {
     expect(phaseLabel('week-4')).toBe('Week 4')

@@ -96,6 +96,11 @@ export function formatLocalClock(iso: string): string {
   return new Intl.DateTimeFormat(undefined, { hour: 'numeric', minute: '2-digit' }).format(new Date(iso))
 }
 
+/** Month and day in the viewer's zone ("Jan 13"). */
+export function formatLocalDate(iso: string): string {
+  return new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric' }).format(new Date(iso))
+}
+
 /** The calendar day in the viewer's zone ("Tue, Jan 13"), for date headers. */
 export function formatLocalDay(iso: string): string {
   return new Intl.DateTimeFormat(undefined, { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(iso))

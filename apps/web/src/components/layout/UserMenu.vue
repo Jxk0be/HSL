@@ -19,7 +19,7 @@ const root = useTemplateRef<HTMLElement>('root')
 const trigger = useTemplateRef<HTMLButtonElement>('trigger')
 const id = useId()
 const { matchId: myMatchId } = useMyNextMatch()
-// Read each time the menu opens, so it's current without loading on every page.
+// Read again each time the menu opens, so it's current.
 const { level, refresh: refreshLevel } = usePlayerLevel(() => (auth.isPlayer ? auth.user?.id : null))
 watch(open, (isOpen) => {
   if (isOpen) void refreshLevel()
@@ -84,7 +84,7 @@ async function logout() {
         aria-label="Account"
         class="chamfer absolute right-0 z-40 mt-2 w-60 border border-line-strong bg-surface-2 py-1 shadow-pop [--chamfer-line:var(--color-line-strong)]"
       >
-        <CardBackdrop as="p" :card="auth.profile?.calling_card" still class="truncate border-b border-line px-4 py-2.5 text-xs text-muted">
+        <CardBackdrop as="p" :card="auth.profile?.calling_card" still eager class="truncate border-b border-line px-4 py-2.5 text-xs text-muted">
           Signed in as <span class="text-text">{{ auth.displayName }}</span>
           <LevelBadge v-if="level != null" :level="level" size="sm" class="ml-1" />
           <span v-if="auth.roleName" class="ml-1 border border-line-strong px-1.5 py-0.5 text-[10px] font-bold tracking-[0.12em] text-text uppercase">{{ auth.roleName }}</span>

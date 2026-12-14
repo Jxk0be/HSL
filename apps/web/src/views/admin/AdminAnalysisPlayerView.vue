@@ -128,7 +128,7 @@ const changeClass = (n: number | null) => (n == null || n === 0 ? 'text-muted' :
             <div class="flex flex-wrap items-center gap-3">
               <h2 id="an-tier" class="eyebrow-line text-muted">Suggested tier</h2>
               <AnalysisTierBadge :assessment="assessment" />
-              <span v-if="assessment?.rank" class="tnum text-xs text-muted">#{{ assessment.rank }} of {{ assessment.rankedOf }} by score ({{ assessment.score }}/100)</span>
+              <span v-if="assessment?.rank" class="tnum text-xs whitespace-normal text-muted">#{{ assessment.rank }} of {{ assessment.rankedOf }} by score ({{ assessment.score }}/100)</span>
             </div>
             <template v-if="assessment">
               <p class="text-lg font-semibold">{{ assessment.suggestion }}</p>
@@ -182,7 +182,7 @@ const changeClass = (n: number | null) => (n == null || n === 0 ? 'text-muted' :
                     <dd class="font-semibold">{{ s.winPct != null ? `${s.winPct}%` : '—' }} <span v-if="s.winPctChange != null" class="text-xs" :class="changeClass(s.winPctChange)">{{ signed(s.winPctChange, 1) }}</span></dd>
                   </div>
                   <div><dt class="eyebrow text-faint">Kills</dt><dd class="font-semibold">{{ s.kills }}</dd></div>
-                  <div><dt class="eyebrow text-faint">Series</dt><dd class="font-semibold">{{ s.wins }}–{{ s.losses }}</dd></div>
+                  <div><dt class="eyebrow text-faint">Series</dt><dd class="tnum font-semibold">{{ s.wins }}–{{ s.losses }}</dd></div>
                   <div><dt class="eyebrow text-faint">MVPs</dt><dd class="font-semibold">{{ s.mvps }}</dd></div>
                 </dl>
               </li>
@@ -235,7 +235,7 @@ const changeClass = (n: number | null) => (n == null || n === 0 ? 'text-muted' :
                 <template v-if="records.bestMatchKd">
                   <p class="tnum mt-1 text-2xl font-bold">{{ formatKd(records.bestMatchKd.kills, records.bestMatchKd.deaths) }}</p>
                   <p class="text-xs text-muted">
-                    {{ records.bestMatchKd.kills }}–{{ records.bestMatchKd.deaths }} vs {{ team(records.bestMatchKd.opponent_id)?.tag ?? 'TBD' }} ·
+                    <span class="tnum">{{ records.bestMatchKd.kills }}–{{ records.bestMatchKd.deaths }}</span> vs {{ team(records.bestMatchKd.opponent_id)?.tag ?? 'TBD' }} ·
                     <RouterLink :to="`/matches/${records.bestMatchKd.match_id}`" class="link">match</RouterLink>
                   </p>
                 </template>

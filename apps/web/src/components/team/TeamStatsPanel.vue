@@ -8,6 +8,7 @@ import TeamMapRecords from '@/components/team/TeamMapRecords.vue'
 import type { ScoutMode } from '@/lib/scoutReport'
 import type { TeamPlayerStat } from '@/composables/useStats'
 import { formatKd, formatWinPct } from '@/lib/leaderboard'
+import { shortGamertag } from '@/lib/players'
 import { sortRows, type SortState } from '@/lib/tableSort'
 
 /**
@@ -62,28 +63,28 @@ const totals = computed(() => {
           <caption class="sr-only">Player stats for this team, entered by the league's casters</caption>
           <thead>
             <tr class="border-b border-line">
-              <UiSortHeader v-model:sort="sort" col="name" label="Player" class="eyebrow px-4 py-2 text-left text-muted" />
-              <UiSortHeader v-model:sort="sort" col="maps" label="Maps" numeric class="eyebrow px-3 py-2 text-right text-muted" />
-              <UiSortHeader v-model:sort="sort" col="kills" label="Kills" numeric class="eyebrow hidden px-3 py-2 text-right text-muted sm:table-cell" />
-              <UiSortHeader v-model:sort="sort" col="deaths" label="Deaths" numeric class="eyebrow hidden px-3 py-2 text-right text-muted sm:table-cell" />
-              <UiSortHeader v-model:sort="sort" col="kd" label="K/D" numeric class="eyebrow px-3 py-2 text-right text-muted" />
-              <UiSortHeader v-model:sort="sort" col="win" label="Win %" numeric class="eyebrow px-4 py-2 text-right text-muted" />
+              <UiSortHeader v-model:sort="sort" col="name" label="Player" class="eyebrow px-3 py-2 sm:px-4 text-left text-muted" />
+              <UiSortHeader v-model:sort="sort" col="maps" label="Maps" numeric class="eyebrow px-1.5 py-2 sm:px-3 text-right text-muted" />
+              <UiSortHeader v-model:sort="sort" col="kills" label="Kills" numeric class="eyebrow hidden px-1.5 py-2 sm:px-3 text-right text-muted sm:table-cell" />
+              <UiSortHeader v-model:sort="sort" col="deaths" label="Deaths" numeric class="eyebrow hidden px-1.5 py-2 sm:px-3 text-right text-muted sm:table-cell" />
+              <UiSortHeader v-model:sort="sort" col="kd" label="K/D" numeric class="eyebrow px-1.5 py-2 sm:px-3 text-right text-muted" />
+              <UiSortHeader v-model:sort="sort" col="win" label="Win %" numeric class="eyebrow px-3 py-2 sm:px-4 text-right text-muted" />
             </tr>
           </thead>
           <tbody>
             <tr v-for="p in rows" :key="p.player_key" class="border-b border-line last:border-b-0">
-              <td class="px-4 py-2">
+              <td class="w-full max-w-0 px-3 py-2 sm:px-4">
                 <CardBackdrop :card="p.calling_card" still class="-mx-2 -my-1 flex max-w-72 items-center gap-2.5 px-2 py-1">
                   <UiAvatar :src="p.avatar_url" :name="p.name" size="xs" decorative />
-                  <RouterLink v-if="p.user_id" :to="`/players/${p.user_id}`" class="min-w-0 truncate font-medium link-hover">{{ p.name }}</RouterLink>
-                  <span v-else class="min-w-0 truncate font-medium">{{ p.name }}</span>
+                  <RouterLink v-if="p.user_id" :to="`/players/${p.user_id}`" class="min-w-0 truncate font-medium link-hover">{{ shortGamertag(p.name) }}</RouterLink>
+                  <span v-else class="min-w-0 truncate font-medium">{{ shortGamertag(p.name) }}</span>
                 </CardBackdrop>
               </td>
-              <td class="tnum px-3 py-2 text-right">{{ p.maps_played }}</td>
-              <td class="tnum hidden px-3 py-2 text-right sm:table-cell">{{ p.kills }}</td>
-              <td class="tnum hidden px-3 py-2 text-right sm:table-cell">{{ p.deaths }}</td>
-              <td class="tnum px-3 py-2 text-right font-semibold">{{ formatKd(p.kd) }}</td>
-              <td class="tnum px-4 py-2 text-right">{{ formatWinPct(p.win_pct) }}</td>
+              <td class="tnum px-1.5 py-2 sm:px-3 text-right">{{ p.maps_played }}</td>
+              <td class="tnum hidden px-1.5 py-2 sm:px-3 text-right sm:table-cell">{{ p.kills }}</td>
+              <td class="tnum hidden px-1.5 py-2 sm:px-3 text-right sm:table-cell">{{ p.deaths }}</td>
+              <td class="tnum px-1.5 py-2 sm:px-3 text-right font-semibold">{{ formatKd(p.kd) }}</td>
+              <td class="tnum px-3 py-2 sm:px-4 text-right">{{ formatWinPct(p.win_pct) }}</td>
             </tr>
           </tbody>
         </table>

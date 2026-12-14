@@ -312,22 +312,6 @@ export function useHallOfChampions() {
   return { champions, loading }
 }
 
-/** CoD ranks for a few players (the podium). cod_rank is public. */
-export function usePlayerRanks(userIds: MaybeRefOrGetter<string[]>) {
-  const ranks = ref<Record<string, { rank: Database['public']['Enums']['cod_rank'] | null; exceptionAt: string | null }>>({})
-  async function load() {
-    const ids = toValue(userIds)
-    if (!ids.length) {
-      ranks.value = {}
-      return
-    }
-    const { data } = await supabase.from('profiles').select('id, cod_rank, rank_exception_at').in('id', ids)
-    ranks.value = Object.fromEntries((data ?? []).map((p) => [p.id, { rank: p.cod_rank, exceptionAt: p.rank_exception_at }]))
-  }
-  watch(() => toValue(userIds).join(','), load, { immediate: true })
-  return { ranks }
-}
-
 /** Public landing-page counts (players, approved teams, matches played). */
 export function useSiteCounts() {
   const counts = ref<{ players: number; teams: number; matches: number } | null>(null)

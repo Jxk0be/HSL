@@ -76,22 +76,28 @@ function openScore(m: BracketMatchIn) {
       <div>
         <h2 id="bracket-title" class="font-heading text-2xl">Bracket</h2>
         <p class="text-sm text-muted">
-          Single elimination, played in one night<template v-if="times?.start">: round 1 starts <LeagueTime :iso="times.start" /></template
-          ><template v-if="times?.start_by"> and must start by <LeagueTime :iso="times.start_by" short /></template>. Each round is
-          played straight after the one before. Quarterfinals are best of 3 (Hardpoint, S&D, Hijack), semifinals best of 5 and the final best of 7, in the CDL mode order.
+          One night, single elimination<template v-if="times?.start">: round 1 starts <LeagueTime :iso="times.start" /></template
+          ><template v-if="times?.start_by">, by <LeagueTime :iso="times.start_by" short /> at the latest</template>. Each round is
+          played straight after the one before.
         </p>
       </div>
       <div class="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0" tabindex="0" aria-label="Playoff bracket">
-        <ol class="grid min-w-max auto-cols-[16rem] grid-flow-col gap-6">
+        <ol class="grid auto-cols-[minmax(16rem,1fr)] grid-flow-col gap-8">
           <li v-for="c in columns" :key="c.title" class="flex flex-col">
             <h3 class="eyebrow-line mb-3 text-muted">{{ c.title }}</h3>
-            <ol class="flex flex-1 flex-col justify-around gap-4">
-              <li v-for="slot in c.slots" :key="slot.def.slot" class="flex flex-col gap-1.5">
+            <ol class="flex flex-1 flex-col">
+              <li v-for="(slot, i) in c.slots" :key="slot.def.slot" class="relative flex flex-1 flex-col justify-center gap-1.5 py-2">
+                <!-- Lines to the next round: each pair meets halfway in the gap between the columns. -->
+                <template v-if="c.slots.length > 1">
+                  <span class="absolute top-1/2 left-full h-px w-4 bg-line-strong" aria-hidden="true" />
+                  <span class="absolute left-[calc(100%+1rem)] h-1/2 w-px bg-line-strong" :class="i % 2 ? 'top-0' : 'top-1/2'" aria-hidden="true" />
+                </template>
+                <span v-if="slot.def.round > 1" class="absolute top-1/2 right-full h-px w-4 bg-line-strong" aria-hidden="true" />
                 <component
                   :is="slot.match ? 'RouterLink' : 'div'"
                   :to="slot.match ? `/matches/${slot.match.id}` : undefined"
                   class="chamfer chamfer-sm relative block overflow-hidden border border-line bg-surface"
-                  :class="slot.match ? 'ring-focus hover:border-line-strong hover:bg-surface-2' : 'border-dashed'"
+                  :class="slot.match ? 'ring-focus hover:border-muted hover:[--chamfer-line:var(--color-muted)]' : 'border-dashed'"
                   :aria-label="slot.match ? `${slot.def.name}: ${slot.match.home.name} vs ${slot.match.away.name}` : undefined"
                 >
                   <p class="flex items-center justify-between border-b border-line px-3 py-1 text-[0.7rem] text-faint">

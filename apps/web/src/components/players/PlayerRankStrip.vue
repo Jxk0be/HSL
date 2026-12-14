@@ -17,7 +17,7 @@ const tier = computed(() => tierForCard(props.card))
   <div class="border-t border-line-strong/60 bg-bg/80">
     <div class="mx-auto flex max-w-7xl items-center gap-4 px-4 py-3 *:min-w-0 *:flex-1 sm:gap-10 sm:px-6 sm:*:flex-none">
       <slot />
-      <div v-if="!hideRank">
+      <div v-if="!hideRank" class="flex-none!">
         <RouterLink to="/8s" class="group inline-flex max-w-full focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent">
           <EightsTierMark :tier="tier" :size="44" stacked="8s rank">
             <span v-if="card" class="tnum">{{ eloLine(card) }}</span>

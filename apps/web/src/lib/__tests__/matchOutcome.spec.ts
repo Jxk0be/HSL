@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { teamOutcome } from '../matchOutcome'
+import { statusWord, teamOutcome } from '../matchOutcome'
 
 const base = { home: { id: 'h' }, away: { id: 'a' }, doubleForfeit: false }
 
@@ -17,5 +17,14 @@ describe('teamOutcome', () => {
     expect(teamOutcome({ ...base, status: 'confirmed', winnerTeamId: 'h' }, null)).toBeNull()
     expect(teamOutcome({ ...base, status: 'confirmed', winnerTeamId: 'h' }, 'x')).toBeNull()
     expect(teamOutcome({ ...base, status: 'scheduled', winnerTeamId: null }, 'h')).toBeNull()
+  })
+})
+
+describe('statusWord', () => {
+  it('names every status but a plain scheduled match', () => {
+    expect(statusWord({ status: 'scheduled' })).toBeNull()
+    expect(statusWord({ status: 'confirmed' })).toBe('Final')
+    expect(statusWord({ status: 'forfeit', doubleForfeit: true })).toBe('Double forfeit')
+    expect(statusWord({ status: 'awaiting_reports' })).toBe('Waiting on reports')
   })
 })

@@ -1,14 +1,13 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
-import { Trophy } from 'lucide-vue-next'
 import { usePlayoffNav } from '@/composables/usePlayoffs'
 import { isNavActive } from './navIcons'
 
 /**
  * The nav's Playoffs button: a dark plate with a gold-foil edge that fills with foil on hover and on
  * the page itself. Only there while the running season has a bracket. In the headers it shrinks to
- * the trophy where space is tight; `block` is the full-width one in the phone More sheet.
+ * the bracket mark where space is tight; `block` is the full-width one in the phone More sheet.
  */
 defineProps<{ block?: boolean }>()
 const route = useRoute()
@@ -23,11 +22,15 @@ const active = computed(() => isNavActive('/playoffs', route.path))
     class="pb rarity-legendary"
     :class="{ 'is-block': block, 'is-active': active }"
     :aria-current="active ? 'page' : undefined"
-    :aria-label="status ? `Playoffs, ${status}` : 'Playoffs'"
+    :aria-label="status ? `Playoff bracket, ${status}` : 'Playoff bracket'"
   >
     <span class="pb-face">
-      <Trophy class="size-4 shrink-0" :stroke-width="2.25" aria-hidden="true" />
-      <span class="pb-label">Playoffs</span>
+      <!-- A little bracket: four lines in, one champion out. -->
+      <svg viewBox="0 0 24 24" class="size-5 shrink-0" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M1 3h6v6H1M1 15h6v6H1M7 6h6v12H7M13 12h4" />
+        <path d="m20 8.5 3.5 3.5-3.5 3.5-3.5-3.5z" fill="currentColor" stroke="none" />
+      </svg>
+      <span class="pb-label">Playoff bracket</span>
       <span v-if="status" class="pb-status">{{ status }}</span>
     </span>
   </RouterLink>

@@ -14,11 +14,13 @@ const props = withDefaults(
     card?: string | null
     /** Freeze the art (use in lists). */
     still?: boolean
+    /** Load the art right away, even while hidden (menus). */
+    eager?: boolean
     /** How dark the wash is: 'strong' for dense rows, 'soft' for big heroes. */
     wash?: 'soft' | 'strong'
     as?: string
   }>(),
-  { card: null, still: false, wash: 'strong', as: 'div' },
+  { card: null, still: false, eager: false, wash: 'strong', as: 'div' },
 )
 
 const def = computed(() => resolveCallingCard(props.card))
@@ -27,7 +29,7 @@ const def = computed(() => resolveCallingCard(props.card))
 <template>
   <component :is="as" class="relative isolate overflow-hidden">
     <template v-if="def">
-      <CallingCard :card="def.id" :image="def.image" backdrop :still="still" class="-z-10" />
+      <CallingCard :card="def.id" :image="def.image" backdrop :still="still" :eager="eager" class="-z-10" />
       <div
         class="pointer-events-none absolute inset-0 -z-10"
         :class="

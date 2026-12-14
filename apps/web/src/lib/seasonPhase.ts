@@ -66,6 +66,24 @@ export function playoffsStart(
   return zonedToUtc(night.date, night.start, season.timezone ?? LEAGUE_TZ)
 }
 
+/** Short league dates for the season's steps: "Nov 16–22" per week, "Dec 19" for the playoffs. */
+export function stepDates(
+  season: Pick<PhaseSeason, 'starts_on' | 'regular_weeks' | 'timezone' | 'playoffs_start_at'>,
+): Record<string, string> {
+  const monday = weekOneMonday(season)
+  const playoffs = playoffsStart(season)
+  const day = (date: string, month = true) =>
+    new Date(`${date}T00:00:00Z`).toLocaleDateString('en-US', { timeZone: 'UTC', day: 'numeric', ...(month ? { month: 'short' } : {}) })
+  const out: Record<string, string> = {}
+  for (let n = 1; monday && n <= season.regular_weeks; n++) {
+    const from = addDays(monday, (n - 1) * 7)
+    const to = addDays(from, 6)
+    out[weekKey(n)] = `${day(from)}–${day(to, from.slice(0, 7) !== to.slice(0, 7))}`
+  }
+  if (playoffs) out.playoffs = day(toZoned(playoffs.toISOString(), season.timezone ?? LEAGUE_TZ).date)
+  return out
+}
+
 /** Regular-season week (1-based, unclamped) holding `now`, or null without a start date. */
 export function weekAt(season: Pick<PhaseSeason, 'starts_on' | 'timezone'>, now: Date): number | null {
   const monday = weekOneMonday(season)
@@ -86,7 +104,9 @@ export function getSeasonPhase(season: PhaseSeason, now: Date = new Date(), hasP
       return hasPreseason ? 'preseason' : 'signups'
     case 'regular': {
       const w = weekAt(season, now) ?? 1
-      return weekKey(Math.min(Math.max(w, 1), Math.max(season.regular_weeks, 1)))
+      // The weeks are over; the season itself only moves on when an Admin ends it.
+      if (w > Math.max(season.regular_weeks, 1)) return 'playoffs'
+      return weekKey(Math.max(w, 1))
     }
     case 'playoffs':
       return 'playoffs'

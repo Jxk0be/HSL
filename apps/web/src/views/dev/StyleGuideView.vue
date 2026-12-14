@@ -20,6 +20,10 @@ import UiCountdown from '@/components/ui/UiCountdown.vue'
 import UiStepper from '@/components/ui/UiStepper.vue'
 import UiStatTile from '@/components/ui/UiStatTile.vue'
 import UiPodium from '@/components/ui/UiPodium.vue'
+import ChampionCard from '@/components/stats/ChampionCard.vue'
+import LeaderboardTable from '@/components/stats/LeaderboardTable.vue'
+import PodiumPlayer from '@/components/stats/PodiumPlayer.vue'
+import { formatKd, rankMap, statOf, type LeaderboardRow } from '@/lib/leaderboard'
 import UiCheckbox from '@/components/ui/UiCheckbox.vue'
 import UiPagination from '@/components/ui/UiPagination.vue'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
@@ -40,8 +44,9 @@ import { ACHIEVEMENT_ICONS } from '@/config/achievementIcons'
 import { RARITIES, type Achievement, type LevelInfo } from '@/lib/achievements'
 import sgEmblem from '@/assets/brand/emblem-192.webp'
 import type { EightsCard } from '@/lib/eightsTiers'
-import EightsQueueControls from '@/components/eights/EightsQueueControls.vue'
-import type { QueuedPlayer } from '@/composables/useEights'
+import EightsLobby from '@/components/eights/EightsLobby.vue'
+import EightsMatchCard from '@/components/eights/EightsMatchCard.vue'
+import type { EightsMatch, QueuedPlayer } from '@/composables/useEights'
 import CasterStatSide from '@/components/caster/CasterStatSide.vue'
 import ScoreboardReadPanel from '@/components/caster/ScoreboardReadPanel.vue'
 import DeskMatchCard from '@/components/admin/scheduling/DeskMatchCard.vue'
@@ -55,7 +60,7 @@ import { callingCards } from '@/config/callingCards'
 import sgCardLarge from '@/assets/maps/reactor.webp'
 import sgCardSmall from '@/assets/maps/reactor-sm.webp'
 import type { MatchCardData } from '@/composables/useMatches'
-import type { StandingRow } from '@/composables/useStats'
+import type { Champion, StandingRow } from '@/composables/useStats'
 import type { BracketMatchIn } from '@/lib/bracket'
 import type { TeamSummary } from '@/composables/useTeams'
 import { useToast } from '@/composables/useToast'
@@ -76,11 +81,16 @@ const steps = [
   { key: 'w3', label: 'Week 3' },
   { key: 'playoffs', label: 'Playoffs' },
 ]
-const podium = [
-  { key: 'a', name: 'Viper#1234567', meta: 'SRPH · 1.42 K/D' },
-  { key: 'b', name: 'Nyx#7654321', meta: 'HALO · 1.31 K/D' },
-  { key: 'c', name: 'Grit#1111111', meta: 'GATE · 1.27 K/D' },
-]
+const sgBoard: LeaderboardRow[] = ['Viper#1234567', 'Nyx#7654321', 'Grit#1111111', 'Moth#2222222'].map((name, i) => ({
+  player_key: `lb${i}`, user_id: i === 3 ? null : `lb${i}`, name, avatar_url: null, team_id: 't', team_name: ['Seraphs', 'Ashborn', 'Gatekeepers', 'Seraphs'][i]!,
+  team_tag: ['SRPH', 'ASH', 'GATE', 'SRPH'][i]!, team_logo_url: null, maps_played: 12 - i, kills: 310 - i * 31, deaths: 218 + i * 4, kd: 1.42 - i * 0.14,
+  map_wins: 9 - i, win_pct: 75 - i * 8.4, incomplete: i === 3, incomplete_reason: i === 3 ? 'One map is being checked' : null, calling_card: ['contour', null, 'zeroed-in', null][i],
+}))
+const sgBoardSort = ref<TableSort>({ key: 'kd', dir: 'desc' })
+const sgChampion: Champion = {
+  season_id: 's', season_name: 'Season 1', division_name: 'Premier', team_id: 't', team_name: 'Seraphs', team_tag: 'SRPH', logo_url: '',
+  champion_series: 4, opponent_series: 2, opponent_name: 'Ashborn', opponent_tag: 'ASH', final_at: new Date(Date.now() - 86400_000).toISOString(), starters: ['Viper#1234567', 'Nyx#7654321', 'Grit#1111111', 'Moth#2222222'],
+}
 const platform = ref<'playstation' | 'xbox' | 'pc' | ''>('')
 const search = ref('')
 const activision = ref('')
@@ -155,6 +165,14 @@ const sgBackdropShapes = [
 // The player header's bottom strip: a normal rank, Iridescent, and no 8s games yet.
 const sgEightsCard: EightsCard = { played: 12, wins: 7, losses: 5, win_pct: 58.3, rating: 1142, place: 5, iridescent_place: 4 }
 const sgQueue = ref<QueuedPlayer[]>(['Kairo', 'Vex', 'averyverylongdisplayname_moth', 'Ashen', 'Rook'].map((name, i) => ({ user_id: `q${i}`, name, joined_at: '' })))
+const sgEightsSoon = new Date(Date.now() + 25_000).toISOString()
+const sgPool = ['Kairo', 'Vex', 'Moth', 'Ashen', 'Rook', 'Nyx', 'Grit', 'Viper'].map((name, i) => ({ name, rating: 1120 - i * 21 }))
+const sgBo3 = [['Hardpoint', 'Sentry'], ['Search & Destroy', 'Rooftops'], ['Hijack', 'Lithium']].map(([mode, map], i) => ({ number: i + 1, mode: mode!, map: map! }))
+const sgEights: EightsMatch[] = [
+  { id: 'e1', number: 41, status: 'voting', vote_stage: 'format', vote_ends_at: sgEightsSoon, mode: null, map: null, pool: sgPool, team_a: [], team_b: [] },
+  { id: 'e2', number: 40, status: 'drafting', best_of: 3, team_method: 'captains', mode: null, map: null, maps: sgBo3, picking: 'b', pick_ends_at: sgEightsSoon, captain_a: 'Kairo', captain_b: 'Vex', pool: sgPool.slice(3), team_a: ['Kairo', 'Moth'], team_b: ['Vex'] },
+  { id: 'e3', number: 39, status: 'live', best_of: 1, team_method: 'balanced', mode: 'Hardpoint', map: 'Lotus', rating_a: 1041, rating_b: 1043, team_a: ['Kairo', 'Ashen', 'Rook', 'Viper'], team_b: ['Vex', 'Moth', 'Nyx', 'Grit'] },
+]
 const sgLevel: LevelInfo = { level: 12, xp: 5390, into: 240, needs: 750 }
 const sgTopLevel: LevelInfo = { level: 50, xp: 70000, into: 1400, needs: null }
 // Every rarity unlocked and locked; the last pair uses an uploaded image instead of the drawn medal.
@@ -407,9 +425,14 @@ const sgTeamCard: TeamSummary = {
           <UiStatTile label="To report" value="1" accent="red" to="/dev/ui" />
         </div>
         <div class="mt-8">
-          <UiPodium :entries="podium" label="Top K/D">
-            <template #media="{ entry }"><UiAvatar :name="entry.name" decorative /></template>
+          <UiPodium :entries="sgBoard.map((row) => ({ key: row.player_key, row }))" label="Top K/D">
+            <template #default="{ entry, rank }"><PodiumPlayer :row="entry.row" :rank="rank" label="K/D" :value="formatKd(entry.row.kd)" /></template>
           </UiPodium>
+          <LeaderboardTable v-model:sort="sgBoardSort" class="mt-3" :rows="sgBoard" :ranks="rankMap(sgBoard, statOf(sgBoardSort.key))" :stat="statOf(sgBoardSort.key)" caption="Sample leaderboard" me="lb1" can-hide />
+          <div class="mt-3 grid grid-cols-1 gap-3 md:grid-cols-2">
+            <ChampionCard :champion="sgChampion" featured class="md:col-span-2" />
+            <ChampionCard :champion="sgChampion" />
+          </div>
         </div>
       </section>
 
@@ -599,10 +622,11 @@ const sgTeamCard: TeamSummary = {
             </div>
           </div>
         </div>
-        <UiCard v-if="sgQueue.length" id="sg-8s-queue" accent="neutral" striped class="mt-6">
-          <h3 class="eyebrow-line text-faint">8s queue (Admin and Staff)</h3>
-          <EightsQueueControls :players="sgQueue" :busy="null" @remove="(p) => (sgQueue = sgQueue.filter((x) => x !== p))" @clear="sgQueue = []" />
-        </UiCard>
+        <!-- The 8s queue as Staff see it, then a match being voted on, drafted and played. -->
+        <div id="sg-8s" class="mt-6 grid grid-cols-1 gap-3 lg:grid-cols-3">
+          <EightsLobby class="lg:col-span-3" :count="sgQueue.length" :names="[]" :face="() => null" :players="sgQueue" @remove="(p) => (sgQueue = sgQueue.filter((x) => x !== p))" @clear="sgQueue = []" />
+          <EightsMatchCard v-for="m in sgEights" :key="m.id" :match="m" :face="() => null" bo3-order="Hardpoint → S&D → Hijack" />
+        </div>
       </section>
 
       <section aria-labelledby="sg-links">

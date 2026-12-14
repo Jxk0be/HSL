@@ -419,6 +419,12 @@
     cursor: pointer;
   }
 
+  /* Records, scores and table headings never break ("6–2" must not become "6–" over "2"). For a
+     whole sentence in tnum, add whitespace-normal. */
+  :where(.tnum, thead th) {
+    white-space: nowrap;
+  }
+
   ::selection {
     background: rgb(213 169 69 / 0.32);
   }

@@ -106,3 +106,29 @@ export function sortRows(rows: readonly LeaderboardRow[], sort: { key: string; d
     return (Number(av ?? 0) - Number(bv ?? 0)) * sign || tie(a, b)
   })
 }
+
+/** The stats the board can be ranked by, in column order. */
+export const STATS = [
+  { value: 'kd', label: 'K/D' },
+  { value: 'kills', label: 'Kills' },
+  { value: 'deaths', label: 'Deaths' },
+  { value: 'win_pct', label: 'Win %' },
+  { value: 'maps_played', label: 'Maps' },
+] as const
+export type StatKey = (typeof STATS)[number]['value']
+/** The stat a sort ranks by: sorting by name or team still ranks by K/D. */
+export const statOf = (key: string | undefined): StatKey => STATS.find((s) => s.value === key)?.value ?? 'kd'
+
+export function statText(r: LeaderboardRow, key: StatKey): string {
+  return key === 'kd' ? formatKd(r.kd) : key === 'win_pct' ? formatWinPct(r.win_pct) : String(r[key])
+}
+
+/** Everyone's place in a stat, highest first. Pass all ranked players, not a filtered view. */
+export function rankMap(ranked: readonly LeaderboardRow[], key: StatKey): Map<string, number> {
+  return new Map(sortRows(ranked, { key, dir: 'desc' }).map((r, i) => [r.player_key, i + 1]))
+}
+
+/** The first `limit` rows, plus the viewer's own row when it's further down. */
+export function firstRows(rows: readonly LeaderboardRow[], limit: number, me?: string | null): LeaderboardRow[] {
+  return rows.filter((r, i) => i < limit || (me != null && r.user_id === me))
+}

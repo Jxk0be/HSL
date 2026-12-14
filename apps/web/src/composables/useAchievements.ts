@@ -129,7 +129,7 @@ export function useXpRules() {
   return { rules, loading }
 }
 
-/** Just a player's level, for small badges. Nothing loads until `refresh()`. */
+/** Just a player's level, for small badges. Loads once the player is known (so a menu has it before it opens); `refresh()` reads it again. */
 export function usePlayerLevel(userId: MaybeRefOrGetter<string | null | undefined>) {
   const level = ref<number | null>(null)
   async function refresh() {
@@ -140,7 +140,11 @@ export function usePlayerLevel(userId: MaybeRefOrGetter<string | null | undefine
   }
   watch(
     () => toValue(userId),
-    () => (level.value = null),
+    () => {
+      level.value = null
+      void refresh()
+    },
+    { immediate: true },
   )
   return { level, refresh }
 }

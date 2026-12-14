@@ -253,7 +253,7 @@ const textareaClass =
                 <span class="eyebrow text-muted">Crop position <span class="tnum font-normal normal-case">({{ fresh.focus.value }}% from the top)</span></span>
                 <input v-model.number="fresh.focus.value" type="range" min="0" max="100" step="1" class="accent-[var(--color-text)]" />
               </label>
-              <p class="tnum text-xs text-muted">
+              <p class="tnum text-xs whitespace-normal text-muted">
                 Source {{ fresh.picked.value?.width }} × {{ fresh.picked.value?.height }} px<template v-if="fresh.picked.value?.animated">, animated: uploaded as is</template>.
                 <span v-if="fresh.soft.value" class="text-loss">Smaller than 1920 × 512: it will look soft on large screens.</span>
               </p>
