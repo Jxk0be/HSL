@@ -110,8 +110,17 @@ async function logout() {
           My match
         </RouterLink>
         <RouterLink
-          v-if="auth.isStaff"
+          v-if="auth.isCaster || auth.isAdmin"
           class="block border-t border-line px-4 py-2 text-sm font-semibold text-text hover:bg-surface-3"
+          to="/caster"
+          @click="open = false"
+        >
+          Caster section
+        </RouterLink>
+        <RouterLink
+          v-if="auth.isStaff"
+          :class="{ 'border-t border-line': !(auth.isCaster || auth.isAdmin) }"
+          class="block px-4 py-2 text-sm font-semibold text-text hover:bg-surface-3"
           to="/admin"
           @click="open = false"
         >

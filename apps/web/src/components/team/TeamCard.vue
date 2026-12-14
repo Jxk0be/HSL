@@ -2,6 +2,7 @@
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
+import TeamBanner from '@/components/team/TeamBanner.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import type { TeamSummary } from '@/composables/useTeams'
 
@@ -21,19 +22,13 @@ defineEmits<{ interest: [postId: string] }>()
 <template>
   <article class="chamfer relative flex h-full flex-col overflow-hidden border border-line bg-surface shadow-panel transition-[border-color,background-color,transform] hover:bg-surface-2 duration-150 hover:-translate-y-px hover:border-line-strong hover:[--chamfer-line:var(--color-line-strong)] motion-reduce:hover:translate-y-0">
     <div class="team-banner relative aspect-[3/1] bg-surface-2">
-      <img v-if="team.bannerUrl" :src="team.bannerUrl" alt="" class="size-full object-cover" loading="lazy" />
-      <div class="absolute inset-0 bg-gradient-to-t from-surface/80 to-transparent" aria-hidden="true" />
-      <span class="absolute top-3 right-3 flex gap-1.5">
-        <UiBadge v-if="recruitPostId" variant="accent">Recruiting</UiBadge>
-        <UiBadge :variant="team.status === 'approved' ? 'win' : 'neutral'">{{ team.status === 'approved' ? 'Approved' : 'Pending' }}</UiBadge>
-      </span>
-      <span class="absolute -bottom-7 left-4 ring-3 ring-surface">
-        <TeamLogo :tag="team.tag" :name="team.name" :logo-url="team.logoUrl" size="lg" decorative />
-      </span>
+      <TeamBanner v-if="team.bannerUrl" :src="team.bannerUrl" lazy class="size-full" />
     </div>
-    <div class="flex flex-1 flex-col px-4 pt-9 pb-4">
-      <div class="flex items-start justify-between gap-3">
-        <div class="min-w-0">
+    <!-- Everything sits below the banner, so the art is never covered. -->
+    <div class="flex flex-1 flex-col border-t border-line p-4">
+      <div class="flex items-start gap-3">
+        <TeamLogo class="shrink-0" :tag="team.tag" :name="team.name" :logo-url="team.logoUrl" size="lg" decorative />
+        <div class="min-w-0 flex-1">
           <h3 class="truncate font-heading text-xl">
             <!-- The name's link covers the whole card (::after), so a click anywhere opens the team page. -->
             <RouterLink
@@ -41,8 +36,10 @@ defineEmits<{ interest: [postId: string] }>()
               class="after:absolute after:inset-0 after:z-[1] focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-accent)]"
             >{{ team.name }}</RouterLink>
           </h3>
-          <p class="mt-0.5 text-sm text-muted">
-            <span class="font-heading text-text">{{ team.tag }}</span>
+          <p class="mt-1 flex flex-wrap items-center gap-1.5 text-sm">
+            <span class="mr-1 font-heading text-text">{{ team.tag }}</span>
+            <UiBadge v-if="recruitPostId" variant="accent">Recruiting</UiBadge>
+            <UiBadge :variant="team.status === 'approved' ? 'win' : 'neutral'">{{ team.status === 'approved' ? 'Approved' : 'Pending' }}</UiBadge>
           </p>
         </div>
         <p v-if="record" class="tnum shrink-0 font-heading text-2xl" :aria-label="`Record ${record.wins} wins, ${record.losses} losses`">

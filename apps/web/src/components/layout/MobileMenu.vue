@@ -1,40 +1,74 @@
 <script setup lang="ts">
-import { computed, useTemplateRef, watch } from 'vue'
+import { computed, useTemplateRef, watch, type Component } from 'vue'
 import { useRoute } from 'vue-router'
-import { X } from 'lucide-vue-next'
+import { ChevronRight, Gauge, IdCard, Mic, RefreshCw, Settings2, ShieldUser, Swords, X } from 'lucide-vue-next'
+import LevelBadge from '@/components/achievements/LevelBadge.vue'
 import BrandLogo from '@/components/brand/BrandLogo.vue'
+import CardBackdrop from '@/components/cards/CardBackdrop.vue'
+import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiButton from '@/components/ui/UiButton.vue'
-import { mainNav, site, tabBarNav } from '@/config/site'
+import { usePlayerLevel } from '@/composables/useAchievements'
+import { navGroups, site } from '@/config/site'
 import { useAuthStore } from '@/stores/auth'
 import PlayoffsButton from './PlayoffsButton.vue'
-import { isNavActive, navIcons } from './navIcons'
+import { isItemActive, isNavActive, navIcons } from './navIcons'
 
-/** The phone "More" sheet: a full-height native <dialog> with every page not in the tab bar. */
+/**
+ * The phone "More" sheet: a full-height native <dialog> with every page. Your own pages come first
+ * (profile card, then tiles), then the header's categories, then the staff pages. Pages in the tab
+ * bar are listed too, so nothing looks missing.
+ */
 const open = defineModel<boolean>({ required: true })
 const route = useRoute()
 const auth = useAuthStore()
 const dialog = useTemplateRef<HTMLDialogElement>('dialog')
+const { level, refresh: refreshLevel } = usePlayerLevel(() => (auth.isPlayer ? auth.user?.id : null))
 
-const items = computed(() =>
-  mainNav.filter(
-    (i) =>
-      !(tabBarNav as readonly string[]).includes(i.to) && (!i.auth || auth.isSignedIn) && (!i.staff || auth.isStaff),
-  ),
-)
-const accountLinks = computed(() =>
-  auth.isSignedIn
-    ? [
-        { label: 'My Profile', to: '/profile' },
-        { label: 'Calling Cards', to: '/calling-cards' },
-        { label: 'My Team', to: '/my-team' },
-        ...(auth.isOwner ? [{ label: 'Discord sync', to: '/admin/discord' }] : []),
-      ]
-    : [],
-)
+interface Tile {
+  label: string
+  to: string
+  icon: Component
+  active: boolean
+}
+const tile = (label: string, to: string, icon: Component): Tile => ({
+  label,
+  to,
+  icon,
+  active: isNavActive(to, route.path),
+})
+
+const mine = computed(() => [
+  tile('Dashboard', '/dashboard', Gauge),
+  tile('My Team', '/my-team', ShieldUser),
+  tile('Calling Cards', '/calling-cards', IdCard),
+])
+const staff = computed(() => [
+  ...(auth.isCaster || auth.isAdmin ? [tile('Caster section', '/caster', Mic)] : []),
+  ...(auth.isStaff ? [tile('Control center', '/admin', Settings2)] : []),
+  ...(auth.isOwner ? [tile('Discord sync', '/admin/discord', RefreshCw)] : []),
+])
+const sections = computed(() => [
+  ...(auth.isSignedIn ? [{ label: 'You', tiles: mine.value }] : []),
+  ...navGroups.map((g) => ({
+    label: g.label,
+    tiles: [
+      // Matches is its own link in the desktop header, so it has no category there.
+      ...(g.label === 'Play' ? [tile('Matches', '/matches', Swords)] : []),
+      ...g.items.map((i) => ({
+        label: i.short ?? i.label,
+        to: i.to,
+        icon: navIcons[i.icon],
+        active: isItemActive(i, route.path),
+      })),
+    ],
+  })),
+  ...(staff.value.length ? [{ label: 'Staff', tiles: staff.value }] : []),
+])
 
 watch(open, (v) => {
   if (v && !dialog.value?.open) dialog.value?.showModal()
   if (!v && dialog.value?.open) dialog.value.close()
+  if (v) void refreshLevel()
 })
 // Close after navigating.
 watch(() => route.fullPath, () => (open.value = false))
@@ -60,41 +94,61 @@ watch(() => route.fullPath, () => (open.value = false))
           <X class="size-5" aria-hidden="true" />
         </button>
       </div>
-      <nav aria-label="More pages" class="flex-1 overflow-y-auto px-4 py-5">
-        <PlayoffsButton block class="mb-5" />
-        <p class="eyebrow mb-3 text-faint">League</p>
-        <ul class="grid grid-cols-2 gap-2 sm:grid-cols-3">
-          <li v-for="item in items" :key="item.to">
-            <RouterLink
-              :to="item.to"
-              class="chamfer chamfer-sm ring-focus relative flex h-full items-center gap-3 border px-3 py-3.5 font-heading text-lg tracking-[0.06em]"
-              :class="
-                isNavActive(item.to, route.path)
-                  ? 'border-text bg-surface-2 text-text [--chamfer-line:var(--color-text)]'
-                  : 'border-line bg-surface text-muted hover:border-line-strong hover:text-text'
-              "
-              :aria-current="isNavActive(item.to, route.path) ? 'page' : undefined"
+      <nav aria-label="All pages" class="flex-1 overflow-y-auto px-4 py-4">
+        <RouterLink
+          v-if="auth.isSignedIn"
+          to="/profile"
+          class="chamfer ring-focus relative mb-3 block border bg-surface"
+          :class="
+            isNavActive('/profile', route.path)
+              ? 'border-text [--chamfer-line:var(--color-text)]'
+              : 'border-line-strong [--chamfer-line:var(--color-line-strong)]'
+          "
+          :aria-current="isNavActive('/profile', route.path) ? 'page' : undefined"
+          @click="open = false"
+        >
+          <CardBackdrop :card="auth.profile?.calling_card" still class="flex items-center gap-3 px-3 py-3">
+            <UiAvatar :src="auth.avatarUrl" :name="auth.displayName" size="md" decorative />
+            <span class="min-w-0 flex-1">
+              <span class="flex items-center gap-2">
+                <span class="truncate font-heading text-xl tracking-[0.04em]">{{ auth.displayName }}</span>
+                <LevelBadge v-if="level != null" :level="level" size="sm" class="shrink-0" />
+              </span>
+              <span class="block text-sm text-muted">My Profile</span>
+            </span>
+            <ChevronRight class="size-5 shrink-0 text-muted" aria-hidden="true" />
+          </CardBackdrop>
+        </RouterLink>
+        <UiButton v-else to="/login" block class="mb-3" @click="open = false">Sign in</UiButton>
+
+        <PlayoffsButton block class="mb-4" />
+
+        <section v-for="section in sections" :key="section.label" class="mb-4">
+          <h2 class="eyebrow mb-2 text-faint">{{ section.label }}</h2>
+          <ul class="flex gap-2" :class="section.tiles.length > 3 ? 'flex-wrap' : ''">
+            <li
+              v-for="t in section.tiles"
+              :key="t.to"
+              class="min-w-0"
+              :class="section.tiles.length > 3 ? 'w-[calc((100%-1rem)/3)]' : 'flex-1'"
             >
-              <component :is="navIcons[item.icon]" class="size-5 shrink-0" aria-hidden="true" />
-              <span class="min-w-0 truncate">{{ item.label }}</span>
-            </RouterLink>
-          </li>
-        </ul>
-        <template v-if="accountLinks.length">
-          <p class="eyebrow mt-7 mb-2 text-faint">Account</p>
-          <ul class="flex flex-col border-t border-line">
-            <li v-for="l in accountLinks" :key="l.to" class="border-b border-line">
               <RouterLink
-                :to="l.to"
-                class="flex items-center justify-between px-1 py-3 text-base focus-visible:outline-offset-[-2px]"
-                :class="isNavActive(l.to, route.path) ? 'text-text' : 'text-muted hover:text-text'"
+                :to="t.to"
+                class="chamfer chamfer-sm ring-focus relative flex h-full min-h-17 flex-col items-center justify-center gap-1.5 border px-1 py-2.5 text-center font-heading text-base leading-none tracking-[0.04em]"
+                :class="
+                  t.active
+                    ? 'border-text bg-surface-2 text-text [--chamfer-line:var(--color-text)]'
+                    : 'border-line bg-surface text-text hover:border-line-strong'
+                "
+                :aria-current="t.active ? 'page' : undefined"
+                @click="open = false"
               >
-                {{ l.label }}
-                <span aria-hidden="true" class="text-faint">→</span>
+                <component :is="t.icon" class="size-5 shrink-0 text-muted" aria-hidden="true" />
+                {{ t.label }}
               </RouterLink>
             </li>
           </ul>
-        </template>
+        </section>
       </nav>
       <div class="shrink-0 border-t border-line p-4 pb-[calc(1rem+env(safe-area-inset-bottom))]">
         <UiButton :href="site.discordInviteUrl" variant="secondary" block>Join Discord</UiButton>

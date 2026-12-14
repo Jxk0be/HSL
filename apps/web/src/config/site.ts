@@ -22,7 +22,6 @@ export const site = {
   ],
 } as const
 
-/** Navigation. `header` items sit in the desktop header nav; the rest go in its "More" menu. */
 export type NavIcon =
   | 'home'
   | 'season'
@@ -31,7 +30,6 @@ export type NavIcon =
   | 'leaderboard'
   | 'watch'
   | 'casters'
-  | 'caster'
   | 'free-agents'
   | 'players'
   | 'maps'
@@ -40,41 +38,86 @@ export type NavIcon =
   | 'standings'
   | 'eights'
   | 'pickem'
-  | 'admin'
-  | 'dashboard'
+
+export interface NavLink {
+  label: string
+  to: string
+  /** Only shown when signed in. */
+  auth?: boolean
+}
 
 export interface NavItem {
   label: string
-  /** Shorter label where space is tight. */
+  /** Shorter label for the phone tiles. */
   short?: string
+  /** One line under the label in the desktop menu. */
+  hint: string
   to: string
   icon: NavIcon
-  header: boolean
-  /** Only shown when signed in / to staff. */
-  auth?: boolean
-  staff?: boolean
+  /** Other paths that count as this page. */
+  also?: readonly string[]
 }
 
-export const mainNav: readonly NavItem[] = [
-  { label: 'Home', to: '/', icon: 'home', header: true },
-  { label: 'Dashboard', short: 'Me', to: '/dashboard', icon: 'dashboard', header: true, auth: true },
-  { label: 'Matches', to: '/matches', icon: 'matches', header: true },
-  { label: 'Rosters', to: '/teams', icon: 'teams', header: true },
-  { label: 'Standings', to: '/standings', icon: 'standings', header: true },
-  { label: 'Leaderboard', short: 'Ranks', to: '/leaderboard', icon: 'leaderboard', header: true },
-  { label: 'Watch', to: '/watch', icon: 'watch', header: true },
-  { label: "Pick'em", to: '/pickem', icon: 'pickem', header: false },
-  { label: 'Season', to: '/season', icon: 'season', header: false },
-  { label: 'Free Agents', short: 'FAs', to: '/free-agents', icon: 'free-agents', header: false },
-  { label: 'Players', to: '/players', icon: 'players', header: false },
-  { label: '8s', to: '/8s', icon: 'eights', header: false },
-  { label: 'Maps', to: '/maps', icon: 'maps', header: false },
-  { label: 'Rules', to: '/rules', icon: 'rules', header: false },
-  { label: 'Casters', to: '/casters', icon: 'casters', header: false },
-  { label: 'Audit Log', to: '/audit-log', icon: 'audit', header: false },
-  { label: 'Caster section', short: 'Caster', to: '/caster', icon: 'caster', header: false, staff: true },
-  { label: 'Control center', to: '/admin', icon: 'admin', header: false, staff: true },
+export interface NavGroup {
+  label: string
+  items: readonly NavItem[]
+}
+
+/**
+ * Navigation. The desktop header shows `headerLinks`, then one menu per `navGroups` entry; the phone
+ * More sheet shows the same groups. Home is the logo; Dashboard and the staff pages are in the account
+ * menu too. A new page goes in the group it belongs to.
+ */
+export const headerLinks: readonly NavLink[] = [
+  { label: 'Dashboard', to: '/dashboard', auth: true },
+  { label: 'Matches', to: '/matches' },
 ]
 
-/** Phone tab bar: Home, Matches, (raised "My match"), Rosters (/teams), then "More". */
-export const tabBarNav = ['/', '/matches', '/teams'] as const
+export const navGroups: readonly NavGroup[] = [
+  {
+    label: 'League',
+    items: [
+      { label: 'Season', hint: 'Dates, format and progress', to: '/season', icon: 'season' },
+      { label: 'Standings', hint: 'Who is in front, by series win %', to: '/standings', icon: 'standings' },
+      { label: 'Leaderboard', hint: 'Top players and teams', to: '/leaderboard', icon: 'leaderboard' },
+      { label: 'Maps', hint: 'The map pool for each mode', to: '/maps', icon: 'maps' },
+      { label: 'Rules', hint: 'The full rulebook', to: '/rules', icon: 'rules' },
+      { label: 'Audit Log', hint: 'Every staff action, in public', to: '/audit-log', icon: 'audit' },
+    ],
+  },
+  {
+    label: 'Teams',
+    items: [
+      { label: 'Rosters', hint: 'Every team this season', to: '/teams', icon: 'teams' },
+      { label: 'Players', hint: 'Everyone in the league', to: '/players', icon: 'players' },
+      {
+        label: 'Free Agents',
+        hint: 'Players and teams looking for each other',
+        to: '/free-agents',
+        icon: 'free-agents',
+        also: ['/teams-recruiting'],
+      },
+    ],
+  },
+  {
+    label: 'Play',
+    items: [
+      { label: '8s', hint: 'Casual 4v4 pick-ups with ranks', to: '/8s', icon: 'eights' },
+      { label: "Pick'em", hint: 'Call the winners, free to enter', to: '/pickem', icon: 'pickem' },
+    ],
+  },
+  {
+    label: 'Watch',
+    items: [
+      { label: 'Streams & Replays', short: 'Streams', hint: 'Live now and past matches', to: '/watch', icon: 'watch' },
+      { label: 'Casters', hint: 'The people behind the mic', to: '/casters', icon: 'casters' },
+    ],
+  },
+]
+
+/** Phone tab bar: Home, Matches, (raised "My match"), Rosters, then "More". */
+export const tabBarNav: readonly { label: string; to: string; icon: NavIcon }[] = [
+  { label: 'Home', to: '/', icon: 'home' },
+  { label: 'Matches', to: '/matches', icon: 'matches' },
+  { label: 'Rosters', to: '/teams', icon: 'teams' },
+]

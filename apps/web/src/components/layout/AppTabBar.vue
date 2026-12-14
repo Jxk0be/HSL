@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import { Crosshair, Menu } from 'lucide-vue-next'
-import { mainNav, tabBarNav } from '@/config/site'
+import { tabBarNav } from '@/config/site'
 import { useMyNextMatch } from '@/composables/useMatches'
 import { useAuthStore } from '@/stores/auth'
 import { isNavActive, navIcons } from './navIcons'
@@ -18,13 +18,12 @@ const route = useRoute()
 const auth = useAuthStore()
 const { matchId } = useMyNextMatch()
 
-const items = computed(() => tabBarNav.map((to) => mainNav.find((i) => i.to === to)).filter((i) => !!i))
-const left = computed(() => items.value.slice(0, 2))
-const right = computed(() => items.value.slice(2))
+const left = tabBarNav.slice(0, 2)
+const right = tabBarNav.slice(2)
 const myMatchTo = computed(() => (auth.isSignedIn && matchId.value ? `/matches/${matchId.value}` : '/matches'))
 const myMatchActive = computed(() => Boolean(matchId.value) && route.path === `/matches/${matchId.value}`)
 const moreActive = computed(
-  () => !myMatchActive.value && !items.value.some((i) => isNavActive(i.to, route.path)),
+  () => !myMatchActive.value && !tabBarNav.some((i) => isNavActive(i.to, route.path)),
 )
 </script>
 

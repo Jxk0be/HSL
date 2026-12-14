@@ -8,6 +8,7 @@ import UiCard from '@/components/ui/UiCard.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
+import TeamBanner from '@/components/team/TeamBanner.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import ScoreChip from '@/components/ui/ScoreChip.vue'
 import RosterList from '@/components/team/RosterList.vue'
@@ -101,20 +102,27 @@ watch(team, (t) => {
     <template v-else>
       <section class="relative overflow-hidden border-b border-line" aria-labelledby="team-name">
         <div class="team-hero absolute inset-0" aria-hidden="true">
-          <img v-if="team.bannerUrl" :src="team.bannerUrl" alt="" class="size-full object-cover" />
           <div class="absolute inset-0 bg-gradient-to-t from-bg via-bg/75 to-bg/20" />
         </div>
-        <div class="relative mx-auto flex max-w-7xl flex-col gap-6 px-4 pt-16 pb-8 sm:flex-row sm:items-end sm:px-6 sm:pt-28">
-          <span class="self-start ring-4 ring-bg sm:self-end"><TeamLogo :tag="team.tag" :name="team.name" :logo-url="team.logoUrl" size="xl" decorative /></span>
-          <div class="min-w-0 flex-1">
-            <p class="eyebrow-line text-faint">{{ team.seasonName }}</p>
-            <h1 id="team-name" class="title-xl mt-3 break-words">{{ team.name }}</h1>
-            <p class="mt-3 flex flex-wrap gap-2">
-              <UiBadge variant="outline">{{ team.tag }}</UiBadge>
-              <UiBadge v-if="team.status === 'pending'" variant="accent">Awaiting approval</UiBadge>
-              <UiBadge v-if="team.status === 'removed'" variant="loss">Removed</UiBadge>
-              <UiBadge v-if="recruitPost" variant="accent">Recruiting</UiBadge>
-            </p>
+        <!-- The banner is a strip of its own, whole: nothing sits on top of it. -->
+        <TeamBanner v-if="team.bannerUrl" :src="team.bannerUrl" class="aspect-[3/1] max-h-72 w-full border-b border-line" />
+        <div
+          class="relative mx-auto flex max-w-7xl flex-col gap-4 px-4 sm:flex-row sm:items-end sm:gap-6 sm:px-6"
+          :class="team.bannerUrl ? 'py-5' : 'pt-12 pb-8 sm:pt-28'"
+        >
+          <div class="flex min-w-0 flex-1 items-start gap-3 sm:items-end sm:gap-6">
+            <span class="shrink-0 sm:hidden"><TeamLogo :tag="team.tag" :name="team.name" :logo-url="team.logoUrl" size="lg" decorative /></span>
+            <span class="hidden shrink-0 sm:block"><TeamLogo :tag="team.tag" :name="team.name" :logo-url="team.logoUrl" size="xl" decorative /></span>
+            <div class="min-w-0 flex-1">
+              <p class="eyebrow-line text-faint">{{ team.seasonName }}</p>
+              <h1 id="team-name" class="title-xl mt-3 break-words">{{ team.name }}</h1>
+              <p class="mt-3 flex flex-wrap gap-2">
+                <UiBadge variant="outline">{{ team.tag }}</UiBadge>
+                <UiBadge v-if="team.status === 'pending'" variant="accent">Awaiting approval</UiBadge>
+                <UiBadge v-if="team.status === 'removed'" variant="loss">Removed</UiBadge>
+                <UiBadge v-if="recruitPost" variant="accent">Recruiting</UiBadge>
+              </p>
+            </div>
           </div>
           <div class="flex flex-wrap gap-2">
             <UiButton v-if="isMine" to="/my-team" variant="secondary">Manage team</UiButton>

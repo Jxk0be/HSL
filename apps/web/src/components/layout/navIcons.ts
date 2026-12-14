@@ -3,14 +3,11 @@ import {
   BookOpen,
   Dices,
   ClipboardList,
-  Gauge,
   ListOrdered,
   House,
   Map,
-  Mic,
   Radio,
   ScrollText,
-  Settings2,
   Shield,
   Swords,
   Target,
@@ -19,19 +16,17 @@ import {
   UserSearch,
   Users,
 } from 'lucide-vue-next'
-import type { NavIcon } from '@/config/site'
+import type { NavIcon, NavItem } from '@/config/site'
 
 /** Icon component for each nav item. */
 export const navIcons: Record<NavIcon, Component> = {
   home: House,
-  dashboard: Gauge,
   season: Trophy,
   matches: Swords,
   teams: Shield,
   leaderboard: ClipboardList,
   watch: Tv,
   casters: Radio,
-  caster: Mic,
   'free-agents': UserSearch,
   players: Users,
   maps: Map,
@@ -40,9 +35,13 @@ export const navIcons: Record<NavIcon, Component> = {
   standings: ListOrdered,
   eights: Dices,
   pickem: Target,
-  admin: Settings2,
 }
 
 export function isNavActive(to: string, path: string): boolean {
   return to === '/' ? path === '/' : path === to || path.startsWith(`${to}/`)
+}
+
+/** A grouped page is active on its own path and on any path listed in `also`. */
+export function isItemActive(item: NavItem, path: string): boolean {
+  return [item.to, ...(item.also ?? [])].some((to) => isNavActive(to, path))
 }

@@ -5,6 +5,7 @@ import UiBadge from '@/components/ui/UiBadge.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiInput from '@/components/ui/UiInput.vue'
+import TeamBanner from '@/components/team/TeamBanner.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import RecusedNotice from '@/components/admin/RecusedNotice.vue'
 import type { AdminTeam } from '@/composables/useSeasonAdmin'
@@ -49,12 +50,11 @@ const created = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
     <ul v-else class="flex flex-col gap-3">
       <li v-for="t in pending" :key="t.id" class="overflow-hidden chamfer relative border border-line bg-surface">
         <!-- Branding first, so admins see the banner and logo they're approving. -->
-        <div v-if="t.bannerUrl" class="relative h-20 bg-surface-2 sm:h-24">
-          <img :src="t.bannerUrl" :alt="`${t.name} banner`" class="size-full object-cover" loading="lazy" decoding="async" />
-          <div class="absolute inset-0 bg-gradient-to-t from-surface via-surface/30 to-transparent" aria-hidden="true" />
+        <div v-if="t.bannerUrl" class="relative h-28 bg-surface-2 sm:h-36">
+          <TeamBanner :src="t.bannerUrl" :alt="`${t.name} banner`" lazy class="size-full" />
         </div>
-        <div class="relative flex flex-wrap items-center gap-4 p-4" :class="t.bannerUrl ? '-mt-8 sm:-mt-10' : ''">
-        <span class="shrink-0 ring-4 ring-surface"><TeamLogo :tag="t.tag" :name="t.name" :logo-url="t.logoUrl" size="lg" decorative /></span>
+        <div class="flex flex-wrap items-center gap-4 p-4">
+        <span class="shrink-0"><TeamLogo :tag="t.tag" :name="t.name" :logo-url="t.logoUrl" size="lg" decorative /></span>
         <div class="min-w-0 flex-1">
           <RouterLink :to="`/teams/${t.id}`" class="font-medium link-hover">{{ t.name }}</RouterLink>
           <p class="mt-0.5 flex flex-wrap items-center gap-2 text-xs text-muted">

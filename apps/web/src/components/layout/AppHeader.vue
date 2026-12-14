@@ -1,68 +1,31 @@
 <script setup lang="ts">
-import { computed, nextTick, ref, useId, useTemplateRef, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { onClickOutside, onKeyStroke } from '@vueuse/core'
-import { ChevronDown } from 'lucide-vue-next'
 import BrandLogo from '@/components/brand/BrandLogo.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import NavMenu from './NavMenu.vue'
 import PlayoffsButton from './PlayoffsButton.vue'
 import SiteSearch from './SiteSearch.vue'
 import UserMenu from './UserMenu.vue'
-import { mainNav, site } from '@/config/site'
+import { headerLinks, navGroups, site } from '@/config/site'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
-import { isNavActive, navIcons } from './navIcons'
+import { isNavActive } from './navIcons'
 
 /**
- * The app header: logo left, main nav centered (lg and up, with a "More" menu for the rest), account
- * right. Below lg the nav lives in the phone tab bar and the More sheet, so the header shows only the
+ * The app header: logo left (it's the Home link), main nav centered (lg and up: a few direct links,
+ * then one menu per category), account right. Below lg the nav lives in the phone tab bar and the More sheet, so the header shows only the
  * logo and the account.
  */
 const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 const toast = useToast()
-const id = useId()
 
-const visible = computed(() => mainNav.filter((i) => (!i.auth || auth.isSignedIn) && (!i.staff || auth.isStaff)))
-const headerItems = computed(() => visible.value.filter((i) => i.header))
-const moreItems = computed(() => visible.value.filter((i) => !i.header))
-const moreActive = computed(() => moreItems.value.some((i) => isNavActive(i.to, route.path)))
-
-const open = ref(false)
-const root = useTemplateRef<HTMLElement>('root')
-const trigger = useTemplateRef<HTMLButtonElement>('trigger')
-const menu = useTemplateRef<HTMLElement>('menu')
-
-function links(): HTMLElement[] {
-  return Array.from(menu.value?.querySelectorAll<HTMLElement>('a') ?? [])
-}
-async function toggle() {
-  open.value = !open.value
-  if (open.value) {
-    await nextTick()
-    links()[0]?.focus()
-  }
-}
-function close(refocus = true) {
-  if (!open.value) return
-  open.value = false
-  if (refocus) trigger.value?.focus()
-}
-function onMenuKey(e: KeyboardEvent) {
-  const items = links()
-  const i = items.indexOf(document.activeElement as HTMLElement)
-  if (e.key === 'ArrowDown') items[(i + 1) % items.length]?.focus()
-  else if (e.key === 'ArrowUp') items[(i - 1 + items.length) % items.length]?.focus()
-  else if (e.key === 'Home') items[0]?.focus()
-  else if (e.key === 'End') items[items.length - 1]?.focus()
-  else return
-  e.preventDefault()
-}
-
-onClickOutside(root, () => close(false))
-onKeyStroke('Escape', () => close())
-watch(() => route.fullPath, () => close(false))
+const links = computed(() => headerLinks.filter((i) => !i.auth || auth.isSignedIn))
+/** The label of the open category: one at a time. */
+const openMenu = ref<string | null>(null)
+watch(() => route.fullPath, () => (openMenu.value = null))
 
 async function login() {
   try {
@@ -80,9 +43,9 @@ async function login() {
         <BrandLogo :size="38" decorative />
       </RouterLink>
 
-      <nav aria-label="Main" class="hidden min-w-0 flex-1 justify-center lg:flex">
+      <nav aria-label="Main" class="main-nav hidden min-w-0 flex-1 justify-center lg:flex">
         <ul class="flex items-stretch">
-          <li v-for="item in headerItems" :key="item.to" class="flex">
+          <li v-for="item in links" :key="item.to" class="flex">
             <RouterLink
               :to="item.to"
               class="nav-link"
@@ -92,42 +55,13 @@ async function login() {
               {{ item.label }}
             </RouterLink>
           </li>
-          <li ref="root" class="relative flex">
-            <button
-              ref="trigger"
-              type="button"
-              class="nav-link gap-1"
-              :class="moreActive ? 'is-active' : open ? 'text-text' : ''"
-              aria-haspopup="true"
-              :aria-expanded="open"
-              :aria-controls="`${id}-more`"
-              @click="toggle"
-            >
-              More
-              <ChevronDown class="size-3.5 transition-transform" :class="open ? 'rotate-180' : ''" aria-hidden="true" />
-            </button>
-            <nav
-              v-show="open"
-              :id="`${id}-more`"
-              ref="menu"
-              aria-label="More pages"
-              class="chamfer absolute top-full left-1/2 z-40 mt-px w-56 -translate-x-1/2 border border-line-strong bg-surface-2 py-1.5 shadow-pop [--chamfer-line:var(--color-line-strong)]"
-              @keydown="onMenuKey"
-            >
-              <RouterLink
-                v-for="item in moreItems"
-                :key="item.to"
-                :to="item.to"
-                class="flex items-center gap-3 px-4 py-2.5 text-sm hover:bg-surface-3 focus-visible:bg-surface-3 focus-visible:outline-offset-[-2px]"
-                :class="isNavActive(item.to, route.path) ? 'text-text' : 'text-muted hover:text-text'"
-                :aria-current="isNavActive(item.to, route.path) ? 'page' : undefined"
-              >
-                <component :is="navIcons[item.icon]" class="size-4 text-faint" aria-hidden="true" />
-                <span class="flex-1">{{ item.label }}</span>
-                <span v-if="isNavActive(item.to, route.path)" class="size-1.5 bg-text" aria-hidden="true" />
-              </RouterLink>
-            </nav>
-          </li>
+          <NavMenu
+            v-for="group in navGroups"
+            :key="group.label"
+            :group="group"
+            :open="openMenu === group.label"
+            @update:open="(v) => (openMenu = v ? group.label : openMenu === group.label ? null : openMenu)"
+          />
         </ul>
       </nav>
       <div class="flex-1 lg:hidden" />
@@ -149,7 +83,7 @@ async function login() {
 </template>
 
 <style scoped>
-.nav-link {
+.main-nav :deep(.nav-link) {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -163,17 +97,17 @@ async function login() {
   color: var(--color-muted);
   transition: color 150ms;
 }
-.nav-link:hover {
+.main-nav :deep(.nav-link:hover) {
   color: var(--color-text);
 }
-.nav-link:focus-visible {
+.main-nav :deep(.nav-link:focus-visible) {
   outline-offset: -4px;
 }
 /* Active: bone text and a bone hairline on the header's bottom edge. */
-.nav-link.is-active {
+.main-nav :deep(.nav-link.is-active) {
   color: var(--color-text);
 }
-.nav-link.is-active::after {
+.main-nav :deep(.nav-link.is-active::after) {
   content: '';
   position: absolute;
   right: 0.5rem;
@@ -183,10 +117,10 @@ async function login() {
   background: var(--color-text);
 }
 @media (min-width: 80rem) {
-  .nav-link {
+  .main-nav :deep(.nav-link) {
     padding: 0 1rem;
   }
-  .nav-link.is-active::after {
+  .main-nav :deep(.nav-link.is-active::after) {
     right: 1rem;
     left: 1rem;
   }
