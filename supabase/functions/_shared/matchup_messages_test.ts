@@ -49,7 +49,7 @@ Deno.test('deadline reminders: 48h, then 24h, nothing in the last hour', () => {
 Deno.test('schedule days run from today (or Monday) to the deadline day, or a week out', () => {
   const all = scheduleDays(PLAY_BY, new Date('2027-01-01T12:00:00Z'))
   assertEquals(all.map((d) => d.date), ['2027-01-04', '2027-01-05', '2027-01-06', '2027-01-07', '2027-01-08', '2027-01-09', '2027-01-10'])
-  // Playoff round 1 stops at the start-by day.
+  // Playoffs stop at the limit's day.
   const hard = scheduleDays(PLAY_BY, new Date('2027-01-07T15:00:00Z'), undefined, true)
   assertEquals(hard.at(-1)!.date, '2027-01-10')
   const fromThu = scheduleDays(PLAY_BY, new Date('2027-01-07T15:00:00Z'))
@@ -82,6 +82,9 @@ Deno.test('time choices: typed time first, at most 25', () => {
   assertEquals(empty[0]?.value, '12:00')
   assert(timeChoices('9').some((c) => c.value === '21:00'))
   assert(timeChoices('').every((c) => c.name.endsWith('ET')))
+  // The playoff day stops at 6 PM.
+  assertEquals(timeChoices('', '18:00').at(-1)?.value, '18:00')
+  assertEquals(timeChoices('9pm', '18:00'), [])
 })
 
 Deno.test('the intro explains the deadline, /schedule and both forfeit cases', () => {

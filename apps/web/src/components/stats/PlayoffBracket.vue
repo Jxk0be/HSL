@@ -9,13 +9,14 @@ import ResultEditorModal from '@/components/admin/ResultEditorModal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useRecusal } from '@/composables/useAdmin'
 import { buildBracket, champion, type BracketMatchIn, type BracketTeam, type PlayoffTimes } from '@/lib/bracket'
+import { canPickTime } from '@/lib/matchTime'
 import { winsNeeded } from '@/lib/reporting'
 
 /**
  * The single-elimination bracket, played in one night: champion banner, then quarterfinals,
  * semifinals and the final side by side (scrolls sideways on phones). Admin and Staff (not on
- * either team) get Score and Stats under each match to update it as the night goes. In round 1 the
- * two teams' captains get a button to the match page, where they agree on their own time (rule 6.8).
+ * either team) get Score and Stats under each match to update it as the night goes. In rounds 1 and 2
+ * the two teams' captains get a button to the match page, where they agree on their own time (rule 6.8).
  */
 const props = defineProps<{
   matches: BracketMatchIn[]
@@ -40,12 +41,11 @@ const score = (m: BracketMatchIn, side: Side) =>
   m.status === 'forfeit' ? (m.winnerTeamId === m[side].id ? winsNeeded(m.bestOf) : 0) : side === 'home' ? m.homeSeries : m.awaySeries
 const won = (m: BracketMatchIn, side: Side) => m.winnerTeamId !== null && m.winnerTeamId === m[side].id
 const lost = (m: BracketMatchIn, side: Side) => m.winnerTeamId !== null && m.winnerTeamId !== m[side].id
-/** The viewer captains one side of a quarterfinal whose time can still move (the match page has the form). */
+/** The viewer captains one side of a round 1 or 2 match whose time can still move (the match page has the form). */
 const canSchedule = (m: BracketMatchIn) =>
-  m.status === 'scheduled' &&
+  canPickTime({ ...m, playBy: m.playBy ?? null, stage: 'playoff' }) &&
   Boolean(auth.team?.isCaptain || auth.team?.isCoCaptain) &&
-  (auth.team?.id === m.home.id || auth.team?.id === m.away.id) &&
-  Date.parse(m.scheduledAt) > Date.now() + 3_600_000
+  (auth.team?.id === m.home.id || auth.team?.id === m.away.id)
 const started = (m: BracketMatchIn) => Date.parse(m.scheduledAt) <= Date.now()
 
 const editing = ref<BracketMatchIn | null>(null)
@@ -85,8 +85,8 @@ function openScore(m: BracketMatchIn) {
         <p class="text-sm text-muted">
           One night, single elimination<template v-if="times?.start">: round 1 starts <LeagueTime :iso="times.start" /></template
           ><template v-if="times?.start_by">, by <LeagueTime :iso="times.start_by" short /> at the latest</template>. The
-          two teams in a round 1 match can agree on another time on its match page or with /schedule in Discord. Each later
-          round is played straight after the one before.
+          two teams in a round 1 or round 2 match can agree on another time, up to 6 PM ET on the playoff day, on its match
+          page or with /schedule in Discord. Otherwise each later round is played straight after the one before.
         </p>
       </div>
       <div class="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0" tabindex="0" aria-label="Playoff bracket">
@@ -125,7 +125,7 @@ function openScore(m: BracketMatchIn) {
                       <span class="tnum text-lg font-bold" :class="won(slot.match, side) ? 'text-text' : 'text-faint'">{{ score(slot.match, side) ?? '' }}</span>
                     </div>
                     <p v-if="!slot.match.winnerTeamId" class="border-t border-line px-3 py-1.5 text-xs text-muted">
-                      <template v-if="slot.def.round === 1"><LeagueTime :iso="slot.match.scheduledAt" /></template>
+                      <template v-if="slot.def.round === 1 || !started(slot.match)"><LeagueTime :iso="slot.match.scheduledAt" /></template>
                       <template v-else>Up next: straight after the round before</template>
                     </p>
                   </template>
@@ -134,7 +134,7 @@ function openScore(m: BracketMatchIn) {
                     <p class="border-t border-dashed border-line px-3 py-2 text-sm text-faint">{{ slot.awayLabel }}</p>
                   </template>
                 </component>
-                <span v-if="slot.match && slot.def.round === 1 && canSchedule(slot.match)">
+                <span v-if="slot.match && canSchedule(slot.match)">
                   <UiButton size="sm" :to="{ path: `/matches/${slot.match.id}`, hash: '#match-time' }">
                     Set the time<span class="sr-only"> for {{ slot.def.name }}</span>
                   </UiButton>

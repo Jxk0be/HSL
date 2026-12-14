@@ -97,3 +97,8 @@ export function upcomingDays(now: Date, n: number, tz: string = LEAGUE_TZ): { da
     return { date, label: dayLabel(date) }
   })
 }
+
+/** The HH:MM wall clock of an instant in `tz`. */
+export function zonedTime(iso: string | Date, tz: string = LEAGUE_TZ): string {
+  return new Intl.DateTimeFormat('en-GB', { timeZone: tz, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).format(new Date(iso))
+}

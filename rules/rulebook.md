@@ -6,7 +6,7 @@ Effective: December 3, 2026
 
 Recent changes:
 
-- **Dec 14, 2026** The two teams in a playoff quarterfinal can agree on their own start time, up to the time the first round must start by (6.1, 6.8).
+- **Dec 14, 2026** Playoff teams can agree on their own start time in the quarterfinals and the semifinals. On the playoff day itself, the latest time they can pick is 6:00 PM Eastern (6.1, 6.8).
 - **Dec 12, 2026** Corrected the Season 1 roster lock: rosters lock Sunday, December 13 at 11:59 PM ET, so they are locked all day Monday (3.10).
 - **Dec 11, 2026** A team's matches now need 1 hour between them (was 2); a waiting proposal that another match's time makes impossible is closed (6.4).
 - **Dec 10, 2026** Playoff series lengths and mode orders: quarterfinals best-of-3 (Hardpoint, Search and Destroy, Hijack), semifinals best-of-5 and the final best-of-7 in CDL order (5.3, 5.8, 8.2).
@@ -119,7 +119,7 @@ Recent changes:
 
 ## 6. Scheduling
 
-**6.1** The league schedule sets who plays whom each week; the two teams pick the time. A league week runs from Monday 12:00 AM to Sunday 11:59 PM Eastern, and every regular-season match must **start by Sunday at 7:00 PM Eastern** of its week (the deadline). In the playoffs, teams can only agree on the time of their first-round match (6.8).
+**6.1** The league schedule sets who plays whom each week; the two teams pick the time. A league week runs from Monday 12:00 AM to Sunday 11:59 PM Eastern, and every regular-season match must **start by Sunday at 7:00 PM Eastern** of its week (the deadline). In the playoffs, teams can agree on the time of their first-round and second-round matches (6.8).
 
 **6.2** Every Monday at 12:00 AM Eastern the bot opens a private matchup channel for each of that week's matches, shared by both teams, league admins and casters. Use it to agree on a time.
 
@@ -136,7 +136,7 @@ Recent changes:
 
 **6.7** Staff may set or change a match time when both captains ask, or when something outside the teams' control (such as a game or server outage) gets in the way.
 
-**6.8** The playoffs are played in one night. Staff publish the start time and the time the first round must start by (Season 1: round 1 starts Saturday, December 19, 2026 at 8:30 PM Eastern and must start by 10:00 PM Eastern). The two teams in a first-round match (a quarterfinal) may agree on another time: a captain or co-captain proposes it and the other team's captain or co-captain accepts it, as in 6.3, until 1 hour before the match starts. It must be at least 1 hour away, in the same league week, and no later than the time the first round must start by. If they don't agree, the published time stands; nobody forfeits for not agreeing on one. Later rounds can't be moved and are not played before the published start time. Each later round is played straight after the round before it, as soon as both teams are known; for those matches the late rules in 7.3 count from when staff call the match. Staff enter each score and the player stats as the night goes, and the bracket on the website updates as they do.
+**6.8** The playoffs are played in one night. Staff publish the start time and the time the first round must start by (Season 1: round 1 starts Saturday, December 19, 2026 at 8:30 PM Eastern and must start by 10:00 PM Eastern). The two teams in a first-round or second-round match (a quarterfinal or a semifinal) may agree on another time as soon as both teams are known: a captain or co-captain proposes it and the other team's captain or co-captain accepts it, as in 6.3, until 1 hour before the match starts. It must be at least 1 hour away, in the same league week, and no later than 6:00 PM Eastern on the day of the playoffs. If they don't agree, the match is played on the playoff night as published; nobody forfeits for not agreeing on a time. The final can't be moved, and no match is played before the published start time unless its two teams agreed to it. On the playoff night, each later round is played straight after the round before it, as soon as both teams are known; for those matches the late rules in 7.3 count from when staff call the match. Staff enter each score and the player stats as the night goes, and the bracket on the website updates as they do.
 
 ## 7. Match Day
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { afterDeadline, matchTimeProblem, proposalsStillCount, weekStart } from '../matchTime'
+import { afterDeadline, canPickTime, matchTimeProblem, proposalsStillCount, weekStart } from '../matchTime'
 
 const HOUR = 3_600_000
 // Week of Mon Jan 4 2027; deadline Sun Jan 10, 7 PM EST.
@@ -40,16 +40,26 @@ describe('matchTimeProblem', () => {
   })
 })
 
-describe('playoff round 1', () => {
-  // Default Sat Jan 9, 8:30 PM ET; has to start by 10 PM.
-  const qf = { ...m, stage: 'playoff', timeTbd: false, scheduledAt: '2027-01-10T01:30:00Z', playBy: '2027-01-10T03:00:00Z' }
-  it('can move earlier in the week and up to the start-by time, not past it', () => {
+describe('playoff rounds 1 and 2', () => {
+  // Default Sat Jan 9, 8:30 PM ET; the teams can agree on a time up to 6 PM that day.
+  const qf = { ...m, stage: 'playoff', timeTbd: false, scheduledAt: '2027-01-10T01:30:00Z', playBy: '2027-01-09T23:00:00Z' }
+  it('can move earlier in the week and up to 6 PM on the playoff day, not past it', () => {
     expect(matchTimeProblem(new Date('2027-01-08T02:00:00Z'), qf, [], NOW)).toBeNull()
     expect(matchTimeProblem(new Date(qf.playBy), qf, [], NOW)).toBeNull()
-    expect(matchTimeProblem(new Date('2027-01-10T03:01:00Z'), qf, [], NOW)).toMatch(/Round 1 of the playoffs has to start by/)
+    expect(matchTimeProblem(new Date('2027-01-09T23:15:00Z'), qf, [], NOW)).toMatch(/latest start teams can agree on.*6:00 PM ET/)
+    expect(matchTimeProblem(new Date('2027-01-10T01:00:00Z'), qf, [], NOW)).toMatch(/latest start/)
   })
-  it("doesn't cover later rounds, which have no start-by time", () => {
-    expect(matchTimeProblem(new Date('2027-01-08T02:00:00Z'), { ...qf, playBy: null }, [], NOW)).toMatch(/Only round 1/)
+  it("doesn't cover the final, which has no limit because it can't be moved", () => {
+    expect(matchTimeProblem(new Date('2027-01-08T02:00:00Z'), { ...qf, playBy: null }, [], NOW)).toMatch(/can't pick a time/)
+  })
+  it('offers the form until an hour before the limit', () => {
+    const at = (iso: string) => Date.parse(iso)
+    expect(canPickTime(qf, at('2027-01-09T22:00:00Z'))).toBe(true)
+    expect(canPickTime(qf, at('2027-01-09T22:01:00Z'))).toBe(false)
+    expect(canPickTime({ ...qf, scheduledAt: '2027-01-08T02:00:00Z' }, at('2027-01-08T01:30:00Z'))).toBe(false)
+    expect(canPickTime({ ...qf, playBy: null }, NOW)).toBe(false)
+    // Regular season: the deadline isn't a hard limit.
+    expect(canPickTime(m, Date.parse(m.playBy!) + 3_600_000)).toBe(true)
   })
 })
 

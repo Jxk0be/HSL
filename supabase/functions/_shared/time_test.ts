@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { formatLeague, mondayOf, remainingWeekDays, RESCHEDULE_TIMES, zonedToUtc } from './time.ts'
+import { formatLeague, mondayOf, remainingWeekDays, RESCHEDULE_TIMES, zonedTime, zonedToUtc } from './time.ts'
 
 Deno.test('Eastern wall time converts to UTC across DST', () => {
   assertEquals(zonedToUtc('2027-03-10', '21:00').toISOString(), '2027-03-11T02:00:00.000Z') // EST (UTC-5): DST starts Mar 14
@@ -20,4 +20,9 @@ Deno.test('time choices are 6:00 PM to 11:30 PM in 30-minute steps', () => {
   assertEquals(RESCHEDULE_TIMES[0], { name: '6:00 PM ET', value: '18:00' })
   assertEquals(RESCHEDULE_TIMES[11], { name: '11:30 PM ET', value: '23:30' })
   assertEquals(formatLeague('2027-03-11T02:00:00.000Z'), 'Wed, Mar 10, 9:00 PM ET')
+})
+
+Deno.test('zonedTime is the Eastern wall clock', () => {
+  assertEquals(zonedTime('2026-12-19T23:00:00Z'), '18:00')
+  assertEquals(zonedTime('2026-07-01T04:05:00Z'), '00:05')
 })

@@ -66,7 +66,7 @@ export function dueDeadlineReminder(playBy: string, now: number): ReminderSlot |
 
 /**
  * Days a time can be picked on: from today (or the week's Monday) to the deadline's day. `hardLimit`:
- * nothing after the deadline's day (playoff round 1, rule 6.8).
+ * nothing after the deadline's day (playoffs, rule 6.8).
  */
 export function scheduleDays(playBy: string, now: Date, tz: string = LEAGUE_TZ, hardLimit = false): { date: string; label: string }[] {
   const monday = mondayOf(zonedDate(playBy, tz))
@@ -118,14 +118,14 @@ export function parseTimeInput(input: string): string | null {
 
 const SLOTS = Array.from({ length: 48 }, (_, i) => `${pad(Math.floor(i / 2))}:${i % 2 ? '30' : '00'}`)
 
-/** Autocomplete for the time option: what was typed (if it parses) first, then matching 30-minute slots. Max 25. */
-export function timeChoices(query: string): { name: string; value: string }[] {
+/** Autocomplete for the time option: what was typed (if it parses) first, then matching 30-minute slots. Max 25. `latest` (HH:MM) leaves out later times. */
+export function timeChoices(query: string, latest: string | null = null): { name: string; value: string }[] {
   const q = query.trim()
   const parsed = q ? parseTimeInput(q) : null
   const pool = q
     ? SLOTS.filter((s) => timeLabel(s).toLowerCase().replace(/\s+/g, '').includes(q.toLowerCase().replace(/\s+/g, '')) || s.startsWith(q))
     : SLOTS.filter((s) => s >= '12:00') // afternoon and evening first
-  const values = [...new Set([...(parsed ? [parsed] : []), ...pool])].slice(0, 25)
+  const values = [...new Set([...(parsed ? [parsed] : []), ...pool])].filter((v) => !latest || v <= latest).slice(0, 25)
   return values.map((v) => ({ name: timeLabel(v), value: v }))
 }
 
@@ -231,6 +231,11 @@ export function timeProposalMessage(p: TimeProposalView, siteUrl: string, matchI
 
 /** `currentAt`: the time that stands because the new one was declined; null when none is agreed yet. */
 export function timeDeclinedNotice(p: TimeProposalView, playBy: string, currentAt: string | null = null): MessagePayload {
+  // A time that already stands past the limit is a playoff match still on the playoff night (rule 6.8).
+  const limit =
+    currentAt && Date.parse(currentAt) > Date.parse(playBy)
+      ? `The latest time you can agree on is ${discordTime(playBy)}.`
+      : `The match has to start by ${discordTime(playBy)}.`
   const stands = currentAt ? `Until then it stays set for ${discordTime(currentAt)}. ` : ''
   return {
     allowed_mentions: NO_PINGS,
@@ -238,7 +243,7 @@ export function timeDeclinedNotice(p: TimeProposalView, playBy: string, currentA
       halEmbed({
         title: 'Time declined',
         color: HAL_LOSS,
-        description: `**${p.other.name}** declined ${discordTime(p.proposedAt)}. Agree on another time here and propose it with **/schedule**. ${stands}The match has to start by ${discordTime(playBy)}.`,
+        description: `**${p.other.name}** declined ${discordTime(p.proposedAt)}. Agree on another time here and propose it with **/schedule**. ${stands}${limit}`,
       }),
     ],
   }

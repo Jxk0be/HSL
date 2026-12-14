@@ -65,7 +65,7 @@ export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | und
       supabase
         .from('matches')
         .select(
-          'id, bracket_slot, scheduled_at, time_tbd, status, best_of, home_series, away_series, winner_team_id, forfeit_team_id, ' +
+          'id, bracket_slot, scheduled_at, time_tbd, play_by, status, best_of, home_series, away_series, winner_team_id, forfeit_team_id, ' +
             'home:teams!matches_home_team_id_fkey(id, tag, name, logo_url), away:teams!matches_away_team_id_fkey(id, tag, name, logo_url)',
         )
         .eq('season_id', s)
@@ -78,6 +78,7 @@ export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | und
     type Row = {
       id: string
       bracket_slot: string | null
+      play_by: string | null
       scheduled_at: string
       time_tbd: boolean
       status: string
@@ -92,6 +93,7 @@ export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | und
     matches.value = ((m.data ?? []) as unknown as Row[]).map((r) => ({
       id: r.id,
       slot: r.bracket_slot,
+      playBy: r.play_by,
       scheduledAt: r.scheduled_at,
       timeTbd: r.time_tbd,
       status: r.status,

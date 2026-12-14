@@ -78,7 +78,7 @@ export const DESK_STATUS_LABELS: Record<DeskStatus, string> = {
 const SETTLED = ['confirmed', 'forfeit', 'cancelled']
 export const isSettled = (r: Pick<DeskRow, 'status'>) => SETTLED.includes(r.status)
 
-/** Nobody agreed on this time: a fixed-time match, or a playoff quarterfinal still at the night's start (rule 6.8). */
+/** Nobody agreed on this time: a fixed-time match, or a playoff match still at its default time (rule 6.8). */
 export const onDefaultTime = (r: Pick<DeskRow, 'playBy' | 'stage' | 'scheduledAt' | 'defaultAt'>) =>
   !r.playBy || (r.stage === 'playoff' && r.scheduledAt === r.defaultAt)
 

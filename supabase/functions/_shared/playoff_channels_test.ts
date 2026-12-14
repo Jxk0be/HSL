@@ -53,10 +53,13 @@ Deno.test('the matchup intro names the format, the mode order and the start', ()
   assertStringIncludes(e.description!, 'Best of 7')
   assertStringIncludes(e.description!, 'Hardpoint → Search & Destroy → Hijack → Hardpoint')
   assertStringIncludes(e.description!, 'Starts <t:')
-  assert(!e.description!.includes('/schedule')) // only round 1 has a start-by time
-  const qf = playoffIntro({ id: 'm3', slot: 'QF1', round: 1, bestOf: 3, scheduledAt: '2026-12-20T01:30:00Z', playBy: '2026-12-20T03:00:00Z', home: team('A'), away: team('B'), modes: [] }, 'https://x.test', now)
+  assert(!e.description!.includes('/schedule')) // the final can't be moved
+  const qf = playoffIntro({ id: 'm3', slot: 'QF1', round: 1, bestOf: 3, scheduledAt: '2026-12-20T01:30:00Z', playBy: '2026-12-19T23:00:00Z', home: team('A'), away: team('B'), modes: [] }, 'https://x.test', Date.parse('2026-12-14T17:00:00Z'))
   assertStringIncludes(qf.embeds![0]!.description!, '/schedule')
-  assertStringIncludes(qf.embeds![0]!.description!, 'start by <t:')
+  assertStringIncludes(qf.embeds![0]!.description!, 'latest you can pick is <t:')
+  // Made on the night, after the limit: no offer to move it.
+  const onTheNight = playoffIntro({ id: 'm4', slot: 'SF2', round: 2, bestOf: 5, scheduledAt: '2026-12-20T01:30:00Z', playBy: '2026-12-19T23:00:00Z', home: team('A'), away: team('B'), modes: [] }, 'https://x.test', Date.parse('2026-12-19T22:30:00Z'))
+  assert(!onTheNight.embeds![0]!.description!.includes('/schedule'))
   // A later round made after its start time is played now.
   const later = playoffIntro({ id: 'm2', slot: 'SF1', round: 2, bestOf: 5, scheduledAt: '2026-12-20T01:30:00Z', home: team('A'), away: team('B'), modes: [] }, 'https://x.test', Date.parse('2026-12-20T03:00:00Z'))
   assertStringIncludes(later.embeds![0]!.description!, 'You play now')

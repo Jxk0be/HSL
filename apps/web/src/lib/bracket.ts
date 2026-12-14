@@ -81,6 +81,8 @@ export interface BracketMatchIn {
   slot: string | null
   scheduledAt: string
   timeTbd: boolean
+  /** The latest time the two teams can agree on (rounds 1 and 2). */
+  playBy?: string | null
   status: string
   bestOf: number
   home: BracketTeam

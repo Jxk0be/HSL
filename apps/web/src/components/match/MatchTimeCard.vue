@@ -8,15 +8,15 @@ import UiCountdown from '@/components/ui/UiCountdown.vue'
 import LeagueTime from './LeagueTime.vue'
 import { matchTimeActions, useMatchTimeProposals, type TimeProposal } from '@/composables/useMatchActions'
 import { useToast } from '@/composables/useToast'
-import { afterDeadline, matchTimeProblem, proposalsStillCount, weekStart, type TimedMatch } from '@/lib/matchTime'
+import { afterDeadline, canPickTime, matchTimeProblem, proposalsStillCount, weekStart, type TimedMatch } from '@/lib/matchTime'
 import { formatLeagueTime } from '@/lib/time'
 
 /**
  * Team-scheduled matches (rule 6): the deadline, the proposed time waiting for an answer, and the
  * form for captains. The other team's captain or co-captain accepts; the database enforces it all
  * (match_propose_time / match_respond_time / match_cancel_time). Same flow as /schedule in Discord.
- * Playoff round 1 (rule 6.8) uses it too: the match keeps its default time unless both teams agree on
- * another one up to the start-by time, and nobody forfeits over it.
+ * Playoff rounds 1 and 2 (rule 6.8) use it too: the match keeps its default time unless both teams agree
+ * on another one, up to 6 PM ET on the playoff day, and nobody forfeits over it.
  */
 const props = defineProps<{
   match: TimedMatch & { defaultAt?: string; home: { id: string; tag: string; name: string }; away: { id: string; tag: string; name: string } }
@@ -31,11 +31,7 @@ const pending = computed(() => proposals.value.find((p) => p.status === 'pending
 const history = computed(() => proposals.value.filter((p) => p.status !== 'pending').slice(0, 5))
 const tag = (teamId: string) => (teamId === props.match.home.id ? props.match.home.tag : props.match.away.tag)
 const playBy = computed(() => props.match.playBy ?? props.match.scheduledAt)
-const open = computed(
-  () =>
-    props.match.status === 'scheduled' &&
-    (props.match.timeTbd || new Date(props.match.scheduledAt).getTime() > Date.now() + 3_600_000),
-)
+const open = computed(() => canPickTime(props.match))
 const myTurn = computed(() => Boolean(props.captainOf && pending.value && pending.value.teamId !== props.captainOf))
 /** Gold only when this captain has to act: answer a proposal, or no time agreed and nothing proposed by us. */
 const needsAction = computed(
@@ -111,8 +107,12 @@ const STATUS: Record<TimeProposal['status'], { label: string; variant: 'win' | '
       <p v-else-if="playoff && match.status === 'scheduled'">
         <template v-if="atDefault">Set for <strong><LeagueTime :iso="match.scheduledAt" /></strong> unless both teams agree on another time.</template>
         <template v-else>Agreed: <strong><LeagueTime :iso="match.scheduledAt" /></strong>.</template>
-        A captain proposes a time and the other team's captain accepts it, until an hour before the start. Round 1 has to start by
-        <LeagueTime :iso="playBy" />. <RouterLink to="/rules#6.8" class="link">Rule 6.8</RouterLink>
+        <template v-if="open">
+          A captain or co-captain proposes a time and the other team accepts it. The latest you can pick is
+          <LeagueTime :iso="playBy" />.
+        </template>
+        <template v-else>It's too late to agree on another time.</template>
+        <RouterLink to="/rules#6.8" class="link">Rule 6.8</RouterLink>
       </p>
       <p v-else-if="match.status === 'scheduled'">
         Agreed: <strong><LeagueTime :iso="match.scheduledAt" /></strong>. Either team can propose a new time until an hour before the start, as long as it's by

@@ -128,8 +128,8 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
       <section aria-labelledby="po-night" class="flex flex-col gap-3">
         <h3 id="po-night" class="font-heading text-xl">Playoff night</h3>
         <p class="text-sm text-muted">
-          The quarterfinals start at the start time unless their two teams agree on another time, up to the start-by time.
-          Each later match is played straight after the round before. Changing the night keeps times the teams agreed on.
+          The quarterfinals start at the start time, and each later match straight after the round before. The two teams in a
+          round 1 or 2 match can agree on another time, no later than 6 PM ET on this date. Changing the night keeps times the teams agreed on.
           Times are Eastern.
         </p>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">

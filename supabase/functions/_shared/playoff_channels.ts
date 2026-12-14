@@ -67,9 +67,9 @@ export function playoffIntro(
       ? `Starts ${discordTime(m.scheduledAt)}.`
       : 'You play now: straight after the round before. Staff will call the match.'
   const order = m.modes.some(Boolean) ? `\nMode order: ${modeOrderText(m.modes)}.` : ''
-  // Round 1 only: play_by is the time it has to start by (rule 6.8).
-  const schedule = m.playBy
-    ? `**Want another time?** A captain or co-captain proposes it here with **/schedule** or on the [match page](${siteUrl}/matches/${m.id}), and the other team's captain presses Accept. It has to start by ${discordTime(m.playBy)}. If you don't agree on one, the time above stands. If you play before the playoff night, report the score with **/report**.\n\n`
+  // Rounds 1 and 2: play_by is the latest time the teams can agree on (rule 6.8), an hour ahead at least.
+  const schedule = m.playBy && Date.parse(m.playBy) > now + 3_600_000
+    ? `**Want another time?** A captain or co-captain proposes it here with **/schedule** or on the [match page](${siteUrl}/matches/${m.id}), and the other team's captain presses Accept. The latest you can pick is ${discordTime(m.playBy)}. If you don't agree on one, the time above stands. If you play before the playoff night, report the score with **/report**.\n\n`
     : ''
   return {
     allowed_mentions: { parse: [] },
@@ -102,7 +102,7 @@ export function generalIntro(
   const pairs: [number, number][] = [[1, 8], [4, 5], [2, 7], [3, 6]]
   const pairLine = ([a, b]: [number, number]) => `${o.seeds[a - 1]?.tag ?? a} v ${o.seeds[b - 1]?.tag ?? b}`
   const night = o.start
-    ? `Round 1 starts ${discordTime(o.start)}${o.startBy ? ` and must start by ${discordTime(o.startBy)}` : ''}. The two teams in a quarterfinal can agree on another time with **/schedule** in their matchup channel or on the match page.`
+    ? `Round 1 starts ${discordTime(o.start)}${o.startBy ? ` and must start by ${discordTime(o.startBy)}` : ''}. The two teams in a round 1 or 2 match can agree on another time, up to 6 PM ET that day, with **/schedule** in their matchup channel or on the match page.`
     : 'The playoff night is on the bracket.'
   return {
     allowed_mentions: { parse: [] },
