@@ -27,9 +27,16 @@ export interface SearchResults {
 export const MAX_TEAMS = 5
 export const MAX_PLAYERS = 8
 
-/** Letters and digits only, lower case, plain forms. */
+/** Letters Unicode doesn't split into a plain letter and an accent. */
+const PLAIN: Record<string, string> = { ø: 'o', ł: 'l', đ: 'd', ħ: 'h', ŧ: 't', ı: 'i', ß: 'ss', æ: 'ae', œ: 'oe' }
+
+/** Letters and digits only, lower case, plain forms (Øki and ÜŁTRÎX become oki and ultrix). */
 export function normalize(s: string): string {
-  return s.normalize('NFKD').toLowerCase().replace(/[^\p{L}\p{N}]/gu, '')
+  return s
+    .normalize('NFKD')
+    .toLowerCase()
+    .replace(/[øłđħŧıßæœ]/g, (c) => PLAIN[c] ?? c)
+    .replace(/[^\p{L}\p{N}]/gu, '')
 }
 
 const LOOKALIKES: Record<string, string> = { 0: 'o', 1: 'i', l: 'i', 3: 'e', 4: 'a', 5: 's', 7: 't', 8: 'b' }

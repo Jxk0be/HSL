@@ -19,7 +19,7 @@ const line = (key: string, kills: number | null, deaths: number | null): StatLin
 function sample(): Sheet {
   const s = emptySheet(2)
   s.maps[0]!.home = [line('11111', 30, 20), line('22222', 22, 25), line('33333', 10, 12), line('44444', 8, 9)]
-  s.maps[0]!.away = [line('55555', 18, 31), line('66666', 20, 20), line('77777', 15, 18), line('88888', 12, 14)]
+  s.maps[0]!.away = [line('55555', 18, 20), line('66666', 20, 20), line('77777', 15, 18), line('88888', 12, 14)]
   return s
 }
 
@@ -84,6 +84,21 @@ describe('payload and warnings', () => {
     expect(p.maps[1]!.players[1]).toEqual({ key: '55555', side: 'away', kills: 5, deaths: 9 })
     expect(sheetWarnings(s)).toEqual(['Map 2 has 1 and 1 players (4 each expected).'])
     expect(sheetMapCount(s)).toBe(2)
+  })
+
+  it('warns when one team’s kills don’t fit the other team’s deaths', () => {
+    const s = emptySheet(1)
+    // A real sheet where face was saved with another player's 13/20 instead of 24/13.
+    s.maps[0]!.home = [line('oracle', 13, 20), line('chun', 14, 24), line('sanford', 8, 26), line('hank', 16, 23)]
+    s.maps[0]!.away = [line('face', 13, 20), line('oki', 22, 15), line('nemo', 23, 12), line('wilt', 21, 11)]
+    expect(sheetWarnings(s, { home: 'LJ', away: 'SNT' })).toEqual([
+      'Map 1: LJ has 51 kills but SNT has 58 deaths. Check the numbers for a typo.',
+      'Map 1: SNT has 79 kills but LJ has 93 deaths. Check the numbers for a typo.',
+    ])
+    s.maps[0]!.away[0] = line('face', 24, 13)
+    expect(sheetWarnings(s)).toEqual([])
+    s.maps[0]!.away[0] = line('face', 29, 13) // more kills than deaths can't happen
+    expect(sheetWarnings(s)).toHaveLength(1)
   })
 
   it('round-trips a stored sheet, padding to 4 rows a side', () => {

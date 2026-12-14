@@ -5,6 +5,7 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import RecusedNotice from '@/components/admin/RecusedNotice.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import CasterStatSide from '@/components/caster/CasterStatSide.vue'
+import ScoreboardReadPanel from '@/components/caster/ScoreboardReadPanel.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
@@ -12,6 +13,7 @@ import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import { useMatchDetail } from '@/composables/useMatches'
 import { refreshServerMembers, searchStatPlayers, useCasterSheet, type StatPlayerOption } from '@/composables/useCaster'
+import { useScoreboardRead } from '@/composables/useScoreboardRead'
 import { useReady } from '@/composables/useReady'
 import { useToast } from '@/composables/useToast'
 import { ACCEPTED_IMAGE_TYPES } from '@/lib/image'
@@ -115,6 +117,7 @@ watch(
 onBeforeUnmount(() => clearTimeout(saveTimer))
 
 function discardDraft() {
+  board.clear()
   clearDraft()
   initForm(false)
   toast.success('Draft discarded. Showing the saved sheet.')
@@ -172,11 +175,30 @@ function removeShot(path: string) {
   if (m) m.screenshots = m.screenshots.filter((p) => p !== path)
 }
 
+// ---- Read a screenshot into the sheet ---------------------------------------------------------
+const board = useScoreboardRead({
+  matchId,
+  form,
+  result: detail.maps,
+  teams: () =>
+    match.value && {
+      home: { tag: match.value.home.tag, name: match.value.home.name, roster: rosterFor(match.value.home.id) },
+      away: { tag: match.value.away.tag, name: match.value.away.name, roster: rosterFor(match.value.away.id) },
+    },
+})
+async function readShot(path: string) {
+  const m = current.value
+  if (!m) return
+  const r = await board.read(m.number, path)
+  if (!r.ok) return void toast.error(r.message)
+  toast.success(`Map ${m.number} filled in. Check it against the screenshot, then save.`)
+}
+
 // ---- Save -----------------------------------------------------------------------------------
 const showIssues = ref(false)
 const issues = computed(() => (form.value ? validateSheet(form.value, maxMaps.value) : []))
 const issuesFor = (n: number) => (showIssues.value ? issues.value.filter((i) => i.map === n).map((i) => i.message) : [])
-const warnings = computed(() => (form.value ? sheetWarnings(form.value) : []))
+const warnings = computed(() => (form.value ? sheetWarnings(form.value, { home: match.value?.home.tag ?? 'Home', away: match.value?.away.tag ?? 'Away' }) : []))
 const saving = ref(false)
 /** People typed in by name since the last save. */
 const addedNames = computed(() => [
@@ -196,6 +218,7 @@ async function save() {
   const r = await stored.save(form.value)
   saving.value = false
   if (!r.ok) return void toast.error(r.message)
+  board.clear()
   clearDraft()
   restoredDraft.value = false
   initForm(false)
@@ -267,6 +290,35 @@ async function refreshMembers() {
               <ul v-if="issuesFor(current.number).length" class="flex flex-col gap-1 border border-loss/50 bg-loss-soft px-4 py-3 text-sm text-loss">
                 <li v-for="msg in issuesFor(current.number)" :key="msg">{{ msg }}</li>
               </ul>
+              <section v-if="editable || current.screenshots.length" :aria-labelledby="`shots-${current.number}`" class="chamfer relative border border-line bg-surface p-4">
+                <h3 :id="`shots-${current.number}`" class="eyebrow-line text-muted" :class="editable ? 'mb-1.5' : 'mb-3'">Scoreboard screenshots (optional)</h3>
+                <p v-if="editable" class="mb-3 text-sm text-muted">
+                  Add one and press Read to fill in the players, kills and deaths. The broadcast scoreboard with a Kills/Deaths column reads best. Reading uses Google Gemini.
+                </p>
+                <ul v-if="current.screenshots.length" class="mb-3 flex flex-wrap gap-3">
+                  <li v-for="p in current.screenshots" :key="p" class="relative">
+                    <a v-if="stored.previews.value[p]" :href="stored.previews.value[p]" target="_blank" rel="noopener">
+                      <img :src="stored.previews.value[p]" alt="Scoreboard screenshot" class="h-24 w-40 border border-line object-cover" />
+                    </a>
+                    <span v-else class="flex h-24 w-40 items-center justify-center border border-line text-xs text-muted">Uploaded</span>
+                    <button v-if="editable" type="button" class="absolute top-1 right-1 bg-bg/80 px-1.5 text-sm" :aria-label="`Remove screenshot`" @click="removeShot(p)">×</button>
+                    <UiButton v-if="editable" size="sm" variant="secondary" class="mt-1.5 w-full" :loading="board.reading.value === p" :disabled="board.reading.value !== null" @click="readShot(p)">Read</UiButton>
+                  </li>
+                </ul>
+                <label v-if="editable && current.screenshots.length < MAX_SHEET_SHOTS" class="inline-flex cursor-pointer items-center gap-2 text-sm">
+                  <span class="link">{{ uploading ? 'Uploading…' : 'Add screenshots' }}</span>
+                  <input type="file" class="sr-only" multiple :accept="ACCEPTED_IMAGE_TYPES.join(',')" :disabled="uploading" @change="onFiles" />
+                  <span class="text-xs text-muted">PNG, JPEG or WebP, up to {{ MAX_SHEET_SHOTS }} per map</span>
+                </label>
+              </section>
+
+              <ScoreboardReadPanel
+                v-if="board.reads.value[current.number]"
+                :read="board.reads.value[current.number]!"
+                :tags="{ home: match.home.tag, away: match.away.tag }"
+                @undo="board.undo(current.number)"
+                @dismiss="board.dismiss(current.number)"
+              />
               <p v-if="editable" class="text-sm text-muted">Played but isn’t on the site or in the Discord? Type their name in a player box and pick “Add”.</p>
               <div class="grid grid-cols-1 gap-4 lg:grid-cols-2">
                 <CasterStatSide
@@ -290,24 +342,6 @@ async function refreshMembers() {
                   :disabled="!editable"
                 />
               </div>
-
-              <section :aria-labelledby="`shots-${current.number}`" class="chamfer relative border border-line bg-surface p-4">
-                <h3 :id="`shots-${current.number}`" class="eyebrow-line mb-3 text-muted">Scoreboard screenshots (optional)</h3>
-                <ul v-if="current.screenshots.length" class="mb-3 flex flex-wrap gap-3">
-                  <li v-for="p in current.screenshots" :key="p" class="relative">
-                    <a v-if="stored.previews.value[p]" :href="stored.previews.value[p]" target="_blank" rel="noopener">
-                      <img :src="stored.previews.value[p]" alt="Scoreboard screenshot" class="h-24 w-40 border border-line object-cover" />
-                    </a>
-                    <span v-else class="flex h-24 w-40 items-center justify-center border border-line text-xs text-muted">Uploaded</span>
-                    <button v-if="editable" type="button" class="absolute top-1 right-1 bg-bg/80 px-1.5 text-sm" :aria-label="`Remove screenshot`" @click="removeShot(p)">×</button>
-                  </li>
-                </ul>
-                <label v-if="editable && current.screenshots.length < MAX_SHEET_SHOTS" class="inline-flex cursor-pointer items-center gap-2 text-sm">
-                  <span class="link">{{ uploading ? 'Uploading…' : 'Add screenshots' }}</span>
-                  <input type="file" class="sr-only" multiple :accept="ACCEPTED_IMAGE_TYPES.join(',')" :disabled="uploading" @change="onFiles" />
-                  <span class="text-xs text-muted">PNG, JPEG or WebP, up to {{ MAX_SHEET_SHOTS }} per map</span>
-                </label>
-              </section>
             </div>
           </UiTabs>
           <UiButton v-if="editable && form.maps.length < maxMaps && !confirmed" size="sm" variant="secondary" class="self-start" @click="addMap">Add map {{ form.maps.length + 1 }}</UiButton>

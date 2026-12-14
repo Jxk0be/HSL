@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { dbErrorMessage } from '@/lib/errors'
 import { compressImage } from '@/lib/image'
 import { casterShotPath, toSheetPayload, type Sheet, type StoredLine } from '@/lib/casterStats'
+import type { Board } from '@/lib/scoreboard'
 import { useAuthStore } from '@/stores/auth'
 import type { Json } from '@/types/database'
 
@@ -42,6 +43,17 @@ export async function searchStatPlayers(matchId: string, search: string | null):
     unlinked: r.unlinked,
     hint: r.hint,
   }))
+}
+
+/** Reads an uploaded scoreboard screenshot (read-scoreboard, Gemini's free tier). Writes nothing. */
+export async function readScoreboard(matchId: string, path: string): Promise<Result<Board>> {
+  const { data, error } = await supabase.functions.invoke<{ ok: boolean; board?: Board; error?: string }>('read-scoreboard', {
+    body: { match_id: matchId, path },
+  })
+  if (error || !data?.ok || !data.board) {
+    return { ok: false, message: data?.error ?? 'The scoreboard couldn’t be read. Try again, or type the numbers in.' }
+  }
+  return { ok: true, value: data.board }
 }
 
 export interface StoredSheet {

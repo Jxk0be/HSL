@@ -439,3 +439,7 @@ verify_jwt = false
 
 [functions.discord-scheduler]
 verify_jwt = false
+
+# read-scoreboard checks the caller's JWT and can_enter_stats_for() itself.
+[functions.read-scoreboard]
+verify_jwt = false

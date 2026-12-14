@@ -108,13 +108,31 @@ export function validateSheet(sheet: Sheet, maxMaps = SERIES_MAX_MAPS): SheetIss
   return issues
 }
 
-/** Saved anyway, but worth a look: maps with fewer than 4 players on a side. */
-export function sheetWarnings(sheet: Sheet): string[] {
-  return sheet.maps
-    .filter(mapHasStats)
-    .map((m) => [m.number, filled(m.home).length, filled(m.away).length] as const)
-    .filter(([, h, a]) => h < SIDE_MAX || a < SIDE_MAX)
-    .map(([n, h, a]) => `Map ${n} has ${h} and ${a} players (4 each expected).`)
+/** A team's deaths are the other team's kills plus a few suicides, so a bigger gap is usually a typo. */
+const EXTRA_DEATHS = 6
+
+/** "Kills 70 but deaths 83" between the two teams of a full map, or null when the totals fit. */
+function totalsWarning(number: number, killers: StatLine[], victims: StatLine[], teams: string): string | null {
+  if ([...killers, ...victims].some((l) => l.kills == null || l.deaths == null)) return null
+  const kills = killers.reduce((n, l) => n + l.kills!, 0)
+  const deaths = victims.reduce((n, l) => n + l.deaths!, 0)
+  if (kills <= deaths && deaths - kills <= EXTRA_DEATHS) return null
+  return `Map ${number}: ${teams.replace('%k', String(kills)).replace('%d', String(deaths))}. Check the numbers for a typo.`
+}
+
+/** Saved anyway, but worth a look: maps short of 4 players a side, or kills that don't fit the deaths. */
+export function sheetWarnings(sheet: Sheet, tags: Record<Side, string> = { home: 'Home', away: 'Away' }): string[] {
+  return sheet.maps.filter(mapHasStats).flatMap((m) => {
+    const home = filled(m.home)
+    const away = filled(m.away)
+    if (home.length < SIDE_MAX || away.length < SIDE_MAX) {
+      return [`Map ${m.number} has ${home.length} and ${away.length} players (4 each expected).`]
+    }
+    return [
+      totalsWarning(m.number, home, away, `${tags.home} has %k kills but ${tags.away} has %d deaths`),
+      totalsWarning(m.number, away, home, `${tags.away} has %k kills but ${tags.home} has %d deaths`),
+    ].filter((w): w is string => w !== null)
+  })
 }
 
 /** The JSON caster_save_stats expects. Maps with no lines are left out (an empty list clears the sheet). */

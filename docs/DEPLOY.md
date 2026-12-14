@@ -34,6 +34,7 @@ Node 22 and pnpm (from `package.json` `packageManager`) are picked automatically
 | `DISCORD_PUBLIC_KEY` | Developer Portal → General Information → Public Key | Set (step 3) |
 | `DISCORD_BOT_TOKEN` | Developer Portal → Bot → Token (about 70 characters, three dot-separated parts; not the OAuth2 Client Secret) | Set (step 3) |
 | `DISCORD_GUILD_ID` | Your server ID (Developer Mode → right-click server → Copy Server ID) | Set (step 3) |
+| `GEMINI_API_KEY` | Google AI Studio → API keys, on a project **without billing** (so it can't cost anything) | Set (Dec 14, 2026). Used by `read-scoreboard` only |
 | `SITE_URL` | Same as `VITE_SITE_URL` | Set to `https://thehellsentleague.netlify.app` (Dec 4, 2026) |
 | `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Provided by Supabase automatically | Automatic |
 
@@ -102,7 +103,7 @@ Push to `main`. Netlify rebuilds the site; GitHub Actions runs the checks, appli
 - Manual function deploy, if ever needed (from the repo root):
 
 ```
-npx supabase functions deploy discord-interactions discord-scheduler discord-sync --no-verify-jwt --project-ref scyhqkkyuvtdojxyffzj --use-api --yes
+npx supabase functions deploy discord-interactions discord-scheduler discord-sync read-scoreboard --no-verify-jwt --project-ref scyhqkkyuvtdojxyffzj --use-api --yes
 ```
 
 New slash commands or changed command options need `pnpm commands:register` again.

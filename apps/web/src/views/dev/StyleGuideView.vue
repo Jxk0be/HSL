@@ -43,6 +43,7 @@ import type { EightsCard } from '@/lib/eightsTiers'
 import EightsQueueControls from '@/components/eights/EightsQueueControls.vue'
 import type { QueuedPlayer } from '@/composables/useEights'
 import CasterStatSide from '@/components/caster/CasterStatSide.vue'
+import ScoreboardReadPanel from '@/components/caster/ScoreboardReadPanel.vue'
 import DeskMatchCard from '@/components/admin/scheduling/DeskMatchCard.vue'
 import ForfeitDrawer from '@/components/admin/scheduling/ForfeitDrawer.vue'
 import DeskTimeModal from '@/components/admin/scheduling/DeskTimeModal.vue'
@@ -536,6 +537,18 @@ const sgTeamCard: TeamSummary = {
         <div class="mt-6"><PlayoffBracket :matches="sgBracket" :seeds="sgSeeds" season-name="Season 1" :loading="false" /></div>
         <div class="mt-6 max-w-xl">
           <CasterStatSide v-model="sgStatLines" match-id="sample" :map-number="1" side="home" :team="{ tag: 'SRPH', name: 'Seraphim' }" :roster="sgStatRoster" :taken="new Set(sgStatLines.map((l) => l.key).filter(Boolean))" />
+          <ScoreboardReadPanel
+            class="mt-4"
+            :tags="{ home: 'SRPH', away: 'SNT' }"
+            :read="{
+              before: { home: [], away: [] },
+              warnings: ['The screenshot shows SRPH 5–2 SNT, but the result is 6–2. It may be from before the map ended.'],
+              items: [
+                { side: 'away', index: 3, board: 'sanity', kind: 'pick', filled: { key: '', name: '', kills: 34, deaths: 7 } },
+                { side: 'home', index: 1, board: 'hank j wimbledon', kind: 'check', filled: { key: '1', name: 'hankjwimbleton#1234567', kills: 13, deaths: 30 } },
+              ],
+            }"
+          />
         </div>
         <div class="mt-6 flex flex-col gap-3">
           <DeskMatchCard v-for="d in sgDesk" :key="d.id" :match="d" @forfeit="sgDeskOpen = true" @set-time="sgTimeOpen = true" @extend="sgTimeOpen = true" />
