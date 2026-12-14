@@ -1,7 +1,7 @@
 import { computed, ref, shallowRef, watch } from 'vue'
 import { supabase } from '@/lib/supabase'
-import { playerName } from '@/lib/players'
-import { searchSite, type SearchPlayer, type SearchResults } from '@/lib/siteSearch'
+import { loadAllPlayers } from '@/composables/useDirectory'
+import { searchSite, type SearchResults } from '@/lib/siteSearch'
 import { useAuthStore } from '@/stores/auth'
 
 /**
@@ -10,7 +10,6 @@ import { useAuthStore } from '@/stores/auth'
  * is opened after a few minutes or after signing in or out (Discord names are only sent to
  * signed-in viewers).
  */
-const PAGE = 60
 const STALE_MS = 5 * 60_000
 
 const index = shallowRef<SearchResults | null>(null)
@@ -19,32 +18,6 @@ const error = ref<string | null>(null)
 let loadedAt = 0
 let loadedFor: boolean | null = null
 let run = 0
-
-const playerPage = (offset: number) => supabase.rpc('player_directory', { p_limit: PAGE, p_offset: offset })
-
-async function loadPlayers(): Promise<SearchPlayer[]> {
-  const first = await playerPage(0)
-  if (first.error) throw first.error
-  const total = Number(first.data[0]?.total_count ?? 0)
-  const offsets = Array.from({ length: Math.max(0, Math.ceil(total / PAGE) - 1) }, (_, i) => (i + 1) * PAGE)
-  const rest = await Promise.all(offsets.map(playerPage))
-  const byId = new Map<string, SearchPlayer>()
-  for (const page of [first, ...rest]) {
-    if (page.error) throw page.error
-    for (const r of page.data) {
-      byId.set(r.id, {
-        id: r.id,
-        name: playerName({ discordUsername: r.discord_username, activisionId: r.activision_id }),
-        discordUsername: r.discord_username,
-        activisionId: r.activision_id,
-        avatarUrl: r.avatar_url,
-        callingCard: r.calling_card,
-        team: r.team_name && r.team_tag ? { name: r.team_name, tag: r.team_tag } : null,
-      })
-    }
-  }
-  return [...byId.values()]
-}
 
 async function loadTeams() {
   const { data, error: err } = await supabase
@@ -78,7 +51,7 @@ export function useSiteSearch() {
     loading.value = true
     error.value = null
     try {
-      const [teams, players] = await Promise.all([loadTeams(), loadPlayers()])
+      const [teams, players] = await Promise.all([loadTeams(), loadAllPlayers()])
       if (mine !== run) return
       index.value = { teams, players }
       loadedAt = Date.now()

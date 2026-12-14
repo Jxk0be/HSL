@@ -173,6 +173,15 @@ export function buildScoutReport(matches: ScoutMatch[], mine: string, theirs: st
   }
 }
 
+/** The maps a team has won most often, across modes; fewer losses break ties. */
+export function topMaps(modes: ScoutMode[], limit = 3) {
+  return modes
+    .flatMap((mode) => mode.maps.map((m) => ({ id: `${mode.id}:${m.id}`, name: m.name, imageUrl: m.imageUrl, mode: mode.name, record: m.theirs })))
+    .filter((m) => m.record.wins > 0)
+    .sort((a, b) => b.record.wins - a.record.wins || a.record.losses - b.record.losses || a.name.localeCompare(b.name))
+    .slice(0, limit)
+}
+
 export const TOP_PLAYERS = 5
 
 /**

@@ -4,6 +4,14 @@ import { useStandings } from './useStats'
 import { useMyRecruitInterest, useRecruitBoard } from './useRecruiting'
 import { useToast } from './useToast'
 
+export interface TeamRecord {
+  rank: number
+  wins: number
+  losses: number
+  /** Newest first. */
+  last5: string[]
+}
+
 /** Records, recruiting posts and the "Interested" action for team cards in a season. */
 export function useTeamHub(seasonId: MaybeRefOrGetter<string | null | undefined>) {
   const auth = useAuthStore()
@@ -13,7 +21,11 @@ export function useTeamHub(seasonId: MaybeRefOrGetter<string | null | undefined>
   const { postIds, busy, loading: interestLoading, interested } = useMyRecruitInterest(() => auth.user?.id)
   const loading = computed(() => standingsLoading.value || postsLoading.value || interestLoading.value)
 
-  const records = computed(() => new Map(rows.value.map((r) => [r.team_id, { wins: r.wins, losses: r.losses }])))
+  const records = computed(() => new Map<string, TeamRecord>(
+    rows.value
+      .filter((r) => r.played > 0)
+      .map((r) => [r.team_id, { rank: r.rank, wins: r.wins, losses: r.losses, last5: r.last5 }]),
+  ))
   const postByTeam = computed(() => new Map(posts.value.map((p) => [p.teamId, p.postId])))
   /** Players without a team can say they're interested (the database re-checks everything). */
   const canInterest = computed(() => auth.isSignedIn && auth.canPlay && !auth.team)

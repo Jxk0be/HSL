@@ -97,19 +97,18 @@ function rank<T extends { name: string }>(items: T[], score: (item: T) => number
     .map((r) => r.item)
 }
 
+/** How well a player fits a query: their own name first; a team's name also finds its players. */
+export function scorePlayer(query: string, p: Pick<SearchPlayer, 'discordUsername' | 'activisionId' | 'team'>): number {
+  const own = best(query, [p.discordUsername, p.activisionId?.replace(/#\d+$/, ''), p.activisionId])
+  // Below anyone whose own name fits.
+  const viaTeam = p.team ? best(query, [p.team.name, p.team.tag]) : 0
+  return Math.max(own, viaTeam >= 65 ? viaTeam / 4 : 0)
+}
+
 export function searchSite(query: string, index: SearchResults): SearchResults {
   return {
     // This season's teams come before a past season's at the same score.
     teams: rank(index.teams, (t) => best(query, [t.name, t.tag]) - (t.pastSeason ? 0.5 : 0), MAX_TEAMS),
-    players: rank(
-      index.players,
-      (p) => {
-        const own = best(query, [p.discordUsername, p.activisionId?.replace(/#\d+$/, ''), p.activisionId])
-        // A team's name also lists its players, below anyone whose own name fits.
-        const viaTeam = p.team ? best(query, [p.team.name, p.team.tag]) : 0
-        return Math.max(own, viaTeam >= 65 ? viaTeam / 4 : 0)
-      },
-      MAX_PLAYERS,
-    ),
+    players: rank(index.players, (p) => scorePlayer(query, p), MAX_PLAYERS),
   }
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildScoutReport, formatRecord, mapAdvice, topPlayers, type ScoutMap, type ScoutMatch } from '../scoutReport'
+import { topMaps, buildScoutReport, formatRecord, mapAdvice, topPlayers, type ScoutMap, type ScoutMatch } from '../scoutReport'
 
 const team = (id: string) => ({ id, tag: id.toUpperCase(), name: id })
 const map = (number: number, mode: string, name: string, winner: string, scores: [number, number] = [250, 200]): ScoutMap => ({
@@ -99,5 +99,17 @@ describe('mapAdvice', () => {
     expect(mapAdvice(r(3, 2), r(0, 2))).toBeNull() // barely winning
     expect(mapAdvice(r(3, 0), r(2, 2))).toBeNull() // even
     expect(mapAdvice(r(3, 0), r(3, 0))).toBeNull() // both good
+  })
+})
+
+describe('topMaps', () => {
+  it('lists the maps won most often, with no "mine" side', () => {
+    const alone = buildScoutReport(matches, '', 'opp')
+    expect(alone.lastMeeting).toBeNull()
+    expect(topMaps(alone.modes).map((m) => [m.name, formatRecord(m.record)])).toEqual([
+      ['Coal', '2–0'],
+      ['Sentry', '2–0'],
+    ])
+    expect(topMaps(alone.modes, 1)).toHaveLength(1)
   })
 })

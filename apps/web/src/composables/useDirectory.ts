@@ -131,38 +131,42 @@ function mapPlayer(r: {
   }
 }
 
-/** Paginated, searchable Players directory. */
+const DIRECTORY_PAGE = 60
+const directoryPage = (offset: number) => supabase.rpc('player_directory', { p_limit: DIRECTORY_PAGE, p_offset: offset })
+
+/** Every registered player (60 per request). */
+export async function loadAllPlayers(): Promise<DirectoryPlayer[]> {
+  const first = await directoryPage(0)
+  if (first.error) throw first.error
+  const total = Number(first.data[0]?.total_count ?? 0)
+  const offsets = Array.from({ length: Math.max(0, Math.ceil(total / DIRECTORY_PAGE) - 1) }, (_, i) => (i + 1) * DIRECTORY_PAGE)
+  const byId = new Map<string, DirectoryPlayer>()
+  for (const page of [first, ...(await Promise.all(offsets.map(directoryPage)))]) {
+    if (page.error) throw page.error
+    for (const r of page.data) byId.set(r.id, mapPlayer(r))
+  }
+  return [...byId.values()]
+}
+
+/** The Players page: everyone at once, filtered in the browser. Reloads when the viewer signs in/out. */
 export function usePlayerDirectory() {
   const auth = useAuthStore()
-  const search = ref('')
-  const page = ref(0)
   const players = ref<DirectoryPlayer[]>([])
-  const total = ref(0)
   const loading = ref(true)
   const error = ref<string | null>(null)
 
   async function load() {
     loading.value = true
-    const { data, error: err } = await supabase.rpc('player_directory', {
-      p_search: search.value.trim() || undefined,
-      p_limit: PAGE_SIZE,
-      p_offset: page.value * PAGE_SIZE,
-    })
+    try {
+      players.value = await loadAllPlayers()
+      error.value = null
+    } catch {
+      error.value = 'Could not load players.'
+    }
     loading.value = false
-    error.value = err ? 'Could not load players.' : null
-    total.value = Number(data?.[0]?.total_count ?? 0)
-    players.value = (data ?? []).map(mapPlayer)
   }
-
-  watchDebounced(search, () => {
-    page.value = 0
-    void load()
-  }, { debounce: 250 })
-  watch(page, load)
   watch(() => auth.isSignedIn, load, { immediate: true })
-
-  const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
-  return { search, page, pages, players, total, loading, error }
+  return { players, loading, error }
 }
 
 /** One player for the player page. */

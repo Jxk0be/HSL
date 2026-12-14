@@ -240,27 +240,6 @@ export function useTeamPlayerStats(teamId: MaybeRefOrGetter<string | null | unde
   return { players, loading }
 }
 
-/** A team's mode records for a season. */
-export function useTeamModeRecords(teamId: MaybeRefOrGetter<string | null | undefined>) {
-  const records = ref<{ mode: string; wins: number; losses: number }[]>([])
-  const loading = ref(true)
-  async function load() {
-    const id = toValue(teamId)
-    if (!id) {
-      loading.value = false
-      return
-    }
-    const { data } = await supabase.from('team_mode_records_v').select('mode_name, wins, losses').eq('team_id', id).order('mode_name')
-    records.value = (data ?? []).map((r) => ({ mode: r.mode_name ?? 'Mode', wins: r.wins ?? 0, losses: r.losses ?? 0 }))
-    loading.value = false
-  }
-  watch(() => toValue(teamId), () => {
-    loading.value = true
-    void load()
-  }, { immediate: true })
-  return { records, loading }
-}
-
 // ---- Audit log --------------------------------------------------------------------
 export type AuditRow = Database['public']['Views']['audit_log_public']['Row']
 

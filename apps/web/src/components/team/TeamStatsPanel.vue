@@ -4,16 +4,18 @@ import CardBackdrop from '@/components/cards/CardBackdrop.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiSortHeader from '@/components/ui/UiSortHeader.vue'
+import TeamMapRecords from '@/components/team/TeamMapRecords.vue'
+import type { ScoutMode } from '@/lib/scoutReport'
 import type { TeamPlayerStat } from '@/composables/useStats'
 import { formatKd, formatWinPct } from '@/lib/leaderboard'
 import { sortRows, type SortState } from '@/lib/tableSort'
 
 /**
- * Team page Stats tab: mode records, team totals and every player who played for the team (caster
+ * Team page "Maps & stats" tab: map records, team totals and every player who played for the team (caster
  * stats, confirmed regular-season and playoff matches; subs and emergency subs included).
  */
 const props = defineProps<{
-  modeRecords: { mode: string; wins: number; losses: number }[]
+  modes: ScoutMode[]
   players: TeamPlayerStat[]
 }>()
 
@@ -39,16 +41,12 @@ const totals = computed(() => {
 
 <template>
   <div class="flex flex-col gap-8">
-    <UiEmptyState v-if="!modeRecords.length && !players.length" title="No stats yet" description="Mode records and player stats appear once matches are confirmed." />
+    <UiEmptyState v-if="!modes.length && !players.length" title="No stats yet" description="Map records and player stats appear once matches are confirmed." />
 
-    <section v-if="modeRecords.length" aria-labelledby="team-modes">
-      <h2 id="team-modes" class="eyebrow-line mb-3 text-muted">Mode records</h2>
-      <dl class="chamfer relative grid grid-cols-2 gap-px overflow-hidden border border-line bg-line sm:grid-cols-3">
-        <div v-for="r in modeRecords" :key="r.mode" class="bg-surface p-4">
-          <dt class="eyebrow text-muted">{{ r.mode }}</dt>
-          <dd class="tnum mt-1 font-heading text-2xl">{{ r.wins }}–{{ r.losses }}</dd>
-        </div>
-      </dl>
+    <section v-if="modes.length" aria-labelledby="team-modes">
+      <h2 id="team-modes" class="eyebrow-line mb-3 text-muted">Map records</h2>
+      <TeamMapRecords :modes="modes" />
+      <p class="mt-2 text-xs text-muted">Maps won and lost. Forfeits and preseason have no map records.</p>
     </section>
 
     <section v-if="players.length" aria-labelledby="team-players">

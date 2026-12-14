@@ -532,7 +532,10 @@ const sgTeamCard: TeamSummary = {
         </div>
         <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-2">
           <StandingsTable :rows="sgStandings" :cutoff="2" caption="Sample standings" />
-          <TeamCard :team="sgTeamCard" :record="{ wins: 5, losses: 1 }" recruit-post-id="r1" />
+          <div class="grid grid-cols-2 gap-3 self-start">
+            <TeamCard :team="sgTeamCard" :record="{ rank: 1, wins: 5, losses: 1, last5: ['W', 'W', 'L', 'W', 'W'] }" recruit-post-id="r1" />
+            <TeamCard :team="{ ...sgTeamCard, id: 't2', status: 'pending' }" mine />
+          </div>
         </div>
         <div class="mt-6"><PlayoffBracket :matches="sgBracket" :seeds="sgSeeds" season-name="Season 1" :loading="false" /></div>
         <div class="mt-6 max-w-xl">

@@ -1,41 +1,48 @@
 <script setup lang="ts">
-import CardBackdrop from '@/components/cards/CardBackdrop.vue'
 import { computed, ref } from 'vue'
+import { Search } from 'lucide-vue-next'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiCard from '@/components/ui/UiCard.vue'
-import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import UiPagination from '@/components/ui/UiPagination.vue'
-import PlatformBadge from '@/components/ui/PlatformBadge.vue'
 import FreeAgentPostForm from '@/components/players/FreeAgentPostForm.vue'
-import PostBody from '@/components/players/PostBody.vue'
+import FreeAgentPost from '@/components/players/FreeAgentPost.vue'
+import PlayerRow from '@/components/players/PlayerRow.vue'
 import RecruitingTabs from '@/components/players/RecruitingTabs.vue'
 import { useFreeAgentBoard, type FreeAgentCard } from '@/composables/useDirectory'
+import { usePlayerFacts } from '@/composables/usePlayerFacts'
 import { useFreeAgentModeration, useMyFreeAgentPost, useOpenSpots, type PostInput } from '@/composables/useFreeAgentPost'
 import { useTeamInvites } from '@/composables/useInvites'
 import { useTeamActions } from '@/composables/useTeamActions'
 import { useActiveSeason } from '@/composables/useActiveSeason'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import { PLATFORM_OPTIONS } from '@/lib/validation/profile'
 import { FREE_AGENT_ROLES } from '@/lib/players'
-import { RANK_STATUS_TEXT } from '@/lib/validation/profile'
+import { PLATFORM_OPTIONS, RANK_STATUS_TEXT, rankLabel } from '@/lib/validation/profile'
 
 const auth = useAuthStore()
 const toast = useToast()
 const board = useFreeAgentBoard()
 const { search, platform, role, page, pages, rows, total, loading, error } = board
 const { season } = useActiveSeason()
+const { facts, loading: factsLoading } = usePlayerFacts(computed(() => rows.value.map((p) => p.id)))
+// Players who wrote a post get a card; the rest, listed without one, get a line each.
+const posts = computed(() => rows.value.filter((p) => p.postId))
+const others = computed(() => rows.value.filter((p) => !p.postId))
+const PLATFORM_NAMES = { pc: 'PC', playstation: 'PlayStation', xbox: 'Xbox' } as const
+const detail = (p: FreeAgentCard) => {
+  const rank = facts.value.get(p.id)?.rank
+  return [rank ? rankLabel(rank) : null, p.platform ? PLATFORM_NAMES[p.platform] : null].filter(Boolean).join(' · ') || 'Free agent'
+}
 const rankNote = computed(() => (auth.rankStatus in RANK_STATUS_TEXT ? RANK_STATUS_TEXT[auth.rankStatus as keyof typeof RANK_STATUS_TEXT] : null))
-
 
 // Your post
 const myPost = useMyFreeAgentPost()
@@ -85,17 +92,16 @@ async function hide(p: FreeAgentCard) {
 }
 
 // Your post, the Invite buttons and the board all show together once loaded.
-const ready = useReady(() => loading.value || myPost.loading.value || spots.loading.value || sent.loading.value)
+const ready = useReady(() => loading.value || factsLoading.value || myPost.loading.value || spots.loading.value || sent.loading.value)
 
 const platformOptions = PLATFORM_OPTIONS.map((o) => ({ value: o.value, label: o.value === 'pc' ? 'PC' : o.label }))
 const roleOptions = FREE_AGENT_ROLES.map((r) => ({ value: r, label: r }))
-const posted = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : null
 </script>
 
 <template>
   <div>
     <PageHeader
+      compact
       eyebrow="Recruiting"
       title="Free Agents"
       description="Players looking for a team. Captains can invite them while they have an open spot."
@@ -105,10 +111,10 @@ const posted = (iso: string | null) =>
       </template>
     </PageHeader>
 
-    <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
+    <div class="mx-auto flex max-w-7xl flex-col gap-5 px-4 py-5 sm:px-6">
       <RecruitingTabs />
 
-      <UiLoadGate :ready="ready" class="flex flex-col gap-6" label="Loading free agents…">
+      <UiLoadGate :ready="ready" class="flex flex-col gap-5" label="Loading free agents…">
       <!-- Your post -->
       <UiCard v-if="canPost && myPost.post.value" eyebrow="Your post" title="You're on the board">
         <p class="text-sm text-muted">
@@ -135,13 +141,10 @@ const posted = (iso: string | null) =>
       </p>
 
       <!-- Filters -->
-      <div class="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_12rem_10rem]" role="search">
-        <UiInput v-model="search" label="Search" :placeholder="auth.isSignedIn ? 'Discord name or Activision ID' : 'Activision ID'" hide-label>
+      <div class="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_12rem_10rem]" role="search">
+        <UiInput v-model="search" class="col-span-2 sm:col-span-1" label="Search" :placeholder="auth.isSignedIn ? 'Discord name or Activision ID' : 'Activision ID'" hide-label>
           <template #prefix>
-            <svg viewBox="0 0 20 20" class="size-4" fill="none" aria-hidden="true">
-              <circle cx="9" cy="9" r="5.5" stroke="currentColor" stroke-width="1.5" />
-              <path d="M13 13l4 4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
-            </svg>
+            <Search class="size-4" aria-hidden="true" />
           </template>
         </UiInput>
         <UiSelect v-model="platform" label="Platform" hide-label :options="[{ value: '', label: 'All platforms' }, ...platformOptions]" />
@@ -156,59 +159,41 @@ const posted = (iso: string | null) =>
         :title="search || platform || role ? 'No free agents match' : 'No free agents yet'"
         :description="search || platform || role ? 'Try a different search or clear the filters.' : 'Players appear here once they log in and finish their profile.'"
       />
-      <ul v-else class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3" :aria-busy="loading">
-        <CardBackdrop
-          v-for="p in rows"
-          :key="p.id"
-          as="li"
-          :card="p.callingCard"
-          still
-          class="chamfer relative flex flex-col border border-line p-5"
-          :class="p.callingCard ? '' : 'bg-surface'"
-        >
-          <div class="flex items-start gap-3">
-            <UiAvatar :src="p.avatarUrl" :name="p.name" size="md" decorative />
-            <div class="min-w-0 flex-1">
-              <RouterLink :to="`/players/${p.id}`" class="block truncate font-medium link-hover">{{ p.name }}</RouterLink>
-              <p class="mt-0.5 flex items-center gap-2 text-xs text-muted">
-                <PlatformBadge :platform="p.platform" />
-                <span v-if="p.discordUsername" class="truncate">{{ p.activisionId }}</span>
-              </p>
-            </div>
-            <UiBadge v-if="p.role" variant="accent">{{ p.role }}</UiBadge>
-          </div>
-          <PostBody :height="92" :date="p.postedAt ? `Posted ${posted(p.postedAt)}` : ''" :name="p.name">
-            <dl v-if="p.availability || p.note" class="flex flex-col gap-2">
-              <div v-if="p.availability">
-                <dt class="eyebrow text-muted">Availability</dt>
-                <dd class="mt-0.5">{{ p.availability }}</dd>
-              </div>
-              <div v-if="p.note">
-                <dt class="sr-only">About</dt>
-                <dd class="whitespace-pre-line text-muted">{{ p.note }}</dd>
-              </div>
-            </dl>
-            <p v-else class="text-faint">No post yet.</p>
-            <template #actions>
-              <UiButton
-                v-if="auth.isAdmin && p.postId"
-                size="sm"
-                variant="ghost"
-                :disabled="mod.busy.value"
-                @click="hide(p)"
-              >
-                Take down<span class="sr-only"> {{ p.name }}'s post</span>
-              </UiButton>
-              <template v-if="isCaptain && p.id !== auth.user?.id">
-                <UiBadge v-if="invited.has(p.id)" variant="accent">Invited</UiBadge>
-                <UiButton v-else-if="spots.open.value > 0" size="sm" :disabled="actions.busy.value" @click="invite(p)">
-                  Invite to team<span class="sr-only"> {{ p.name }}</span>
-                </UiButton>
-              </template>
-            </template>
-          </PostBody>
-        </CardBackdrop>
-      </ul>
+      <div v-else class="flex flex-col gap-8" :aria-busy="loading">
+        <section v-if="posts.length" aria-labelledby="fa-posts">
+          <h2 id="fa-posts" class="eyebrow-line mb-3 text-muted">Looking for a team</h2>
+          <ul class="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            <li v-for="p in posts" :key="p.id" class="min-w-0">
+              <FreeAgentPost :player="p" :facts="facts.get(p.id)">
+                <template #actions>
+                  <UiButton v-if="auth.isAdmin" size="sm" variant="ghost" :disabled="mod.busy.value" @click="hide(p)">
+                    Take down<span class="sr-only"> {{ p.name }}'s post</span>
+                  </UiButton>
+                  <template v-if="isCaptain && p.id !== auth.user?.id">
+                    <UiBadge v-if="invited.has(p.id)" variant="accent">Invited</UiBadge>
+                    <UiButton v-else-if="spots.open.value > 0" size="sm" :disabled="actions.busy.value" @click="invite(p)">
+                      Invite to team<span class="sr-only"> {{ p.name }}</span>
+                    </UiButton>
+                  </template>
+                </template>
+              </FreeAgentPost>
+            </li>
+          </ul>
+        </section>
+        <section v-if="others.length" aria-labelledby="fa-others">
+          <h2 id="fa-others" class="eyebrow-line mb-3 text-muted">{{ posts.length ? 'Also available' : 'Available' }}</h2>
+          <ul class="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3">
+            <li v-for="p in others" :key="p.id" class="min-w-0">
+              <PlayerRow :id="p.id" :name="p.name" :avatar-url="p.avatarUrl" :card="p.callingCard" :detail="detail(p)" :facts="facts.get(p.id)">
+                <template v-if="isCaptain && p.id !== auth.user?.id && (invited.has(p.id) || spots.open.value > 0)" #actions>
+                  <UiBadge v-if="invited.has(p.id)" variant="accent">Invited</UiBadge>
+                  <UiButton v-else size="sm" :disabled="actions.busy.value" @click="invite(p)">Invite<span class="sr-only"> {{ p.name }}</span></UiButton>
+                </template>
+              </PlayerRow>
+            </li>
+          </ul>
+        </section>
+      </div>
 
       <UiPagination v-model="page" :pages="pages" :total="total" label="Free agent pages" />
       </UiLoadGate>

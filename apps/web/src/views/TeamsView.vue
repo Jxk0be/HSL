@@ -2,9 +2,7 @@
 import { computed, ref } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
-import UiInput from '@/components/ui/UiInput.vue'
 import UiButton from '@/components/ui/UiButton.vue'
-import TeamLogo from '@/components/ui/TeamLogo.vue'
 import TeamGrid from '@/components/season/TeamGrid.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import { useReady } from '@/composables/useReady'
@@ -20,7 +18,6 @@ const { posts, loading: postsLoading } = useRecruitBoard()
 // Filter counts and the description need the season, teams and posts.
 const ready = useReady(() => seasonLoading.value || loading.value || postsLoading.value)
 
-const search = ref('')
 const filter = ref<string>('all')
 const recruiting = computed(() => new Set(posts.value.map((p) => p.teamId)))
 
@@ -28,43 +25,25 @@ const tabs = computed(() => [
   { value: 'all', label: 'All', count: teams.value.length },
   { value: 'recruiting', label: 'Recruiting', count: recruiting.value.size },
 ])
-
-const shown = computed(() => {
-  const q = search.value.trim().toLowerCase()
-  return teams.value.filter(
-    (t) =>
-      (filter.value === 'all' || recruiting.value.has(t.id)) &&
-      (!q || t.name.toLowerCase().includes(q) || t.tag.toLowerCase().includes(q)),
-  )
-})
+const shown = computed(() =>
+  filter.value === 'recruiting' && recruiting.value.size ? teams.value.filter((t) => recruiting.value.has(t.id)) : teams.value,
+)
 </script>
 
 <template>
   <div>
-    <PageHeader eyebrow="Rosters" title="Find your squad" :description="`Every team registered for ${season?.name ?? 'this season'}.`" :pending="!ready">
-      <template #actions>
-        <div class="w-full sm:w-72">
-          <UiInput v-model="search" label="Search teams" type="search" placeholder="Name or tag" autocomplete="off" />
-        </div>
+    <PageHeader compact eyebrow="Rosters" title="Find your squad" :description="`${teams.length} teams in ${season?.name ?? 'this season'}. Pick one to see its roster, matches and stats.`" :pending="!ready">
+      <template v-if="auth.team" #actions>
+        <UiButton to="/my-team" variant="secondary" size="sm">Manage {{ auth.team.tag }}</UiButton>
       </template>
     </PageHeader>
-    <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
-      <div
-        v-if="auth.team"
-        class="chamfer card-accent texture-crack relative flex items-center gap-4 border border-line bg-surface p-4 [--card-accent:rgb(236_231_222/0.35)] [--chamfer-line:rgb(236_231_222/0.35)] sm:p-5"
-      >
-        <TeamLogo :tag="auth.team.tag" :logo-url="auth.team.logo_url" size="lg" decorative />
-        <div class="min-w-0 flex-1">
-          <p class="eyebrow text-faint">My team</p>
-          <RouterLink :to="`/teams/${auth.team.id}`" class="block truncate font-heading text-2xl link-hover">{{ auth.team.name }}</RouterLink>
-        </div>
-        <UiButton to="/my-team" variant="secondary" size="sm">Manage</UiButton>
-      </div>
-
+    <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
       <UiLoadGate :ready="ready" label="Loading teams…">
-        <UiTabs v-model="filter" :tabs="tabs" label="Filter teams" variant="pill">
+        <!-- The filter only shows while a team is recruiting. -->
+        <UiTabs v-if="recruiting.size" v-model="filter" :tabs="tabs" label="Filter teams" variant="pill">
           <TeamGrid :teams="shown" :loading="loading" :error="error" :season-id="season?.id" />
         </UiTabs>
+        <TeamGrid v-else :teams="shown" :loading="loading" :error="error" :season-id="season?.id" />
       </UiLoadGate>
     </div>
   </div>

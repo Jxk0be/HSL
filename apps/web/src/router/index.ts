@@ -299,7 +299,9 @@ router.beforeEach(async (to) => {
 })
 
 let firstNavigation = true
-router.afterEach((to) => {
+router.afterEach((to, from) => {
+  // A tab or filter change on the same page keeps the page's own title and the keyboard focus.
+  if (!firstNavigation && to.path === from.path) return
   document.title = to.meta.title && to.name !== 'home' ? `${to.meta.title} · ${site.shortName}` : site.name
   // Move focus to the page on client-side navigation so screen readers announce it.
   if (firstNavigation) {

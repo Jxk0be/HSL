@@ -1,5 +1,7 @@
+import { ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { supabase } from '@/lib/supabase'
-import { buildScoutReport, topPlayers, type ScoutMatch, type ScoutReport } from '@/lib/scoutReport'
+import { buildScoutReport, topPlayers, type ScoutMatch, type ScoutMode, type ScoutReport } from '@/lib/scoutReport'
+import { useRealtime } from './useRealtime'
 import type { TeamPlayerStat } from './useStats'
 
 export interface TeamScout extends ScoutReport {
@@ -10,25 +12,18 @@ export interface TeamScout extends ScoutReport {
 const SCOUT_COLUMNS =
   'id, status, scheduled_at, home_series, away_series, winner_team_id, forfeit_team_id, double_forfeit, best_of, home:teams!matches_home_team_id_fkey(id, tag, name), away:teams!matches_away_team_id_fkey(id, tag, name), maps:match_maps(map_number, mode_id, map_id, home_score, away_score, winner_team_id, mode:game_modes(name, series_slot), map:maps(name, image_url))'
 
-/** The scouting report on each opponent, from settled matches that count (preseason left out, like every other stat). */
-export async function loadScouts(mine: string, opponentIds: string[]): Promise<Record<string, TeamScout>> {
-  if (!opponentIds.length) return {}
-  const ids = [mine, ...opponentIds].join(',')
-  const [matches, roster, ...stats] = await Promise.all([
-    supabase
-      .from('matches')
-      .select(SCOUT_COLUMNS)
-      .or(`home_team_id.in.(${ids}),away_team_id.in.(${ids})`)
-      .in('status', ['confirmed', 'forfeit'])
-      .neq('stage', 'preseason')
-      .eq('counted', true),
-    supabase.from('team_members').select('user_id').in('team_id', opponentIds).is('left_at', null).eq('is_emergency', false),
-    ...opponentIds.map((id) => supabase.rpc('team_player_stats', { p_team_id: id })),
-  ])
-  const error = matches.error ?? roster.error ?? stats.find((s) => s.error)?.error
+/** Every settled match of these teams that counts (preseason left out, like every other stat). */
+async function settledMatches(teamIds: string[]): Promise<ScoutMatch[]> {
+  const ids = teamIds.join(',')
+  const { data, error } = await supabase
+    .from('matches')
+    .select(SCOUT_COLUMNS)
+    .or(`home_team_id.in.(${ids}),away_team_id.in.(${ids})`)
+    .in('status', ['confirmed', 'forfeit'])
+    .neq('stage', 'preseason')
+    .eq('counted', true)
   if (error) throw error
-
-  const settled = (matches.data ?? []).map(
+  return (data ?? []).map(
     (m): ScoutMatch => ({
       id: m.id,
       status: m.status,
@@ -59,6 +54,41 @@ export async function loadScouts(mine: string, opponentIds: string[]): Promise<R
       ),
     }),
   )
+}
+
+/** A team's own record per mode and map (team page), live-updated; empty when it can't be read. */
+export function useTeamMapRecords(teamId: MaybeRefOrGetter<string | null | undefined>) {
+  const modes = ref<ScoutMode[]>([])
+  const loading = ref(true)
+  async function load() {
+    const id = toValue(teamId)
+    try {
+      // One team only, so there is no "mine" side.
+      modes.value = id ? buildScoutReport(await settledMatches([id]), '', id).modes : []
+    } catch {
+      modes.value = []
+    }
+    loading.value = false
+  }
+  useRealtime('team-map-records', [{ table: 'matches' }], () => void load(), 1500)
+  watch(() => toValue(teamId), () => {
+    loading.value = true
+    void load()
+  }, { immediate: true })
+  return { modes, loading }
+}
+
+/** The scouting report on each opponent. */
+export async function loadScouts(mine: string, opponentIds: string[]): Promise<Record<string, TeamScout>> {
+  if (!opponentIds.length) return {}
+  const [settled, roster, ...stats] = await Promise.all([
+    settledMatches([mine, ...opponentIds]),
+    supabase.from('team_members').select('user_id').in('team_id', opponentIds).is('left_at', null).eq('is_emergency', false),
+    ...opponentIds.map((id) => supabase.rpc('team_player_stats', { p_team_id: id })),
+  ])
+  const error = roster.error ?? stats.find((s) => s.error)?.error
+  if (error) throw error
+
   const onRoster = new Set((roster.data ?? []).map((r) => r.user_id))
   return Object.fromEntries(
     opponentIds.map((id, i) => [
