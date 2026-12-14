@@ -6,6 +6,7 @@ Effective: December 3, 2026
 
 Recent changes:
 
+- **Dec 14, 2026** Removed the 24-hour roster rule: anyone on the roster can play as soon as they join (4.2, 4.3).
 - **Dec 14, 2026** Playoff teams can agree on their own start time in the quarterfinals and the semifinals. On the playoff day itself, the latest time they can pick is 6:00 PM Eastern (6.1, 6.8).
 - **Dec 12, 2026** Corrected the Season 1 roster lock: rosters lock Sunday, December 13 at 11:59 PM ET, so they are locked all day Monday (3.10).
 - **Dec 11, 2026** A team's matches now need 1 hour between them (was 2); a waiting proposal that another match's time makes impossible is closed (6.4).
@@ -88,9 +89,9 @@ Recent changes:
 
 **4.1** Subs can be swapped in only between maps, never during one.
 
-**4.2** Subs must be on the roster at least 24 hours before a match to play in it. This applies to every player: anyone who joins a roster less than 24 hours before a match is not eligible for that match.
+**4.2** Anyone on a team's roster, starter or sub, can play in its matches as soon as they join. There is no waiting period.
 
-**4.3** Emergency sub: if a team has fewer than 4 players available for a match (eligible under 4.2 and able to play), the captain marks which players are out and may request a free agent for that match only, on the match page. A team may use at most 2 emergency subs in a match, and no more than it is short. The free agent must accept the request, and then an admin must approve it. Players marked out cannot play in that match once an emergency sub is approved. The emergency sub does not join the roster and stays a free agent. Emergency subs are not allowed once rosters lock (3.10), so there are none in the playoffs.
+**4.3** Emergency sub: if a team has fewer than 4 players available for a match (on the roster and able to play), the captain marks which players are out and may request a free agent for that match only, on the match page. A team may use at most 2 emergency subs in a match, and no more than it is short. The free agent must accept the request, and then an admin must approve it. Players marked out cannot play in that match once an emergency sub is approved. The emergency sub does not join the roster and stays a free agent. Emergency subs are not allowed once rosters lock (3.10), so there are none in the playoffs.
 
 **4.4** Emergency subs must be free agents (not on any team this season) and meet every rule in Section 2.
 

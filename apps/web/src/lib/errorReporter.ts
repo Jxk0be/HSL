@@ -57,25 +57,44 @@ export function reportError(err: unknown, context?: string): void {
     )
 }
 
-/** A deploy replaced the code chunks this tab expected: reload once to get the new ones. */
-function isStaleChunk(err: unknown): boolean {
+/**
+ * A deploy replaced the page code this tab expected. Every browser words it differently: Chrome and
+ * Edge, Safari (two ways: Netlify answers a missing file with index.html, hence "text/html"), Firefox,
+ * and Vite for a page's styles.
+ */
+export function isStaleChunk(err: unknown): boolean {
   const { message } = describeError(err)
-  return /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module/i.test(message)
+  return /Failed to fetch dynamically imported module|Importing a module script failed|is not a valid JavaScript MIME type|error loading dynamically imported module|Unable to preload CSS/i.test(message)
+}
+
+const RELOADED_KEY = 'hal:reloaded-for-deploy'
+
+/**
+ * True when reloading can help: once per site version, so every deploy gets its reload but a page that
+ * is really broken never reloads in a loop. False when storage is blocked (nothing to stop a loop).
+ */
+export function claimReload(release: string): boolean {
+  try {
+    if (sessionStorage.getItem(RELOADED_KEY) === release) return false
+    sessionStorage.setItem(RELOADED_KEY, release)
+    return true
+  } catch {
+    return false
+  }
+}
+
+/** Open a page with a full load. Assigning the address we're already on (or only a new #hash) wouldn't reload. */
+function loadFresh(fullPath: string): void {
+  const url = new URL(fullPath, location.origin)
+  const samePage = url.pathname === location.pathname && url.search === location.search
+  if (!samePage) return location.assign(url)
+  history.replaceState(history.state, '', url)
+  location.reload()
 }
 
 export function installErrorReporter(app: App, router: Router): void {
   router.onError((err, to) => {
-    if (isStaleChunk(err)) {
-      try {
-        if (!sessionStorage.getItem('hal:reloaded-for-deploy')) {
-          sessionStorage.setItem('hal:reloaded-for-deploy', '1')
-          location.assign(to.fullPath)
-          return
-        }
-      } catch {
-        // storage blocked: fall through and report
-      }
-    }
+    if (isStaleChunk(err) && claimReload(__APP_RELEASE__)) return loadFresh(to.fullPath)
     reportError(err, 'router')
   })
 

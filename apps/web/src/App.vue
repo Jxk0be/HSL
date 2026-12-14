@@ -12,6 +12,7 @@ import AccountNotice from '@/components/layout/AccountNotice.vue'
 import CardResetNotice from '@/components/layout/CardResetNotice.vue'
 import UiToastHost from '@/components/ui/UiToastHost.vue'
 import AppSplash from '@/components/layout/AppSplash.vue'
+import { useFreshAccess } from '@/composables/useFreshAccess'
 import { useUnlockNews } from '@/composables/useUnlockNews'
 import { pageKey } from '@/lib/pageKey'
 import { pageLoad } from '@/lib/pageLoad'
@@ -38,6 +39,7 @@ watch(
   { immediate: true, flush: 'sync' },
 )
 useUnlockNews()
+useFreshAccess()
 </script>
 
 <template>

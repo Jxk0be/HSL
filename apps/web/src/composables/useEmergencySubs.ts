@@ -36,8 +36,6 @@ function stateOf(r: { status: string; player_confirmed_at: string | null; player
 export interface RosterPlayerStatus {
   userId: string
   name: string
-  /** On the roster 24h before the match (rule 4.2). */
-  eligible: boolean
   /** Marked out for this match by the captain. */
   out: boolean
   reason: string | null
@@ -48,10 +46,10 @@ export const MAX_EMERGENCY_SUBS = 2
 
 /**
  * A team's emergency sub requests for one match, plus who's marked out (captains and co-captains).
- * A request needs fewer than 4 available players: eligible roster players minus those marked out.
+ * A request needs fewer than 4 available players: the roster minus those marked out.
  */
 export function useMatchEmergencySubs(
-  match: MaybeRefOrGetter<{ id: string; scheduledAt: string }>,
+  match: MaybeRefOrGetter<{ id: string }>,
   teamId: MaybeRefOrGetter<string | null>,
 ) {
   const requests = ref<TeamEsubRequest[]>([])
@@ -78,7 +76,7 @@ export function useMatchEmergencySubs(
         .order('created_at', { ascending: false }),
       supabase
         .from('team_members')
-        .select('user_id, joined_at, profile:profiles(activision_id, discord_username)')
+        .select('user_id, profile:profiles(activision_id, discord_username)')
         .eq('team_id', t)
         .is('left_at', null)
         .eq('is_emergency', false),
@@ -92,12 +90,10 @@ export function useMatchEmergencySubs(
       note: r.note,
       state: stateOf(r),
     }))
-    const cutoff = new Date(m.scheduledAt).getTime() - 24 * 3600_000
     const out = new Map((absences ?? []).map((a) => [a.user_id, a.reason]))
     roster.value = (members ?? []).map((tm) => ({
       userId: tm.user_id,
       name: tm.profile?.activision_id ?? tm.profile?.discord_username ?? 'Player',
-      eligible: new Date(tm.joined_at).getTime() <= cutoff,
       out: out.has(tm.user_id),
       reason: out.get(tm.user_id) ?? null,
     }))

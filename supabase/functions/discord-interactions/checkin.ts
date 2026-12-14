@@ -30,7 +30,7 @@ export const checkinHandler: Handler = {
       const players = (data ?? []) as { user_id: string; name: string; is_emergency: boolean }[]
       if (players.length < 4) {
         return ephemeral(
-          `Only ${players.length} of your players are eligible (on the roster 24 hours before the match, or an approved emergency sub). Request an emergency sub on the match page: ${deps.siteUrl}/matches/${matchId}`,
+          `Only ${players.length} of your players can play, and you need 4. Ask staff for help, or request an emergency sub on the match page if they're still allowed (rule 4.3): ${deps.siteUrl}/matches/${matchId}`,
           'error',
         )
       }

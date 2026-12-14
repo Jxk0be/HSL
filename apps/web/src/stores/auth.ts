@@ -95,9 +95,10 @@ export const useAuthStore = defineStore('auth', () => {
   })
   const isBanned = computed(() => bannedUntil.value !== null)
 
-  async function loadRoles(uid: string) {
-    const { data, error } = await supabase.from('staff_roles').select('role').eq('user_id', uid)
-    roles.value = error ? [] : data.map((r) => r.role)
+  /** undefined = the read failed. */
+  async function fetchRoles(uid: string): Promise<StaffRole[] | undefined> {
+    const { data, error } = await supabase.from('staff_roles').select('role').eq('user_id', uid).order('role')
+    return error ? undefined : data.map((r) => r.role)
   }
 
   async function loadProfile(uid: string) {
@@ -107,8 +108,9 @@ export const useAuthStore = defineStore('auth', () => {
     profile.value = data
   }
 
-  async function loadTeam(uid: string) {
-    const { data } = await supabase
+  /** The current-season team, null without one; undefined = the read failed. */
+  async function fetchTeam(uid: string): Promise<MyTeam | null | undefined> {
+    const { data, error } = await supabase
       .from('team_members')
       .select(
         'role, team:teams!inner(id, name, tag, logo_url, status, captain_id, co_captain_id, season:seasons!inner(name, status))',
@@ -116,10 +118,11 @@ export const useAuthStore = defineStore('auth', () => {
       .eq('user_id', uid)
       .is('left_at', null)
       .eq('is_emergency', false)
-    const row = (data ?? []).find((r) =>
+    if (error) return undefined
+    const row = data.find((r) =>
       (ACTIVE_SEASON as readonly string[]).includes(r.team.season.status),
     )
-    team.value = row
+    return row
       ? {
           id: row.team.id,
           name: row.team.name,
@@ -132,6 +135,26 @@ export const useAuthStore = defineStore('auth', () => {
           seasonName: row.team.season.name,
         }
       : null
+  }
+
+  async function loadAccess(uid: string) {
+    const [nextRoles, nextTeam] = await Promise.all([fetchRoles(uid), fetchTeam(uid)])
+    roles.value = nextRoles ?? []
+    team.value = nextTeam ?? null
+  }
+
+  /**
+   * Catch changes someone else made while this tab was open (made co-captain, added to a team, given a
+   * staff role). Quiet: a failed read changes nothing, and neither does an unchanged answer, so pages
+   * watching the team don't reload for nothing.
+   */
+  async function refreshAccess() {
+    const uid = session.value?.user.id
+    if (!uid || !ready.value) return
+    const [nextRoles, nextTeam] = await Promise.all([fetchRoles(uid), fetchTeam(uid)])
+    if (session.value?.user.id !== uid) return
+    if (nextRoles && JSON.stringify(nextRoles) !== JSON.stringify(roles.value)) roles.value = nextRoles
+    if (nextTeam !== undefined && JSON.stringify(nextTeam) !== JSON.stringify(team.value)) team.value = nextTeam
   }
 
   async function loadCrimsonTierRequired() {
@@ -174,7 +197,7 @@ export const useAuthStore = defineStore('auth', () => {
       inDiscord.value = null
       return
     }
-    await Promise.all([loadRoles(uid), loadProfile(uid), loadTeam(uid), loadDiscordPresence(), loadCrimsonTierRequired()])
+    await Promise.all([loadAccess(uid), loadProfile(uid), loadDiscordPresence(), loadCrimsonTierRequired()])
     // Catch up Discord roles (and the in-server check) for players who joined the server after
     // logging in. Throttled in the database; runs in the background.
     void recheckDiscord().catch(() => undefined)
@@ -251,6 +274,7 @@ export const useAuthStore = defineStore('auth', () => {
     bannedUntil,
     init,
     refresh,
+    refreshAccess,
     signInWithDiscord,
     signOut,
   }

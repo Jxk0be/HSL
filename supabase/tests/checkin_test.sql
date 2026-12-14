@@ -25,7 +25,7 @@ begin
   insert into public.teams (season_id, name, tag, captain_id, status) values (v_season, 'Bravo ' || left(gen_random_uuid()::text, 4), 'CIB', u[7], 'approved') returning id into v_b;
   insert into public.team_members (team_id, user_id, role)
   values (v_a, u[2], 'starter'), (v_a, u[3], 'starter'), (v_a, u[4], 'starter'), (v_a, u[5], 'sub'), (v_a, u[6], 'sub');
-  -- Everyone joined two days ago except u5 (an hour ago); u6 is banned.
+  -- Everyone joined two days ago except u5 (an hour ago, which is fine: rule 4.2 has no waiting period); u6 is banned.
   update public.team_members set joined_at = now() - interval '2 days' where team_id = v_a;
   update public.team_members set joined_at = now() - interval '1 hour' where team_id = v_a and user_id = u[5];
   update public.profiles set banned_until = now() + interval '7 days' where id = u[6];
@@ -38,9 +38,9 @@ begin
   values (v_season, 3, v_a, v_b, now() + interval '2 hours', now() + interval '2 hours') returning id into v_future;
   select coalesce(max(id), 0) into v_outbox from public.notifications_outbox;
 
-  -- Eligible: captain plus u2, u3, u4.
+  -- Eligible: the captain plus u2 to u5.
   if (select array_agg(user_id order by user_id) from public.eligible_checkin_players(v_m, v_a))
-     <> (select array_agg(e.id order by e.id) from unnest(array[u[1], u[2], u[3], u[4]]) e(id)) then
+     <> (select array_agg(e.id order by e.id) from unnest(array[u[1], u[2], u[3], u[4], u[5]]) e(id)) then
     raise exception 'FAIL: eligible players wrong';
   end if;
   v_checks := v_checks + 1;
@@ -63,11 +63,8 @@ begin
     raise exception 'FAIL: checked in 40 minutes late';
   exception when sqlstate 'P0001' then null;
   end;
-  begin
-    perform public.check_in(v_m, array[u[1], u[2], u[3], u[5]]);
-    raise exception 'FAIL: player added within 24h accepted';
-  exception when sqlstate 'P0001' then null;
-  end;
+  -- A player who joined an hour ago can play.
+  perform public.check_in(v_m, array[u[1], u[2], u[3], u[5]]);
   begin
     perform public.check_in(v_m, array[u[1], u[2], u[3], u[6]]);
     raise exception 'FAIL: banned player accepted';
@@ -109,7 +106,7 @@ begin
   -- Confirming a match queues a result post; check-ins queue confirmations.
   update public.matches set status = 'confirmed', home_series = 3, away_series = 1, winner_team_id = v_a where id = v_m;
   if (select count(*) from public.notifications_outbox where id > v_outbox and type = 'match_result' and payload ->> 'match_id' = v_m::text) <> 1
-     or (select count(*) from public.notifications_outbox where id > v_outbox and type = 'checked_in') < 3 then
+     or (select count(*) from public.notifications_outbox where id > v_outbox and type = 'checked_in') < 4 then
     raise exception 'FAIL: outbox events missing';
   end if;
   -- An unrelated update does not re-post.

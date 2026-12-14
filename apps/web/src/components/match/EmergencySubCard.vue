@@ -37,7 +37,7 @@ const STATE: Record<EsubState, { label: string; variant: 'neutral' | 'accent' | 
 }
 
 const outPlayers = computed(() => roster.value.filter((p) => p.out))
-const available = computed(() => roster.value.filter((p) => p.eligible && !p.out).length)
+const available = computed(() => roster.value.filter((p) => !p.out).length)
 const active = computed(() => requests.value.filter((r) => ['waiting', 'accepted', 'approved'].includes(r.state)).length)
 const anyApproved = computed(() => requests.value.some((r) => r.state === 'approved'))
 
@@ -49,7 +49,7 @@ const query = ref('')
 const results = ref<EsubCandidate[]>([])
 const picked = ref<EsubCandidate | null>(null)
 const note = ref('')
-const markable = computed(() => roster.value.filter((p) => p.eligible && !p.out))
+const markable = computed(() => roster.value.filter((p) => !p.out))
 const availableAfter = computed(() => available.value - markOut.value.length)
 const canSend = computed(() => Boolean(picked.value) && availableAfter.value < 4 && active.value < MAX_EMERGENCY_SUBS)
 watchDebounced(query, async (q) => (results.value = await subs.search(q)), { debounce: 250 })

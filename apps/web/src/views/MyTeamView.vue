@@ -257,7 +257,7 @@ const lockDate = computed(() =>
             </div>
           </dl>
           <p class="-mt-3 text-xs text-muted">
-            Adds and drops have no limit until the roster lock. Players must be on the roster 24 hours before a match to play in it.
+            Adds and drops have no limit until the roster lock. New players can play as soon as they join.
           </p>
 
           <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_24rem]">

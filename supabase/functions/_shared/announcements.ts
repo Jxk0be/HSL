@@ -137,7 +137,7 @@ export function buildAnnouncement(key: AnnouncementKey, s: AnnouncementSeason, n
       lines = [
         `The regular season starts ${ts(at)} (${ts(at, 'R')}): ${s.regularWeeks} weeks, matches ${nights(s)}.`,
         `**Get your roster right now.** Adds and drops have no limit until the roster lock (3.10).`,
-        `Players must be on the roster **24 hours before a match** to play in it (4.2).`,
+        `New players can play as soon as they're on the roster (4.2).`,
         `Teams still pending need **4 players** to be approved (3.5).`,
       ]
       break
@@ -145,7 +145,7 @@ export function buildAnnouncement(key: AnnouncementKey, s: AnnouncementSeason, n
       title = days === 0 ? 'Rosters lock today' : `Rosters lock ${inDays(days)}`
       lines = [
         `Rosters lock ${ts(at, 'F')} (${ts(at, 'R')}). After that, no players can be added or dropped except by league staff (3.10).`,
-        `Make any last moves before then. New players must be on the roster 24 hours before a match to play (4.2).`,
+        `Make any last moves before then.`,
         `There are **no emergency subs** after the lock, including the playoffs (4.3).`,
       ]
       break

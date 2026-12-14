@@ -79,7 +79,7 @@ export function checkinOpenMessage(m: MsgMatch, teamId: string, siteUrl: string)
         description: [
           `Match starts ${discordTime(m.scheduledAt, 'R')} (${discordTime(m.scheduledAt, 't')}).`,
           'Captain or co-captain: press **Check in** and pick your 4 players.',
-          'Only players on the roster 24 hours before the match (or approved emergency subs) can play.',
+          'Only players on your roster (or approved emergency subs) can play.',
         ].join('\n'),
       }),
     ],
