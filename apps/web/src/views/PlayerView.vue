@@ -136,7 +136,7 @@ const statSlots = computed(() => {
         aria-labelledby="player-name"
       >
         <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:flex-row sm:items-center sm:px-6 sm:py-8">
-          <UiAvatar :src="player.avatarUrl" :name="player.name" size="lg" decorative />
+          <UiAvatar :src="player.avatarUrl" :name="player.name" size="xl" decorative />
           <div class="min-w-0 flex-1">
             <p class="eyebrow-line text-muted">Player</p>
             <h1 id="player-name" class="mt-1 truncate font-heading text-4xl sm:text-5xl">{{ player.name }}</h1>

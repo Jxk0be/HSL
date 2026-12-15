@@ -5,7 +5,7 @@ const props = withDefaults(
   defineProps<{
     src?: string | null
     name?: string | null
-    size?: 'xs' | 'sm' | 'md' | 'lg'
+    size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl'
     /** Decorative when the name is shown next to it. */
     decorative?: boolean
   }>(),
@@ -25,7 +25,10 @@ const initials = computed(() => {
   return ((parts[0]?.[0] ?? '') + (parts[1]?.[0] ?? '')).toUpperCase() || '?'
 })
 
-const sizes = { xs: 'size-6 text-[0.6rem]', sm: 'size-8 text-xs', md: 'size-10 text-sm', lg: 'size-16 text-xl' }
+const sizes = {
+  xs: 'size-6 text-[0.6rem]', sm: 'size-8 text-xs', md: 'size-10 text-sm', lg: 'size-16 text-xl',
+  xl: 'size-24 text-3xl sm:size-32 sm:text-4xl',
+}
 </script>
 
 <template>
