@@ -67,7 +67,7 @@ const routes: RouteRecordRaw[] = [
     path: '/players/:id',
     name: 'player',
     component: () => import('@/views/PlayerView.vue'),
-    meta: { title: 'Player', eyebrow: 'Player', description: 'Profile, team and season stats.', buildStep: 7 },
+    meta: { title: 'Player', eyebrow: 'Player', description: 'Profile, team and season stats.', buildStep: 7, tabHash: true },
   },
   {
     path: '/players/:id/achievements',
@@ -177,7 +177,7 @@ const routes: RouteRecordRaw[] = [
     path: '/profile',
     name: 'profile',
     component: () => import('@/views/ProfileView.vue'),
-    meta: { title: 'My Profile', requiresAuth: true },
+    meta: { title: 'My Profile', requiresAuth: true, tabHash: true },
   },
   {
     path: '/calling-cards',
