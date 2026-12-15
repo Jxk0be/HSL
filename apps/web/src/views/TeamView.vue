@@ -38,6 +38,8 @@ const { matches, loading: matchesLoading } = useSeasonSchedule(() => team.value?
 const { record, loading: recordLoading } = useTeamRecord(id)
 const { modes, loading: modesLoading } = useTeamMapRecords(id)
 const { players: playerStats, loading: playerStatsLoading } = useTeamPlayerStats(id)
+// Playoff stats are kept apart; they never count toward the regular-season numbers above.
+const { players: playoffPlayerStats, loading: playoffStatsLoading } = useTeamPlayerStats(id, 'playoff')
 const { rows: standings, loading: standingsLoading } = useStandings(() => team.value?.seasonId, null)
 const { posts, loading: postsLoading } = useRecruitBoard()
 const { status: discordStatus, loading: discordLoading } = useTeamDiscordPresence(id)
@@ -48,6 +50,7 @@ const ready = useReady(
     matchesLoading.value ||
     recordLoading.value ||
     playerStatsLoading.value ||
+    playoffStatsLoading.value ||
     modesLoading.value ||
     standingsLoading.value ||
     postsLoading.value ||
@@ -186,7 +189,7 @@ watch(team, (t) => {
               </section>
             </div>
 
-            <TeamStatsPanel v-else :modes="modes" :players="playerStats" />
+            <TeamStatsPanel v-else :modes="modes" :players="playerStats" :playoff-players="playoffPlayerStats" />
           </template>
         </UiTabs>
       </div>

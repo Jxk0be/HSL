@@ -23,7 +23,7 @@ import { ALWAYS_RANKED_MAPS, boardTeams, filterRows, firstRows, formatKd, minMap
 import UiButton from '@/components/ui/UiButton.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
-import { useLeaderboardHiding } from '@/composables/useStats'
+import { useLeaderboardHiding, type StatStage } from '@/composables/useStats'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 
@@ -39,7 +39,26 @@ watch([active, seasons, activeLoading, seasonsLoading], () => {
 }, { immediate: true })
 const seasonName = computed(() => seasons.value.find((s) => s.id === seasonId.value)?.name)
 
-const { rows, loading, error, reload } = useSeasonLeaderboard(seasonId)
+// Regular season and playoffs are separate boards: playoff stats never count toward the regular season.
+const regular = useSeasonLeaderboard(seasonId)
+const playoff = useSeasonLeaderboard(seasonId, 'playoff')
+const stage = ref<StatStage>('regular')
+const stageTabs = computed(() =>
+  playoff.rows.value.length
+    ? [{ value: 'regular' as const, label: 'Regular season' }, { value: 'playoff' as const, label: 'Playoffs' }]
+    : [{ value: 'regular' as const, label: 'Regular season' }],
+)
+watch(() => playoff.rows.value.length, (n) => {
+  if (!n) stage.value = 'regular'
+})
+const rows = computed(() => (stage.value === 'playoff' ? playoff.rows.value : regular.rows.value))
+const loading = computed(() => regular.loading.value || playoff.loading.value)
+const error = computed(() => regular.error.value ?? playoff.error.value)
+const hasAnyRows = computed(() => regular.rows.value.length > 0 || playoff.rows.value.length > 0)
+const stageWord = computed(() => (stage.value === 'playoff' ? 'the playoffs' : 'this season'))
+async function reload() {
+  await Promise.all([regular.reload(), playoff.reload()])
+}
 
 // ---- Admin and Staff: hide a player from the leaderboards (every season, player of the week) ----
 const auth = useAuthStore()
@@ -78,7 +97,7 @@ async function doUnhide(key: string, name: string) {
 
 const team = ref<string>('all')
 const search = ref('')
-watch(seasonId, () => (team.value = 'all'))
+watch([seasonId, stage], () => (team.value = 'all'))
 const teamOptions = computed(() => [
   { value: 'all', label: 'All players' },
   { value: 'free', label: 'No team' },
@@ -151,8 +170,10 @@ const ready = useReady(
       <UiLoader v-if="seasonsLoading || loading" size="panel" />
       <UiEmptyState v-else-if="!seasonId" title="No season yet" description="The leaderboard fills in once matches are confirmed." />
       <p v-else-if="error" class="text-sm text-loss" role="alert">{{ error }}</p>
-      <UiEmptyState v-else-if="rows.length === 0" title="No stats yet" description="Players appear here once a caster has entered stats for a confirmed match." />
-      <template v-else>
+      <UiEmptyState v-else-if="!hasAnyRows" title="No stats yet" description="Players appear here once a caster has entered stats for a confirmed match." />
+      <UiTabs v-else v-model="stage" :tabs="stageTabs" label="Regular season or playoffs" variant="pill" hide-single>
+      <p v-if="!rows.length" class="chamfer relative border border-line bg-surface px-4 py-6 text-sm text-muted">No regular-season stats yet.</p>
+      <div v-else class="flex flex-col gap-6">
         <UiPodium v-if="podium.length" :entries="podium" :label="`Top 3 by ${statLabel}`">
           <template #default="{ entry, rank }">
             <PodiumPlayer :row="entry.row" :rank="rank" :label="statLabel" :value="statText(entry.row, stat)" />
@@ -174,7 +195,7 @@ const ready = useReady(
                 :rows="listed"
                 :ranks="ranks"
                 :stat="stat"
-                :caption="`${seasonName ?? 'Season'} player leaderboard`"
+                :caption="`${seasonName ?? 'Season'} ${stage === 'playoff' ? 'playoff' : 'regular-season'} player leaderboard`"
                 :me="me"
                 :can-hide="canHide"
                 @hide="askHide"
@@ -189,7 +210,7 @@ const ready = useReady(
           <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
             <span>
               <span class="font-heading text-lg">Not ranked yet ({{ notRanked.length }})</span>
-              <span class="mt-1 block text-xs text-muted">Fewer than {{ minMaps }} {{ minMaps === 1 ? 'map' : 'maps' }} played this season.</span>
+              <span class="mt-1 block text-xs text-muted">Fewer than {{ minMaps }} {{ minMaps === 1 ? 'map' : 'maps' }} played in {{ stageWord }}.</span>
             </span>
             <span aria-hidden="true" class="text-muted transition-transform group-open:rotate-180">▾</span>
           </summary>
@@ -205,11 +226,14 @@ const ready = useReady(
           </ul>
         </details>
         <p class="text-sm text-muted">
-          You're ranked once you've played {{ minMaps }} {{ minMaps === 1 ? 'map' : 'maps' }} (half the most anyone has played this season, never more than {{ ALWAYS_RANKED_MAPS }}).
+          You're ranked once you've played {{ minMaps }} {{ minMaps === 1 ? 'map' : 'maps' }} (half the most anyone has played in {{ stageWord }}, never more than {{ ALWAYS_RANKED_MAPS }}).
           Win % is maps won out of maps played. Stats come from the league's casters and count once a result is confirmed.
+          <template v-if="stage === 'playoff'">Playoff stats are kept apart and never count toward the regular season.</template>
+          <template v-else-if="stageTabs.length > 1">Regular season only: playoff stats have their own board.</template>
           <template v-if="incompleteCount"><span class="font-semibold text-text">Incomplete data</span> means some of a player's maps are missing or being checked.</template>
         </p>
-      </template>
+      </div>
+      </UiTabs>
 
       <section v-if="canHide && hidden.length" aria-labelledby="lb-hidden-title" class="flex flex-col gap-3">
         <h2 id="lb-hidden-title" class="eyebrow-line text-muted">Hidden from leaderboards ({{ hidden.length }})</h2>

@@ -394,7 +394,15 @@ export type Database = {
           id?: string
           user_id?: string
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "calling_card_holders_card_id_fkey"
+            columns: ["card_id"]
+            isOneToOne: false
+            referencedRelation: "calling_cards"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       calling_card_resets: {
         Row: {
@@ -2794,9 +2802,10 @@ export type Database = {
           vod_url: string | null
           week: number
           winner_team_id: string | null
+          pickem_match_open: boolean | null
           undo_forfeit_counts: undefined | null
         }
-        ComputedFields: "undo_forfeit_counts"
+        ComputedFields: "pickem_match_open" | "undo_forfeit_counts"
         Insert: {
           away_series?: number | null
           away_team_id: string
@@ -3137,6 +3146,83 @@ export type Database = {
           },
         ]
       }
+      pickem_brackets: {
+        Row: {
+          final_maps: number
+          picks: NonNullable<Json>
+          saved_at: string
+          season_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          final_maps: number
+          picks: NonNullable<Json>
+          saved_at?: string
+          season_id: string
+          user_id: string
+        }
+        Update: {
+          final_maps?: number
+          picks?: NonNullable<Json>
+          saved_at?: string
+          season_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pickem_brackets_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "playoff_brackets"
+            referencedColumns: ["season_id"]
+          },
+        ]
+      }
+      pickem_picks: {
+        Row: {
+          match_id: string
+          saved_at: string
+          team_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          match_id: string
+          saved_at?: string
+          team_id: string
+          user_id: string
+        }
+        Update: {
+          match_id?: string
+          saved_at?: string
+          team_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pickem_picks_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "match_results_v"
+            referencedColumns: ["match_id"]
+          },
+          {
+            foreignKeyName: "pickem_picks_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pickem_picks_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       player_achievements: {
         Row: {
           achievement_id: string
@@ -3430,53 +3516,6 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
-      }
-      pickem_brackets: {
-        Row: {
-          final_maps: number
-          picks: Json
-          saved_at: string
-          season_id: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          final_maps: number
-          picks: Json
-          saved_at?: string
-          season_id: string
-          user_id: string
-        }
-        Update: {
-          final_maps?: number
-          picks?: Json
-          saved_at?: string
-          season_id?: string
-          user_id?: string
-        }
-        Relationships: []
-      }
-      pickem_picks: {
-        Row: {
-          match_id: string
-          saved_at: string
-          team_id: string
-          user_id: string
-        }
-        ComputedFields: never
-        Insert: {
-          match_id: string
-          saved_at?: string
-          team_id: string
-          user_id: string
-        }
-        Update: {
-          match_id?: string
-          saved_at?: string
-          team_id?: string
-          user_id?: string
-        }
-        Relationships: []
       }
       playoff_brackets: {
         Row: {
@@ -6672,10 +6711,20 @@ export type Database = {
           user_id: string
         }[]
       }
+      pickem_match_open: {
+        Args: {
+          m: Omit<
+            Database["public"]["Tables"]["matches"]["Row"],
+            Database["public"]["Tables"]["matches"]["ComputedFields"]
+          >
+        }
+        Returns: boolean
+      }
       pickem_pick: {
         Args: { p_match_id: string; p_team_id: string }
         Returns: undefined
       }
+      pickem_player: { Args: Record<PropertyKey, never>; Returns: string }
       pickem_save_bracket: {
         Args: { p_final_maps: number; p_picks: Json; p_season_id: string }
         Returns: undefined
@@ -6714,17 +6763,19 @@ export type Database = {
       player_match_history: {
         Args: { p_user_id: string }
         Returns: {
+          bracket_slot: string
           deaths: number
           kills: number
           maps: number
           match_id: string
           opponent: string
           scheduled_at: string
+          stage: string
           won: boolean
         }[]
       }
       player_seasons: {
-        Args: { p_user_id: string }
+        Args: { p_stage?: string; p_user_id: string }
         Returns: {
           deaths: number
           kd: number
@@ -6786,6 +6837,10 @@ export type Database = {
       }
       playoff_source_team: {
         Args: { p_season_id: string; p_seeds: string[]; p_src: string }
+        Returns: string
+      }
+      playoff_time_limit: {
+        Args: { p_start: string; p_start_by: string; p_tz: string }
         Returns: string
       }
       preseason_cancel_pairing: {
@@ -6881,6 +6936,30 @@ export type Database = {
         Returns: string
       }
       regular_matches_left: { Args: { p_season_id: string }; Returns: number }
+      regular_stat_lines: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          avatar_url: string
+          calling_card: string
+          deaths: number
+          kills: number
+          map_name: string
+          map_number: number
+          map_won: boolean
+          match_id: string
+          match_won: boolean
+          mode_name: string
+          name: string
+          opponent_id: string
+          player_key: string
+          scheduled_at: string
+          season_id: string
+          stage: Database["public"]["Enums"]["match_stage"]
+          team_id: string
+          user_id: string
+          week: number
+        }[]
+      }
       remove_player: {
         Args: { p_team_id: string; p_user_id: string }
         Returns: undefined
@@ -7052,7 +7131,7 @@ export type Database = {
       season_cleanup_status: { Args: { p_season_id: string }; Returns: Json }
       season_end_preview: { Args: { p_season_id: string }; Returns: Json }
       season_leaderboard: {
-        Args: { p_season_id: string }
+        Args: { p_season_id: string; p_stage?: string }
         Returns: {
           avatar_url: string
           calling_card: string
@@ -7124,6 +7203,7 @@ export type Database = {
           player_key: string
           scheduled_at: string
           season_id: string
+          stage: Database["public"]["Enums"]["match_stage"]
           team_id: string
           user_id: string
           week: number
@@ -7205,7 +7285,7 @@ export type Database = {
         }[]
       }
       team_player_stats: {
-        Args: { p_team_id: string }
+        Args: { p_stage?: string; p_team_id: string }
         Returns: {
           avatar_url: string
           calling_card: string

@@ -12,6 +12,8 @@ export type { LeaderboardKey, LeaderboardRow }
 export type StandingRow = Database['public']['Functions']['division_standings']['Returns'][number]
 export type PlayerStatRow = Database['public']['Functions']['player_seasons']['Returns'][number]
 export type TeamPlayerStat = Database['public']['Functions']['team_player_stats']['Returns'][number]
+/** Which part of a season stats come from: playoff stats never count toward the regular season. */
+export type StatStage = 'regular' | 'playoff'
 
 /** Standings for a division (null = whole league), live-updated. */
 export function useStandings(
@@ -65,9 +67,9 @@ export function useDivisions(seasonId: MaybeRefOrGetter<string | null | undefine
 
 /**
  * Every player on a season's leaderboard (season_leaderboard(): anyone with caster stats in a
- * confirmed, non-preseason match), live-updated as results confirm.
+ * confirmed match of that stage; regular season by default), live-updated as results confirm.
  */
-export function useSeasonLeaderboard(seasonId: MaybeRefOrGetter<string | null | undefined>) {
+export function useSeasonLeaderboard(seasonId: MaybeRefOrGetter<string | null | undefined>, stage: StatStage = 'regular') {
   const rows = ref<LeaderboardRow[]>([])
   const loading = ref(true)
   const error = ref<string | null>(null)
@@ -78,13 +80,13 @@ export function useSeasonLeaderboard(seasonId: MaybeRefOrGetter<string | null | 
       loading.value = false
       return
     }
-    const { data, error: err } = await supabase.rpc('season_leaderboard', { p_season_id: s })
+    const { data, error: err } = await supabase.rpc('season_leaderboard', { p_season_id: s, p_stage: stage })
     // Generated types mark every column non-null; user_id and the team can be null.
     rows.value = (data ?? []) as unknown as LeaderboardRow[]
     error.value = err ? 'Could not load the leaderboard.' : null
     loading.value = false
   }
-  useRealtime('leaderboard', [{ table: 'matches' }], () => void load(), 1500)
+  useRealtime(`leaderboard-${stage}`, [{ table: 'matches' }], () => void load(), 1500)
   watch(() => toValue(seasonId), () => {
     loading.value = true
     void load()
@@ -155,10 +157,24 @@ export function useLeaderboardSeasons() {
   return { seasons, loading }
 }
 
-/** One player's season line (all their seasons, newest first). */
+/**
+ * One player's season lines (all their seasons, newest first): `rows` = regular season,
+ * `playoffRows` = playoffs, kept apart. `history` lists every match, playoffs marked.
+ */
 export function usePlayerStats(userId: MaybeRefOrGetter<string | null | undefined>) {
   const rows = ref<PlayerStatRow[]>([])
-  const history = ref<{ matchId: string; scheduledAt: string; opponent: string; won: boolean | null; kills: number; deaths: number; maps: number }[]>([])
+  const playoffRows = ref<PlayerStatRow[]>([])
+  const history = ref<{
+    matchId: string
+    scheduledAt: string
+    opponent: string
+    won: boolean | null
+    kills: number
+    deaths: number
+    maps: number
+    playoff: boolean
+    bracketSlot: string | null
+  }[]>([])
   const loading = ref(true)
   async function load() {
     const id = toValue(userId)
@@ -166,11 +182,13 @@ export function usePlayerStats(userId: MaybeRefOrGetter<string | null | undefine
       loading.value = false
       return
     }
-    const [{ data: stats }, { data: matches }] = await Promise.all([
+    const [{ data: stats }, { data: playoffStats }, { data: matches }] = await Promise.all([
       supabase.rpc('player_seasons', { p_user_id: id }),
+      supabase.rpc('player_seasons', { p_user_id: id, p_stage: 'playoff' }),
       supabase.rpc('player_match_history', { p_user_id: id }),
     ])
     rows.value = stats ?? []
+    playoffRows.value = playoffStats ?? []
     history.value = (matches ?? []).map((m) => ({
       matchId: m.match_id,
       scheduledAt: m.scheduled_at,
@@ -179,6 +197,9 @@ export function usePlayerStats(userId: MaybeRefOrGetter<string | null | undefine
       kills: m.kills,
       deaths: m.deaths,
       maps: m.maps,
+      playoff: m.stage === 'playoff',
+      // Generated types mark every column non-null; bracket_slot is null outside the playoffs.
+      bracketSlot: (m.bracket_slot as string | null) ?? null,
     }))
     loading.value = false
   }
@@ -186,7 +207,7 @@ export function usePlayerStats(userId: MaybeRefOrGetter<string | null | undefine
     loading.value = true
     void load()
   }, { immediate: true })
-  return { rows, history, loading }
+  return { rows, playoffRows, history, loading }
 }
 
 /** A team's regular-season series record (from match_results_v). */
@@ -217,8 +238,8 @@ export function useTeamRecord(teamId: MaybeRefOrGetter<string | null | undefined
   return { record, loading }
 }
 
-/** A team's players from caster stats (team page Stats tab), best K/D first. */
-export function useTeamPlayerStats(teamId: MaybeRefOrGetter<string | null | undefined>) {
+/** A team's players from caster stats (team page Stats tab), best K/D first. Regular season by default. */
+export function useTeamPlayerStats(teamId: MaybeRefOrGetter<string | null | undefined>, stage: StatStage = 'regular') {
   const players = ref<TeamPlayerStat[]>([])
   const loading = ref(true)
   async function load() {
@@ -227,12 +248,12 @@ export function useTeamPlayerStats(teamId: MaybeRefOrGetter<string | null | unde
       loading.value = false
       return
     }
-    const { data } = await supabase.rpc('team_player_stats', { p_team_id: id })
+    const { data } = await supabase.rpc('team_player_stats', { p_team_id: id, p_stage: stage })
     // Generated types mark every column non-null; user_id and avatar_url can be null.
     players.value = (data ?? []) as TeamPlayerStat[]
     loading.value = false
   }
-  useRealtime('team-player-stats', [{ table: 'matches' }], () => void load(), 1500)
+  useRealtime(`team-player-stats-${stage}`, [{ table: 'matches' }], () => void load(), 1500)
   watch(() => toValue(teamId), () => {
     loading.value = true
     void load()
