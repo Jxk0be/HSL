@@ -26,7 +26,7 @@ export function useTeamActions() {
     return { ok: true }
   }
 
-  async function createTeam(input: { seasonId: string; name: string; tag: string; description?: string | null }) {
+  async function createTeam(input: { seasonId: string; name: string; tag: string; description?: string | null; divisionId?: string | null }) {
     const uid = auth.user?.id
     if (!uid) return { ok: false, message: 'Log in first.' } as const
     busy.value = true
@@ -38,6 +38,7 @@ export function useTeamActions() {
         tag: input.tag.trim(),
         description: input.description ?? null,
         captain_id: uid,
+        requested_division_id: input.divisionId ?? null,
       })
       .select('id')
       .single()

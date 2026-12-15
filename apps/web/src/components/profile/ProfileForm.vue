@@ -16,6 +16,7 @@ import {
   type Platform,
 } from '@/lib/validation/profile'
 import { useMyProfile } from '@/composables/useMyProfile'
+import { useAuthStore } from '@/stores/auth'
 
 const props = defineProps<{
   profile: MyProfile
@@ -58,12 +59,16 @@ const errors = computed(() => ({
         : 'Choose your rank.',
 }))
 /** What the chosen rank means (an approved Iridescent exception carries over while the rank stays the same). */
+const auth = useAuthStore()
 const rankNote = computed(() => {
   if (!form.rank) return null
   const keepsException = form.rank === props.profile.cod_rank ? props.profile.rank_exception_at : null
-  const status = rankStatus(form.rank, keepsException)
+  const status = rankStatus(form.rank, keepsException, auth.crimsonTierRequired, auth.iridescentExceptionRequired)
   if (status === 'eligible') {
-    return { ok: true, text: form.rank === 'iridescent' ? 'Exception approved: you can play in the league.' : 'You can play in the league.' }
+    return {
+      ok: true,
+      text: form.rank === 'iridescent' && auth.iridescentExceptionRequired ? 'Exception approved: you can play in the league.' : 'You can play in the league.',
+    }
   }
   return status === 'missing' ? null : { ok: false, text: RANK_STATUS_TEXT[status] }
 })

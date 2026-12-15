@@ -24,6 +24,8 @@ export interface MyTeam {
   isCaptain: boolean
   isCoCaptain: boolean
   seasonName: string
+  seasonId: string
+  divisionId: string | null
 }
 
 const ACTIVE_SEASON = ['signups', 'regular', 'playoffs'] as const
@@ -44,6 +46,8 @@ export const useAuthStore = defineStore('auth', () => {
   const inDiscord = ref<boolean | null>(null)
   /** The active season requires Crimson 1/2/3 (crimson_tier_required(); false for Season 1). */
   const crimsonTierRequired = ref(false)
+  /** Season 1 yes, Season 2 on no: Iridescent needs an Admin-approved exception (rule 2.9). */
+  const iridescentExceptionRequired = ref(true)
   let initPromise: Promise<void> | null = null
 
   const user = computed(() => session.value?.user ?? null)
@@ -83,9 +87,9 @@ export const useAuthStore = defineStore('auth', () => {
   // in the league yet; canPlay / rankStatus say whether it can (rules 2.8–2.9).
   const isOnboarded = computed(() => !isPlayer.value || hasFinishedSetup(profile.value))
   /** Can join or create a team: mirrors public.is_profile_complete(). */
-  const canPlay = computed(() => isPlayer.value && isProfileComplete(profile.value, crimsonTierRequired.value))
+  const canPlay = computed(() => isPlayer.value && isProfileComplete(profile.value, crimsonTierRequired.value, iridescentExceptionRequired.value))
   const rankStatus = computed(() =>
-    toRankStatus(profile.value?.cod_rank, profile.value?.rank_exception_at, crimsonTierRequired.value),
+    toRankStatus(profile.value?.cod_rank, profile.value?.rank_exception_at, crimsonTierRequired.value, iridescentExceptionRequired.value),
   )
   /** A player still on the old single Crimson, who should choose Crimson 1, 2 or 3. */
   const needsCrimsonTier = computed(() => isPlayer.value && isLegacyCrimson(profile.value?.cod_rank))
@@ -113,7 +117,7 @@ export const useAuthStore = defineStore('auth', () => {
     const { data, error } = await supabase
       .from('team_members')
       .select(
-        'role, team:teams!inner(id, name, tag, logo_url, status, captain_id, co_captain_id, season:seasons!inner(name, status))',
+        'role, team:teams!inner(id, name, tag, logo_url, status, captain_id, co_captain_id, season_id, division_id, season:seasons!inner(name, status))',
       )
       .eq('user_id', uid)
       .is('left_at', null)
@@ -133,6 +137,8 @@ export const useAuthStore = defineStore('auth', () => {
           isCaptain: row.team.captain_id === uid,
           isCoCaptain: row.team.co_captain_id === uid,
           seasonName: row.team.season.name,
+          seasonId: row.team.season_id,
+          divisionId: row.team.division_id,
         }
       : null
   }
@@ -157,9 +163,15 @@ export const useAuthStore = defineStore('auth', () => {
     if (nextTeam !== undefined && JSON.stringify(nextTeam) !== JSON.stringify(team.value)) team.value = nextTeam
   }
 
-  async function loadCrimsonTierRequired() {
-    const { data, error } = await supabase.rpc('crimson_tier_required')
-    crimsonTierRequired.value = !error && data === true
+  /** The active season's rank rules (public, so they load for everyone, signed in or not). */
+  async function loadSeasonRankRules() {
+    const [tier, exception] = await Promise.all([
+      supabase.rpc('crimson_tier_required'),
+      supabase.rpc('iridescent_exception_required'),
+    ])
+    crimsonTierRequired.value = !tier.error && tier.data === true
+    // On a failed read keep asking for the exception (the database decides anyway).
+    iridescentExceptionRequired.value = exception.error ? true : exception.data === true
   }
 
   async function loadDiscordPresence() {
@@ -195,9 +207,10 @@ export const useAuthStore = defineStore('auth', () => {
       profile.value = null
       team.value = null
       inDiscord.value = null
+      await loadSeasonRankRules()
       return
     }
-    await Promise.all([loadAccess(uid), loadProfile(uid), loadDiscordPresence(), loadCrimsonTierRequired()])
+    await Promise.all([loadAccess(uid), loadProfile(uid), loadDiscordPresence(), loadSeasonRankRules()])
     // Catch up Discord roles (and the in-server check) for players who joined the server after
     // logging in. Throttled in the database; runs in the background.
     void recheckDiscord().catch(() => undefined)
@@ -255,6 +268,7 @@ export const useAuthStore = defineStore('auth', () => {
     ready,
     inDiscord,
     crimsonTierRequired,
+    iridescentExceptionRequired,
     needsCrimsonTier,
     recheckDiscord,
     isSignedIn,

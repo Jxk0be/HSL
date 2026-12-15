@@ -11,6 +11,7 @@ import UiInput from '@/components/ui/UiInput.vue'
 import SeasonSettingsForm from '@/components/admin/SeasonSettingsForm.vue'
 import TeamApprovalQueue from '@/components/admin/TeamApprovalQueue.vue'
 import DivisionsPanel from '@/components/admin/DivisionsPanel.vue'
+import DivisionPlacementsPanel from '@/components/admin/DivisionPlacementsPanel.vue'
 import ScheduleGenerator from '@/components/admin/ScheduleGenerator.vue'
 import PlayoffGenerator from '@/components/admin/PlayoffGenerator.vue'
 import EndSeasonDrawer from '@/components/admin/EndSeasonDrawer.vue'
@@ -99,9 +100,13 @@ async function rerunCleanup() {
   if (!r.ok) toast.error(r.message)
   else toast.success('Discord cleanup started again.')
 }
-const review = (teamId: string, approve: boolean, note: string | null) =>
+const review = (teamId: string, approve: boolean, note: string | null, divisionId?: string | null) =>
   result(
-    admin.updateTeam(teamId, { status: approve ? 'approved' : 'removed', review_note: note }),
+    admin.updateTeam(teamId, {
+      status: approve ? 'approved' : 'removed',
+      review_note: note,
+      ...(approve && divisionId !== undefined ? { division_id: divisionId } : {}),
+    }),
     approve ? 'Team approved. Its Discord role and channel are being created.' : 'Team denied.',
   )
 </script>
@@ -166,17 +171,21 @@ const review = (teamId: string, approve: boolean, note: string | null) =>
       <UiTabs v-if="ready && season" v-model="tab" label="Season admin sections" :tabs="tabs">
         <template #default="{ active }">
           <SeasonSettingsForm v-if="active === 'season'" :season="season" :readonly="!auth.isOwner" :busy="busy" @save="saveSeason" @banner="uploadBanner" />
-          <TeamApprovalQueue v-else-if="active === 'teams'" :pending="pending" :busy="busy" @review="review" />
-          <DivisionsPanel
-            v-else-if="active === 'divisions'"
-            :divisions="divisions"
-            :teams="approved"
-            :can-edit="auth.isOwner"
-            :busy="busy"
-            @add="(n) => result(admin.addDivision(n), 'Division added.')"
-            @rename="(id, n) => result(admin.renameDivision(id, n), 'Division renamed.')"
-            @assign="(t, d) => result(admin.updateTeam(t, { division_id: d }), 'Team placed.')"
-          />
+          <TeamApprovalQueue v-else-if="active === 'teams'" :pending="pending" :divisions="divisions" :busy="busy" @review="review" />
+          <div v-else-if="active === 'divisions'" class="flex flex-col gap-10">
+            <DivisionsPanel
+              :divisions="divisions"
+              :teams="approved"
+              :can-edit="auth.isOwner"
+              :busy="busy"
+              @add="(n) => result(admin.addDivision(n), 'Division added.')"
+              @rename="(id, n) => result(admin.renameDivision(id, n), 'Division renamed.')"
+              @assign="(t, d) => result(admin.updateTeam(t, { division_id: d }), 'Team placed.')"
+              @ranks="(id, lo, hi) => result(admin.setDivisionRanks(id, lo, hi), 'Ranks saved.')"
+            />
+            <!-- Season 2 on: Staff place players in a division by hand (only with 2+ divisions). -->
+            <DivisionPlacementsPanel v-if="divisions.length >= 2" :divisions="divisions" @changed="admin.reload()" />
+          </div>
           <ScheduleGenerator v-else-if="active === 'schedule'" :season="season" :divisions="divisions" :teams="approved" :can-edit="auth.isOwner" />
           <PlayoffGenerator v-else-if="active === 'playoffs'" :season="season" :divisions="divisions" :teams="approved" :can-edit="auth.isOwner" />
         </template>

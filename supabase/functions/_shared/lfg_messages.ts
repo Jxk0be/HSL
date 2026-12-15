@@ -11,6 +11,8 @@ export interface LfgPost {
   role: string | null
   availability: string | null
   note: string | null
+  /** The division their rank belongs in (only while the active season has 2+ divisions). */
+  division?: string | null
 }
 
 const PLATFORM: Record<string, string> = { playstation: 'PlayStation', xbox: 'Xbox', pc: 'PC' }
@@ -20,6 +22,7 @@ export function lfgPostMessage(p: LfgPost, siteUrl: string): MessagePayload {
     { name: 'Platform', value: PLATFORM[p.platform ?? ''] ?? 'Not set', inline: true },
     { name: 'Role', value: p.role ?? 'Any', inline: true },
   ]
+  if (p.division) fields.push({ name: 'Division', value: p.division, inline: true })
   if (p.availability) fields.push({ name: 'Availability', value: p.availability, inline: false })
   return {
     // Mention without pinging, so captains can click through to the player. A mention that doesn't

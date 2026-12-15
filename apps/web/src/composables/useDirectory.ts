@@ -20,6 +20,9 @@ export interface FreeAgentCard {
   postedAt: string | null
   /** Equipped calling card id, or null. */
   callingCard: string | null
+  /** The division their rank belongs in (only while the active season has 2+ divisions). */
+  divisionId: string | null
+  divisionName: string | null
 }
 
 export interface DirectoryPlayer {
@@ -45,6 +48,8 @@ export function useFreeAgentBoard() {
   const search = ref('')
   const platform = ref<Platform | ''>('')
   const role = ref<FreeAgentRole | ''>('')
+  /** Division id, or '' for every division. */
+  const division = ref('')
   const page = ref(0)
   const rows = ref<FreeAgentCard[]>([])
   const total = ref(0)
@@ -59,6 +64,7 @@ export function useFreeAgentBoard() {
       p_role: role.value || undefined,
       p_limit: PAGE_SIZE,
       p_offset: page.value * PAGE_SIZE,
+      p_division: division.value || undefined,
     })
     loading.value = false
     error.value = err ? 'Could not load free agents.' : null
@@ -76,10 +82,12 @@ export function useFreeAgentBoard() {
       postId: r.post_id,
       postedAt: r.posted_at,
       callingCard: r.calling_card,
+      divisionId: r.division_id,
+      divisionName: r.division_name,
     }))
   }
 
-  watch([platform, role], () => {
+  watch([platform, role, division], () => {
     page.value = 0
     void load()
   })
@@ -91,7 +99,7 @@ export function useFreeAgentBoard() {
   watch(() => auth.isSignedIn, load, { immediate: true })
 
   const pages = computed(() => Math.max(1, Math.ceil(total.value / PAGE_SIZE)))
-  return { search, platform, role, page, pages, rows, total, loading, error, reload: load }
+  return { search, platform, role, division, page, pages, rows, total, loading, error, reload: load }
 }
 
 function mapPlayer(r: {

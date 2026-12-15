@@ -3,7 +3,7 @@
  * aggregation. Data comes from admin_player_analysis (one row per player key) and
  * admin_player_career (raw lines and matches for one key); every ratio here is computed from
  * summed kills/deaths/maps, never by averaging averages. The tier is advice text for staff, never
- * an instruction: the league has one division, so it speaks of skill tiers only.
+ * an instruction: it speaks of skill tiers only (divisions go by rank, see lib/divisionRanks.ts).
  */
 import { kd } from './playerStats'
 

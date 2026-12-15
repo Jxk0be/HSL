@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import UiBadge from '@/components/ui/UiBadge.vue'
 import { computed } from 'vue'
 import CardStrip from '@/components/cards/CardStrip.vue'
 import PostBody from '@/components/players/PostBody.vue'
@@ -41,6 +42,7 @@ const numbers = computed(() => {
       </div>
       <p class="mt-2 flex items-center gap-2 text-xs text-muted">
         <PlatformBadge :platform="player.platform" />
+        <UiBadge v-if="player.divisionName" variant="outline">{{ player.divisionName }}</UiBadge>
         <span class="truncate">{{ player.activisionId }}</span>
       </p>
       <dl class="mt-3 grid grid-cols-3 gap-2 border-y border-line py-3">

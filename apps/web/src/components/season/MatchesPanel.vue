@@ -12,6 +12,7 @@ import { currentWeek, type MatchCardData } from '@/composables/useMatches'
 import { groupMatches, type MatchGroup, type MatchView } from '@/lib/matchGroups'
 import { playoffSeeds } from '@/lib/seasonHub'
 import { site } from '@/config/site'
+import { useDivisions } from '@/composables/useStats'
 
 const props = withDefaults(defineProps<{ matches: MatchCardData[]; loading: boolean; syncQuery?: boolean }>(), {
   syncQuery: false,
@@ -59,9 +60,18 @@ const teamOptions = computed(() => {
   return [{ value: '', label: 'All teams' }, ...[...teams].sort((a, b) => a[1].localeCompare(b[1])).map(([value, label]) => ({ value, label }))]
 })
 
+// Season 2 on: a division filter (hidden with one division).
+const { divisions, multi, loading: divisionsLoading } = useDivisions(() => props.matches[0]?.seasonId)
+const division = ref('')
+const divisionOptions = computed(() => [{ value: '', label: 'All divisions' }, ...divisions.value.map((d) => ({ value: d.id, label: d.name }))])
+
 const groups = computed(() =>
   groupMatches(
-    team.value ? props.matches.filter((m) => m.home.id === team.value || m.away.id === team.value) : props.matches,
+    props.matches.filter(
+      (m) =>
+        (!team.value || m.home.id === team.value || m.away.id === team.value) &&
+        (!multi.value || !division.value || m.divisionId === division.value),
+    ),
     (week.value || 'all') as MatchView,
   ),
 )
@@ -72,7 +82,7 @@ const posterCols = (g: MatchGroup<MatchCardData>) =>
   g.round === 3 ? '' : g.round === 2 ? 'sm:grid-cols-2' : 'sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4'
 const seeds = computed(() => playoffSeeds(props.matches))
 const live = computed(() => props.matches.filter((m) => m.broadcastLive))
-const ready = useReady(() => props.loading)
+const ready = useReady(() => props.loading || (props.matches.length > 0 && divisionsLoading.value))
 </script>
 
 <template>
@@ -93,7 +103,10 @@ const ready = useReady(() => props.loading)
     </UiEmptyState>
     <!-- The team filter sits on the same line as the week pills when there's room. -->
     <div v-else class="relative flex flex-col gap-4">
-      <div class="sm:w-64 lg:absolute lg:top-0 lg:right-0 lg:z-[1]"><UiSelect v-model="team" label="Team" hide-label :options="teamOptions" /></div>
+      <div class="flex flex-col gap-2 sm:flex-row lg:absolute lg:top-0 lg:right-0 lg:z-[1]">
+        <div v-if="multi" class="sm:w-48"><UiSelect v-model="division" label="Division" hide-label :options="divisionOptions" /></div>
+        <div class="sm:w-64"><UiSelect v-model="team" label="Team" hide-label :options="teamOptions" /></div>
+      </div>
       <UiTabs v-model="week" :tabs="weekTabs" label="Week" variant="pill">
         <UiEmptyState v-if="!groups.length" title="No matches" description="Nothing matches these filters." />
         <div v-else class="flex flex-col gap-8 pt-2" aria-live="polite">
