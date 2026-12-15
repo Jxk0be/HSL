@@ -41,6 +41,7 @@ import AchievementCard from '@/components/achievements/AchievementCard.vue'
 import AchievementMedal from '@/components/achievements/AchievementMedal.vue'
 import AchievementShowcase from '@/components/achievements/AchievementShowcase.vue'
 import LevelBadge from '@/components/achievements/LevelBadge.vue'
+import DashboardHero from '@/components/dashboard/DashboardHero.vue'
 import { ACHIEVEMENT_ICONS } from '@/config/achievementIcons'
 import { RARITIES, type Achievement, type LevelInfo } from '@/lib/achievements'
 import sgEmblem from '@/assets/brand/emblem-192.webp'
@@ -605,6 +606,23 @@ const sgTeamCard: TeamSummary = {
             <p class="px-4 py-6 font-heading text-3xl sm:px-6">Kairo</p>
             <PlayerRankStrip :card="sgEightsCard"><div class="sm:w-56"><LevelBadge :level="sgTopLevel.level" :progress="sgTopLevel" /></div></PlayerRankStrip>
           </div>
+        </div>
+        <div class="mt-6 border border-line" data-sg="dashboard-hero">
+          <DashboardHero
+            name="Kairo"
+            avatar-url=""
+            calling-card="the-order"
+            :team="{ id: 'sample', name: 'Seraph Esports', tag: 'SRPH', logoUrl: null, role: 'Captain' }"
+            :season="{ name: 'Season 1', phase: 'Week 4' }"
+            :level="sgLevel"
+            :stats="[{ label: 'K/D', value: '1.24', hint: '186–150' }, { label: 'Map win %', value: '63%' }, { label: 'Maps', value: '19' }, { label: 'Team', value: '#2', hint: '6–2' }]"
+            :last5="['W', 'W', 'L', 'W', 'L']"
+            :steps="[{ key: 'signups', label: 'Signups' }, { key: 'week-1', label: 'Week 1' }, { key: 'week-2', label: 'Week 2' }, { key: 'playoffs', label: 'Playoffs' }, { key: 'complete', label: 'Completed' }]"
+            phase-key="week-2"
+            :step-notes="{ signups: 'Closed', 'week-1': 'Nov 23–29', 'week-2': 'Nov 30–Dec 6', playoffs: 'Dec 19' }"
+          >
+            <template #actions><UiButton size="sm">My team</UiButton><UiButton size="sm" variant="secondary">My profile</UiButton></template>
+          </DashboardHero>
         </div>
         <div class="mt-6 flex flex-col gap-6" data-sg="achievements">
           <AchievementShowcase :achievements="sgAchievements" player-id="sample" />
