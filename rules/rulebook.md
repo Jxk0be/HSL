@@ -6,6 +6,7 @@ Effective: December 3, 2026
 
 Recent changes:
 
+- **Dec 14, 2026** Playoff eligibility: a player must be on their team's roster on the website and have played at least 1 regular-season match for that team (was 2) (5.6).
 - **Dec 14, 2026** Removed the 24-hour roster rule: anyone on the roster can play as soon as they join (4.2, 4.3).
 - **Dec 14, 2026** Playoff teams can agree on their own start time in the quarterfinals and the semifinals. On the playoff day itself, the latest time they can pick is 6:00 PM Eastern (6.1, 6.8).
 - **Dec 12, 2026** Corrected the Season 1 roster lock: rosters lock Sunday, December 13 at 11:59 PM ET, so they are locked all day Monday (3.10).
@@ -112,7 +113,7 @@ Recent changes:
 3. Round differential on deciding maps
 4. Admin decision
 
-**5.6** To play in the playoffs, a player must have played in at least 2 regular-season matches for their team.
+**5.6** To play in a playoff match, a player must be on their team's roster on the website and must have played in at least 1 regular-season match for that team.
 
 **5.7** Preseason matches are optional. Teams that sign up are paired for 1 or 2 matches, and the two captains agree on each time. They are played and reported like league matches (Sections 7 to 10), but they don't count toward standings, stats, leaderboards or the forfeit limit in 12.2. Each preseason match must be at least 2 hours apart from any other match, so league casters can cover it.
 

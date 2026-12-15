@@ -155,7 +155,7 @@ export function buildAnnouncement(key: AnnouncementKey, s: AnnouncementSeason, n
         `The playoffs start ${ts(at, 'F')} (${ts(at, 'R')}). The top **${s.playoffTeams}** teams in the standings qualify.`,
         `**One night, single elimination:** 1 v 8, 4 v 5, 2 v 7 and 3 v 6, then the semifinals and the final. Lose once and you're out. Quarterfinals are best of 3 (Hardpoint, S&D, Hijack), semifinals best of 5 and the final best of 7, in CDL mode order (5.3, 8.2).`,
         `Round 1 must start within 90 minutes of the start time; each later round is played straight after the one before. The two teams in a round 1 or 2 match can agree on another time, up to 6 PM ET that day, with **/schedule** or on the match page (6.8). No emergency subs (4.3).`,
-        `To play in the playoffs, a player must have played at least **2 regular-season matches** for their team (5.6).`,
+        `To play in a playoff match, a player must be **on their team's roster on the site** and have played at least **1 regular-season match** for that team (5.6).`,
         s.rosterLockAt ? `Rosters lock ${ts(new Date(s.rosterLockAt))} (3.10).` : '',
         s.prize ? `**Prize:** ${s.prize}` : '',
       ]

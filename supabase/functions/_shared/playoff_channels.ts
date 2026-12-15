@@ -81,6 +81,7 @@ export function playoffIntro(
           `Best of ${m.bestOf}. ${m.home.name} is the higher seed: home, and picks the first map.${order}\n${when}\n\n` +
           schedule +
           'Use this channel for lobbies, invites and anything both teams need before and during the series. Lose and you are out; the winner moves on and this channel is archived once the result is in.\n\n' +
+          "• Only players on your team's roster on the site who played at least 1 regular-season match for your team can play (5.6).\n" +
           `• Staff score each match on the [bracket](${siteUrl}/playoffs) as it ends.\n` +
           '• Problem with the other team? Tell staff here, or captains use `/dispute`.',
       }),
@@ -115,6 +116,7 @@ export function generalIntro(
           `**Seeds**\n${Array.from({ length: 8 }, (_, i) => seed(i + 1)).join('\n')}\n\n` +
           `**Quarterfinals:** ${pairs.map(pairLine).join(', ')}\n${night}\n\n` +
           'Each series gets its own matchup channel when both teams are known; later rounds are played straight after the round before. Quarterfinals are best of 3, semifinals best of 5 and the final best of 7.\n\n' +
+          "**Who can play:** only players on their team's roster on the site who played at least 1 regular-season match for that team (5.6).\n\n" +
           `[Live bracket](${siteUrl}/playoffs)`,
       }),
     ],
