@@ -137,7 +137,7 @@ const changeClass = (n: number | null) => (n == null || n === 0 ? 'text-muted' :
               </ul>
             </template>
             <p v-else class="text-sm text-muted">No stats in this season.</p>
-            <p class="text-xs text-faint">Advice for staff, not a ruling. The league has one division: tiers describe skill only.</p>
+            <p class="text-xs text-faint">Advice for staff, not a ruling. Tiers describe skill only; divisions go by rank.</p>
           </section>
 
           <!-- Totals -->

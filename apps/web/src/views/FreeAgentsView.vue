@@ -14,6 +14,7 @@ import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import UiPagination from '@/components/ui/UiPagination.vue'
 import FreeAgentPostForm from '@/components/players/FreeAgentPostForm.vue'
+import UiTabs from '@/components/ui/UiTabs.vue'
 import FreeAgentPost from '@/components/players/FreeAgentPost.vue'
 import PlayerRow from '@/components/players/PlayerRow.vue'
 import RecruitingTabs from '@/components/players/RecruitingTabs.vue'
@@ -23,6 +24,7 @@ import { useFreeAgentModeration, useMyFreeAgentPost, useOpenSpots, type PostInpu
 import { useTeamInvites } from '@/composables/useInvites'
 import { useTeamActions } from '@/composables/useTeamActions'
 import { useActiveSeason } from '@/composables/useActiveSeason'
+import { useDivisions } from '@/composables/useStats'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { FREE_AGENT_ROLES } from '@/lib/players'
@@ -31,8 +33,13 @@ import { PLATFORM_OPTIONS, RANK_STATUS_TEXT, rankLabel } from '@/lib/validation/
 const auth = useAuthStore()
 const toast = useToast()
 const board = useFreeAgentBoard()
-const { search, platform, role, page, pages, rows, total, loading, error } = board
+const { search, platform, role, division, page, pages, rows, total, loading, error } = board
 const { season } = useActiveSeason()
+// Season 2 on: tags and a filter by the division each player's rank belongs in (hidden with one division).
+const { divisions } = useDivisions(() => season.value?.id)
+const divisionTabs = computed(() =>
+  divisions.value.length >= 2 ? [{ value: '', label: 'All divisions' }, ...divisions.value.map((d) => ({ value: d.id, label: d.name }))] : [],
+)
 const { facts, loading: factsLoading } = usePlayerFacts(computed(() => rows.value.map((p) => p.id)))
 // Players who wrote a post get a card; the rest, listed without one, get a line each.
 const posts = computed(() => rows.value.filter((p) => p.postId))
@@ -40,7 +47,7 @@ const others = computed(() => rows.value.filter((p) => !p.postId))
 const PLATFORM_NAMES = { pc: 'PC', playstation: 'PlayStation', xbox: 'Xbox' } as const
 const detail = (p: FreeAgentCard) => {
   const rank = facts.value.get(p.id)?.rank
-  return [rank ? rankLabel(rank) : null, p.platform ? PLATFORM_NAMES[p.platform] : null].filter(Boolean).join(' · ') || 'Free agent'
+  return [p.divisionName, rank ? rankLabel(rank) : null, p.platform ? PLATFORM_NAMES[p.platform] : null].filter(Boolean).join(' · ') || 'Free agent'
 }
 const rankNote = computed(() => (auth.rankStatus in RANK_STATUS_TEXT ? RANK_STATUS_TEXT[auth.rankStatus as keyof typeof RANK_STATUS_TEXT] : null))
 
@@ -141,6 +148,7 @@ const roleOptions = FREE_AGENT_ROLES.map((r) => ({ value: r, label: r }))
       </p>
 
       <!-- Filters -->
+      <UiTabs v-if="divisionTabs.length" v-model="division" :tabs="divisionTabs" label="Division" variant="pill" />
       <div class="grid grid-cols-2 gap-3 sm:grid-cols-[1fr_12rem_10rem]" role="search">
         <UiInput v-model="search" class="col-span-2 sm:col-span-1" label="Search" :placeholder="auth.isSignedIn ? 'Discord name or Activision ID' : 'Activision ID'" hide-label>
           <template #prefix>
@@ -156,8 +164,8 @@ const roleOptions = FREE_AGENT_ROLES.map((r) => ({ value: r, label: r }))
       <p v-else-if="error" role="alert" class="text-loss">{{ error }}</p>
       <UiEmptyState
         v-else-if="rows.length === 0"
-        :title="search || platform || role ? 'No free agents match' : 'No free agents yet'"
-        :description="search || platform || role ? 'Try a different search or clear the filters.' : 'Players appear here once they log in and finish their profile.'"
+        :title="search || platform || role || division ? 'No free agents match' : 'No free agents yet'"
+        :description="search || platform || role || division ? 'Try a different search or clear the filters.' : 'Players appear here once they log in and finish their profile.'"
       />
       <div v-else class="flex flex-col gap-8" :aria-busy="loading">
         <section v-if="posts.length" aria-labelledby="fa-posts">

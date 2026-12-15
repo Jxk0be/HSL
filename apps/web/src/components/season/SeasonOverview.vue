@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
+import UiTabs from '@/components/ui/UiTabs.vue'
 import LeaderCard from './LeaderCard.vue'
 import MatchCard from '@/components/match/MatchCard.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import type { MatchCardData } from '@/composables/useMatches'
 import { useReady } from '@/composables/useReady'
-import { useLeaderboards, useStandings } from '@/composables/useStats'
+import { useDivisions, useLeaderboards, useStandings } from '@/composables/useStats'
 import { formatKd, formatWinPct } from '@/lib/leaderboard'
 import { featuredMatches, playoffSeeds } from '@/lib/seasonHub'
 import { useAuthStore } from '@/stores/auth'
@@ -15,9 +16,21 @@ import { useAuthStore } from '@/stores/auth'
 const props = defineProps<{ seasonId: string; matches: MatchCardData[]; playoffTeams: number }>()
 
 const auth = useAuthStore()
-const { rows, loading } = useStandings(() => props.seasonId, null)
+// Season 2 on: one division's table at a time (the viewer's own first); one division = the whole league.
+const { divisions, multi, loading: divisionsLoading } = useDivisions(() => props.seasonId)
+const division = ref('')
+watch(
+  divisions,
+  (d) => {
+    const mine = auth.team?.seasonId === props.seasonId ? auth.team?.divisionId : null
+    division.value = d.find((x) => x.id === mine)?.id ?? d[0]?.id ?? ''
+  },
+  { immediate: true },
+)
+const divisionTabs = computed(() => divisions.value.map((d) => ({ value: d.id, label: d.name })))
+const { rows, loading } = useStandings(() => props.seasonId, () => (multi.value ? division.value || null : null))
 const { boards, loading: boardsLoading } = useLeaderboards(() => props.seasonId, 3)
-const ready = useReady(() => loading.value || boardsLoading.value)
+const ready = useReady(() => loading.value || boardsLoading.value || divisionsLoading.value)
 
 const featured = computed(() => featuredMatches(props.matches))
 const seeds = computed(() => playoffSeeds(props.matches))
@@ -64,6 +77,7 @@ const cutoff = computed(() => (rows.value.length > props.playoffTeams ? props.pl
         <h2 id="table-title" class="eyebrow-line text-muted">Standings</h2>
         <RouterLink :to="{ hash: '#standings' }" class="link text-sm">Full table</RouterLink>
       </div>
+      <UiTabs v-if="multi" v-model="division" :tabs="divisionTabs" label="Division" variant="pill" class="mb-3" />
       <ol class="chamfer relative border border-line bg-surface">
         <template v-for="(r, i) in rows" :key="r.team_id">
           <li v-if="cutoff && i === cutoff" class="flex items-center gap-3 px-4 py-1.5 text-xs text-muted" aria-hidden="true">

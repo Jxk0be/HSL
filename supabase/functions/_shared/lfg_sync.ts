@@ -24,6 +24,7 @@ export async function loadLfgPost(db: SupabaseClient, postId: string): Promise<S
   // deno-lint-ignore no-explicit-any
   const profile = (data as any).profile ?? {}
   return {
+    division: await loadDivisionName(db, data.user_id),
     id: data.id,
     userId: data.user_id,
     active: data.active,
@@ -37,6 +38,14 @@ export async function loadLfgPost(db: SupabaseClient, postId: string): Promise<S
     activisionId: profile.activision_id ?? null,
     discordUsername: profile.discord_username ?? null,
   }
+}
+
+/** The division a player's rank belongs in (Season 2 on; null with one division). A failed read leaves it off. */
+async function loadDivisionName(db: SupabaseClient, userId: string): Promise<string | null> {
+  const { data: divisionId, error } = await db.rpc('player_division', { p_user: userId })
+  if (error || !divisionId) return null
+  const { data } = await db.from('divisions').select('name').eq('id', divisionId as string).maybeSingle()
+  return (data?.name as string | undefined) ?? null
 }
 
 /** Deletes a Discord message, ignoring "already gone". */

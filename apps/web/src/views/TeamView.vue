@@ -19,7 +19,7 @@ import { useSeasonSchedule } from '@/composables/useMatches'
 import { useReady } from '@/composables/useReady'
 import { useRecruitBoard } from '@/composables/useRecruiting'
 import { useTeamMapRecords } from '@/composables/useScoutReport'
-import { useStandings, useTeamPlayerStats, useTeamRecord } from '@/composables/useStats'
+import { useStandings, useTeamPlayerStats, useTeamRecord, useDivisions } from '@/composables/useStats'
 import { useTeam } from '@/composables/useTeams'
 import { site } from '@/config/site'
 import { formatKd } from '@/lib/leaderboard'
@@ -40,7 +40,12 @@ const { modes, loading: modesLoading } = useTeamMapRecords(id)
 const { players: playerStats, loading: playerStatsLoading } = useTeamPlayerStats(id)
 // Playoff stats are kept apart; they never count toward the regular-season numbers above.
 const { players: playoffPlayerStats, loading: playoffStatsLoading } = useTeamPlayerStats(id, 'playoff')
-const { rows: standings, loading: standingsLoading } = useStandings(() => team.value?.seasonId, null)
+// Season 2 on: the team's place within its own division (with one division, the whole league as before).
+const { multi: multiDivision, loading: divisionsLoading } = useDivisions(() => team.value?.seasonId)
+const { rows: standings, loading: standingsLoading } = useStandings(
+  () => team.value?.seasonId,
+  () => (multiDivision.value ? team.value?.divisionId : null),
+)
 const { posts, loading: postsLoading } = useRecruitBoard()
 const { status: discordStatus, loading: discordLoading } = useTeamDiscordPresence(id)
 const { players: waiting, loading: waitingLoading } = useTeamImportedPlayers(id)
@@ -53,6 +58,7 @@ const ready = useReady(
     playoffStatsLoading.value ||
     modesLoading.value ||
     standingsLoading.value ||
+    divisionsLoading.value ||
     postsLoading.value ||
     discordLoading.value ||
     waitingLoading.value,
@@ -110,7 +116,7 @@ watch(team, (t) => {
     </div>
 
     <template v-else>
-      <TeamHero :team="team" :recruiting="!!recruitPost" :stats="stats" :last5="standing?.last5 ?? []">
+      <TeamHero :team="team" :division="multiDivision ? team.division : null" :recruiting="!!recruitPost" :stats="stats" :last5="standing?.last5 ?? []">
         <template #actions>
           <UiButton v-if="isMine" to="/my-team" variant="secondary" size="sm">Manage team</UiButton>
         </template>

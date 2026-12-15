@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
@@ -8,13 +8,34 @@ import UiInput from '@/components/ui/UiInput.vue'
 import TeamBanner from '@/components/team/TeamBanner.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import RecusedNotice from '@/components/admin/RecusedNotice.vue'
-import type { AdminTeam } from '@/composables/useSeasonAdmin'
+import UiSelect from '@/components/ui/UiSelect.vue'
+import type { AdminTeam, Division } from '@/composables/useSeasonAdmin'
+import { rangeLabel, teamPlacement } from '@/lib/divisionRanks'
+import { RANK_LABELS } from '@/lib/validation/profile'
 import { useRecusal } from '@/composables/useAdmin'
 import AnalysisTierBadge from '@/components/admin/analysis/AnalysisTierBadge.vue'
 import { usePlayerAnalysis } from '@/composables/useAnalysis'
 
-defineProps<{ pending: AdminTeam[]; busy: boolean }>()
-const emit = defineEmits<{ review: [teamId: string, approve: boolean, note: string | null] }>()
+const props = defineProps<{ pending: AdminTeam[]; divisions: Division[]; busy: boolean }>()
+const emit = defineEmits<{ review: [teamId: string, approve: boolean, note: string | null, divisionId?: string | null] }>()
+
+/**
+ * Divisions (Season 2 on, only with 2+): what the captain asked for, where the roster's highest rank belongs,
+ * and warnings per player. Advice only; the reviewer picks the division on Approve.
+ */
+const withDivisions = computed(() => props.divisions.length >= 2)
+const divisionName = (id: string | null) => props.divisions.find((d) => d.id === id)?.name ?? null
+const placements = computed(() => new Map(props.pending.map((t) => [t.id, teamPlacement(props.divisions, t.divisionId, t.members)])))
+const choice = ref<Record<string, string>>({})
+const chosen = (t: AdminTeam) => choice.value[t.id] ?? t.divisionId ?? placements.value.get(t.id)?.suggested?.id ?? ''
+const divisionOptions = computed(() => [
+  { value: '', label: 'Pick a division' },
+  ...props.divisions.map((d) => ({ value: d.id, label: `${d.name} (${rangeLabel(d)})` })),
+])
+function approve(t: AdminTeam) {
+  if (withDivisions.value) emit('review', t.id, true, null, chosen(t) || null)
+  else emit('review', t.id, true, null)
+}
 
 /** Staff never review their own team (rule 13.3; Admins are exempt); the database refuses it too. */
 const { isRecused } = useRecusal()
@@ -73,13 +94,32 @@ const created = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
           <UiButton size="sm" variant="danger" :disabled="busy" @click="askDeny(t)">Deny<span class="sr-only"> {{ t.name }}</span></UiButton>
           <UiButton
             size="sm"
-            :disabled="busy || t.rosterSize < MIN_PLAYERS"
-            :title="t.rosterSize < MIN_PLAYERS ? `Needs ${MIN_PLAYERS} players to be approved` : undefined"
-            @click="emit('review', t.id, true, null)"
+            :disabled="busy || t.rosterSize < MIN_PLAYERS || (withDivisions && !chosen(t))"
+            :title="t.rosterSize < MIN_PLAYERS ? `Needs ${MIN_PLAYERS} players to be approved` : withDivisions && !chosen(t) ? 'Pick a division first' : undefined"
+            @click="approve(t)"
           >
             Approve<span class="sr-only"> {{ t.name }}</span>
           </UiButton>
         </div>
+        </div>
+        <div v-if="withDivisions" class="grid grid-cols-1 gap-3 border-t border-line px-4 py-3 sm:grid-cols-[1fr_16rem] sm:items-start">
+          <div class="min-w-0 text-sm">
+            <p class="text-muted">
+              Asked for <span class="text-text">{{ divisionName(t.requestedDivisionId) ?? 'no division' }}</span>
+              · roster suggests <span class="text-text">{{ placements.get(t.id)?.suggested?.name ?? 'nothing yet' }}</span>
+            </p>
+            <ul v-if="placements.get(t.id)?.warnings.length" class="card-accent mt-2 flex flex-col gap-1 border border-line bg-surface-2 px-3 py-2" :aria-label="`Division warnings for ${t.name}`">
+              <li v-for="w in placements.get(t.id)!.warnings" :key="w" class="text-text">{{ w }}</li>
+            </ul>
+          </div>
+          <UiSelect
+            v-if="!isRecused(t.id)"
+            :model-value="chosen(t)"
+            :label="`Division for ${t.name}`"
+            :options="divisionOptions"
+            :disabled="busy"
+            @update:model-value="(v: string) => (choice[t.id] = v)"
+          />
         </div>
         <div v-if="t.members.length" class="border-t border-line px-4 py-3">
           <p class="eyebrow text-faint">Roster · suggested tiers (all-time stats, advice only)</p>
@@ -93,6 +133,7 @@ const created = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
                 >{{ m.name }}</RouterLink>
                 <span v-else class="font-medium">{{ m.name }}</span>
                 <span class="text-xs text-muted"> · {{ m.isCaptain ? 'Captain' : m.role === 'sub' ? 'Sub' : 'Starter' }}</span>
+                <span v-if="withDivisions" class="text-xs text-muted"> · {{ m.rank ? RANK_LABELS[m.rank] : 'No rank' }}</span>
               </span>
               <span v-if="tiersLoading" class="text-faint" aria-hidden="true">…</span>
               <template v-else-if="statsFor(m.userId)">

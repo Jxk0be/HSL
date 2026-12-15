@@ -6,6 +6,7 @@ import type { Database } from '@/types/database'
 import { topBy, type LeaderboardKey, type LeaderboardRow } from '@/lib/leaderboard'
 import { EMPTY_BREAKDOWN, type Breakdown } from '@/lib/playerStats'
 import { dbErrorMessage } from '@/lib/errors'
+import type { RankedDivision } from '@/lib/divisionRanks'
 
 export type { LeaderboardKey, LeaderboardRow }
 
@@ -46,7 +47,7 @@ export function useStandings(
 
 /** Divisions of a season (empty = one league table). */
 export function useDivisions(seasonId: MaybeRefOrGetter<string | null | undefined>) {
-  const divisions = ref<{ id: string; name: string; tier: number }[]>([])
+  const divisions = ref<RankedDivision[]>([])
   const loading = ref(true)
   async function load() {
     const s = toValue(seasonId)
@@ -54,15 +55,17 @@ export function useDivisions(seasonId: MaybeRefOrGetter<string | null | undefine
       loading.value = false
       return
     }
-    const { data } = await supabase.from('divisions').select('id, name, tier').eq('season_id', s).order('tier')
-    divisions.value = data ?? []
+    const { data } = await supabase.from('divisions').select('id, name, tier, min_rank, max_rank').eq('season_id', s).order('tier')
+    divisions.value = (data ?? []).map((d) => ({ id: d.id, name: d.name, tier: d.tier, minRank: d.min_rank, maxRank: d.max_rank }))
     loading.value = false
   }
   watch(() => toValue(seasonId), () => {
     loading.value = true
     void load()
   }, { immediate: true })
-  return { divisions, loading }
+  /** True when the season has 2+ divisions (Season 2 on): only then do pages show division names, tabs and filters. */
+  const multi = computed(() => divisions.value.length >= 2)
+  return { divisions, multi, loading }
 }
 
 /**

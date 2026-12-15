@@ -79,6 +79,7 @@ The Integrity Director (`staff_roles` value `integrity`) gets only this; give th
 
 ## Not built yet (nothing blocks them)
 
+- Season 2 divisions (Dec 15, 2026): division rank ranges are Admin-only (the existing "owner manages divisions" policy). Moving a team's division, its requested division, and adding a player above a division's top rank go through `can_staff_team` (Admin + Staff, recusal); captains and players are refused (`teams_placement`, `team_members_division_rank`, `team_invites_division_rank`; tested in `team_divisions_test.sql`). Placing a player in a division by hand (`admin_place_player`) is Admin + Staff (`is_admin()`), recused from yourself and teammates (Admins exempt), with a public reason.
 - Scheduling desk (step 10): done; writes use `can_staff_match` like the other match functions (tested in `scheduling_desk_test.sql`).
 
 ## Audit log labels

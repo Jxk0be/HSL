@@ -11,6 +11,8 @@ import type { TeamDetail } from '@/composables/useTeams'
  */
 const props = defineProps<{
   team: TeamDetail
+  /** Division name, only passed while the season has 2+ divisions. */
+  division?: string | null
   recruiting?: boolean
   stats: { label: string; value: string; hint?: string }[]
   /** Last results, newest first. */
@@ -42,7 +44,7 @@ const logo = computed(() => (failed.value ? null : props.team.logoUrl))
           />
           <span v-else class="grid h-24 shrink-0 place-items-center font-heading text-5xl text-muted sm:h-40 sm:text-7xl" aria-hidden="true">{{ team.tag }}</span>
           <div class="min-w-0 flex-1">
-            <p class="eyebrow-line text-muted">{{ team.seasonName }}</p>
+            <p class="eyebrow-line text-muted">{{ team.seasonName }}<template v-if="division"> · {{ division }}</template></p>
             <h1
               id="team-name"
               class="mt-2 font-heading text-3xl leading-[0.95] text-balance break-words uppercase sm:text-5xl"

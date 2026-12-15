@@ -9,7 +9,8 @@ import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import { useReady } from '@/composables/useReady'
 import type { TableSort } from '@/components/ui/types'
 import { useActiveSeason } from '@/composables/useActiveSeason'
-import { useHallOfChampions, useLeaderboardSeasons, useSeasonLeaderboard, useStandings } from '@/composables/useStats'
+import { useDivisions, useHallOfChampions, useLeaderboardSeasons, useSeasonLeaderboard, useStandings } from '@/composables/useStats'
+import { useTeamList } from '@/composables/useTeams'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import UiPodium from '@/components/ui/UiPodium.vue'
 import ChampionCard from '@/components/stats/ChampionCard.vue'
@@ -51,7 +52,21 @@ const stageTabs = computed(() =>
 watch(() => playoff.rows.value.length, (n) => {
   if (!n) stage.value = 'regular'
 })
-const rows = computed(() => (stage.value === 'playoff' ? playoff.rows.value : regular.rows.value))
+const stageRows = computed(() => (stage.value === 'playoff' ? playoff.rows.value : regular.rows.value))
+
+// Season 2 on: each division is its own board (ranks, podium and the maps bar are worked out within it).
+// With one division nothing changes. A player's division is their team's.
+const { divisions, multi, loading: divisionsLoading } = useDivisions(seasonId)
+const { teams: seasonTeams, loading: seasonTeamsLoading } = useTeamList(seasonId)
+const division = ref('')
+watch(seasonId, () => (division.value = ''))
+const teamDivision = computed(() => new Map(seasonTeams.value.map((t) => [t.id, t.divisionId])))
+const divisionTabs = computed(() => [{ value: '', label: 'All divisions' }, ...divisions.value.map((d) => ({ value: d.id, label: d.name }))])
+const rows = computed(() =>
+  multi.value && division.value
+    ? stageRows.value.filter((r) => r.team_id && teamDivision.value.get(r.team_id) === division.value)
+    : stageRows.value,
+)
 const loading = computed(() => regular.loading.value || playoff.loading.value)
 const error = computed(() => regular.error.value ?? playoff.error.value)
 const hasAnyRows = computed(() => regular.rows.value.length > 0 || playoff.rows.value.length > 0)
@@ -140,7 +155,10 @@ const tabs = [
 ] as const
 
 // ---- Teams --------------------------------------------------------------------------
-const { rows: standings, loading: standingsLoading } = useStandings(seasonId, null)
+// Team rankings are per division once there are two (a league-wide order would mix them).
+const teamTabs = computed(() => divisions.value.map((d) => ({ value: d.id, label: d.name })))
+const teamDivisionId = computed(() => (multi.value ? division.value || divisions.value[0]?.id || null : null))
+const { rows: standings, loading: standingsLoading } = useStandings(seasonId, teamDivisionId)
 // The standings order (series win %, then the rule 5.5 tiebreaks): the same order that seeds the playoffs.
 const teamRows = computed(() => [...standings.value].sort((a, b) => a.rank - b.rank))
 const teamPodium = computed(() => teamRows.value.filter((t) => t.played > 0).slice(0, 3).map((row) => ({ key: row.team_id, row })))
@@ -150,7 +168,14 @@ const playoffTeams = computed(() => (active.value?.id === seasonId.value ? activ
 const { champions, loading: championsLoading } = useHallOfChampions()
 
 const ready = useReady(
-  () => activeLoading.value || seasonsLoading.value || loading.value || standingsLoading.value || championsLoading.value,
+  () =>
+    activeLoading.value ||
+    seasonsLoading.value ||
+    loading.value ||
+    standingsLoading.value ||
+    championsLoading.value ||
+    divisionsLoading.value ||
+    seasonTeamsLoading.value,
 )
 </script>
 
@@ -174,6 +199,7 @@ const ready = useReady(
       <UiTabs v-else v-model="stage" :tabs="stageTabs" label="Regular season or playoffs" variant="pill" hide-single>
       <p v-if="!rows.length" class="chamfer relative border border-line bg-surface px-4 py-6 text-sm text-muted">No regular-season stats yet.</p>
       <div v-else class="flex flex-col gap-6">
+        <UiTabs v-if="multi" v-model="division" :tabs="divisionTabs" label="Division" variant="pill" />
         <UiPodium v-if="podium.length" :entries="podium" :label="`Top 3 by ${statLabel}`">
           <template #default="{ entry, rank }">
             <PodiumPlayer :row="entry.row" :rank="rank" :label="statLabel" :value="statText(entry.row, stat)" />
@@ -255,6 +281,14 @@ const ready = useReady(
         <UiLoader v-if="standingsLoading" size="panel" />
         <UiEmptyState v-else-if="!teamRows.length" title="No teams yet" description="Team rankings fill in once teams are approved." />
         <template v-else>
+          <UiTabs
+            v-if="multi"
+            :model-value="teamDivisionId ?? ''"
+            :tabs="teamTabs"
+            label="Division"
+            variant="pill"
+            @update:model-value="(v: string) => (division = v)"
+          />
           <UiPodium v-if="teamPodium.length" :entries="teamPodium" label="Top 3 teams">
             <template #default="{ entry, rank }"><PodiumTeam :row="entry.row" :rank="rank" /></template>
           </UiPodium>

@@ -4,6 +4,7 @@ import { dbErrorMessage } from '@/lib/errors'
 import { removePublicFiles } from '@/lib/publicFiles'
 import { compressImage } from '@/lib/image'
 import type { Database } from '@/types/database'
+import type { CodRank } from '@/lib/validation/profile'
 
 type SeasonRow = Database['public']['Tables']['seasons']['Row']
 export type SeasonStatus = Database['public']['Enums']['season_status']
@@ -35,6 +36,8 @@ export interface AdminTeam {
   tag: string
   status: Database['public']['Enums']['team_status']
   divisionId: string | null
+  /** The division the captain asked for at creation (Season 2 on). */
+  requestedDivisionId: string | null
   rosterSize: number
   captainName: string
   reviewNote: string | null
@@ -43,13 +46,24 @@ export interface AdminTeam {
   logoUrl: string | null
   bannerUrl: string | null
   /** Current roster (no emergency subs), captain first, for the approval queue's suggested tiers. */
-  members: { userId: string; name: string; role: string; isCaptain: boolean }[]
+  members: {
+    userId: string
+    name: string
+    role: string
+    isCaptain: boolean
+    rank: CodRank | null
+    /** Staff placed this player in a division by hand (Season 2 on); it wins over the rank. */
+    placedDivisionId: string | null
+  }[]
 }
 
 export interface Division {
   id: string
   name: string
   tier: number
+  /** Rank range (Season 2 divisions); null = no limit on that side. */
+  minRank: CodRank | null
+  maxRank: CodRank | null
 }
 
 type Result = { ok: true } | { ok: false; message: string }
@@ -75,24 +89,32 @@ export function useSeasonAdmin() {
   }
 
   async function loadDivisions(seasonId: string) {
-    const { data } = await supabase.from('divisions').select('id, name, tier').eq('season_id', seasonId).order('tier')
-    divisions.value = data ?? []
+    const { data } = await supabase.from('divisions').select('id, name, tier, min_rank, max_rank').eq('season_id', seasonId).order('tier')
+    divisions.value = (data ?? []).map((d) => ({ id: d.id, name: d.name, tier: d.tier, minRank: d.min_rank, maxRank: d.max_rank }))
   }
 
   async function loadTeams(seasonId: string) {
-    const { data } = await supabase
-      .from('teams')
-      .select(
-        'id, name, tag, status, division_id, review_note, created_at, logo_url, banner_url, captain_id, captain:profiles!teams_captain_id_fkey(discord_username, activision_id), members:team_members(user_id, role, left_at, is_emergency, profile:profiles!team_members_user_id_fkey(discord_username, activision_id))',
-      )
-      .eq('season_id', seasonId)
-      .order('created_at')
+    const [{ data }, { data: snapshots }, { data: placed }] = await Promise.all([
+      supabase
+        .from('teams')
+        .select(
+          'id, name, tag, status, division_id, requested_division_id, review_note, created_at, logo_url, banner_url, captain_id, captain:profiles!teams_captain_id_fkey(discord_username, activision_id), members:team_members(user_id, role, left_at, is_emergency, profile:profiles!team_members_user_id_fkey(discord_username, activision_id, cod_rank))',
+        )
+        .eq('season_id', seasonId)
+        .order('created_at'),
+      // The rank each player had when they joined this season (division warnings use it, not later edits).
+      supabase.from('season_player_ranks').select('user_id, rank').eq('season_id', seasonId),
+      supabase.from('season_division_placements').select('user_id, division_id').eq('season_id', seasonId),
+    ])
+    const seasonRank = new Map((snapshots ?? []).map((r) => [r.user_id, r.rank]))
+    const placedIn = new Map((placed ?? []).map((r) => [r.user_id, r.division_id]))
     teams.value = (data ?? []).map((t) => ({
       id: t.id,
       name: t.name,
       tag: t.tag,
       status: t.status,
       divisionId: t.division_id,
+      requestedDivisionId: t.requested_division_id,
       rosterSize: t.members.filter((m) => !m.left_at && !m.is_emergency).length,
       captainName: t.captain?.discord_username ?? t.captain?.activision_id ?? 'Unknown',
       reviewNote: t.review_note,
@@ -106,6 +128,8 @@ export function useSeasonAdmin() {
           name: m.profile?.activision_id ?? m.profile?.discord_username ?? 'Player',
           role: m.role,
           isCaptain: m.user_id === t.captain_id,
+          rank: seasonRank.get(m.user_id) ?? m.profile?.cod_rank ?? null,
+          placedDivisionId: placedIn.get(m.user_id) ?? null,
         }))
         .sort((a, b) => Number(b.isCaptain) - Number(a.isCaptain) || (a.role === b.role ? 0 : a.role === 'starter' ? -1 : 1) || a.name.localeCompare(b.name)),
     }))
@@ -187,6 +211,13 @@ export function useSeasonAdmin() {
     return r
   }
 
+  /** Admins: the rank range a division is for (null = no limit). The database refuses overlapping ranges. */
+  async function setDivisionRanks(id: string, minRank: CodRank | null, maxRank: CodRank | null): Promise<Result> {
+    const r = await run(() => supabase.from('divisions').update({ min_rank: minRank, max_rank: maxRank }).eq('id', id))
+    if (r.ok && season.value) await loadDivisions(season.value.id)
+    return r
+  }
+
   /** Staff writes to a team; RLS hides teams the staff member plays on, so 0 rows means recused. */
   async function updateTeam(teamId: string, patch: { status?: AdminTeam['status']; division_id?: string | null; review_note?: string | null }): Promise<Result> {
     busy.value = true
@@ -218,6 +249,7 @@ export function useSeasonAdmin() {
     createSeason,
     addDivision,
     renameDivision,
+    setDivisionRanks,
     updateTeam,
   }
 }

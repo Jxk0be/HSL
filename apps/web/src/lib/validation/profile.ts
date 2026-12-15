@@ -57,7 +57,8 @@ export const rankLabel = (r: CodRank | null | undefined) => (r ? RANK_LABELS[r] 
 export const needsCrimsonTier = (r: CodRank | null | undefined) => r === 'crimson'
 
 /**
- * Rules 2.8–2.9: Gold to Crimson play; Iridescent needs an admin-approved exception; Bronze,
+ * Rules 2.8–2.9: Gold to Crimson play; Iridescent needs an admin-approved exception while the active season
+ * requires one (`exceptionRequired`, from iridescent_exception_required(): Season 1 yes, Season 2 on no); Bronze,
  * Silver and Top 250 can't play in the league (8s are open to everyone). The old 'crimson' plays
  * until the active season requires Crimson tiers (`tierRequired`, from crimson_tier_required()).
  * Mirrors rank_block_reason().
@@ -67,6 +68,7 @@ export function rankStatus(
   rank: CodRank | null | undefined,
   exceptionAt: string | null | undefined,
   tierRequired = false,
+  exceptionRequired = true,
 ): RankStatus {
   switch (rank) {
     case null:
@@ -78,7 +80,7 @@ export function rankStatus(
     case 'top250':
       return 'too_high'
     case 'iridescent':
-      return exceptionAt ? 'eligible' : 'needs_exception'
+      return exceptionAt || !exceptionRequired ? 'eligible' : 'needs_exception'
     case 'crimson':
       return tierRequired ? 'needs_tier' : 'eligible'
     default:
@@ -90,7 +92,7 @@ export const RANK_STATUS_TEXT: Record<Exclude<RankStatus, 'eligible' | 'missing'
   needs_exception:
     'Iridescent players need an exception approved by an admin before they can join a team (rule 2.9). The admins have been told; you can still play 8s.',
   needs_tier: 'Choose your Crimson tier (Crimson 1, 2 or 3) before you join a team or post as a free agent.',
-  too_low: 'HSL is for Gold to Crimson players, so you can’t join a team this season (rule 2.8). 8s are open to everyone.',
+  too_low: 'Bronze and Silver players can’t join a team in HSL (rule 2.8). 8s are open to everyone.',
   too_high: 'Top 250 players can’t play in HSL (rule 2.8). 8s are open to everyone.',
 }
 
@@ -108,8 +110,12 @@ export function hasFinishedSetup(p: OnboardingFields | null | undefined): boolea
 }
 
 /** Mirrors public.is_profile_complete(): set up and with a rank that can play in the league. */
-export function isProfileComplete(p: OnboardingFields | null | undefined, tierRequired = false): boolean {
-  return hasFinishedSetup(p) && rankStatus(p?.cod_rank, p?.rank_exception_at, tierRequired) === 'eligible'
+export function isProfileComplete(
+  p: OnboardingFields | null | undefined,
+  tierRequired = false,
+  exceptionRequired = true,
+): boolean {
+  return hasFinishedSetup(p) && rankStatus(p?.cod_rank, p?.rank_exception_at, tierRequired, exceptionRequired) === 'eligible'
 }
 
 /** Turn database errors from profile saves into messages for people. */

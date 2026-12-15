@@ -1187,6 +1187,8 @@ export type Database = {
         Row: {
           created_at: string
           id: string
+          max_rank: Database["public"]["Enums"]["cod_rank"] | null
+          min_rank: Database["public"]["Enums"]["cod_rank"] | null
           name: string
           season_id: string
           tier: number
@@ -1196,6 +1198,8 @@ export type Database = {
         Insert: {
           created_at?: string
           id?: string
+          max_rank?: Database["public"]["Enums"]["cod_rank"] | null
+          min_rank?: Database["public"]["Enums"]["cod_rank"] | null
           name: string
           season_id: string
           tier?: number
@@ -1204,6 +1208,8 @@ export type Database = {
         Update: {
           created_at?: string
           id?: string
+          max_rank?: Database["public"]["Enums"]["cod_rank"] | null
+          min_rank?: Database["public"]["Enums"]["cod_rank"] | null
           name?: string
           season_id?: string
           tier?: number
@@ -4404,6 +4410,121 @@ export type Database = {
           },
         ]
       }
+      season_division_placements: {
+        Row: {
+          division_id: string
+          placed_at: string
+          placed_by: string | null
+          reason: string
+          season_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          division_id: string
+          placed_at?: string
+          placed_by?: string | null
+          reason: string
+          season_id: string
+          user_id: string
+        }
+        Update: {
+          division_id?: string
+          placed_at?: string
+          placed_by?: string | null
+          reason?: string
+          season_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_division_placements_division_id_fkey"
+            columns: ["division_id"]
+            isOneToOne: false
+            referencedRelation: "divisions"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_division_placements_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_division_placements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_division_placements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_division_placements_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      season_player_ranks: {
+        Row: {
+          rank: Database["public"]["Enums"]["cod_rank"]
+          recorded_at: string
+          season_id: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          rank: Database["public"]["Enums"]["cod_rank"]
+          recorded_at?: string
+          season_id: string
+          user_id: string
+        }
+        Update: {
+          rank?: Database["public"]["Enums"]["cod_rank"]
+          recorded_at?: string
+          season_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_player_ranks_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_player_ranks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_player_ranks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_player_ranks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       seasons: {
         Row: {
           banner_url: string | null
@@ -4414,6 +4535,7 @@ export type Database = {
           ended_by: string | null
           id: string
           integrity_enabled: boolean
+          iridescent_exception_required: boolean
           match_nights: string[]
           match_time: string
           matches_per_week: number
@@ -4448,6 +4570,7 @@ export type Database = {
           ended_by?: string | null
           id?: string
           integrity_enabled?: boolean
+          iridescent_exception_required?: boolean
           match_nights?: string[]
           match_time?: string
           matches_per_week?: number
@@ -4481,6 +4604,7 @@ export type Database = {
           ended_by?: string | null
           id?: string
           integrity_enabled?: boolean
+          iridescent_exception_required?: boolean
           match_nights?: string[]
           match_time?: string
           matches_per_week?: number
@@ -5149,6 +5273,7 @@ export type Database = {
           imported_at: string | null
           logo_url: string | null
           name: string
+          requested_division_id: string | null
           review_note: string | null
           roster_changes_used: number
           season_id: string
@@ -5172,6 +5297,7 @@ export type Database = {
           imported_at?: string | null
           logo_url?: string | null
           name: string
+          requested_division_id?: string | null
           review_note?: string | null
           roster_changes_used?: number
           season_id: string
@@ -5194,6 +5320,7 @@ export type Database = {
           imported_at?: string | null
           logo_url?: string | null
           name?: string
+          requested_division_id?: string | null
           review_note?: string | null
           roster_changes_used?: number
           season_id?: string
@@ -5596,6 +5723,21 @@ export type Database = {
       }
       admin_clear_result: { Args: { p_match_id: string }; Returns: undefined }
       admin_delete_team: { Args: { p_team_id: string }; Returns: Json }
+      admin_division_placements: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          activision_id: string
+          division_id: string
+          division_name: string
+          name: string
+          placed_at: string
+          placed_by_name: string
+          rank: Database["public"]["Enums"]["cod_rank"]
+          reason: string
+          team_tag: string
+          user_id: string
+        }[]
+      }
       admin_eights_clear_queue: {
         Args: Record<PropertyKey, never>
         Returns: number
@@ -5717,6 +5859,10 @@ export type Database = {
       }
       admin_mismatch_queue: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_place_player: {
+        Args: { p_division: string; p_reason?: string; p_user: string }
+        Returns: undefined
+      }
       admin_player_analysis: {
         Args: { p_season_id?: string }
         Returns: {
@@ -6092,6 +6238,17 @@ export type Database = {
         }[]
       }
       dispute_thread_people: { Args: { p_dispute_id: string }; Returns: Json }
+      division_for_rank: {
+        Args: {
+          p_rank: Database["public"]["Enums"]["cod_rank"]
+          p_season: string
+        }
+        Returns: string
+      }
+      division_rank_problem: {
+        Args: { p_team: string; p_user: string }
+        Returns: string
+      }
       division_standings: {
         Args: { p_division_id?: string; p_season_id: string }
         Returns: {
@@ -6267,6 +6424,7 @@ export type Database = {
       }
       free_agent_board: {
         Args: {
+          p_division?: string
           p_limit?: number
           p_offset?: number
           p_platform?: Database["public"]["Enums"]["platform"]
@@ -6279,6 +6437,8 @@ export type Database = {
           avatar_url: string
           calling_card: string
           discord_username: string
+          division_id: string
+          division_name: string
           id: string
           note: string
           platform: Database["public"]["Enums"]["platform"]
@@ -6488,6 +6648,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: string
+      }
+      iridescent_exception_required: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
       }
       is_admin: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_admin_for: { Args: { p_user_id: string }; Returns: boolean }
@@ -6729,6 +6893,10 @@ export type Database = {
         Args: { p_final_maps: number; p_picks: Json; p_season_id: string }
         Returns: undefined
       }
+      placed_in: {
+        Args: { p_division: string; p_user: string }
+        Returns: boolean
+      }
       player_breakdown: {
         Args: { p_season_id?: string; p_user_id: string }
         Returns: Json
@@ -6760,6 +6928,7 @@ export type Database = {
           total_count: number
         }[]
       }
+      player_division: { Args: { p_user: string }; Returns: string }
       player_match_history: {
         Args: { p_user_id: string }
         Returns: {
@@ -6891,6 +7060,18 @@ export type Database = {
       progress_refresh: { Args: { p_user_ids?: string[] }; Returns: number }
       progress_tick: { Args: Record<PropertyKey, never>; Returns: number }
       rank_block_reason: { Args: { p_user_id: string }; Returns: string }
+      rank_in_range: {
+        Args: {
+          p_max: Database["public"]["Enums"]["cod_rank"]
+          p_min: Database["public"]["Enums"]["cod_rank"]
+          p_rank: Database["public"]["Enums"]["cod_rank"]
+        }
+        Returns: boolean
+      }
+      record_season_rank: {
+        Args: { p_season: string; p_user: string }
+        Returns: undefined
+      }
       recruit_block_reason: {
         Args: { p_looking_for: string; p_team_id: string }
         Returns: string

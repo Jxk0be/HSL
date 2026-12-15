@@ -20,6 +20,9 @@ import VodReviewPanel from '@/components/team/VodReviewPanel.vue'
 import PreseasonCard from '@/components/team/PreseasonCard.vue'
 import RecruitPostCard from '@/components/team/RecruitPostCard.vue'
 import TeamDiscordAlert from '@/components/team/TeamDiscordAlert.vue'
+import DivisionPicker from '@/components/team/DivisionPicker.vue'
+import { useDivisions } from '@/composables/useStats'
+import { divisionForRank } from '@/lib/divisionRanks'
 import { useAuthStore } from '@/stores/auth'
 import { useActiveSeason } from '@/composables/useActiveSeason'
 import { useTeam } from '@/composables/useTeams'
@@ -51,7 +54,8 @@ const { season, loading: seasonLoading } = useActiveSeason()
 const { team, loading: teamLoading, reload } = useTeam(() => auth.team?.id)
 // Latched: reloading the team after an edit keeps the page instead of flashing the loader.
 const { status: discordStatus, loading: discordLoading } = useTeamDiscordPresence(() => auth.team?.id)
-const ready = useReady(() => seasonLoading.value || teamLoading.value || discordLoading.value)
+const { divisions, loading: divisionsLoading } = useDivisions(() => season.value?.id)
+const ready = useReady(() => seasonLoading.value || teamLoading.value || discordLoading.value || divisionsLoading.value)
 
 const TABS = [
   { value: 'team', label: 'Team' },
@@ -73,10 +77,27 @@ const locked = computed(() => {
 
 // Create team
 const createError = ref<string | null>(null)
+/** Seasons with 2+ divisions ask which one (Season 2 on); it defaults to where the captain's rank belongs. */
+const pickDivision = computed(() => divisions.value.length >= 2)
+const pickedDivision = ref<string | null>(null)
+const divisionChoice = computed({
+  get: () => pickedDivision.value ?? divisionForRank(divisions.value, auth.profile?.cod_rank)?.id ?? null,
+  set: (v: string | null) => (pickedDivision.value = v),
+})
 async function create(v: TeamIdentity) {
   if (!season.value) return
   createError.value = null
-  const result = await actions.createTeam({ seasonId: season.value.id, name: v.name, tag: v.tag, description: v.description })
+  if (pickDivision.value && !divisionChoice.value) {
+    createError.value = 'Pick the division your team wants to play in.'
+    return
+  }
+  const result = await actions.createTeam({
+    seasonId: season.value.id,
+    name: v.name,
+    tag: v.tag,
+    description: v.description,
+    divisionId: pickDivision.value ? divisionChoice.value : null,
+  })
   if (!result.ok) {
     createError.value = result.message
     return
@@ -200,6 +221,7 @@ const lockDate = computed(() =>
               You'll be the captain and first starter. Invite up to 3 more starters and 3 subs from
               the free agent list. An admin approves new teams before the season.
             </p>
+            <DivisionPicker v-if="pickDivision" v-model="divisionChoice" :divisions="divisions" :rank="auth.profile?.cod_rank" class="mb-6" />
             <TeamIdentityForm submit-label="Create team" :busy="actions.busy.value" :server-error="createError" @submit="create" />
           </UiCard>
           <UiCard eyebrow="Or" title="Join a team">

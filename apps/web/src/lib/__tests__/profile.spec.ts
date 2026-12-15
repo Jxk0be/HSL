@@ -106,6 +106,9 @@ describe('Crimson tiers', () => {
     expect(isProfileComplete(base)).toBe(true)
     expect(isProfileComplete(base, true)).toBe(false)
     expect(rankStatus('crimson', null, true)).toBe('needs_tier')
+    // Season 2 on: Iridescent plays without an exception.
+    expect(rankStatus('iridescent', null, false, false)).toBe('eligible')
+    expect(rankStatus('iridescent', null, false, true)).toBe('needs_exception')
     for (const r of ['crimson_1', 'crimson_2', 'crimson_3'] as const) {
       expect(isProfileComplete({ ...base, cod_rank: r }, true)).toBe(true)
     }

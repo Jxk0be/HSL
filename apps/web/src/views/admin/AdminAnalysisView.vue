@@ -147,7 +147,7 @@ const kindNote = (r: AnalysisRow) =>
               <UiBadge variant="outline">How tiers work</UiBadge>
               The suggested tier weighs K/D percentile (65%) and map win % percentile (35%) against the {{ poolMin }}+ map players in this view,
               nudged by recent form. Under {{ MIN_MAPS_FOR_TIER }} maps there's no suggestion; under {{ SOLID_SAMPLE_MAPS }} it's marked as a small sample.
-              It's advice for staff, not a ruling, and the league has one division: tiers describe skill only.
+              It's advice for staff, not a ruling: tiers describe skill only and never place a team in a division.
             </p>
             <p>
               Stats come from caster stat sheets and the imported Season 1 stats, for confirmed, counted, regular-season and playoff matches.

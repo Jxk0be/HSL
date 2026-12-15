@@ -45,3 +45,14 @@ Deno.test('/lfg is registered with post and remove', () => {
   // deno-lint-ignore no-explicit-any
   assertEquals((lfg?.options as any[]).map((o) => o.name), ['post', 'remove'])
 })
+
+Deno.test('lfg post shows the division only when there is one', () => {
+  const plain = lfgPostMessage(post, 'https://hsl.example')
+  // deno-lint-ignore no-explicit-any
+  const names = (m: any) => m.embeds[0].fields.map((f: { name: string }) => f.name)
+  assertEquals(names(plain).includes('Division'), false)
+  const tagged = lfgPostMessage({ ...post, division: 'HSL Genesis' }, 'https://hsl.example')
+  assertEquals(names(tagged).includes('Division'), true)
+  // deno-lint-ignore no-explicit-any
+  assertEquals((tagged as any).embeds[0].fields.find((f: { name: string }) => f.name === 'Division').value, 'HSL Genesis')
+})
