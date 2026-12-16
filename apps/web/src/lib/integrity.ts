@@ -70,3 +70,44 @@ export function filterHistory<
     return [r.player.discord_username, r.player.activision_id, r.team?.name, r.team?.tag, r.season].some((v) => v?.toLowerCase().includes(q))
   })
 }
+
+/**
+ * Rank order for rank-change checks (mirrors public.rank_step): the old "Crimson" counts as
+ * Crimson 1.
+ */
+const RANK_STEPS: Record<CodRank, number> = {
+  bronze: 1,
+  silver: 2,
+  gold: 3,
+  platinum: 4,
+  diamond: 5,
+  crimson: 6,
+  crimson_1: 6,
+  crimson_2: 7,
+  crimson_3: 8,
+  iridescent: 9,
+  top250: 10,
+}
+
+export function rankStep(rank: CodRank): number {
+  return RANK_STEPS[rank]
+}
+
+/**
+ * Which rank changes the Integrity Director checks (mirrors public.rank_change_kind): any drop,
+ * and a rise of 2+ steps ("jump"). A one-step rise, a first rank and an old Crimson player
+ * choosing their tier are null.
+ */
+export function rankChangeKind(from: CodRank | null, to: CodRank | null): 'drop' | 'jump' | null {
+  if (!from || !to || from === to) return null
+  if (from === 'crimson' && (to === 'crimson_1' || to === 'crimson_2' || to === 'crimson_3')) return null
+  const d = rankStep(to) - rankStep(from)
+  if (d < 0) return 'drop'
+  return d >= 2 ? 'jump' : null
+}
+
+/** "Crimson 3 → Crimson 1 (down 2 steps)". */
+export function rankChangeText(c: { from_rank: string; to_rank: string; steps: number }): string {
+  const n = Math.abs(c.steps)
+  return `${rankLabel(c.from_rank)} → ${rankLabel(c.to_rank)} (${c.steps < 0 ? 'down' : 'up'} ${n} ${n === 1 ? 'step' : 'steps'})`
+}

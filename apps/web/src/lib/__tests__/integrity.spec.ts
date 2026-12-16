@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterHistory, historyOutcome, directionLabel, discordProfileUrl, kdOf, rankLabel, restrictConsequences, winPctOf } from '../integrity'
+import { filterHistory, historyOutcome, directionLabel, discordProfileUrl, kdOf, rankChangeKind, rankChangeText, rankLabel, rankStep, restrictConsequences, winPctOf } from '../integrity'
 
 describe('integrity helpers', () => {
   it('labels the direction with the division', () => {
@@ -49,5 +49,30 @@ describe('integrity helpers', () => {
     expect(filterHistory(rows, 'all', 'CY#').length).toBe(1)
     expect(filterHistory(rows, 'all', 'night owls').length).toBe(3)
     expect(filterHistory(rows, 'valid', 'bo').length).toBe(0)
+  })
+})
+
+describe('rank changes', () => {
+  it('flags drops and big jumps, ignores small rises, first ranks and choosing a Crimson tier', () => {
+    expect(rankChangeKind('crimson_3', 'crimson_1')).toBe('drop')
+    expect(rankChangeKind('diamond', 'platinum')).toBe('drop')
+    expect(rankChangeKind('crimson', 'diamond')).toBe('drop')
+    expect(rankChangeKind('gold', 'platinum')).toBeNull()
+    expect(rankChangeKind('crimson_1', 'crimson_2')).toBeNull()
+    expect(rankChangeKind('gold', 'diamond')).toBe('jump')
+    expect(rankChangeKind('crimson', 'crimson_3')).toBeNull()
+    expect(rankChangeKind(null, 'gold')).toBeNull()
+    expect(rankChangeKind('gold', 'gold')).toBeNull()
+  })
+
+  it('puts the old Crimson level with Crimson 1', () => {
+    expect(rankStep('crimson')).toBe(rankStep('crimson_1'))
+    expect(rankStep('top250')).toBeGreaterThan(rankStep('iridescent'))
+  })
+
+  it('describes a change', () => {
+    expect(rankChangeText({ from_rank: 'crimson_3', to_rank: 'crimson_1', steps: -2 })).toBe('Crimson 3 → Crimson 1 (down 2 steps)')
+    expect(rankChangeText({ from_rank: 'diamond', to_rank: 'platinum', steps: -1 })).toBe('Diamond → Platinum (down 1 step)')
+    expect(rankChangeText({ from_rank: 'gold', to_rank: 'diamond', steps: 2 })).toBe('Gold → Diamond (up 2 steps)')
   })
 })

@@ -12,17 +12,17 @@ import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiSelect from '@/components/ui/UiSelect.vue'
-import TeamLogo from '@/components/ui/TeamLogo.vue'
-import { useIntegrity, useIntegrityStatus, type IntegrityFlag, type IntegrityPlayer, type IntegrityRestriction } from '@/composables/useIntegrity'
+import IntegrityContact from '@/components/admin/IntegrityContact.vue'
+import { useIntegrity, useIntegrityStatus, type IntegrityFlag, type IntegrityRestriction, type RankChange } from '@/composables/useIntegrity'
 import { useReady } from '@/composables/useReady'
 import { useToast } from '@/composables/useToast'
-import { filterHistory, historyOutcome, type HistoryFilter, directionLabel, discordProfileUrl, kdOf, rankLabel, restrictConsequences, winPctOf } from '@/lib/integrity'
+import { filterHistory, historyOutcome, type HistoryFilter, directionLabel, kdOf, rankChangeText, rankLabel, restrictConsequences, winPctOf } from '@/lib/integrity'
 import { useAuthStore } from '@/stores/auth'
 
 /** Control center → Player Integrity (Integrity Director + Admins). */
 const auth = useAuthStore()
 const toast = useToast()
-const { queue, history, loading, error, busy, markValid, restrict, lift, checkNow } = useIntegrity()
+const { queue, history, rankChanges, loading, error, busy, markValid, restrict, lift, rankOk, rankRevert, checkNow } = useIntegrity()
 const status = useIntegrityStatus(() => true)
 const ready = useReady(() => loading.value || status.loading.value)
 const id = useId()
@@ -46,22 +46,8 @@ const shownHistory = computed(() => filterHistory(history.value, historyFilter.v
 const season = computed(() => queue.value?.season ?? null)
 
 const name = (p: { activision_id: string | null; discord_username: string | null }) => p.activision_id ?? p.discord_username ?? 'Player'
-const socials = (p: IntegrityPlayer) =>
-  [
-    p.twitch_handle && { label: 'Twitch', href: `https://twitch.tv/${p.twitch_handle}` },
-    p.youtube_handle && { label: 'YouTube', href: `https://youtube.com/@${p.youtube_handle}` },
-    p.x_handle && { label: 'X', href: `https://x.com/${p.x_handle}` },
-    p.tiktok_handle && { label: 'TikTok', href: `https://tiktok.com/@${p.tiktok_handle}` },
-  ].filter(Boolean) as { label: string; href: string }[]
-
-async function copy(text: string, what: string) {
-  try {
-    await navigator.clipboard.writeText(text)
-    toast.success(`${what} copied.`)
-  } catch {
-    toast.error(`Couldn't copy. Select it by hand: ${text}`)
-  }
-}
+const openRanks = computed(() => rankChanges.value.open)
+const reviewedRanks = computed(() => rankChanges.value.reviewed)
 
 async function onCheckNow() {
   const r = await checkNow()
@@ -69,8 +55,13 @@ async function onCheckNow() {
   else toast.error(r.message)
 }
 
-// One dialog for all three actions.
-type Action = { kind: 'valid'; flag: IntegrityFlag } | { kind: 'restrict'; flag: IntegrityFlag } | { kind: 'lift'; restriction: IntegrityRestriction }
+// One dialog for every action.
+type Action =
+  | { kind: 'valid'; flag: IntegrityFlag }
+  | { kind: 'restrict'; flag: IntegrityFlag }
+  | { kind: 'lift'; restriction: IntegrityRestriction }
+  | { kind: 'rank-ok'; change: RankChange }
+  | { kind: 'rank-revert'; change: RankChange }
 const action = ref<Action | null>(null)
 const dialogOpen = ref(false)
 const text = ref('')
@@ -88,13 +79,27 @@ function start(a: Action) {
 const dialogPlayer = computed(() => {
   const a = action.value
   if (!a) return null
-  return a.kind === 'lift' ? a.restriction.player : a.flag.player
+  return a.kind === 'lift' ? a.restriction.player : a.kind === 'rank-ok' || a.kind === 'rank-revert' ? a.change.player : a.flag.player
 })
+/** The reason is required for restricting and for putting a rank back. */
+const reasonRequired = computed(() => action.value?.kind === 'restrict' || action.value?.kind === 'rank-revert')
 const dialogTitle = computed(() => {
   const a = action.value
   const who = dialogPlayer.value ? name(dialogPlayer.value) : ''
   if (!a) return ''
-  return a.kind === 'valid' ? `Player is valid: ${who}` : a.kind === 'restrict' ? `Restrict ${who} from the season?` : `Lift the restriction on ${who}?`
+  switch (a.kind) {
+    case 'valid':
+      return `Player is valid: ${who}`
+    case 'restrict':
+      return `Restrict ${who} from the season?`
+    case 'lift':
+      return `Lift the restriction on ${who}?`
+    case 'rank-ok':
+      return `Rank checks out: ${who}`
+    case 'rank-revert':
+      return `Put ${who}'s old rank back?`
+  }
+  return ''
 })
 const divisionOptions = computed(() => {
   const a = action.value
@@ -106,13 +111,15 @@ async function submit() {
   const a = action.value
   if (!a) return
   formError.value = null
-  if (a.kind === 'restrict' && !text.value.trim()) {
+  if (reasonRequired.value && !text.value.trim()) {
     formError.value = 'Give a reason. Only Integrity Directors and Admins see it.'
     return
   }
   const r =
     a.kind === 'valid' ? await markValid(a.flag.id, text.value)
     : a.kind === 'restrict' ? await restrict(a.flag.id, text.value)
+    : a.kind === 'rank-ok' ? await rankOk(a.change.id, text.value)
+    : a.kind === 'rank-revert' ? await rankRevert(a.change.id, text.value)
     : await lift(a.restriction.id, divisionId.value || null, text.value)
   if (!r.ok) {
     formError.value = r.message
@@ -123,6 +130,8 @@ async function submit() {
   toast.success(
     a.kind === 'valid' ? `${who} is cleared for this season.`
     : a.kind === 'restrict' ? `${who} is restricted and off their team.`
+    : a.kind === 'rank-ok' ? `${who}'s rank change is checked.`
+    : a.kind === 'rank-revert' ? `${who}'s rank is ${rankLabel(a.change.from_rank)} again.`
     : `${who} can join a team again.`,
   )
 }
@@ -134,17 +143,79 @@ async function submit() {
       compact
       eyebrow="Control center"
       title="Player Integrity"
-      description="Players doing far better or far worse than the division they play in. Contact them, check their previous CoD rank or other accounts on a screen share, then clear or restrict them. Flags never act on their own."
+      description="Rank drops players make on their profile, and players doing far better or far worse than the division they play in. Contact them, check their previous CoD rank or other accounts on a screen share, then clear them or act. Nothing here acts on its own."
     />
     <div class="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6">
       <UiLoadGate :ready="ready">
-        <UiEmptyState
-          v-if="!status.enabled.value"
-          title="Coming soon"
-          :description="`Player Integrity isn't running for ${status.season.value ?? 'this season'}. Nobody is flagged and the bot posts nothing in #integrity. It starts with a later season.`"
-        />
-        <p v-else-if="error" class="text-sm text-loss" role="alert">{{ error }}</p>
+        <p v-if="error" class="text-sm text-loss" role="alert">{{ error }}</p>
         <div v-else class="flex flex-col gap-8">
+          <!-- Rank changes (every season and between seasons) -->
+          <section id="rank-changes" :aria-labelledby="`${id}-ranks`" class="flex scroll-mt-24 flex-col gap-3">
+            <h2 :id="`${id}-ranks`" class="eyebrow-line text-muted">Rank changes to check ({{ openRanks.length }})</h2>
+            <p class="text-sm text-muted">
+              Players who lowered the rank on their profile, or raised it by two steps or more. A one-step rise isn't listed. This runs all year, whatever the season.
+            </p>
+            <UiEmptyState v-if="!openRanks.length" title="No rank changes to check" description="New ones show up here and in #integrity on Discord." />
+            <ul v-else class="grid grid-cols-1 gap-4 lg:grid-cols-2">
+              <li
+                v-for="c in openRanks"
+                :key="c.id"
+                class="chamfer relative flex flex-col gap-4 border border-line bg-surface p-4"
+                :class="c.direction === 'drop' ? 'card-accent' : ''"
+              >
+                <div class="flex items-start gap-3">
+                  <UiAvatar :src="c.player.avatar_url" :name="name(c.player)" size="md" decorative />
+                  <div class="min-w-0 flex-1">
+                    <p class="truncate font-heading text-xl">{{ name(c.player) }}</p>
+                    <p class="text-sm text-muted">Changed <LeagueTime :iso="c.changed_at" /></p>
+                  </div>
+                  <UiBadge :variant="c.direction === 'drop' ? 'accent' : 'outline'">{{ c.direction === 'drop' ? 'Rank drop' : 'Big jump' }}</UiBadge>
+                </div>
+                <div>
+                  <p class="font-heading text-2xl">
+                    {{ rankLabel(c.from_rank) }} <span class="text-faint" aria-hidden="true">→</span><span class="sr-only">to</span> {{ rankLabel(c.to_rank) }}
+                  </p>
+                  <p class="text-sm text-muted">{{ rankChangeText(c) }}</p>
+                  <p v-if="c.player.cod_rank !== c.to_rank" class="mt-1 text-sm text-text">They've changed it again since: {{ rankLabel(c.player.cod_rank) }} now.</p>
+                  <p v-if="c.other_changes" class="mt-1 text-sm text-text">
+                    {{ c.other_changes }} other rank {{ c.other_changes === 1 ? 'change' : 'changes' }} flagged for this player.
+                  </p>
+                </div>
+                <IntegrityContact :player="c.player" hide-rank />
+                <RecusedNotice v-if="c.player.recused" />
+                <div v-else class="flex flex-wrap justify-end gap-2">
+                  <UiButton size="sm" variant="secondary" :disabled="busy" @click="start({ kind: 'rank-ok', change: c })">Rank checks out</UiButton>
+                  <UiButton v-if="c.player.cod_rank === c.to_rank" size="sm" variant="danger" :disabled="busy" @click="start({ kind: 'rank-revert', change: c })">
+                    Put the old rank back
+                  </UiButton>
+                </div>
+              </li>
+            </ul>
+            <details v-if="reviewedRanks.length" class="chamfer relative border border-line bg-surface">
+              <summary class="cursor-pointer px-4 py-3 text-sm font-semibold">Checked rank changes ({{ reviewedRanks.length }})</summary>
+              <ul class="flex flex-col divide-y divide-line border-t border-line">
+                <li v-for="c in reviewedRanks" :key="c.id" class="flex flex-wrap items-start gap-3 px-4 py-3 text-sm">
+                  <UiAvatar :src="c.player.avatar_url" :name="name(c.player)" size="sm" decorative />
+                  <div class="min-w-48 flex-1">
+                    <p class="font-medium">{{ name(c.player) }}<span v-if="c.player.discord_username && c.player.activision_id" class="text-muted"> · {{ c.player.discord_username }}</span></p>
+                    <p class="text-xs text-muted">{{ rankChangeText(c) }} · changed <LeagueTime :iso="c.changed_at" /></p>
+                    <p class="mt-1 text-xs text-muted">
+                      {{ c.status === 'ok' ? 'Checked' : 'Old rank put back' }}<template v-if="c.reviewed_at"> <LeagueTime :iso="c.reviewed_at" /></template
+                      ><template v-if="c.reviewed_by"> by {{ c.reviewed_by }}</template><template v-if="c.review_note">: <span class="text-text">“{{ c.review_note }}”</span></template>
+                    </p>
+                  </div>
+                  <UiBadge :variant="c.status === 'ok' ? 'win' : 'loss'">{{ c.status === 'ok' ? 'Checks out' : 'Put back' }}</UiBadge>
+                </li>
+              </ul>
+            </details>
+          </section>
+
+          <UiEmptyState
+            v-if="!status.enabled.value"
+            title="Stat flags: coming soon"
+            :description="`Stat flags aren't running for ${status.season.value ?? 'this season'}: nobody is flagged for doing far better or worse than their division. They start with a later season. Rank changes above are checked all the same.`"
+          />
+          <template v-else>
           <div class="flex flex-wrap items-center justify-between gap-3">
             <p class="text-sm text-muted">
               <template v-if="season">
@@ -185,36 +256,7 @@ async function submit() {
                   <template v-if="f.division"> in {{ f.division }}</template>.
                 </p>
 
-                <div class="flex flex-col gap-2 border-t border-line pt-3 text-sm">
-                  <p class="eyebrow text-faint">Contact</p>
-                  <p class="flex flex-wrap items-center gap-2">
-                    <span class="font-medium">{{ f.player.discord_username ?? 'No Discord name' }}</span>
-                    <UiBadge v-if="f.player.in_discord === false" variant="loss">Not in the server</UiBadge>
-                    <a v-if="discordProfileUrl(f.player.discord_id)" :href="discordProfileUrl(f.player.discord_id)!" target="_blank" rel="noopener noreferrer" class="link text-xs">
-                      Open in Discord<span class="sr-only"> (opens in a new tab)</span>
-                    </a>
-                    <button v-if="f.player.discord_username" type="button" class="link text-xs" @click="copy(f.player.discord_username!, 'Discord name')">Copy name</button>
-                  </p>
-                  <p class="flex flex-wrap items-center gap-2">
-                    <span class="text-muted">Activision ID</span>
-                    <span class="font-medium">{{ f.player.activision_id ?? 'Not set' }}</span>
-                    <button v-if="f.player.activision_id" type="button" class="link text-xs" @click="copy(f.player.activision_id!, 'Activision ID')">Copy</button>
-                  </p>
-                  <p class="text-muted">
-                    Platform <span class="text-text">{{ f.player.platform ?? 'Not set' }}</span> · Rank on profile <span class="text-text">{{ rankLabel(f.player.cod_rank) }}</span>
-                  </p>
-                  <p v-if="socials(f.player).length" class="flex flex-wrap gap-3">
-                    <a v-for="s in socials(f.player)" :key="s.label" :href="s.href" target="_blank" rel="noopener noreferrer" class="link text-xs">{{ s.label }}</a>
-                  </p>
-                  <p v-if="f.player.team" class="flex items-center gap-2">
-                    <TeamLogo :tag="f.player.team.tag" :logo-url="f.player.team.logo_url" size="sm" decorative />
-                    <RouterLink :to="`/teams/${f.player.team.id}`" class="link-hover">{{ f.player.team.name }}</RouterLink>
-                    <UiBadge v-if="f.player.team.captain" variant="outline">Captain</UiBadge>
-                    <UiBadge v-else-if="f.player.team.co_captain" variant="outline">Co-captain</UiBadge>
-                  </p>
-                  <p v-else class="text-muted">Not on a team now.</p>
-                  <RouterLink v-if="auth.isAdmin" :to="`/admin/analysis/${encodeURIComponent(f.player.user_id)}`" class="link text-xs">Player Analysis</RouterLink>
-                </div>
+                <IntegrityContact :player="f.player" />
 
                 <RecusedNotice v-if="f.player.recused" />
                 <div v-else class="flex flex-wrap justify-end gap-2">
@@ -300,6 +342,7 @@ async function submit() {
             percentile, 35% map win % percentile, from caster stats). A score of 90 or more is "far above" (95 in the top or only division, since the
             league is for Gold to Crimson); 10 or less is "far below", only when a lower division exists. A player is flagged once per season.
           </aside>
+          </template>
         </div>
       </UiLoadGate>
     </div>
@@ -314,6 +357,19 @@ async function submit() {
             <li v-for="line in restrictConsequences(action.flag.player)" :key="line">{{ line }}</li>
           </ul>
         </template>
+        <template v-else-if="action.kind === 'rank-ok'">
+          <p class="text-sm text-muted">
+            {{ rankChangeText(action.change) }}. Nothing changes for the player; this change leaves the list. A later change is flagged again.
+          </p>
+        </template>
+        <template v-else-if="action.kind === 'rank-revert'">
+          <ul class="flex list-disc flex-col gap-1.5 pl-5 text-sm text-muted">
+            <li>Their profile rank goes back to {{ rankLabel(action.change.from_rank) }} (from {{ rankLabel(action.change.to_rank) }}).</li>
+            <li>If a season is in signups, the rank recorded for it follows.</li>
+            <li>The player isn't messaged: tell them yourself. If they change it again, it's flagged again.</li>
+            <li>The public audit log shows the change but not your reason.</li>
+          </ul>
+        </template>
         <template v-else>
           <p class="text-sm text-muted">
             They can join a team again. Pick a division to place them in: for the rest of {{ action.restriction.season ?? 'that season' }} they can only join or be invited to a
@@ -324,16 +380,21 @@ async function submit() {
 
         <div class="flex flex-col gap-1.5">
           <label :for="`${id}-text`" class="eyebrow text-muted">
-            {{ action.kind === 'restrict' ? 'Reason' : 'Note (optional)' }}
-            <span v-if="action.kind === 'restrict'" class="text-text" aria-hidden="true">*</span>
+            {{ reasonRequired ? 'Reason' : 'Note (optional)' }}
+            <span v-if="reasonRequired" class="text-text" aria-hidden="true">*</span>
           </label>
           <textarea
             :id="`${id}-text`"
             v-model="text"
             rows="3"
             maxlength="500"
-            :required="action.kind === 'restrict'"
-            :placeholder="action.kind === 'restrict' ? 'e.g. Showed an Iridescent peak from last season on screen share' : 'e.g. Showed a Crimson peak on screen share'"
+            :required="reasonRequired"
+            :placeholder="
+              action.kind === 'restrict' ? 'e.g. Showed an Iridescent peak from last season on screen share'
+              : action.kind === 'rank-revert' ? 'e.g. Screen share showed Crimson 3 this season'
+              : action.kind === 'rank-ok' ? 'e.g. Showed the new placement on screen share'
+              : 'e.g. Showed a Crimson peak on screen share'
+            "
             class="border border-line-strong bg-surface-2 px-3 py-2 text-sm focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-accent"
           />
           <p class="text-xs text-muted">Only Integrity Directors and Admins see this.</p>
@@ -343,8 +404,14 @@ async function submit() {
         <PublicLogNotice />
         <div class="flex flex-wrap justify-end gap-2">
           <UiButton variant="ghost" @click="dialogOpen = false">Cancel</UiButton>
-          <UiButton type="submit" :loading="busy" :variant="action.kind === 'restrict' ? 'danger' : 'primary'">
-            {{ action.kind === 'valid' ? 'Player is valid' : action.kind === 'restrict' ? 'Restrict from season' : 'Lift restriction' }}
+          <UiButton type="submit" :loading="busy" :variant="reasonRequired ? 'danger' : 'primary'">
+            {{
+              action.kind === 'valid' ? 'Player is valid'
+              : action.kind === 'restrict' ? 'Restrict from season'
+              : action.kind === 'rank-ok' ? 'Rank checks out'
+              : action.kind === 'rank-revert' ? 'Put the old rank back'
+              : 'Lift restriction'
+            }}
           </UiButton>
         </div>
       </form>

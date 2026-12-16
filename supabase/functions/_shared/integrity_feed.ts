@@ -1,7 +1,8 @@
 /**
  * #integrity: Player Integrity flags for the Integrity Director (and Admins), posted by the
  * scheduler. The channel is private (Integrity Director, HSL Admin and the bot) and is created by
- * the bot in the same category as #admin-only the first time the role exists. Each new flag is one
+ * the bot in the same category as #admin-only the first time the role exists. Rank drops and big
+ * rank jumps players make on their profile (rank_change_reviews) are posted here too. Each new flag is one
  * post that pings the Integrity Director role; once reviewed on the site the post is edited to the
  * outcome. The flagged player is never messaged. Pure builders here (tested in
  * integrity_feed_test.ts); I/O in runIntegrityFeed.
@@ -51,6 +52,31 @@ export interface IntegrityFlag {
   division: string | null
   season: string | null
   player: IntegrityPlayer
+}
+
+/** A rank drop or big jump a player made on their profile (integrity_rank_json). */
+export interface RankChange {
+  id: string
+  direction: 'drop' | 'jump'
+  steps: number
+  from_rank: string
+  to_rank: string
+  changed_at: string
+  other_changes: number
+  team_then: { name: string; tag: string } | null
+  player: IntegrityPlayer
+}
+
+export interface RankChangeOutcome {
+  id: string
+  status: 'ok' | 'reverted'
+  from_rank: string
+  to_rank: string
+  reviewed_by: string | null
+  discord_channel_id: string
+  discord_message_id: string
+  activision_id: string | null
+  discord_username: string | null
 }
 
 export interface IntegrityOutcome {
@@ -138,6 +164,72 @@ export function outcomeMessage(o: IntegrityOutcome, siteUrl: string, now = new D
   }
 }
 
+const RANK_COLOR = 0xd5a945
+
+/** "Crimson 3 → Crimson 1 (down 2)". */
+export function rankChangeLine(c: { from_rank: string; to_rank: string; steps: number }): string {
+  const n = Math.abs(c.steps)
+  return `${rankText(c.from_rank)} → ${rankText(c.to_rank)} (${c.steps < 0 ? 'down' : 'up'} ${n} ${n === 1 ? 'step' : 'steps'})`
+}
+
+/**
+ * A rank change post. Drops ping the Integrity Director role (a lower rank can mean a lower
+ * division); big jumps are posted quietly.
+ */
+export function rankChangeMessage(c: RankChange, siteUrl: string, roleId: string | null, now = new Date()): MessagePayload {
+  const p = c.player
+  const drop = c.direction === 'drop'
+  const contact = [
+    p.discord_id ? `<@${p.discord_id}>${p.discord_username ? ` (${escapeMarkdown(p.discord_username)})` : ''}` : p.discord_username ? escapeMarkdown(p.discord_username) : 'No Discord account linked',
+    `Activision ID: ${p.activision_id ? escapeMarkdown(p.activision_id) : 'not set'}`,
+    `Platform: ${p.platform ?? 'not set'}`,
+  ].join('\n')
+  const team = p.team ? `${escapeMarkdown(p.team.name)} [${escapeMarkdown(p.team.tag)}]${p.team.captain ? ' · captain' : ''}${p.team.division ? ` · ${escapeMarkdown(p.team.division)}` : ''}` : 'Not on a team'
+  const fields = [
+    { name: 'Rank', value: rankChangeLine(c) },
+    { name: 'Contact', value: contact.slice(0, 1024) },
+    { name: 'Team', value: team.slice(0, 1024), inline: true },
+  ]
+  if (c.other_changes > 0) fields.push({ name: 'Earlier rank changes', value: `${c.other_changes} flagged before this one`, inline: true })
+  const embed = halEmbed(
+    {
+      title: `${drop ? 'Rank drop' : 'Big rank jump'}: ${p.activision_id ?? p.discord_username ?? 'a player'}`.slice(0, 250),
+      url: `${siteUrl}/admin/integrity#rank-changes`,
+      color: RANK_COLOR,
+      description: drop
+        ? 'They lowered the rank on their profile. Check it on a screen share (previous CoD rank, other accounts), then mark it checked or put the old rank back on the site. The player hasn\'t been told.'
+        : 'They raised the rank on their profile by more than one step. Worth a quick look; mark it checked or put the old rank back on the site. The player hasn\'t been told.',
+      fields,
+    },
+    now,
+  )
+  const payload: MessagePayload = { embeds: [embed], allowed_mentions: { parse: [] } }
+  if (!roleId || !drop) return payload
+  return { ...payload, content: `<@&${roleId}> Rank drop to check`, allowed_mentions: { parse: [], roles: [roleId] } }
+}
+
+export function rankOutcomeMessage(o: RankChangeOutcome, siteUrl: string, now = new Date()): MessagePayload {
+  const who = o.reviewed_by ? escapeMarkdown(o.reviewed_by) : 'staff'
+  const ok = o.status === 'ok'
+  return {
+    content: '',
+    allowed_mentions: { parse: [] },
+    embeds: [
+      halEmbed(
+        {
+          title: `${ok ? 'Rank checks out' : 'Old rank put back'}: ${o.activision_id ?? o.discord_username ?? 'a player'}`.slice(0, 250),
+          url: `${siteUrl}/admin/integrity#rank-changes`,
+          color: ok ? HAL_WIN : HAL_LOSS,
+          description: ok
+            ? `${rankText(o.from_rank)} → ${rankText(o.to_rank)}. Checked by ${who}; no action.`
+            : `${name(o)} changed their rank from ${rankText(o.from_rank)} to ${rankText(o.to_rank)}. ${who} put ${rankText(o.from_rank)} back.`,
+        },
+        now,
+      ),
+    ],
+  }
+}
+
 async function loadRoles(db: SupabaseClient): Promise<{ integrity: string | null; admin: string | null }> {
   const { data } = await db.from('app_settings').select('value').eq('key', 'discord').maybeSingle()
   const roles = ((data?.value ?? {}) as { roles?: Record<string, string> }).roles ?? {}
@@ -176,6 +268,13 @@ async function ensureIntegrityChannel(db: SupabaseClient, stored: string | null,
   return channel.id
 }
 
+/** The channel was deleted by hand: forget it so the next pass makes a new one. */
+async function forgetChannel(db: SupabaseClient): Promise<void> {
+  const { data } = await db.from('app_settings').select('value').eq('key', 'discord_channels').maybeSingle()
+  const value = { ...((data?.value ?? {}) as Record<string, unknown>), integrity: null }
+  await db.from('app_settings').upsert({ key: 'discord_channels', value })
+}
+
 /**
  * One pass: refresh the flags (when `refresh`), make sure #integrity exists, post new flags and
  * edit reviewed ones. Returns how many messages were posted or edited.
@@ -205,12 +304,7 @@ export async function runIntegrityFeed(
     } catch (err) {
       // Let the next pass retry this one.
       await db.from('integrity_reviews').update({ discord_claimed_at: null }).eq('id', f.id)
-      if (discordErrorCode(err) === UNKNOWN_CHANNEL) {
-        // The channel was deleted by hand: forget it so the next pass makes a new one.
-        const { data } = await db.from('app_settings').select('value').eq('key', 'discord_channels').maybeSingle()
-        const value = { ...((data?.value ?? {}) as Record<string, unknown>), integrity: null }
-        await db.from('app_settings').upsert({ key: 'discord_channels', value })
-      }
+      if (discordErrorCode(err) === UNKNOWN_CHANNEL) await forgetChannel(db)
       throw err
     }
   }
@@ -226,6 +320,33 @@ export async function runIntegrityFeed(
       if (code !== UNKNOWN_MESSAGE && code !== UNKNOWN_CHANNEL) throw err
     }
     await db.from('integrity_reviews').update({ discord_outcome_at: new Date().toISOString() }).eq('id', o.id)
+  }
+
+  // Rank changes (every season and between seasons; not tied to seasons.integrity_enabled).
+  const { data: changes, error: cErr } = await db.rpc('integrity_rank_feed_claim', { p_limit: 10 })
+  if (cErr) throw cErr
+  for (const c of (changes ?? []) as unknown as RankChange[]) {
+    try {
+      const msg = await sendMessage(channelId, rankChangeMessage(c, siteUrl, roles.integrity, opts.now))
+      await db.from('rank_change_reviews').update({ discord_channel_id: channelId, discord_message_id: msg.id }).eq('id', c.id)
+      done++
+    } catch (err) {
+      await db.from('rank_change_reviews').update({ discord_claimed_at: null }).eq('id', c.id)
+      if (discordErrorCode(err) === UNKNOWN_CHANNEL) await forgetChannel(db)
+      throw err
+    }
+  }
+  const { data: rOutcomes, error: roErr } = await db.rpc('integrity_rank_feed_outcomes', { p_limit: 10 })
+  if (roErr) throw roErr
+  for (const o of (rOutcomes ?? []) as RankChangeOutcome[]) {
+    try {
+      await editMessage(o.discord_channel_id, o.discord_message_id, rankOutcomeMessage(o, siteUrl, opts.now))
+      done++
+    } catch (err) {
+      const code = discordErrorCode(err)
+      if (code !== UNKNOWN_MESSAGE && code !== UNKNOWN_CHANNEL) throw err
+    }
+    await db.from('rank_change_reviews').update({ discord_outcome_at: new Date().toISOString() }).eq('id', o.id)
   }
   return done
 }

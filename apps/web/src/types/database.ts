@@ -3931,6 +3931,94 @@ export type Database = {
           },
         ]
       }
+      rank_change_reviews: {
+        Row: {
+          changed_at: string
+          direction: string
+          discord_channel_id: string | null
+          discord_claimed_at: string | null
+          discord_message_id: string | null
+          discord_outcome_at: string | null
+          from_rank: Database["public"]["Enums"]["cod_rank"]
+          id: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          steps: number
+          team_id: string | null
+          to_rank: Database["public"]["Enums"]["cod_rank"]
+          user_id: string
+          integrity_rank_json: Json | null
+        }
+        ComputedFields: "integrity_rank_json"
+        Insert: {
+          changed_at?: string
+          direction: string
+          discord_channel_id?: string | null
+          discord_claimed_at?: string | null
+          discord_message_id?: string | null
+          discord_outcome_at?: string | null
+          from_rank: Database["public"]["Enums"]["cod_rank"]
+          id?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          steps: number
+          team_id?: string | null
+          to_rank: Database["public"]["Enums"]["cod_rank"]
+          user_id: string
+        }
+        Update: {
+          changed_at?: string
+          direction?: string
+          discord_channel_id?: string | null
+          discord_claimed_at?: string | null
+          discord_message_id?: string | null
+          discord_outcome_at?: string | null
+          from_rank?: Database["public"]["Enums"]["cod_rank"]
+          id?: string
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          steps?: number
+          team_id?: string | null
+          to_rank?: Database["public"]["Enums"]["cod_rank"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rank_change_reviews_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rank_change_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rank_change_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "rank_change_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       report_drafts: {
         Row: {
           created_at: string
@@ -6574,6 +6662,69 @@ export type Database = {
       }
       integrity_player_json: { Args: { p_user_id: string }; Returns: Json }
       integrity_queue: { Args: Record<PropertyKey, never>; Returns: Json }
+      integrity_rank_changes: {
+        Args: Record<PropertyKey, never>
+        Returns: Json
+      }
+      integrity_rank_feed_claim: { Args: { p_limit?: number }; Returns: Json[] }
+      integrity_rank_feed_outcomes: {
+        Args: { p_limit?: number }
+        Returns: {
+          activision_id: string
+          discord_channel_id: string
+          discord_message_id: string
+          discord_username: string
+          from_rank: Database["public"]["Enums"]["cod_rank"]
+          id: string
+          reviewed_by: string
+          status: string
+          to_rank: Database["public"]["Enums"]["cod_rank"]
+        }[]
+      }
+      integrity_rank_for_update: {
+        Args: { p_id: string }
+        Returns: {
+          changed_at: string
+          direction: string
+          discord_channel_id: string | null
+          discord_claimed_at: string | null
+          discord_message_id: string | null
+          discord_outcome_at: string | null
+          from_rank: Database["public"]["Enums"]["cod_rank"]
+          id: string
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          steps: number
+          team_id: string | null
+          to_rank: Database["public"]["Enums"]["cod_rank"]
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "rank_change_reviews"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      integrity_rank_json: {
+        Args: {
+          r: Omit<
+            Database["public"]["Tables"]["rank_change_reviews"]["Row"],
+            Database["public"]["Tables"]["rank_change_reviews"]["ComputedFields"]
+          >
+        }
+        Returns: Json
+      }
+      integrity_rank_ok: {
+        Args: { p_id: string; p_note?: string }
+        Returns: undefined
+      }
+      integrity_rank_revert: {
+        Args: { p_id: string; p_reason: string }
+        Returns: undefined
+      }
       integrity_recused: { Args: { p_user_id: string }; Returns: boolean }
       integrity_refresh: { Args: Record<PropertyKey, never>; Returns: number }
       integrity_restrict: {
@@ -7060,6 +7211,13 @@ export type Database = {
       progress_refresh: { Args: { p_user_ids?: string[] }; Returns: number }
       progress_tick: { Args: Record<PropertyKey, never>; Returns: number }
       rank_block_reason: { Args: { p_user_id: string }; Returns: string }
+      rank_change_kind: {
+        Args: {
+          p_from: Database["public"]["Enums"]["cod_rank"]
+          p_to: Database["public"]["Enums"]["cod_rank"]
+        }
+        Returns: string
+      }
       rank_in_range: {
         Args: {
           p_max: Database["public"]["Enums"]["cod_rank"]
@@ -7067,6 +7225,11 @@ export type Database = {
           p_rank: Database["public"]["Enums"]["cod_rank"]
         }
         Returns: boolean
+      }
+      rank_label: { Args: { p_rank: string }; Returns: string }
+      rank_step: {
+        Args: { p_rank: Database["public"]["Enums"]["cod_rank"] }
+        Returns: number
       }
       record_season_rank: {
         Args: { p_season: string; p_user: string }
