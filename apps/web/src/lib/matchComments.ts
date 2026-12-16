@@ -42,19 +42,30 @@ export interface MatchComment {
   mine: boolean
   /** People this comment @mentions (empty once deleted). */
   mentions: CommentMention[]
+  likes: number
+  dislikes: number
+  /** The viewer's vote: 1 like, -1 dislike, 0 none. */
+  myVote: Vote
 }
+
+export type Vote = 1 | -1 | 0
+
+/** How many of the most liked top-level comments are listed first. */
+export const TOP_COMMENTS = 3
 
 export interface CommentNode extends MatchComment {
   replies: CommentNode[]
   depth: number
   /** The author of the comment this replies to, for replies drawn flatter than their real depth. */
   replyingTo: CommentAuthor | null
+  /** One of the most liked top-level comments, listed first. */
+  top: boolean
 }
 
 /** Rows (oldest first) → a tree. Top-level comments newest first; replies oldest first, like a conversation. */
 export function buildThread(rows: readonly MatchComment[]): CommentNode[] {
   const nodes = new Map<string, CommentNode>()
-  for (const r of rows) nodes.set(r.id, { ...r, replies: [], depth: 0, replyingTo: null })
+  for (const r of rows) nodes.set(r.id, { ...r, replies: [], depth: 0, replyingTo: null, top: false })
   const roots: CommentNode[] = []
   for (const r of rows) {
     const node = nodes.get(r.id)!
@@ -71,7 +82,18 @@ export function buildThread(rows: readonly MatchComment[]): CommentNode[] {
     n.replies.forEach((c) => setDepth(c, d + 1))
   }
   roots.forEach((n) => setDepth(n, 0))
-  return roots.sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+  const newest = (a: CommentNode, b: CommentNode) => b.createdAt.localeCompare(a.createdAt)
+  // The most liked (at least one like; ties: newer first), then everything else newest first.
+  const top = roots.filter((n) => !n.deleted && n.likes > 0).sort((a, b) => b.likes - a.likes || newest(a, b)).slice(0, TOP_COMMENTS)
+  for (const n of top) n.top = true
+  return [...top, ...roots.filter((n) => !n.top).sort(newest)]
+}
+
+/** The counts after the viewer changes their vote (shown before the server answers). */
+export function applyVote(c: Pick<MatchComment, 'likes' | 'dislikes' | 'myVote'>, next: Vote): Pick<MatchComment, 'likes' | 'dislikes' | 'myVote'> {
+  const likes = c.likes - (c.myVote === 1 ? 1 : 0) + (next === 1 ? 1 : 0)
+  const dislikes = c.dislikes - (c.myVote === -1 ? 1 : 0) + (next === -1 ? 1 : 0)
+  return { likes, dislikes, myVote: next }
 }
 
 /** Comments that are not deleted. */

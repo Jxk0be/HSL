@@ -2,7 +2,7 @@
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { onClickOutside, onKeyStroke } from '@vueuse/core'
-import { AtSign, Bell, CheckCheck, Clock, Crown, MessageSquare, Trophy } from 'lucide-vue-next'
+import { AtSign, Bell, CalendarCheck, CalendarClock, CalendarX, CheckCheck, Clock, Crown, MessageSquare, Trophy } from 'lucide-vue-next'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import { useNotifications } from '@/composables/useNotifications'
 import { badgeText, relativeTime, type Notice, type NoticeKind } from '@/lib/notifications'
@@ -28,6 +28,9 @@ const icons: Record<NoticeKind, typeof Bell> = {
   comment_reply: MessageSquare,
   comment_mention: AtSign,
   match_reminder: Clock,
+  match_time_proposed: CalendarClock,
+  match_time_declined: CalendarX,
+  match_time_set: CalendarCheck,
   playoff_seeded: Trophy,
   playoff_match: Trophy,
   champion: Crown,
@@ -86,7 +89,7 @@ async function go(n: Notice) {
 
       <p v-if="loading" class="px-4 py-6 text-sm text-muted">Loading…</p>
       <p v-else-if="!list.length" class="px-4 py-6 text-sm text-muted">
-        Nothing yet. Replies, @mentions, match reminders and playoff news show up here.
+        Nothing yet. Replies, @mentions, match times and reminders, and playoff news show up here.
       </p>
       <ul v-else class="min-h-0 overflow-y-auto">
         <li v-for="n in list" :key="n.id" class="border-b border-line last:border-b-0">

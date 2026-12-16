@@ -2700,6 +2700,57 @@ export type Database = {
           },
         ]
       }
+      match_comment_votes: {
+        Row: {
+          comment_id: string
+          user_id: string
+          value: number
+          voted_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id: string
+          user_id: string
+          value: number
+          voted_at?: string
+        }
+        Update: {
+          comment_id?: string
+          user_id?: string
+          value?: number
+          voted_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_comment_votes_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "match_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_comment_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_comment_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_comment_votes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       match_comments: {
         Row: {
           author_id: string | null
@@ -7271,10 +7322,13 @@ export type Database = {
           body: string
           created_at: string
           deleted: boolean
+          dislikes: number
           edited_at: string
           id: string
+          likes: number
           mentions: Json
           mine: boolean
+          my_vote: number
           parent_id: string
           removed_body: string
           removed_by_staff: boolean
@@ -8057,6 +8111,14 @@ export type Database = {
           p_team_id: string
         }
         Returns: string
+      }
+      vote_match_comment: {
+        Args: { p_comment: string; p_value: number }
+        Returns: {
+          dislikes: number
+          likes: number
+          my_vote: number
+        }[]
       }
       week_top_players: {
         Args: { p_from: string; p_limit?: number; p_to: string }

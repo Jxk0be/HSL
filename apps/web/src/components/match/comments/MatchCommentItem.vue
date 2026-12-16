@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ThumbsDown, ThumbsUp } from 'lucide-vue-next'
 import { computed, inject, ref } from 'vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
@@ -25,6 +26,18 @@ const mentionLink = (m: CommentMention) => (m.kind === 'team' ? `/teams/${m.id}`
 const isMine = (m: CommentMention) => (m.kind === 'team' ? auth.team?.id === m.id : m.id === myId.value)
 const name = computed(() => (c.value.author ? playerName(c.value.author) : null))
 const profileLink = computed(() => (c.value.author?.isPlayer ? `/players/${c.value.author.id}` : null))
+const canVote = computed(() => ctx.canWrite.value && !c.value.mine && !c.value.deleted && c.value.author !== null)
+const voteTitle = computed(() =>
+  canVote.value ? undefined : !ctx.signedIn.value ? 'Sign in to vote' : c.value.mine ? "You can't vote on your own comment" : undefined,
+)
+const votes = computed(() => [
+  { value: 1 as const, label: 'Like', icon: ThumbsUp, count: c.value.likes },
+  { value: -1 as const, label: 'Dislike', icon: ThumbsDown, count: c.value.dislikes },
+])
+async function toggleVote(value: 1 | -1) {
+  const r = await ctx.vote(c.value, c.value.myVote === value ? 0 : value)
+  if (!r.ok) toast.error(r.message)
+}
 const replyable = computed(() => canReply(c.value, { signedIn: ctx.signedIn.value, banned: ctx.banned.value }))
 const replying = computed(() => ctx.active.value?.kind === 'reply' && ctx.active.value.id === c.value.id)
 const editing = computed(() => ctx.active.value?.kind === 'edit' && ctx.active.value.id === c.value.id)
@@ -81,6 +94,7 @@ const act =
             <UiBadge v-if="c.author.teamTag" variant="outline">{{ c.author.teamTag }}</UiBadge>
             <UiBadge v-if="c.author.staffRole" variant="accent">{{ roleLabel(c.author.staffRole) }}</UiBadge>
             <UiBadge v-if="c.mine" variant="outline">You</UiBadge>
+            <UiBadge v-if="c.top" variant="accent" title="One of the most liked comments">Top</UiBadge>
           </template>
           <span v-else class="text-sm font-semibold text-faint">{{ c.removedByStaff ? 'Removed' : 'Deleted' }}</span>
           <span aria-hidden="true">·</span>
@@ -131,6 +145,24 @@ const act =
         </div>
 
         <div v-if="!editing" class="mt-1 flex flex-wrap items-center gap-x-1 text-xs">
+          <template v-if="!c.deleted">
+            <button
+              v-for="v in votes"
+              :key="v.value"
+              type="button"
+              class="inline-flex min-h-8 items-center gap-1 px-1.5 text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent disabled:cursor-default"
+              :class="c.myVote === v.value ? 'text-accent' : 'text-muted enabled:hover:text-text'"
+              :aria-pressed="canVote ? c.myVote === v.value : undefined"
+              :aria-label="`${v.label} (${v.count})`"
+              :title="voteTitle"
+              :disabled="!canVote"
+              @click="toggleVote(v.value)"
+            >
+              <component :is="v.icon" class="size-3.5" :fill="c.myVote === v.value ? 'currentColor' : 'none'" aria-hidden="true" />
+              <span class="tnum">{{ v.count }}</span>
+            </button>
+            <span class="mx-1 h-3 w-px bg-line-strong" aria-hidden="true" />
+          </template>
           <button v-if="replyable && ctx.canWrite.value" type="button" :class="act" @click="open('reply')">Reply</button>
           <template v-if="c.mine && !c.deleted">
             <button v-if="ctx.canWrite.value" type="button" :class="act" @click="open('edit')">Edit</button>

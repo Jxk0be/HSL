@@ -11,6 +11,7 @@ import {
   mentionHandle,
   mentionOptions,
   draftSegments,
+  applyVote,
   mentionQueryAt,
   mentionTokens,
   COMMENT_MAX_INDENT,
@@ -31,6 +32,9 @@ const comment = (id: string, over: Partial<MatchComment> = {}): MatchComment => 
   removedBody: null,
   mine: false,
   mentions: [],
+  likes: 0,
+  dislikes: 0,
+  myVote: 0,
   ...over,
 })
 
@@ -134,5 +138,27 @@ describe('mentions', () => {
   it('inserts the handle with one space after it', () => {
     expect(insertMention('hi @co there', 3, 3, 'cowboy27')).toEqual({ text: 'hi @cowboy27 there', caret: 13 })
     expect(insertMention('@c', 0, 2, 'cowboy27')).toEqual({ text: '@cowboy27 ', caret: 10 })
+  })
+})
+
+describe('votes', () => {
+  it('lists the 3 most liked top-level comments first, then newest first', () => {
+    const rows = [
+      comment('a', { createdAt: '2026-12-16T10:00:00Z', likes: 5 }),
+      comment('b', { createdAt: '2026-12-16T11:00:00Z', likes: 1 }),
+      comment('c', { createdAt: '2026-12-16T12:00:00Z', likes: 5 }),
+      comment('d', { createdAt: '2026-12-16T13:00:00Z', likes: 0 }),
+      comment('e', { createdAt: '2026-12-16T14:00:00Z', likes: 2 }),
+      comment('f', { createdAt: '2026-12-16T15:00:00Z', likes: 9, deleted: true }),
+      comment('r', { parentId: 'd', createdAt: '2026-12-16T16:00:00Z', likes: 50 }),
+    ]
+    const t = buildThread(rows)
+    expect(t.map((n) => n.id)).toEqual(['c', 'a', 'e', 'f', 'd', 'b'])
+    expect(t.filter((n) => n.top).map((n) => n.id)).toEqual(['c', 'a', 'e'])
+  })
+  it('moves the counts with the viewer vote', () => {
+    expect(applyVote({ likes: 2, dislikes: 1, myVote: 0 }, 1)).toEqual({ likes: 3, dislikes: 1, myVote: 1 })
+    expect(applyVote({ likes: 3, dislikes: 1, myVote: 1 }, -1)).toEqual({ likes: 2, dislikes: 2, myVote: -1 })
+    expect(applyVote({ likes: 2, dislikes: 2, myVote: -1 }, 0)).toEqual({ likes: 2, dislikes: 1, myVote: 0 })
   })
 })

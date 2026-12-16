@@ -1,5 +1,14 @@
 /** Site notifications (the header bell): shapes and pure helpers. Rows come from `public.notifications`. */
-export type NoticeKind = 'comment_reply' | 'comment_mention' | 'match_reminder' | 'playoff_seeded' | 'playoff_match' | 'champion'
+export type NoticeKind =
+  | 'comment_reply'
+  | 'comment_mention'
+  | 'match_reminder'
+  | 'match_time_proposed'
+  | 'match_time_declined'
+  | 'match_time_set'
+  | 'playoff_seeded'
+  | 'playoff_match'
+  | 'champion'
 
 export interface Notice {
   id: string

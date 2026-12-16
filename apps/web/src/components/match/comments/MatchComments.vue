@@ -117,6 +117,7 @@ const ctx: CommentsContext = {
     removing.value = c
   },
   staffRestore: (c) => comments.staffRestore(c.id),
+  vote: (c, value) => comments.vote(c.id, value),
 }
 provide(COMMENTS_KEY, ctx)
 </script>

@@ -1,6 +1,6 @@
 import type { InjectionKey, Ref } from 'vue'
 import type { BlockedTerm } from '@/lib/commentFilter'
-import type { MatchComment } from '@/lib/matchComments'
+import type { MatchComment, Vote } from '@/lib/matchComments'
 import type { CommentResult } from '@/composables/useMatchComments'
 
 /** Someone to offer first after a bare "@" (people already in the thread). */
@@ -43,6 +43,7 @@ export interface CommentsContext {
   remove: (c: MatchComment) => Promise<CommentResult>
   askStaffRemove: (c: MatchComment) => void
   staffRestore: (c: MatchComment) => Promise<CommentResult>
+  vote: (c: MatchComment, value: Vote) => Promise<CommentResult>
 }
 
 export const COMMENTS_KEY: InjectionKey<CommentsContext> = Symbol('match-comments')

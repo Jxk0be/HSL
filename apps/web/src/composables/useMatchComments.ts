@@ -2,7 +2,7 @@ import { ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { dbErrorMessage } from '@/lib/errors'
 import type { BlockedTerm } from '@/lib/commentFilter'
-import type { CommentMention, MatchComment } from '@/lib/matchComments'
+import { applyVote, type CommentMention, type MatchComment, type Vote } from '@/lib/matchComments'
 import { useRealtime } from './useRealtime'
 
 /** The thread's `mentions` jsonb: [{id, handle, kind, is_player}]. */
@@ -73,6 +73,9 @@ export function useMatchComments(matchId: MaybeRefOrGetter<string | null | undef
         removedBody: r.removed_body,
         mine: r.mine,
         mentions: toMentions(r.mentions),
+        likes: r.likes ?? 0,
+        dislikes: r.dislikes ?? 0,
+        myVote: (r.my_vote === 1 || r.my_vote === -1 ? r.my_vote : 0) as Vote,
       }))
     }
     loading.value = false
@@ -117,6 +120,16 @@ export function useMatchComments(matchId: MaybeRefOrGetter<string | null | undef
       run(supabase.rpc('delete_match_comment', { p_id: commentId }), "The comment couldn't be deleted. Please try again."),
     staffRemove: (commentId: string, reason: string) =>
       run(supabase.rpc('admin_remove_match_comment', { p_id: commentId, p_reason: reason }), "The comment couldn't be removed. Please try again."),
+    /** Like (1), dislike (-1) or clear (0). Shows at once; puts it back if the server says no. */
+    vote: async (commentId: string, value: Vote): Promise<CommentResult> => {
+      const before = rows.value.find((r) => r.id === commentId)
+      if (!before) return { ok: false, message: 'That comment is gone.' }
+      rows.value = rows.value.map((r) => (r.id === commentId ? { ...r, ...applyVote(r, value) } : r))
+      const { error } = await supabase.rpc('vote_match_comment', { p_comment: commentId, p_value: value })
+      if (!error) return { ok: true }
+      rows.value = rows.value.map((r) => (r.id === commentId ? { ...r, likes: before.likes, dislikes: before.dislikes, myVote: before.myVote } : r))
+      return { ok: false, message: dbErrorMessage(error, "Your vote couldn't be saved. Please try again.") }
+    },
     staffRestore: (commentId: string) =>
       run(supabase.rpc('admin_restore_match_comment', { p_id: commentId }), "The comment couldn't be restored. Please try again."),
   }

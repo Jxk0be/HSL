@@ -149,6 +149,15 @@ begin
                       and n.body like '% is seed 1. Quarterfinal vs %') then
       raise exception 'FAIL: playoff seeded';
     end if;
+    -- It shows the team's own quarterfinal time (teams can move it), not just the playoff night.
+    if exists (select 1 from public.notifications n
+                 join public.playoff_brackets pb on pb.season_id = v_season
+                 cross join lateral public.notice_quarterfinal(v_season, pb.seeds[1]) qf
+                where n.ref_key = 'playoffs:' || v_season || ':seeded'
+                  and n.user_id in (select public.notice_team_members(pb.seeds[1]))
+                  and (n.event_at is distinct from qf.at or n.link <> '/matches/' || qf.id)) then
+      raise exception 'FAIL: playoff seeded time';
+    end if;
     v_checks := v_checks + 1;
   end if;
 
