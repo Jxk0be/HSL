@@ -23,6 +23,7 @@ import MatchVodReview from '@/components/match/MatchVodReview.vue'
 import ReplayCard from '@/components/match/ReplayCard.vue'
 import MapScoreboard from '@/components/match/MapScoreboard.vue'
 import ResultEditorModal from '@/components/admin/ResultEditorModal.vue'
+import MatchComments from '@/components/match/comments/MatchComments.vue'
 import { forfeitScore } from '@/lib/reporting'
 import { mapArt } from '@/lib/mapArt'
 import { useMatchDetail } from '@/composables/useMatches'
@@ -257,6 +258,8 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
               </li>
             </ul>
           </section>
+
+          <MatchComments :match-id="match.id" :can-moderate="neutralStaff" />
         </div>
 
         <aside

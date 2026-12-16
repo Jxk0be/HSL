@@ -56,6 +56,7 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 | Health | `admin_health`, `client_errors` read (migration `client_errors_admin_only`) | Admin + Staff | Admin (Dec 8, 2026) |
 | Read: app_settings, draft seasons, check-ins, invites, report drafts, screenshots | RLS | Admin + Staff | Admin + Staff |
 | Casting desk: claim / go live / VOD for any match, take over another caster | `claim_broadcast`, `set_broadcast`, `set_vod` | Admin + Staff (+ own matches for Casters) | same |
+| Match comments: remove an abusive comment / restore it (Dec 16, 2026) | `admin_remove_match_comment`, `admin_restore_match_comment` | Admin + Staff (`is_admin()`, recusal via `can_staff_match`, Admins exempt) | same |
 | Caster stats: enter / replace a match's stat sheet, screenshots in `screenshots/casters/` | `caster_save_stats`, `can_enter_stats[_for]`, storage policies | Admin + Staff, Casters on unclaimed or own claimed matches; never a party (recusal) | same |
 | Caster section reads: player picker, sheet, stats queue, sheet screenshots | `stat_player_options`, `caster_sheet`, `caster_stats_queue`, `is_stats_staff` | Admin + Staff + Caster | same |
 | Refresh the server member list | discord-sync `refresh_members` (admin or caster JWT) | Admin + Staff + Caster | same |

@@ -820,6 +820,25 @@ export type Database = {
           },
         ]
       }
+      comment_blocked_terms: {
+        Row: {
+          created_at: string
+          term: string
+          whole_word: boolean
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          term: string
+          whole_word?: boolean
+        }
+        Update: {
+          created_at?: string
+          term?: string
+          whole_word?: boolean
+        }
+        Relationships: []
+      }
       discord_audit_feed: {
         Row: {
           id: number
@@ -2564,6 +2583,123 @@ export type Database = {
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_comment_activity: {
+        Row: {
+          changed_at: string
+          match_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          changed_at?: string
+          match_id: string
+        }
+        Update: {
+          changed_at?: string
+          match_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_comment_activity_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: true
+            referencedRelation: "match_results_v"
+            referencedColumns: ["match_id"]
+          },
+          {
+            foreignKeyName: "match_comment_activity_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: true
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_comments: {
+        Row: {
+          author_id: string | null
+          body: string
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          deleted_kind: string | null
+          edited_at: string | null
+          id: string
+          match_id: string
+          parent_id: string | null
+          removed_reason: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          author_id?: string | null
+          body: string
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deleted_kind?: string | null
+          edited_at?: string | null
+          id?: string
+          match_id: string
+          parent_id?: string | null
+          removed_reason?: string | null
+        }
+        Update: {
+          author_id?: string | null
+          body?: string
+          created_at?: string
+          deleted_at?: string | null
+          deleted_by?: string | null
+          deleted_kind?: string | null
+          edited_at?: string | null
+          id?: string
+          match_id?: string
+          parent_id?: string | null
+          removed_reason?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_comments_author_id_fkey"
+            columns: ["author_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_comments_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "match_results_v"
+            referencedColumns: ["match_id"]
+          },
+          {
+            foreignKeyName: "match_comments_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_comments_parent_id_fkey"
+            columns: ["parent_id"]
+            isOneToOne: false
+            referencedRelation: "match_comments"
             referencedColumns: ["id"]
           },
         ]
@@ -6006,6 +6142,14 @@ export type Database = {
         Args: { p_imported_id: string }
         Returns: undefined
       }
+      admin_remove_match_comment: {
+        Args: { p_id: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_restore_match_comment: {
+        Args: { p_id: string }
+        Returns: undefined
+      }
       admin_review_imported_claim: {
         Args: { p_approve: boolean; p_claim_id: string; p_note?: string }
         Returns: Json
@@ -6235,6 +6379,9 @@ export type Database = {
         Args: { p_match_id: string }
         Returns: number
       }
+      comment_blocked: { Args: { p_text: string }; Returns: boolean }
+      comment_term_pattern: { Args: { p_term: string }; Returns: string }
+      comment_tokens: { Args: { p_text: string }; Returns: string[] }
       compare_reports: {
         Args: { p_match_id: string }
         Returns: Database["public"]["Enums"]["match_status"]
@@ -6255,6 +6402,7 @@ export type Database = {
         }
         Returns: string
       }
+      delete_match_comment: { Args: { p_id: string }; Returns: undefined }
       delete_team_core: { Args: { p_team_id: string }; Returns: Json }
       desk_audit: {
         Args: { p_action: string; p_match_id: string; p_new: Json; p_old: Json }
@@ -6357,6 +6505,10 @@ export type Database = {
           win_pct: number
           wins: number
         }[]
+      }
+      edit_match_comment: {
+        Args: { p_body: string; p_id: string }
+        Returns: undefined
       }
       eights_advance_due: {
         Args: Record<PropertyKey, never>
@@ -6915,6 +7067,55 @@ export type Database = {
           user_id: string
         }[]
       }
+      match_comment_body: { Args: { p_body: string }; Returns: string }
+      match_comment_for_staff: {
+        Args: { p_id: string }
+        Returns: {
+          author_id: string | null
+          body: string
+          created_at: string
+          deleted_at: string | null
+          deleted_by: string | null
+          deleted_kind: string | null
+          edited_at: string | null
+          id: string
+          match_id: string
+          parent_id: string | null
+          removed_reason: string | null
+        }
+        SetofOptions: {
+          from: "*"
+          to: "match_comments"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      match_comment_thread: {
+        Args: { p_match: string }
+        Returns: {
+          author_activision_id: string
+          author_avatar_url: string
+          author_discord_username: string
+          author_id: string
+          author_is_player: boolean
+          author_staff_role: string
+          author_team_tag: string
+          body: string
+          created_at: string
+          deleted: boolean
+          edited_at: string
+          id: string
+          mine: boolean
+          parent_id: string
+          removed_body: string
+          removed_by_staff: boolean
+          removed_reason: string
+        }[]
+      }
+      match_comment_writer: {
+        Args: Record<PropertyKey, never>
+        Returns: string
+      }
       match_mode_for: {
         Args: { p_match_id: string; p_n: number }
         Returns: string
@@ -7161,6 +7362,10 @@ export type Database = {
       }
       playoff_time_limit: {
         Args: { p_start: string; p_start_by: string; p_tz: string }
+        Returns: string
+      }
+      post_match_comment: {
+        Args: { p_body: string; p_match: string; p_parent?: string }
         Returns: string
       }
       preseason_cancel_pairing: {
