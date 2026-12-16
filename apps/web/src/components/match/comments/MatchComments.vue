@@ -97,7 +97,7 @@ provide(COMMENTS_KEY, ctx)
         v-if="canWrite"
         :terms="comments.terms.value"
         label="Add a comment"
-        placeholder="Call it, trash talk it, break it down. No slurs or hate speech."
+        placeholder="Call it, trash talk it, break it down."
         submit-label="Post comment"
         :blocked-reason="limitReason"
         :save="(body) => comments.post(body)"
