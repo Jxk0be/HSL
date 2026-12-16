@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, ref, toRef } from 'vue'
+import { computed, nextTick, provide, ref, toRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
@@ -7,16 +7,20 @@ import UiModal from '@/components/ui/UiModal.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
 import MatchCommentForm from './MatchCommentForm.vue'
 import MatchCommentItem from './MatchCommentItem.vue'
-import { COMMENTS_KEY, type CommentsContext } from './context'
+import { COMMENTS_KEY, type CommentsContext, type MentionPerson, type MentionTeam } from './context'
 import { useMatchComments } from '@/composables/useMatchComments'
 import { useReady } from '@/composables/useReady'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
+import { playerName } from '@/lib/players'
 import { buildThread, liveCount, topLevelUsed, COMMENT_TOP_LEVEL_LIMIT, type MatchComment } from '@/lib/matchComments'
 
 /** Comments on a match page: anyone can read, anyone signed in and not banned can post and reply. */
 const props = defineProps<{
   matchId: string
+  /** For team @mentions: the match's season and its two teams. */
+  seasonId?: string | null
+  matchTeams?: MentionTeam[]
   /** Admin, or Staff not on either team (the server re-checks recusal). */
   canModerate: boolean
 }>()
@@ -38,6 +42,32 @@ const limitReason = computed(() =>
     ? `You've posted ${COMMENT_TOP_LEVEL_LIMIT} comments on this match. You can still reply to others, or delete one of yours to post again.`
     : null,
 )
+const meId = computed(() => auth.user?.id ?? null)
+/** Everyone who has commented here, newest first: offered after a bare "@". */
+const people = computed<MentionPerson[]>(() => {
+  const seen = new Map<string, MentionPerson>()
+  for (const r of [...comments.rows.value].reverse()) {
+    const a = r.author
+    if (a?.activisionId && !seen.has(a.id)) seen.set(a.id, { id: a.id, activisionId: a.activisionId, name: playerName(a), avatarUrl: a.avatarUrl })
+  }
+  return [...seen.values()]
+})
+
+// A link to one comment (from a notification): scroll to it once the thread is in, and mark it.
+const highlighted = ref<string | null>(null)
+watch(
+  [ready, () => route.hash],
+  async ([isReady, hash]) => {
+    if (!isReady || !hash.startsWith('#comment-')) return
+    await nextTick()
+    const el = document.getElementById(hash.slice(1))
+    if (!el) return
+    el.scrollIntoView({ block: 'center', behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
+    highlighted.value = hash.slice('#comment-'.length)
+  },
+  { immediate: true },
+)
+
 const signInLink = computed(() => ({ path: '/login', query: { redirect: `${route.path}#comments` } }))
 
 // Staff removal: one modal for the whole thread.
@@ -68,6 +98,11 @@ async function confirmRemove() {
 
 const ctx: CommentsContext = {
   terms: comments.terms,
+  people,
+  meId,
+  seasonId: computed(() => props.seasonId ?? null),
+  matchTeams: computed(() => props.matchTeams ?? []),
+  highlighted,
   canWrite,
   signedIn,
   banned,
@@ -96,6 +131,10 @@ provide(COMMENTS_KEY, ctx)
       <MatchCommentForm
         v-if="canWrite"
         :terms="comments.terms.value"
+        :people="people"
+        :me-id="meId"
+        :season-id="props.seasonId ?? null"
+        :match-teams="props.matchTeams ?? []"
         label="Add a comment"
         placeholder="Call it, trash talk it, break it down."
         submit-label="Post comment"

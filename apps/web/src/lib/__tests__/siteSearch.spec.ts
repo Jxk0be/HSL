@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { matchScore, partialDistance, searchSite, type SearchPlayer, type SearchTeam } from '../siteSearch'
 
-const team = (name: string, tag: string, pastSeason: string | null = null): SearchTeam => ({ id: tag + (pastSeason ?? ''), name, tag, logoUrl: null, pastSeason })
+const team = (name: string, tag: string, pastSeason: string | null = null): SearchTeam => ({ id: tag + (pastSeason ?? ''), name, tag, logoUrl: null, seasonId: 's1', pastSeason })
 const player = (activisionId: string, discordUsername: string | null = null, t: SearchTeam | null = null): SearchPlayer => ({
   id: activisionId,
   name: discordUsername ?? activisionId,

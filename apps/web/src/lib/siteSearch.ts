@@ -7,6 +7,7 @@ export interface SearchTeam {
   name: string
   tag: string
   logoUrl: string | null
+  seasonId: string
   /** Set for teams from a season that isn't running. */
   pastSeason: string | null
 }
@@ -95,6 +96,11 @@ function rank<T extends { name: string }>(items: T[], score: (item: T) => number
     .sort((a, b) => b.score - a.score || a.item.name.localeCompare(b.item.name))
     .slice(0, max)
     .map((r) => r.item)
+}
+
+/** How well a team fits a query (name or tag). */
+export function scoreTeam(query: string, t: Pick<SearchTeam, 'name' | 'tag'>): number {
+  return best(query, [t.tag, t.name])
 }
 
 /** How well a player fits a query: their own name first; a team's name also finds its players. */

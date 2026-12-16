@@ -22,7 +22,7 @@ let run = 0
 async function loadTeams() {
   const { data, error: err } = await supabase
     .from('teams')
-    .select('id, name, tag, logo_url, season:seasons!inner(name, status)')
+    .select('id, name, tag, logo_url, season_id, season:seasons!inner(name, status)')
     .neq('status', 'removed')
     .order('name')
   if (err) throw err
@@ -31,6 +31,7 @@ async function loadTeams() {
     name: t.name,
     tag: t.tag,
     logoUrl: t.logo_url,
+    seasonId: t.season_id,
     pastSeason: t.season.status === 'complete' ? t.season.name : null,
   }))
 }
@@ -66,5 +67,5 @@ export function useSiteSearch() {
   const results = computed<SearchResults>(() =>
     index.value && query.value.trim() ? searchSite(query.value, index.value) : { teams: [], players: [] },
   )
-  return { query, results, ready: computed(() => index.value !== null), loading, error, prepare }
+  return { query, results, index: computed(() => index.value), ready: computed(() => index.value !== null), loading, error, prepare }
 }

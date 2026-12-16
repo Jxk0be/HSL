@@ -2,8 +2,18 @@ import { ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { dbErrorMessage } from '@/lib/errors'
 import type { BlockedTerm } from '@/lib/commentFilter'
-import type { MatchComment } from '@/lib/matchComments'
+import type { CommentMention, MatchComment } from '@/lib/matchComments'
 import { useRealtime } from './useRealtime'
+
+/** The thread's `mentions` jsonb: [{id, handle, kind, is_player}]. */
+function toMentions(raw: unknown): CommentMention[] {
+  if (!Array.isArray(raw)) return []
+  return raw.flatMap((m: { id?: unknown; handle?: unknown; kind?: unknown; is_player?: unknown }) =>
+    typeof m?.id === 'string' && typeof m.handle === 'string'
+      ? [{ id: m.id, handle: m.handle, kind: m.kind === 'team' ? ('team' as const) : ('player' as const), isPlayer: m.is_player === true }]
+      : [],
+  )
+}
 
 export type CommentResult = { ok: true } | { ok: false; message: string }
 
@@ -62,6 +72,7 @@ export function useMatchComments(matchId: MaybeRefOrGetter<string | null | undef
         removedReason: r.removed_reason,
         removedBody: r.removed_body,
         mine: r.mine,
+        mentions: toMentions(r.mentions),
       }))
     }
     loading.value = false

@@ -259,7 +259,7 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
             </ul>
           </section>
 
-          <MatchComments :match-id="match.id" :can-moderate="neutralStaff" />
+          <MatchComments :match-id="match.id" :season-id="match.seasonId" :match-teams="[match.home, match.away]" :can-moderate="neutralStaff" />
         </div>
 
         <aside

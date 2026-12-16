@@ -40,6 +40,8 @@ export interface MatchComment {
   /** The removed text, for Staff only. */
   removedBody: string | null
   mine: boolean
+  /** People this comment @mentions (empty once deleted). */
+  mentions: CommentMention[]
 }
 
 export interface CommentNode extends MatchComment {
@@ -100,4 +102,117 @@ export function canReply(c: MatchComment, viewer: { signedIn: boolean; banned: b
 /** Visual indentation for a node (capped). */
 export function indentOf(depth: number): number {
   return Math.min(depth, COMMENT_MAX_INDENT)
+}
+
+// ---------------------------------------------------------------------------------------------
+// @mentions (resolved by `comment_mentions()` in the database; these draw and suggest them)
+// ---------------------------------------------------------------------------------------------
+export interface CommentMention {
+  /** A profile id, or a team id when kind is 'team'. */
+  id: string
+  /** As typed, lower case: "cowboy27", "cowboy27#8440967" or a team tag ("snt"). */
+  handle: string
+  kind: 'player' | 'team'
+  isPlayer: boolean
+}
+
+/** Same characters as the database: anything up to a space or punctuation, minus a trailing . or -. */
+const MENTION_RE = /@([^\s@,;:!?()<>"'[\]{}]+)/g
+const trimHandle = (s: string) => s.replace(/[.-]+$/, '')
+
+/** The @handles in a text, lower case, first use first, no repeats. Mirrors `comment_mentions()`. */
+export function mentionTokens(body: string): string[] {
+  const seen = new Set<string>()
+  for (const m of body.matchAll(MENTION_RE)) {
+    const t = trimHandle(m[1] ?? '').toLowerCase()
+    if (t) seen.add(t)
+  }
+  return [...seen]
+}
+
+export type BodySegment = { text: string } | { text: string; mention: CommentMention }
+
+/** A comment's text cut into plain runs and mention links (only handles the server resolved). */
+export function bodySegments(body: string, mentions: readonly CommentMention[]): BodySegment[] {
+  if (!mentions.length) return [{ text: body }]
+  const byHandle = new Map(mentions.map((m) => [m.handle.toLowerCase(), m]))
+  const out: BodySegment[] = []
+  let last = 0
+  for (const m of body.matchAll(MENTION_RE)) {
+    const handle = trimHandle(m[1] ?? '')
+    const mention = byHandle.get(handle.toLowerCase())
+    if (!mention || m.index === undefined) continue
+    if (m.index > last) out.push({ text: body.slice(last, m.index) })
+    out.push({ text: '@' + handle, mention })
+    last = m.index + 1 + handle.length
+  }
+  if (last < body.length) out.push({ text: body.slice(last) })
+  return out
+}
+
+/**
+ * The text being typed, cut so known @handles can be drawn as mentions (the comment box's
+ * highlight). `isKnown` gets the handle in lower case.
+ */
+export function draftSegments(text: string, isKnown: (handle: string) => boolean): { text: string; mention: boolean }[] {
+  const out: { text: string; mention: boolean }[] = []
+  let last = 0
+  for (const m of text.matchAll(MENTION_RE)) {
+    const handle = trimHandle(m[1] ?? '')
+    if (!handle || m.index === undefined || !isKnown(handle.toLowerCase())) continue
+    if (m.index > last) out.push({ text: text.slice(last, m.index), mention: false })
+    out.push({ text: '@' + handle, mention: true })
+    last = m.index + 1 + handle.length
+  }
+  if (last < text.length) out.push({ text: text.slice(last), mention: false })
+  return out
+}
+
+/** The "@query" being typed just before the caret, or null. */
+export function mentionQueryAt(text: string, caret: number): { start: number; query: string } | null {
+  const before = text.slice(0, caret)
+  const m = /(^|\s)@([^\s@,;:!?()<>"'[\]{}]*)$/.exec(before)
+  if (!m) return null
+  return { start: caret - m[2]!.length - 1, query: m[2]! }
+}
+
+/**
+ * The handle to insert for a player: the short name when nobody else has it and no team of the
+ * season uses it as a tag (a tag means the team), else the full ID.
+ */
+export function mentionHandle(activisionId: string, allIds: readonly (string | null)[], tags: readonly string[] = []): string {
+  const short = activisionId.replace(/#\d+$/, '')
+  const low = short.toLowerCase()
+  const same = allIds.filter((id) => id && id.replace(/#\d+$/, '').toLowerCase() === low).length
+  return same > 1 || tags.some((t) => t.toLowerCase() === low) ? activisionId : short
+}
+
+/** Most suggestions shown at once after "@". */
+export const MENTION_SUGGESTIONS = 5
+
+export interface MentionOption {
+  kind: 'team' | 'player'
+  id: string
+  /** Team name, or the player's shown name. */
+  name: string
+  /** What goes after "@". */
+  handle: string
+  imageUrl: string | null
+  score: number
+}
+
+/**
+ * The suggestions to show: the best-scoring teams and players together, at most five, teams first
+ * (like a member list with its sections).
+ */
+export function mentionOptions(options: readonly MentionOption[], max = MENTION_SUGGESTIONS): MentionOption[] {
+  const top = [...options].sort((a, b) => b.score - a.score || a.name.localeCompare(b.name)).slice(0, max)
+  return [...top.filter((o) => o.kind === 'team'), ...top.filter((o) => o.kind === 'player')]
+}
+
+/** Text with "@query" (from `start`, `length` long) replaced by "@handle ". Returns the new text and caret. */
+export function insertMention(text: string, start: number, length: number, handle: string): { text: string; caret: number } {
+  const insert = `@${handle} `
+  const next = text.slice(0, start) + insert + text.slice(start + length).replace(/^ /, '')
+  return { text: next, caret: start + insert.length }
 }

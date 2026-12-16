@@ -4,6 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import BrandLogo from '@/components/brand/BrandLogo.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import NavMenu from './NavMenu.vue'
+import NotificationBell from './NotificationBell.vue'
 import PlayoffsButton from './PlayoffsButton.vue'
 import SiteSearch from './SiteSearch.vue'
 import UserMenu from './UserMenu.vue'
@@ -76,7 +77,10 @@ async function login() {
           </span>
           <UiButton :href="site.discordInviteUrl" size="sm">Join the league</UiButton>
         </template>
-        <UserMenu v-else />
+        <template v-else>
+          <NotificationBell />
+          <UserMenu />
+        </template>
       </div>
     </div>
   </header>

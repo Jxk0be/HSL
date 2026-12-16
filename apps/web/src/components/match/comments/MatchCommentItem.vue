@@ -5,17 +5,24 @@ import UiBadge from '@/components/ui/UiBadge.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import MatchCommentForm from './MatchCommentForm.vue'
 import { COMMENTS_KEY } from './context'
-import { canReply, COMMENT_MAX_INDENT, type CommentNode } from '@/lib/matchComments'
+import { bodySegments, canReply, COMMENT_MAX_INDENT, type CommentMention, type CommentNode } from '@/lib/matchComments'
 import { playerName } from '@/lib/players'
 import { roleLabel } from '@/lib/roles'
 import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 
 defineOptions({ name: 'MatchCommentItem' })
 const props = defineProps<{ node: CommentNode }>()
 const ctx = inject(COMMENTS_KEY)!
 const toast = useToast()
+const auth = useAuthStore()
 
 const c = computed(() => props.node)
+const segments = computed(() => bodySegments(c.value.body ?? '', c.value.mentions))
+const myId = computed(() => auth.user?.id ?? null)
+const mentionLink = (m: CommentMention) => (m.kind === 'team' ? `/teams/${m.id}` : m.isPlayer ? `/players/${m.id}` : null)
+/** You, or your team. */
+const isMine = (m: CommentMention) => (m.kind === 'team' ? auth.team?.id === m.id : m.id === myId.value)
 const name = computed(() => (c.value.author ? playerName(c.value.author) : null))
 const profileLink = computed(() => (c.value.author?.isPlayer ? `/players/${c.value.author.id}` : null))
 const replyable = computed(() => canReply(c.value, { signedIn: ctx.signedIn.value, banned: ctx.banned.value }))
@@ -57,7 +64,9 @@ const act =
 
 <template>
   <li :id="`comment-${c.id}`" class="scroll-mt-24">
-    <article class="flex gap-3" :aria-label="c.deleted ? 'Deleted comment' : `Comment by ${name}`">
+    <article
+      class="flex gap-3"
+      :class="ctx.highlighted.value === c.id ? '-ml-3 border-l-2 border-accent pl-2.5' : ''" :aria-label="c.deleted ? 'Deleted comment' : `Comment by ${name}`">
       <RouterLink v-if="profileLink && c.author" :to="profileLink" class="shrink-0 self-start focus-visible:outline-2 focus-visible:outline-accent" :aria-label="`${name}'s player page`">
         <UiAvatar :src="c.author.avatarUrl" :name="name" size="sm" decorative />
       </RouterLink>
@@ -84,6 +93,10 @@ const act =
           v-if="editing && c.body !== null"
           class="mt-2"
           :terms="ctx.terms.value"
+          :people="ctx.people.value"
+          :me-id="ctx.meId.value"
+          :season-id="ctx.seasonId.value"
+          :match-teams="ctx.matchTeams.value"
           :initial="c.body"
           label="Edit your comment"
           submit-label="Save"
@@ -93,7 +106,21 @@ const act =
           @done="close"
           @cancel="close"
         />
-        <p v-else-if="c.body !== null" class="mt-1 whitespace-pre-line break-words text-sm text-text">{{ c.body }}</p>
+        <p v-else-if="c.body !== null" class="mt-1 whitespace-pre-line break-words text-sm text-text">
+          <template v-for="(seg, i) in segments" :key="i">
+            <template v-if="'mention' in seg">
+              <RouterLink
+                v-if="mentionLink(seg.mention)"
+                :to="mentionLink(seg.mention)!"
+                class="cursor-pointer rounded-sm px-0.5 font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-accent"
+                :class="isMine(seg.mention) ? 'bg-accent/30 text-accent hover:bg-accent/45' : 'bg-accent/15 text-accent hover:bg-accent/30'"
+                :title="seg.mention.kind === 'team' ? 'Open team page' : 'Open player page'"
+              >{{ seg.text }}</RouterLink>
+              <span v-else class="rounded-sm bg-accent/15 px-0.5 font-semibold text-accent">{{ seg.text }}</span>
+            </template>
+            <template v-else>{{ seg.text }}</template>
+          </template>
+        </p>
         <div v-else class="mt-1 text-sm italic text-faint">
           <p>{{ c.removedByStaff ? '[removed by staff]' : '[deleted]' }}</p>
           <p v-if="c.removedReason" class="not-italic text-xs text-muted">Reason: {{ c.removedReason }}</p>
@@ -132,6 +159,10 @@ const act =
           v-if="replying"
           class="mt-2"
           :terms="ctx.terms.value"
+          :people="ctx.people.value"
+          :me-id="ctx.meId.value"
+          :season-id="ctx.seasonId.value"
+          :match-teams="ctx.matchTeams.value"
           :label="`Reply to ${name}`"
           :placeholder="`Reply to ${name}…`"
           submit-label="Reply"

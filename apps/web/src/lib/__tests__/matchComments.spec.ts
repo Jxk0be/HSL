@@ -6,6 +6,13 @@ import {
   indentOf,
   liveCount,
   topLevelUsed,
+  bodySegments,
+  insertMention,
+  mentionHandle,
+  mentionOptions,
+  draftSegments,
+  mentionQueryAt,
+  mentionTokens,
   COMMENT_MAX_INDENT,
   type MatchComment,
 } from '../matchComments'
@@ -23,6 +30,7 @@ const comment = (id: string, over: Partial<MatchComment> = {}): MatchComment => 
   removedReason: null,
   removedBody: null,
   mine: false,
+  mentions: [],
   ...over,
 })
 
@@ -78,5 +86,53 @@ describe('counts and rules', () => {
   it('caps the indentation', () => {
     expect(indentOf(1)).toBe(1)
     expect(indentOf(9)).toBe(COMMENT_MAX_INDENT)
+  })
+})
+
+describe('mentions', () => {
+  it('reads handles like the database (lower case, no trailing dot, no repeats)', () => {
+    expect(mentionTokens('hey @Cowboy27, @cowboy27 and @p0pz#3455232. email a@b')).toEqual(['cowboy27', 'p0pz#3455232', 'b'])
+    expect(mentionTokens('no mentions here')).toEqual([])
+    expect(mentionTokens('@zed.')).toEqual(['zed'])
+  })
+  it('turns resolved handles into links and leaves the rest as text', () => {
+    const m = { id: 'u1', handle: 'cowboy27', kind: 'player' as const, isPlayer: true }
+    expect(bodySegments('gg @Cowboy27! and @nobody', [m])).toEqual([
+      { text: 'gg ' },
+      { text: '@Cowboy27', mention: m },
+      { text: '! and @nobody' },
+    ])
+    expect(bodySegments('plain', [])).toEqual([{ text: 'plain' }])
+  })
+  it('finds the @query before the caret', () => {
+    expect(mentionQueryAt('hi @cow', 7)).toEqual({ start: 3, query: 'cow' })
+    expect(mentionQueryAt('@', 1)).toEqual({ start: 0, query: '' })
+    expect(mentionQueryAt('mail a@b', 8)).toBeNull()
+    expect(mentionQueryAt('hi @cow there', 13)).toBeNull()
+  })
+  it('uses the short name unless someone else shares it', () => {
+    expect(mentionHandle('cowboy27#8440967', ['cowboy27#8440967', 'other#1'])).toBe('cowboy27')
+    expect(mentionHandle('twin#1', ['twin#1', 'Twin#2'])).toBe('twin#1')
+    // A team tag means the team, so a player named like it gets the full ID.
+    expect(mentionHandle('snt#9', ['snt#9'], ['SNT'])).toBe('snt#9')
+  })
+  it('marks known handles in the text being typed', () => {
+    const known = new Set(['zvas', 'popz'])
+    expect(draftSegments('gg @zVaS and @nobody, @PoPz.', (h) => known.has(h))).toEqual([
+      { text: 'gg ', mention: false },
+      { text: '@zVaS', mention: true },
+      { text: ' and @nobody, ', mention: false },
+      { text: '@PoPz', mention: true },
+      { text: '.', mention: false },
+    ])
+  })
+  it('keeps the best five, teams first', () => {
+    const o = (kind: 'team' | 'player', id: string, score: number) => ({ kind, id, name: id, handle: id, imageUrl: null, score })
+    const picked = mentionOptions([o('player', 'p1', 90), o('team', 't1', 50), o('player', 'p2', 80), o('player', 'p3', 70), o('player', 'p4', 60), o('player', 'p5', 40), o('team', 't2', 10)])
+    expect(picked.map((x) => x.id)).toEqual(['t1', 'p1', 'p2', 'p3', 'p4'])
+  })
+  it('inserts the handle with one space after it', () => {
+    expect(insertMention('hi @co there', 3, 3, 'cowboy27')).toEqual({ text: 'hi @cowboy27 there', caret: 13 })
+    expect(insertMention('@c', 0, 2, 'cowboy27')).toEqual({ text: '@cowboy27 ', caret: 10 })
   })
 })

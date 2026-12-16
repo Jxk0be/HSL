@@ -2618,6 +2618,88 @@ export type Database = {
           },
         ]
       }
+      match_comment_mentions: {
+        Row: {
+          comment_id: string
+          handle: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id: string
+          handle: string
+          user_id: string
+        }
+        Update: {
+          comment_id?: string
+          handle?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_comment_mentions_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "match_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_comment_mentions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_comment_mentions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_comment_mentions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_comment_team_mentions: {
+        Row: {
+          comment_id: string
+          handle: string
+          team_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          comment_id: string
+          handle: string
+          team_id: string
+        }
+        Update: {
+          comment_id?: string
+          handle?: string
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_comment_team_mentions_comment_id_fkey"
+            columns: ["comment_id"]
+            isOneToOne: false
+            referencedRelation: "match_comments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_comment_team_mentions_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       match_comments: {
         Row: {
           author_id: string | null
@@ -3078,6 +3160,71 @@ export type Database = {
             columns: ["winner_team_id"]
             isOneToOne: false
             referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notifications: {
+        Row: {
+          body: string | null
+          created_at: string
+          event_at: string | null
+          id: string
+          image_url: string | null
+          kind: string
+          link: string | null
+          read_at: string | null
+          ref_key: string
+          title: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          body?: string | null
+          created_at?: string
+          event_at?: string | null
+          id?: string
+          image_url?: string | null
+          kind: string
+          link?: string | null
+          read_at?: string | null
+          ref_key: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string | null
+          created_at?: string
+          event_at?: string | null
+          id?: string
+          image_url?: string | null
+          kind?: string
+          link?: string | null
+          read_at?: string | null
+          ref_key?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notifications_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
             referencedColumns: ["id"]
           },
         ]
@@ -6380,6 +6527,20 @@ export type Database = {
         Returns: number
       }
       comment_blocked: { Args: { p_text: string }; Returns: boolean }
+      comment_mentions: {
+        Args: { p_author: string; p_body: string }
+        Returns: {
+          handle: string
+          user_id: string
+        }[]
+      }
+      comment_team_mentions: {
+        Args: { p_body: string; p_season: string }
+        Returns: {
+          handle: string
+          team_id: string
+        }[]
+      }
       comment_term_pattern: { Args: { p_term: string }; Returns: string }
       comment_tokens: { Args: { p_text: string }; Returns: string[] }
       compare_reports: {
@@ -7049,6 +7210,7 @@ export type Database = {
         }
         Returns: boolean
       }
+      mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number }
       match_cancel_time: { Args: { p_proposal_id: string }; Returns: undefined }
       match_cancel_time_as: {
         Args: { p_actor: string; p_proposal_id: string }
@@ -7105,6 +7267,7 @@ export type Database = {
           deleted: boolean
           edited_at: string
           id: string
+          mentions: Json
           mine: boolean
           parent_id: string
           removed_body: string
@@ -7184,6 +7347,9 @@ export type Database = {
       my_imported_claims: { Args: Record<PropertyKey, never>; Returns: Json }
       my_match_report_status: { Args: { p_match_id: string }; Returns: Json }
       my_team_ids: { Args: { p_season_id: string }; Returns: string[] }
+      notice_name: { Args: { p_user: string }; Returns: string }
+      notice_team_members: { Args: { p_team: string }; Returns: string[] }
+      notifications_tick: { Args: Record<PropertyKey, never>; Returns: number }
       open_dispute: {
         Args: {
           p_category: Database["public"]["Enums"]["dispute_category"]

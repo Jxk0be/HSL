@@ -3,9 +3,33 @@ import type { BlockedTerm } from '@/lib/commentFilter'
 import type { MatchComment } from '@/lib/matchComments'
 import type { CommentResult } from '@/composables/useMatchComments'
 
+/** Someone to offer first after a bare "@" (people already in the thread). */
+export interface MentionPerson {
+  id: string
+  activisionId: string
+  name: string
+  avatarUrl: string | null
+}
+
+/** A team offered after "@". */
+export interface MentionTeam {
+  id: string
+  name: string
+  tag: string
+  logoUrl: string | null
+}
+
 /** What MatchComments shares with every (nested) MatchCommentItem. */
 export interface CommentsContext {
   terms: Ref<BlockedTerm[]>
+  /** People in the thread, for @ suggestions. */
+  people: Ref<MentionPerson[]>
+  meId: Ref<string | null>
+  /** The match's season and teams, for team @ suggestions. */
+  seasonId: Ref<string | null>
+  matchTeams: Ref<MentionTeam[]>
+  /** The comment a link pointed at (marked with a gold edge). */
+  highlighted: Ref<string | null>
   /** Signed in and not banned. */
   canWrite: Ref<boolean>
   signedIn: Ref<boolean>
