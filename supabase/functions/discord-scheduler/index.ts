@@ -64,6 +64,7 @@ import { handleClaimEvent } from '../_shared/claim_flow.ts'
 import { runAuditFeed } from '../_shared/audit_feed.ts'
 import { runIntegrityFeed } from '../_shared/integrity_feed.ts'
 import { runPickemPosts } from '../_shared/pickem_flow.ts'
+import { runNoticeDms } from '../_shared/notice_dm_flow.ts'
 import { runUnlockPosts } from '../_shared/unlock_flow.ts'
 import { disputeAlert, mismatchAlert, rankExceptionAlert, teamPendingAlert, unreportedAlert, withAdminPing } from '../_shared/admin_alerts.ts'
 
@@ -592,6 +593,13 @@ Deno.serve(async (req) => {
     if (n) ctx.stats.unlocks = n
   } catch (err) {
     await logError(ctx, 'player_unlocks', {}, err)
+  }
+  try {
+    // Site notifications as DMs: replies, mentions, playoff news, one bundled DM per person (notice_dm_flow.ts).
+    const n = await runNoticeDms(ctx.db, ctx.siteUrl, (userId, err) => logError(ctx, 'notice_dm', { user_id: userId }, err))
+    if (n) ctx.stats.notice_dms = n
+  } catch (err) {
+    await logError(ctx, 'notice_dm', {}, err)
   }
   try {
     // Pick'em: open, last call, results (pickem_messages.ts decides what's due).

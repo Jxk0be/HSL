@@ -20,6 +20,7 @@ type ProfileUpdate = Pick<
   | 'x_handle'
   | 'tiktok_handle'
   | 'calling_card'
+  | 'discord_dms'
 >
 
 /** Save the signed-in player's own profile. */

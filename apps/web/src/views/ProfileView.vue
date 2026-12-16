@@ -9,6 +9,7 @@ import ImportedClaimCard from '@/components/profile/ImportedClaimCard.vue'
 import InvitesCard from '@/components/profile/InvitesCard.vue'
 import ProfileCustomizeForm from '@/components/profile/ProfileCustomizeForm.vue'
 import ProfileForm from '@/components/profile/ProfileForm.vue'
+import NotificationDmsCard from '@/components/profile/NotificationDmsCard.vue'
 import TeamDiscordAlert from '@/components/team/TeamDiscordAlert.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
@@ -184,6 +185,8 @@ const tabs = [
                   </div>
                 </div>
               </section>
+
+              <NotificationDmsCard />
 
               <section aria-labelledby="profile-discord">
                 <h2 id="profile-discord" class="eyebrow-line mb-3 text-muted">Name and picture</h2>

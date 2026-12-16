@@ -3168,6 +3168,7 @@ export type Database = {
         Row: {
           body: string | null
           created_at: string
+          dm_at: string | null
           event_at: string | null
           id: string
           image_url: string | null
@@ -3182,6 +3183,7 @@ export type Database = {
         Insert: {
           body?: string | null
           created_at?: string
+          dm_at?: string | null
           event_at?: string | null
           id?: string
           image_url?: string | null
@@ -3195,6 +3197,7 @@ export type Database = {
         Update: {
           body?: string | null
           created_at?: string
+          dm_at?: string | null
           event_at?: string | null
           id?: string
           image_url?: string | null
@@ -4109,6 +4112,7 @@ export type Database = {
           cod_rank: Database["public"]["Enums"]["cod_rank"] | null
           controller_confirmed_at: string | null
           created_at: string
+          discord_dms: boolean
           discord_id: string | null
           discord_profile_checked_at: string | null
           discord_synced_at: string | null
@@ -4140,6 +4144,7 @@ export type Database = {
           cod_rank?: Database["public"]["Enums"]["cod_rank"] | null
           controller_confirmed_at?: string | null
           created_at?: string
+          discord_dms?: boolean
           discord_id?: string | null
           discord_profile_checked_at?: string | null
           discord_synced_at?: string | null
@@ -4170,6 +4175,7 @@ export type Database = {
           cod_rank?: Database["public"]["Enums"]["cod_rank"] | null
           controller_confirmed_at?: string | null
           created_at?: string
+          discord_dms?: boolean
           discord_id?: string | null
           discord_profile_checked_at?: string | null
           discord_synced_at?: string | null
@@ -7347,6 +7353,19 @@ export type Database = {
       my_imported_claims: { Args: Record<PropertyKey, never>; Returns: Json }
       my_match_report_status: { Args: { p_match_id: string }; Returns: Json }
       my_team_ids: { Args: { p_season_id: string }; Returns: string[] }
+      notice_dm_claim: {
+        Args: { p_min_age?: string; p_people?: number }
+        Returns: {
+          discord_id: string
+          notices: Json
+          user_id: string
+        }[]
+      }
+      notice_dm_kind: {
+        Args: { p_kind: string; p_ref_key: string; p_user: string }
+        Returns: boolean
+      }
+      notice_dm_release: { Args: { p_ids: string[] }; Returns: undefined }
       notice_name: { Args: { p_user: string }; Returns: string }
       notice_team_members: { Args: { p_team: string }; Returns: string[] }
       notifications_tick: { Args: Record<PropertyKey, never>; Returns: number }
