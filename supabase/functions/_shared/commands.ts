@@ -22,6 +22,14 @@ export const COMMANDS: CommandDefinition[] = [
   { name: 'link', description: 'Get the link to your HSL profile', type: 1, dm_permission: false },
   { name: 'help', description: 'What this channel is for and which bot commands work here', type: 1, dm_permission: false },
   {
+    name: 'stats',
+    description: "A player's caster stats this season (K/D, kills, maps, rank) and career",
+    type: 1,
+    dm_permission: false,
+    options: [{ type: 6, name: 'player', description: 'Whose stats (leave empty for your own)', required: false }],
+  },
+  { name: 'standings', description: 'The league standings, by series win %', type: 1, dm_permission: false },
+  {
     name: 'lfg',
     description: 'Free agent posts in #free-agents',
     type: 1,

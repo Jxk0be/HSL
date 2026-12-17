@@ -60,7 +60,7 @@ export interface Interaction {
     values?: string[]
     components?: unknown[]
     /** Attachments (and other objects) referenced by command options, keyed by id. */
-    resolved?: { attachments?: Record<string, DiscordAttachment> }
+    resolved?: { attachments?: Record<string, DiscordAttachment>; users?: Record<string, DiscordUser> }
   }
   message?: { id: string }
 }

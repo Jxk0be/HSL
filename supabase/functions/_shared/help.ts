@@ -26,7 +26,7 @@ type Field = NonNullable<Embed['fields']>[number]
 
 const ANYWHERE: Field = {
   name: 'Anywhere',
-  value: '`/help` what works here · `/link` your HSL profile · `/ping` is the bot up?',
+  value: '`/help` what works here · `/stats` a player\'s stats · `/standings` the table · `/link` your HSL profile · `/ping` is the bot up?',
 }
 
 const CAPTAIN_COMMANDS =

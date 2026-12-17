@@ -40,6 +40,7 @@ export type NavIcon =
   | 'pickem'
   | 'compare'
   | 'records'
+  | 'transactions'
 
 export interface NavLink {
   label: string
@@ -92,6 +93,7 @@ export const navGroups: readonly NavGroup[] = [
     label: 'Teams',
     items: [
       { label: 'Rosters', hint: 'Every team this season', to: '/teams', icon: 'teams' },
+      { label: 'Transactions', hint: 'Signings, departures and captain changes', to: '/transactions', icon: 'transactions' },
       { label: 'Players', hint: 'Everyone in the league', to: '/players', icon: 'players' },
       { label: 'Compare', hint: 'Two players side by side', to: '/compare', icon: 'compare' },
       {

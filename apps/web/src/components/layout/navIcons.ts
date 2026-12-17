@@ -6,6 +6,7 @@ import {
   Dices,
   ClipboardList,
   ListOrdered,
+  Repeat2,
   House,
   Map,
   Radio,
@@ -39,6 +40,7 @@ export const navIcons: Record<NavIcon, Component> = {
   pickem: Target,
   compare: ArrowLeftRight,
   records: Award,
+  transactions: Repeat2,
 }
 
 export function isNavActive(to: string, path: string): boolean {

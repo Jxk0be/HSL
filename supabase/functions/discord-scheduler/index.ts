@@ -62,6 +62,7 @@ import { announceCancelledPairing, finishProposal, postProposal, removeChannel, 
 import { membersSyncDue, syncServerMembers } from '../_shared/members_sync.ts'
 import { handleClaimEvent } from '../_shared/claim_flow.ts'
 import { runAuditFeed } from '../_shared/audit_feed.ts'
+import { runTransactionsFeed } from '../_shared/transactions_feed.ts'
 import { runIntegrityFeed } from '../_shared/integrity_feed.ts'
 import { runPickemPosts } from '../_shared/pickem_flow.ts'
 import { runNoticeDms } from '../_shared/notice_dm_flow.ts'
@@ -614,6 +615,13 @@ Deno.serve(async (req) => {
     if (n) ctx.stats.audit_log = n
   } catch (err) {
     await logError(ctx, 'audit_log', {}, err)
+  }
+  try {
+    // #transactions: roster moves on approved teams since the last pass (transactions_feed.ts).
+    const n = await runTransactionsFeed(ctx.db, ctx.channels.transactions, ctx.siteUrl)
+    if (n) ctx.stats.transactions = n
+  } catch (err) {
+    await logError(ctx, 'transactions', {}, err)
   }
   try {
     // #integrity: Player Integrity flags (integrity_feed.ts). Flags are recomputed once an hour (the

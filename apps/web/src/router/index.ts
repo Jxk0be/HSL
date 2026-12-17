@@ -88,6 +88,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Records' },
   },
   {
+    path: '/transactions',
+    name: 'transactions',
+    component: () => import('@/views/TransactionsView.vue'),
+    meta: { title: 'Transactions' },
+  },
+  {
     path: '/compare',
     name: 'compare',
     component: () => import('@/views/CompareView.vue'),

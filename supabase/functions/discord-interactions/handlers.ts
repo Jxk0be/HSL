@@ -13,6 +13,7 @@ import { subsButton } from './subs.ts'
 import { eightsButton, eightsCommand } from './eights.ts'
 import { preseasonAutocomplete, preseasonButton, preseasonCommand } from './preseason.ts'
 import { scheduleAutocomplete, scheduleButton, scheduleCommand } from './schedule.ts'
+import { standingsCommand, statsCommand } from './stats.ts'
 
 /**
  * Command, component, modal and autocomplete handlers. Later steps register more here:
@@ -56,6 +57,8 @@ export const registry: Registry = {
     '8s': eightsCommand,
     preseason: preseasonCommand,
     schedule: scheduleCommand,
+    stats: statsCommand,
+    standings: standingsCommand,
   },
   components: {
     checkin: checkinHandler,

@@ -5685,6 +5685,103 @@ export type Database = {
           },
         ]
       }
+      team_transactions: {
+        Row: {
+          by_staff: boolean
+          created_at: string
+          discord_posted_at: string | null
+          id: number
+          kind: string
+          prev_user_id: string | null
+          role: Database["public"]["Enums"]["member_role"] | null
+          season_id: string
+          team_id: string
+          user_id: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          by_staff?: boolean
+          created_at?: string
+          discord_posted_at?: string | null
+          id?: never
+          kind: string
+          prev_user_id?: string | null
+          role?: Database["public"]["Enums"]["member_role"] | null
+          season_id: string
+          team_id: string
+          user_id?: string | null
+        }
+        Update: {
+          by_staff?: boolean
+          created_at?: string
+          discord_posted_at?: string | null
+          id?: never
+          kind?: string
+          prev_user_id?: string | null
+          role?: Database["public"]["Enums"]["member_role"] | null
+          season_id?: string
+          team_id?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_transactions_prev_user_id_fkey"
+            columns: ["prev_user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_transactions_prev_user_id_fkey"
+            columns: ["prev_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_transactions_prev_user_id_fkey"
+            columns: ["prev_user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_transactions_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_transactions_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_transactions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       teams: {
         Row: {
           banner_url: string | null
@@ -8104,6 +8201,59 @@ export type Database = {
           user_id: string
           win_pct: number
         }[]
+      }
+      team_transactions_feed: {
+        Args: {
+          p_before?: number
+          p_limit?: number
+          p_season_id?: string
+          p_team_id?: string
+        }
+        Returns: {
+          by_staff: boolean
+          created_at: string
+          id: number
+          kind: string
+          prev_user_id: string
+          prev_user_name: string
+          role: Database["public"]["Enums"]["member_role"]
+          season_id: string
+          season_name: string
+          team_id: string
+          team_logo_url: string
+          team_name: string
+          team_tag: string
+          user_avatar_url: string
+          user_id: string
+          user_name: string
+        }[]
+      }
+      transaction_by_staff: { Args: { p_team_id: string }; Returns: boolean }
+      transaction_quiet: { Args: Record<PropertyKey, never>; Returns: boolean }
+      transactions_feed_claim: {
+        Args: { p_limit?: number }
+        Returns: {
+          by_staff: boolean
+          created_at: string
+          id: number
+          kind: string
+          prev_discord_id: string
+          prev_user_name: string
+          role: Database["public"]["Enums"]["member_role"]
+          roster: Json
+          season_name: string
+          team_id: string
+          team_logo_url: string
+          team_name: string
+          team_tag: string
+          user_discord_id: string
+          user_id: string
+          user_name: string
+        }[]
+      }
+      transactions_feed_release: {
+        Args: { p_ids: number[] }
+        Returns: undefined
       }
       transfer_captaincy: {
         Args: { p_new_captain: string; p_team_id: string }
