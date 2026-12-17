@@ -13,7 +13,7 @@ import { HEIGHT, WIDTH, matchCard, playerCard, teamCard, type Assets, type El, t
 import { loadMatch, loadPlayer, loadTeam, type Env, type PreviewKind } from './data.ts'
 
 /** Netlify puts included files under the function root; locally they're next to this file. */
-async function readAsset(rel: string): Promise<Buffer> {
+async function readAsset(rel: string, origin?: string): Promise<Buffer> {
   const here = (() => {
     try {
       return fileURLToPath(new URL('.', import.meta.url))
@@ -29,10 +29,23 @@ async function readAsset(rel: string): Promise<Buffer> {
       // Try the next place.
     }
   }
-  throw new Error(`og asset not found: ${rel}`)
+  return fromSite(origin, rel.split('/').pop() ?? rel, `og asset not found: ${rel}`)
 }
 
-async function readWasm(): Promise<Buffer> {
+/**
+ * Where bundling put a file isn't predictable on Netlify (pnpm links, included_files), so the same
+ * files are also served by the site under /og-assets/ (apps/web/public/og-assets) and fetched once
+ * per cold start when they aren't on disk. The SPA fallback answers a missing file with index.html,
+ * hence the HTML check.
+ */
+async function fromSite(origin: string | undefined, name: string, notFound: string): Promise<Buffer> {
+  if (!origin) throw new Error(notFound)
+  const res = await fetch(new URL(`/og-assets/${name}`, origin), { signal: AbortSignal.timeout(8000) })
+  if (!res.ok || (res.headers.get('content-type') ?? '').includes('text/html')) throw new Error(`${notFound} (and /og-assets/${name} answered ${res.status})`)
+  return Buffer.from(await res.arrayBuffer())
+}
+
+async function readWasm(origin?: string): Promise<Buffer> {
   const tries: string[] = []
   try {
     tries.push(createRequire(import.meta.url).resolve('@resvg/resvg-wasm/index_bg.wasm'))
@@ -47,19 +60,20 @@ async function readWasm(): Promise<Buffer> {
       // Next.
     }
   }
-  throw new Error('resvg wasm not found')
+  // Keep this name in step with the installed @resvg/resvg-wasm version (the JS and wasm must match).
+  return fromSite(origin, 'resvg-2.6.2.wasm', 'resvg wasm not found')
 }
 
 type Setup = { fonts: { name: string; data: Buffer; weight: 600 | 700 | 800 }[]; assets: Assets }
 let ready: Promise<Setup> | null = null
-function setup(): Promise<Setup> {
+function setup(origin?: string): Promise<Setup> {
   ready ??= (async () => {
     const [wasm, display, display600, mono, emblem] = await Promise.all([
-      readWasm(),
-      readAsset('fonts/display-800.woff'),
-      readAsset('fonts/display-600.woff'),
-      readAsset('fonts/mono-700.woff'),
-      readAsset('emblem.png'),
+      readWasm(origin),
+      readAsset('fonts/display-800.woff', origin),
+      readAsset('fonts/display-600.woff', origin),
+      readAsset('fonts/mono-700.woff', origin),
+      readAsset('emblem.png', origin),
     ])
     await initWasm(wasm)
     return {
@@ -142,9 +156,9 @@ export async function buildCard(env: Env, p: PreviewKind, assets: Assets): Promi
   return playerCard(pl, assets, { [pl.id]: await inlineImage(pl.avatarUrl) }, p.kind === 'player-recap')
 }
 
-/** Renders a card to PNG bytes. */
-export async function renderPng(card: (assets: Assets) => Promise<El | null>): Promise<Uint8Array | null> {
-  const { fonts, assets } = await setup()
+/** Renders a card to PNG bytes. `origin` (the site) is where to fetch fonts and wasm missing from disk. */
+export async function renderPng(card: (assets: Assets) => Promise<El | null>, origin?: string): Promise<Uint8Array | null> {
+  const { fonts, assets } = await setup(origin)
   const el = await card(assets)
   if (!el) return null
   // satori's types want a React element; our plain { type, props } objects are what it reads.

@@ -14,13 +14,24 @@ const env = () => ({
   supabaseKey: Netlify.env.get('VITE_SUPABASE_PUBLISHABLE_KEY') ?? Netlify.env.get('SUPABASE_PUBLISHABLE_KEY') ?? '',
 })
 
+/** The site-wide card, with a header saying why (visible with `curl -I`, so a fallback can be told apart). */
+function fallback(req: Request, why: string): Response {
+  return new Response(null, {
+    status: 302,
+    headers: { Location: new URL('/og.png', req.url).toString(), 'Cache-Control': 'no-cache', 'X-Og-Fallback': why.replace(/[^\x20-\x7e]/g, '?').slice(0, 200) },
+  })
+}
+
 export default async (req: Request): Promise<Response> => {
   const preview = previewForImage(new URL(req.url).pathname)
   if (!preview) return new Response('Not found', { status: 404 })
   const e = env()
-  if (!e.supabaseUrl || !e.supabaseKey) return Response.redirect(new URL('/og.png', req.url), 302)
+  if (!e.supabaseUrl || !e.supabaseKey) {
+    console.error('og-image: VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY are not set for Functions')
+    return fallback(req, 'missing-env')
+  }
   try {
-    const png = await renderPng((assets) => buildCard(e, preview, assets))
+    const png = await renderPng((assets) => buildCard(e, preview, assets), new URL(req.url).origin)
     if (!png) return new Response('Not found', { status: 404, headers: { 'Cache-Control': 'public, max-age=60' } })
     return new Response(png as Uint8Array<ArrayBuffer>, {
       headers: {
@@ -33,7 +44,7 @@ export default async (req: Request): Promise<Response> => {
   } catch (err) {
     console.error('og-image failed', preview, err)
     // Fall back to the site-wide card rather than a broken image.
-    return Response.redirect(new URL('/og.png', req.url), 302)
+    return fallback(req, `error: ${err instanceof Error ? err.message : String(err)}`)
   }
 }
 
