@@ -6,9 +6,9 @@
   "scripts": {
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
-    "typecheck": "pnpm --filter web typecheck",
+    "typecheck": "pnpm --filter web typecheck && pnpm --filter netlify-og typecheck",
     "lint": "pnpm --filter web lint",
-    "test": "pnpm --filter web test",
+    "test": "pnpm --filter web test && pnpm --filter netlify-og test",
     "db:types": "supabase gen types typescript --project-id scyhqkkyuvtdojxyffzj --schema public > apps/web/src/types/database.ts",
     "commands:register": "pnpm --filter scripts exec tsx register-commands.ts",
     "import:csv": "pnpm --filter scripts exec tsx import-csv.ts",

@@ -1,0 +1,21 @@
+{
+  "name": "netlify-og",
+  "private": true,
+  "type": "module",
+  "description": "Link previews: the og-image Netlify Function (PNG cards) and the og-meta Edge Function (page meta tags).",
+  "dependencies": {
+    "@resvg/resvg-wasm": "^2.6.2",
+    "satori": "0.64.3",
+    "sharp": "0.34.4"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.6",
+    "tsx": "^4.20.0",
+    "typescript": "^6.0.3"
+  },
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json",
+    "test": "tsx --test og/og.test.ts",
+    "render": "tsx scripts/render-sample.ts"
+  }
+}

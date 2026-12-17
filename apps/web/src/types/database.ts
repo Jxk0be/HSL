@@ -7226,6 +7226,7 @@ export type Database = {
         Args: { p_season_id: string; p_week: number }
         Returns: string
       }
+      league_records: { Args: { p_season_id?: string }; Returns: Json }
       league_week_start: {
         Args: { p_season_id: string; p_week: number }
         Returns: string

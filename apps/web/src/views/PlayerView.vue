@@ -159,8 +159,10 @@ watch(player, (p) => {
           <UiBadge v-if="player.banned" variant="loss">Banned</UiBadge>
           <UiBadge v-else-if="player.isFreeAgent" variant="win">Free agent</UiBadge>
         </template>
-        <template v-if="isMe" #actions>
-          <UiButton to="/profile" variant="secondary" size="sm">Edit profile</UiButton>
+        <template #actions>
+          <UiButton v-if="isMe" to="/profile" variant="secondary" size="sm">Edit profile</UiButton>
+          <UiButton v-if="current" :to="`/recap/${current.season_id}/player/${player.id}`" variant="secondary" size="sm">Season recap</UiButton>
+          <UiButton :to="{ path: '/compare', query: { a: player.id, ...(auth.user && !isMe ? { b: auth.user.id } : {}) } }" variant="secondary" size="sm">Compare</UiButton>
         </template>
         <PlayerRankStrip v-if="level || !eightsFailed" :card="eightsCard" :hide-rank="eightsFailed">
           <div v-if="level" class="sm:w-64"><LevelBadge :level="level.level" :progress="level" /></div>

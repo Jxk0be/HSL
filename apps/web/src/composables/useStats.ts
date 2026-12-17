@@ -7,6 +7,7 @@ import { topBy, type LeaderboardKey, type LeaderboardRow } from '@/lib/leaderboa
 import { EMPTY_BREAKDOWN, type Breakdown } from '@/lib/playerStats'
 import { dbErrorMessage } from '@/lib/errors'
 import type { RankedDivision } from '@/lib/divisionRanks'
+import { EMPTY_RECORDS, type LeagueRecords } from '@/lib/records'
 
 export type { LeaderboardKey, LeaderboardRow }
 
@@ -348,4 +349,23 @@ export function useSiteCounts() {
   }
   void load()
   return { counts, loading }
+}
+
+/** League records (/records): all-time with no season, else one season. */
+export function useLeagueRecords(seasonId: MaybeRefOrGetter<string | null | undefined>) {
+  const records = ref<LeagueRecords>(EMPTY_RECORDS)
+  const loading = ref(true)
+  const failed = ref(false)
+  async function load() {
+    const { data, error } = await supabase.rpc('league_records', { p_season_id: toValue(seasonId) ?? undefined })
+    failed.value = Boolean(error)
+    records.value = error ? EMPTY_RECORDS : { ...EMPTY_RECORDS, ...(data as unknown as LeagueRecords | null) }
+    loading.value = false
+  }
+  useRealtime('league-records', [{ table: 'matches' }], () => void load(), 3000)
+  watch(() => toValue(seasonId), () => {
+    loading.value = true
+    void load()
+  }, { immediate: true })
+  return { records, loading, failed }
 }

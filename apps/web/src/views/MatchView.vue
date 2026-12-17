@@ -20,6 +20,7 @@ import MatchTimeCard from '@/components/match/MatchTimeCard.vue'
 import CheckInCard from '@/components/match/CheckInCard.vue'
 import EmergencySubCard from '@/components/match/EmergencySubCard.vue'
 import MatchVodReview from '@/components/match/MatchVodReview.vue'
+import MatchPreview from '@/components/match/MatchPreview.vue'
 import ReplayCard from '@/components/match/ReplayCard.vue'
 import MapScoreboard from '@/components/match/MapScoreboard.vue'
 import ResultEditorModal from '@/components/admin/ResultEditorModal.vue'
@@ -68,6 +69,11 @@ const scoutTeam = computed(() => {
   const m = match.value
   if (!m || !schedulingFirst.value) return null
   return mySide.value === 'home' ? m.away : m.home
+})
+/** Everyone else gets the public preview while the match is still to play. */
+const showPreview = computed(() => {
+  const m = match.value
+  return Boolean(m && !mySide.value && ['scheduled', 'checkin_open'].includes(m.status) && maps.value.length === 0)
 })
 const iReported = computed(() =>
   Boolean(reportStatus.value && (mySide.value === 'home' ? reportStatus.value.homeReportedAt : reportStatus.value.awayReportedAt)),
@@ -245,6 +251,7 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
             </div>
           </section>
 
+          <MatchPreview v-if="showPreview" :match="match" />
           <MatchVodReview v-if="scoutTeam && auth.team" :team-id="auth.team.id" :opponent="scoutTeam" />
 
           <section v-if="screenshots.length" aria-labelledby="shots-title">

@@ -119,6 +119,7 @@ watch(team, (t) => {
       <TeamHero :team="team" :division="multiDivision ? team.division : null" :recruiting="!!recruitPost" :stats="stats" :last5="standing?.last5 ?? []">
         <template #actions>
           <UiButton v-if="isMine" to="/my-team" variant="secondary" size="sm">Manage team</UiButton>
+          <UiButton v-if="standing && standing.played > 0" :to="`/recap/${team.seasonId}/team/${team.id}`" variant="secondary" size="sm">Season recap</UiButton>
         </template>
       </TeamHero>
 

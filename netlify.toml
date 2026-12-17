@@ -55,3 +55,12 @@
   for = "/index.html"
   [headers.values]
     Cache-Control = "public, max-age=0, must-revalidate"
+
+# Link previews (netlify/): the og-meta edge function gives match, team, player and recap pages their
+# own meta tags; the og-image function draws their 1200×630 cards at /og/*. Both read Supabase with
+# VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY (scope them to Functions too) and VITE_SITE_URL.
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+  external_node_modules = ["@resvg/resvg-wasm", "sharp"]
+  included_files = ["netlify/og/fonts/**", "netlify/og/emblem.png"]

@@ -38,6 +38,8 @@ export type NavIcon =
   | 'standings'
   | 'eights'
   | 'pickem'
+  | 'compare'
+  | 'records'
 
 export interface NavLink {
   label: string
@@ -80,6 +82,7 @@ export const navGroups: readonly NavGroup[] = [
       { label: 'Season', hint: 'Dates, format and progress', to: '/season', icon: 'season' },
       { label: 'Standings', hint: 'Who is in front, by series win %', to: '/standings', icon: 'standings' },
       { label: 'Leaderboard', hint: 'Top players and teams', to: '/leaderboard', icon: 'leaderboard' },
+      { label: 'Records', hint: 'The best games and runs in league history', to: '/records', icon: 'records' },
       { label: 'Maps', hint: 'The map pool for each mode', to: '/maps', icon: 'maps' },
       { label: 'Rules', hint: 'The full rulebook', to: '/rules', icon: 'rules' },
       { label: 'Audit Log', hint: 'Every staff action, in public', to: '/audit-log', icon: 'audit' },
@@ -90,6 +93,7 @@ export const navGroups: readonly NavGroup[] = [
     items: [
       { label: 'Rosters', hint: 'Every team this season', to: '/teams', icon: 'teams' },
       { label: 'Players', hint: 'Everyone in the league', to: '/players', icon: 'players' },
+      { label: 'Compare', hint: 'Two players side by side', to: '/compare', icon: 'compare' },
       {
         label: 'Free Agents',
         hint: 'Players and teams looking for each other',

@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { buildScoutReport, topPlayers, type ScoutMatch, type ScoutMode, type ScoutReport } from '@/lib/scoutReport'
 import { useRealtime } from './useRealtime'
 import type { TeamPlayerStat } from './useStats'
+import { buildMatchPreview, type MatchPreview } from '@/lib/matchPreview'
 
 export interface TeamScout extends ScoutReport {
   /** The opponent's best players by K/D. */
@@ -97,4 +98,56 @@ export async function loadScouts(mine: string, opponentIds: string[]): Promise<R
       { ...buildScoutReport(settled, mine, id), players: topPlayers((stats[i]?.data ?? []) as TeamPlayerStat[], onRoster) },
     ]),
   )
+}
+
+/**
+ * The public preview of an upcoming match: both teams' standings, best players, mode records, last
+ * meeting and a few talking points. Read once per match (it's for a page that's about to be played).
+ */
+export function useMatchPreview(match: MaybeRefOrGetter<{ id: string; seasonId: string; home: { id: string; tag: string }; away: { id: string; tag: string } } | null>) {
+  const preview = ref<MatchPreview | null>(null)
+  const loading = ref(true)
+  const failed = ref(false)
+  async function load() {
+    const m = toValue(match)
+    if (!m) {
+      preview.value = null
+      loading.value = false
+      return
+    }
+    try {
+      const teamIds = [m.home.id, m.away.id]
+      const [settled, roster, standings, homeStats, awayStats] = await Promise.all([
+        settledMatches(teamIds),
+        supabase.from('team_members').select('user_id').in('team_id', teamIds).is('left_at', null).eq('is_emergency', false),
+        supabase.rpc('division_standings', { p_season_id: m.seasonId }),
+        supabase.rpc('team_player_stats', { p_team_id: m.home.id }),
+        supabase.rpc('team_player_stats', { p_team_id: m.away.id }),
+      ])
+      const error = roster.error ?? standings.error ?? homeStats.error ?? awayStats.error
+      if (error) throw error
+      const rows = Object.fromEntries(
+        (standings.data ?? []).map((r) => [r.team_id, { rank: r.rank, wins: r.wins, losses: r.losses, winPct: r.win_pct, mapDiff: r.map_diff, last5: r.last5 ?? [] }]),
+      )
+      preview.value = buildMatchPreview({
+        home: m.home,
+        away: m.away,
+        matches: settled,
+        standings: rows,
+        // Generated types mark every column non-null; user_id and avatar_url can be null.
+        stats: { home: (homeStats.data ?? []) as TeamPlayerStat[], away: (awayStats.data ?? []) as TeamPlayerStat[] },
+        roster: new Set((roster.data ?? []).map((r) => r.user_id)),
+      })
+      failed.value = false
+    } catch {
+      failed.value = true
+      preview.value = null
+    }
+    loading.value = false
+  }
+  watch(() => toValue(match)?.id, () => {
+    loading.value = true
+    void load()
+  }, { immediate: true })
+  return { preview, loading, failed }
 }

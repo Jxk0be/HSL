@@ -70,6 +70,30 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Player', eyebrow: 'Player', description: 'Profile, team and season stats.', buildStep: 7, tabHash: true },
   },
   {
+    path: '/recap/:seasonId/player/:userId',
+    name: 'player-recap',
+    component: () => import('@/views/PlayerRecapView.vue'),
+    meta: { title: 'Season recap' },
+  },
+  {
+    path: '/recap/:seasonId/team/:teamId',
+    name: 'team-recap',
+    component: () => import('@/views/TeamRecapView.vue'),
+    meta: { title: 'Season recap' },
+  },
+  {
+    path: '/records',
+    name: 'records',
+    component: () => import('@/views/RecordsView.vue'),
+    meta: { title: 'Records' },
+  },
+  {
+    path: '/compare',
+    name: 'compare',
+    component: () => import('@/views/CompareView.vue'),
+    meta: { title: 'Compare players' },
+  },
+  {
     path: '/players/:id/achievements',
     name: 'player-achievements',
     component: () => import('@/views/PlayerAchievementsView.vue'),

@@ -1,5 +1,7 @@
 import type { Component } from 'vue'
 import {
+  ArrowLeftRight,
+  Award,
   BookOpen,
   Dices,
   ClipboardList,
@@ -35,6 +37,8 @@ export const navIcons: Record<NavIcon, Component> = {
   standings: ListOrdered,
   eights: Dices,
   pickem: Target,
+  compare: ArrowLeftRight,
+  records: Award,
 }
 
 export function isNavActive(to: string, path: string): boolean {
