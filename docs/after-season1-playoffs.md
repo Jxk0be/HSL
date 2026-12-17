@@ -73,6 +73,18 @@ Defaults below are suggestions; confirm them before building:
 - Emergency sub only for **their own team** (owner, Dec 16, 2026: never for another team), with every rule 4.3 limit: the team has
   fewer than 4 eligible players, Staff approve it, one match at a time, none after the roster lock or in the playoffs.
   Today `can_emergency_sub` refuses anyone on a team, so this is an exception for the team's own manager.
+- Who gives the spot (owner, Dec 16, 2026): three ways, nothing else.
+  - **The captain** invites someone as manager (a normal invite with role `manager`; the player accepts or declines,
+    and the captain can remove them). Not the co-captain, like picking the co-captain.
+  - **Creating a team**: Create a team gets a "Manage this team instead of playing" choice, so the creator becomes its
+    manager instead of its first starter. Suggested (not confirmed): that manager is also the captain until they hand
+    captaincy to a player with `transfer_captaincy`, since a team always starts with a captain.
+  - **Admin and Staff** (owner, Dec 16, 2026) give or remove the manager spot on any team from Control center →
+    Content → Teams → Roster (`StaffRosterModal`, `admin_add_player` with role `manager`), audited like other Staff
+    roster changes; Staff are recused from teams they're on, Admins aren't.
+- Roster lock (owner, Dec 16, 2026): still applies to players exactly as today. The manager spot itself can be given,
+  taken or handed over after the lock, since a manager can't play after it anyway (no emergency subs once rosters
+  lock), so it changes nothing about who plays.
 - Their stats from an emergency sub count like any sub's (under the team they played for).
 - Discord: the team role (team channels) and the Captain role, not Free Agent.
 - Touches: `team_members` role check and `team_members_guard`, invites (invite someone as manager), `is_captain_of`,
