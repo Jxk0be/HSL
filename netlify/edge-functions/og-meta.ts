@@ -5,6 +5,9 @@
  */
 import { imagePath, previewFor } from '../og/data.ts'
 import { shortHash } from '../og/hash.ts'
+
+/** Bump when the card's look changes (or a bad card was served), so Discord fetches every image again. */
+const CARD_VERSION = '2'
 import { metaFor, rewriteHead } from '../og/meta.ts'
 
 declare const Netlify: { env: { get(key: string): string | undefined } }
@@ -33,7 +36,7 @@ export default async (req: Request, context: Context): Promise<Response> => {
   headers.delete('content-length')
   if (!meta) return new Response(html, { status: res.status, headers })
   const site = Netlify.env.get('VITE_SITE_URL') ?? url.origin
-  const image = `${site}${imagePath(preview)}?v=${shortHash(meta.title + meta.description)}`
+  const image = `${site}${imagePath(preview)}?v=${shortHash(CARD_VERSION + meta.title + meta.description)}`
   return new Response(rewriteHead(html, meta, `${site}${url.pathname}`, image), { status: res.status, headers })
 }
 
