@@ -1,5 +1,5 @@
 import { nextTick } from 'vue'
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { createRouter, createWebHistory, START_LOCATION, type RouteRecordRaw } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { site } from '@/config/site'
@@ -267,7 +267,15 @@ export const router = createRouter({
   },
 })
 
-router.beforeEach(async (to) => {
+router.beforeEach(async (to, from) => {
+  // Opening the site signed in (first load of the home page) lands on the dashboard.
+  // Clicking the logo or Home later still shows the home page.
+  if (from === START_LOCATION && to.name === 'home') {
+    const auth = useAuthStore()
+    await auth.init()
+    if (auth.isSignedIn) return { name: 'dashboard' }
+    return true
+  }
   if (!to.meta.requiresAuth && !to.meta.staff) return true
   const auth = useAuthStore()
   await auth.init()
