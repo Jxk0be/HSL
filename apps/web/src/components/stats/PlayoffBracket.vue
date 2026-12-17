@@ -130,8 +130,26 @@ function openScore(m: BracketMatchIn) {
                     </p>
                   </template>
                   <template v-else>
-                    <p class="px-3 py-2 text-sm text-faint">{{ slot.homeLabel }}</p>
-                    <p class="border-t border-dashed border-line px-3 py-2 text-sm text-faint">{{ slot.awayLabel }}</p>
+                    <template v-for="side in ['home', 'away'] as const" :key="side">
+                      <div
+                        v-if="slot[`${side}Team`]"
+                        class="flex items-center gap-2 px-3 py-2"
+                        :class="side === 'away' ? 'border-t border-dashed border-line' : ''"
+                      >
+                        <span class="tnum w-4 text-xs text-muted">{{ seedOf.get(slot[`${side}Team`]!.id) ?? '' }}</span>
+                        <TeamLogo
+                          :tag="slot[`${side}Team`]!.tag"
+                          :name="slot[`${side}Team`]!.name"
+                          :logo-url="slot[`${side}Team`]!.logoUrl"
+                          size="sm"
+                          decorative
+                        />
+                        <span class="min-w-0 flex-1 truncate text-sm text-text">{{ slot[`${side}Team`]!.name }}</span>
+                      </div>
+                      <p v-else class="px-3 py-2 text-sm text-faint" :class="side === 'away' ? 'border-t border-dashed border-line' : ''">
+                        {{ side === 'home' ? slot.homeLabel : slot.awayLabel }}
+                      </p>
+                    </template>
                   </template>
                 </component>
                 <span v-if="slot.match && canSchedule(slot.match)">

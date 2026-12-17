@@ -99,6 +99,9 @@ export interface BracketSlot {
   /** Shown while the match doesn't exist yet: "Winner of QF 1", a seed's team name. */
   homeLabel: string
   awayLabel: string
+  /** A side's team once it's known before the match exists (a seed, or the winner of a finished match). */
+  homeTeam: BracketTeam | null
+  awayTeam: BracketTeam | null
 }
 
 export interface BracketColumn {
@@ -112,6 +115,8 @@ function sourceLabel(src: string, seeds: BracketTeam[]): string {
   return `Winner of ${slotDef(ref)?.short ?? ref}`
 }
 
+const settled = (m: BracketMatchIn | undefined) => Boolean(m && (m.status === 'confirmed' || m.status === 'forfeit') && m.winnerTeamId)
+
 /** The live match in each slot (a canceled one is replaced when the slot is filled again). */
 function bySlot(matches: BracketMatchIn[]): Map<string, BracketMatchIn> {
   const out = new Map<string, BracketMatchIn>()
@@ -120,6 +125,15 @@ function bySlot(matches: BracketMatchIn[]): Map<string, BracketMatchIn> {
     out.set(m.slot, m)
   }
   return out
+}
+
+/** The team a source stands for once it's known: a seed's team, or a settled feeder match's winner. */
+function sourceTeam(src: string, seeds: BracketTeam[], live: Map<string, BracketMatchIn>): BracketTeam | null {
+  const [kind, ref] = src.split(':') as [string, string]
+  if (kind === 'seed') return seeds[Number(ref) - 1] ?? null
+  const m = live.get(ref)
+  if (!m || !settled(m)) return null
+  return m.winnerTeamId === m.home.id ? m.home : m.away
 }
 
 /** Columns for the bracket view: quarterfinals, semifinals, final. `seeds` are the teams in seed order. */
@@ -132,12 +146,12 @@ export function buildBracket(matches: BracketMatchIn[], seeds: BracketTeam[]): B
       match: live.get(def.slot) ?? null,
       homeLabel: sourceLabel(def.home, seeds),
       awayLabel: sourceLabel(def.away, seeds),
+      homeTeam: sourceTeam(def.home, seeds, live),
+      awayTeam: sourceTeam(def.away, seeds, live),
     })),
   })
   return [col('Quarterfinals', 1), col('Semifinals', 2), col('Final', 3)]
 }
-
-const settled = (m: BracketMatchIn | undefined) => Boolean(m && (m.status === 'confirmed' || m.status === 'forfeit') && m.winnerTeamId)
 
 /** The champion: the final's winner. Null while undecided. */
 export function champion(matches: BracketMatchIn[]): BracketTeam | null {

@@ -54,6 +54,16 @@ describe('single-elimination layout', () => {
     expect(cols[0]!.slots[0]!.match?.id).toBe('QF1')
     expect(cols[1]!.slots[0]!.match).toBeNull()
   })
+
+  it('shows a known winner in the next slot before its match exists', () => {
+    const cols = buildBracket([match('QF1', 1, 8, 1), match('QF2', 4, 5, null)], seeds)
+    const sf1 = cols[1]!.slots[0]!
+    expect(sf1.match).toBeNull()
+    expect(sf1.homeTeam?.id).toBe('t1')
+    expect(sf1.awayTeam).toBeNull()
+    expect(sf1.awayLabel).toBe('Winner of QF 2')
+    expect(cols[2]!.slots[0]!.homeTeam).toBeNull()
+  })
 })
 
 describe('champion', () => {
