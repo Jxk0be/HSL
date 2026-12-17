@@ -1,6 +1,9 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { ChevronLeft, ChevronRight } from 'lucide-vue-next'
 import { useAuthStore } from '@/stores/auth'
+import { useHorizontalScroll } from '@/composables/useHorizontalScroll'
 import { useAdminOverview } from '@/composables/useAdmin'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
@@ -65,6 +68,26 @@ const groups = computed(() => {
   return g.map((x) => ({ ...x, links: x.links.filter((l) => l.show) })).filter((x) => x.links.length)
 })
 const flat = computed(() => groups.value.flatMap((g) => g.links))
+
+// The tab row (below lg) scrolls sideways; make that work with a mouse wheel and arrow buttons, and keep the
+// current page's tab in view.
+const tabRow = ref<HTMLElement | null>(null)
+const { canLeft, canRight, step, update } = useHorizontalScroll(tabRow)
+const route = useRoute()
+watch(
+  [() => route.path, flat],
+  async () => {
+    await nextTick()
+    const row = tabRow.value
+    const active = row?.querySelector<HTMLElement>('.router-link-active, .router-link-exact-active')
+    if (row && active && row.scrollWidth > row.clientWidth) {
+      const left = active.offsetLeft - (row.clientWidth - active.offsetWidth) / 2
+      row.scrollTo({ left: Math.max(0, left) })
+    }
+    update()
+  },
+  { flush: 'post' },
+)
 </script>
 
 <template>
@@ -103,8 +126,28 @@ const flat = computed(() => groups.value.flatMap((g) => g.links))
       </div>
     </nav>
     <!-- Phones and tablets: scrolling tabs -->
-    <nav aria-label="Admin" class="border-b border-line lg:hidden">
-      <ul class="flex gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
+    <nav aria-label="Admin" class="relative border-b border-line lg:hidden">
+      <button
+        v-if="canLeft"
+        type="button"
+        tabindex="-1"
+        aria-hidden="true"
+        class="absolute inset-y-0 left-0 z-10 hidden w-10 items-center justify-start bg-gradient-to-r from-bg via-bg/90 to-transparent pl-1.5 text-muted hover:text-text [@media(hover:hover)]:flex"
+        @click="step(-1)"
+      >
+        <ChevronLeft class="size-5" />
+      </button>
+      <button
+        v-if="canRight"
+        type="button"
+        tabindex="-1"
+        aria-hidden="true"
+        class="absolute inset-y-0 right-0 z-10 hidden w-10 items-center justify-end bg-gradient-to-l from-bg via-bg/90 to-transparent pr-1.5 text-muted hover:text-text [@media(hover:hover)]:flex"
+        @click="step(1)"
+      >
+        <ChevronRight class="size-5" />
+      </button>
+      <ul ref="tabRow" class="flex gap-1 overflow-x-auto px-4 py-2 [scrollbar-width:none]">
         <li v-for="l in flat" :key="l.to" class="shrink-0">
           <span v-if="l.soon" aria-disabled="true" class="flex cursor-not-allowed items-center gap-1.5 px-3 py-2 text-sm whitespace-nowrap text-faint">
             {{ l.label }} <UiBadge variant="outline">Soon</UiBadge>

@@ -92,7 +92,7 @@ function openScore(m: BracketMatchIn) {
       <div class="-mx-4 overflow-x-auto px-4 pb-2 sm:mx-0 sm:px-0" tabindex="0" aria-label="Playoff bracket">
         <ol class="grid auto-cols-[minmax(16rem,1fr)] grid-flow-col gap-8">
           <li v-for="c in columns" :key="c.title" class="flex flex-col">
-            <h3 class="eyebrow-line mb-3 text-muted">{{ c.title }}</h3>
+            <h3 class="eyebrow-line mb-4 text-base! text-text sm:text-lg!">{{ c.title }}</h3>
             <ol class="flex flex-1 flex-col">
               <li v-for="(slot, i) in c.slots" :key="slot.def.slot" class="relative flex flex-1 flex-col justify-center gap-1.5 py-2">
                 <!-- Lines to the next round: each pair meets halfway in the gap between the columns. -->

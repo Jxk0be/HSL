@@ -41,7 +41,7 @@ function choose(slot: string, team: BracketTeam | null) {
   <ol class="grid grid-cols-1 gap-6 md:grid-cols-3 md:gap-4">
     <li v-for="r in rounds" :key="r.title" class="flex min-w-0 flex-col">
       <h3 class="mb-3 flex items-baseline justify-between gap-2">
-        <span class="eyebrow-line text-muted">{{ r.title }}</span>
+        <span class="eyebrow-line text-base! text-text sm:text-lg!">{{ r.title }}</span>
         <span class="tnum text-xs text-muted">{{ r.points }} pt{{ r.points > 1 ? 's' : '' }}</span>
       </h3>
       <ol class="flex flex-1 flex-col justify-around gap-3">
