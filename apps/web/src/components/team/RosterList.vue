@@ -3,7 +3,7 @@ import UiAvatar from '@/components/ui/UiAvatar.vue'
 import CardBackdrop from '@/components/cards/CardBackdrop.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
-import type { RosterPlayer } from '@/lib/teams'
+import { memberRoleLabel, type RosterPlayer } from '@/lib/teams'
 
 /** Roster: a table from 640px up, stacked cards below. The `actions` slot adds a per-player control. */
 defineProps<{
@@ -40,7 +40,7 @@ defineProps<{
           <p class="mt-2 flex flex-wrap gap-1">
             <UiBadge v-if="p.isCaptain" variant="accent">Captain</UiBadge>
             <UiBadge v-else-if="p.isCoCaptain" variant="accent">Co-captain</UiBadge>
-            <UiBadge :variant="p.role === 'starter' ? 'outline' : 'neutral'">{{ p.role === 'starter' ? 'Starter' : 'Sub' }}</UiBadge>
+            <UiBadge :variant="p.role === 'starter' ? 'outline' : 'neutral'">{{ memberRoleLabel(p.role) }}</UiBadge>
           </p>
         </div>
         <slot name="actions" :player="p" />
@@ -74,7 +74,7 @@ defineProps<{
             <td class="px-4 py-3 text-muted">{{ p.activisionId ?? '—' }}</td>
             <td class="px-4 py-3"><PlatformBadge :platform="p.platform" /></td>
             <td class="px-4 py-3">
-              <UiBadge :variant="p.role === 'starter' ? 'outline' : 'neutral'">{{ p.role === 'starter' ? 'Starter' : 'Sub' }}</UiBadge>
+              <UiBadge :variant="p.role === 'starter' ? 'outline' : 'neutral'">{{ memberRoleLabel(p.role) }}</UiBadge>
             </td>
             <td v-if="$slots.actions" class="px-4 py-3 text-right">
               <slot name="actions" :player="p" />

@@ -10,6 +10,7 @@ import UiTabs from '@/components/ui/UiTabs.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
+import UiCheckbox from '@/components/ui/UiCheckbox.vue'
 import RosterList from '@/components/team/RosterList.vue'
 import ManagePlayerModal from '@/components/team/ManagePlayerModal.vue'
 import InvitePanel from '@/components/team/InvitePanel.vue'
@@ -65,7 +66,14 @@ const tab = ref<(typeof TABS)[number]['value']>('team')
 
 const uid = computed(() => auth.user?.id)
 const isCaptain = computed(() => team.value?.captainId === uid.value)
-const canManage = computed(() => isCaptain.value || team.value?.coCaptainId === uid.value)
+/** Captain powers: captain, co-captain or the team's manager. */
+const canManage = computed(
+  () =>
+    isCaptain.value ||
+    team.value?.coCaptainId === uid.value ||
+    Boolean(team.value?.roster.some((p) => p.userId === uid.value && p.role === 'manager')),
+)
+const hasManager = computed(() => Boolean(team.value?.roster.some((p) => p.role === 'manager')))
 
 const counts = computed(() => rosterCounts(team.value?.roster ?? []))
 const rules = computed(() => team.value?.rules)
@@ -77,6 +85,8 @@ const locked = computed(() => {
 
 // Create team
 const createError = ref<string | null>(null)
+/** Create the team as its manager instead of its first starter (migration team_managers). */
+const createAsManager = ref(false)
 /** Seasons with 2+ divisions ask which one (Season 2 on); it defaults to where the captain's rank belongs. */
 const pickDivision = computed(() => divisions.value.length >= 2)
 const pickedDivision = ref<string | null>(null)
@@ -101,6 +111,10 @@ async function create(v: TeamIdentity) {
   if (!result.ok) {
     createError.value = result.message
     return
+  }
+  if (createAsManager.value) {
+    const m = await actions.becomeManager(result.id)
+    if (!m.ok) toast.error(m.message ?? 'The team was created, but you are still its first starter. Try again from Manage.')
   }
   if (v.logo) {
     const up = await actions.uploadLogo(result.id, v.logo)
@@ -221,6 +235,12 @@ const lockDate = computed(() =>
               You'll be the captain and first starter. Invite up to 3 more starters and 3 subs from
               the free agent list. An admin approves new teams before the season.
             </p>
+            <UiCheckbox
+              v-model="createAsManager"
+              class="mb-6"
+              label="Manage this team instead of playing"
+              description="You'll be the captain and the team's manager, not a player: you don't use a roster spot and play only as your own team's emergency sub. The team still needs 4 players to be approved."
+            />
             <DivisionPicker v-if="pickDivision" v-model="divisionChoice" :divisions="divisions" :rank="auth.profile?.cod_rank" class="mb-6" />
             <TeamIdentityForm submit-label="Create team" :busy="actions.busy.value" :server-error="createError" @submit="create" />
           </UiCard>
@@ -320,7 +340,7 @@ const lockDate = computed(() =>
               </UiCard>
               <RecruitPostCard v-if="canManage" :team-id="team.id" :locked="locked" />
               <UiCard v-if="canManage" eyebrow="Recruit" title="Invite players">
-                <InvitePanel :team-id="team.id" :open-spots="openSpots" :locked="locked" />
+                <InvitePanel :team-id="team.id" :open-spots="openSpots" :locked="locked" :can-invite-manager="isCaptain && !hasManager" />
               </UiCard>
               <UiCard v-if="canManage" eyebrow="Settings" title="Team identity">
                 <TeamIdentityForm
@@ -349,6 +369,9 @@ const lockDate = computed(() =>
             :viewer-is-captain="isCaptain"
             :starters-full="counts.starters >= (rules?.max_starters ?? 4)"
             :subs-full="counts.subs >= (rules?.max_subs ?? 3)"
+            :roster-full="counts.total >= (rules?.max_roster ?? 7)"
+            :has-manager="hasManager"
+            :locked="locked"
             @changed="afterChange"
           />
 

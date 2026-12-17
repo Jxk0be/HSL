@@ -7204,6 +7204,10 @@ export type Database = {
       is_staff_for: { Args: { p_user_id: string }; Returns: boolean }
       is_stats_staff: { Args: Record<PropertyKey, never>; Returns: boolean }
       is_stream_url: { Args: { p_url: string }; Returns: boolean }
+      is_team_manager_for: {
+        Args: { p_team_id: string; p_user_id: string }
+        Returns: boolean
+      }
       leaderboard_hidden_list: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -7420,7 +7424,19 @@ export type Database = {
         Returns: boolean
       }
       notice_dm_release: { Args: { p_ids: string[] }; Returns: undefined }
+      notice_match_time_set: {
+        Args: { p_body: string; p_match: string }
+        Returns: number
+      }
       notice_name: { Args: { p_user: string }; Returns: string }
+      notice_quarterfinal: {
+        Args: { p_season: string; p_team: string }
+        Returns: {
+          at: string
+          id: string
+        }[]
+      }
+      notice_team_captains: { Args: { p_team: string }; Returns: string[] }
       notice_team_members: { Args: { p_team: string }; Returns: string[] }
       notifications_tick: { Args: Record<PropertyKey, never>; Returns: number }
       open_dispute: {
@@ -8174,7 +8190,7 @@ export type Database = {
         | "confirmed"
         | "forfeit"
         | "cancelled"
-      member_role: "starter" | "sub"
+      member_role: "starter" | "sub" | "manager"
       mismatch_kind: "map_score" | "player_stat"
       penalty_type:
         | "warning"
@@ -8366,7 +8382,7 @@ export const Constants = {
         "forfeit",
         "cancelled",
       ],
-      member_role: ["starter", "sub"],
+      member_role: ["starter", "sub", "manager"],
       mismatch_kind: ["map_score", "player_stat"],
       penalty_type: [
         "warning",

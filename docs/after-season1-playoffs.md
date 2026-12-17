@@ -60,7 +60,10 @@ still uses, or only makes sense once Season 1 is over. Full background: `docs/se
 - **Roster approvals:** the Iridescent exceptions list no longer matters once Season 2 is the active season; hide it
   when `iridescent_exception_required()` is false.
 
-## 7. Team managers (owner decision, Dec 16, 2026; nothing built)
+## 7. Team managers (owner decision, Dec 16, 2026; BUILT Dec 16, 2026, see CLAUDE.md)
+Built early on the owner's call (migrations `team_manager_enum` + `team_managers`, rule 3.14). The notes below are
+the design as decided; the creator-is-captain suggestion is how it works (the creator stays captain).
+
 A team can have a **manager**: someone who runs the team but isn't a player on it. The only way a manager plays is as an
 **emergency sub** (rule 4.3), approved by Staff like any other. Asked for by a Season 1 sub who wants to run their own
 team for Season 2. Build for Season 2 only; nothing changes before Season 1's playoffs.

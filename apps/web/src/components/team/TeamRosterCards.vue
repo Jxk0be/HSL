@@ -7,9 +7,9 @@ import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import type { TeamPlayerStat } from '@/composables/useStats'
 import { formatKd, formatWinPct } from '@/lib/leaderboard'
-import type { RosterPlayer } from '@/lib/teams'
+import { memberRoleLabel, type MemberRole, type RosterPlayer } from '@/lib/teams'
 
-/** The team page roster: a card per starter (calling card, face, stats), then a row per sub. */
+/** The team page roster: a card per starter (calling card, face, stats), then a row per sub and the manager. */
 const props = defineProps<{
   players: RosterPlayer[]
   /** On the roster from the old league site, without an account yet. */
@@ -21,14 +21,14 @@ const props = defineProps<{
 
 const statOf = computed(() => new Map(props.stats.map((s) => [s.user_id, s])))
 const lead = (p: RosterPlayer) => (p.isCaptain ? 0 : p.isCoCaptain ? 1 : 2)
-const withStats = (role: 'starter' | 'sub') =>
+const withStats = (role: MemberRole) =>
   props.players
     .filter((p) => p.role === role)
     .sort((a, b) => lead(a) - lead(b))
     // Signed out, the name is the Activision ID: leave its number to the line below.
     .map((p) => ({ ...p, name: p.name === p.activisionId ? p.name.replace(/#\d+$/, '') : p.name, stat: statOf.value.get(p.userId) ?? null }))
 const starters = computed(() => withStats('starter'))
-const subs = computed(() => withStats('sub'))
+const subs = computed(() => [...withStats('sub'), ...withStats('manager')])
 const waitingStarters = computed(() => props.waiting.filter((p) => p.role === 'starter'))
 const waitingSubs = computed(() => props.waiting.filter((p) => p.role !== 'starter'))
 const open = computed(() => Math.max(0, props.maxStarters - starters.value.length - waitingStarters.value.length))
@@ -74,7 +74,7 @@ const LINK = 'after:absolute after:inset-0 after:z-[1] focus-visible:outline-non
       <li v-for="i in open" :key="`open-${i}`" class="grid min-h-40 place-items-center border border-dashed border-line-strong p-4 text-center text-sm text-muted">Open starter spot</li>
     </ul>
 
-    <ul v-if="subs.length || waitingSubs.length" class="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3" aria-label="Subs">
+    <ul v-if="subs.length || waitingSubs.length" class="grid grid-cols-1 gap-2 sm:grid-cols-2 sm:gap-3 lg:grid-cols-3" aria-label="Subs and manager">
       <CardBackdrop
         v-for="p in subs"
         :key="p.memberId"
@@ -89,7 +89,7 @@ const LINK = 'after:absolute after:inset-0 after:z-[1] focus-visible:outline-non
         <UiAvatar :src="p.avatarUrl" :name="p.name" size="md" decorative />
         <div class="min-w-0 flex-1">
           <p class="truncate font-semibold"><RouterLink :to="`/players/${p.userId}`" :class="LINK">{{ p.name }}</RouterLink></p>
-          <p class="truncate text-xs text-text/75">{{ title(p) ? `${title(p)} · Sub` : 'Sub' }}<template v-if="p.activisionId"> · {{ p.activisionId }}</template></p>
+          <p class="truncate text-xs text-text/75">{{ title(p) ? `${title(p)} · ${memberRoleLabel(p.role)}` : memberRoleLabel(p.role) }}<template v-if="p.activisionId"> · {{ p.activisionId }}</template></p>
         </div>
         <p v-if="p.stat" class="shrink-0 pr-1 text-right [text-shadow:0_1px_8px_rgb(0_0_0/0.9)]">
           <span class="tnum block font-bold">{{ formatKd(p.stat.kd) }}</span>

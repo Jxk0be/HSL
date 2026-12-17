@@ -13,6 +13,12 @@ const props = defineProps<{
   viewerIsCaptain: boolean
   startersFull: boolean
   subsFull: boolean
+  /** All player spots are taken (a manager becoming a player needs one). */
+  rosterFull: boolean
+  /** The team already has a manager. */
+  hasManager: boolean
+  /** Rosters are locked: nobody switches between player and manager. */
+  locked: boolean
 }>()
 const open = defineModel<boolean>({ default: false })
 const emit = defineEmits<{ changed: [] }>()
@@ -24,6 +30,10 @@ watch(open, (v) => !v && (confirming.value = null))
 
 const p = computed(() => props.player)
 const canRemove = computed(() => p.value && !p.value.isCaptain)
+const isManager = computed(() => p.value?.role === 'manager')
+/** Only the captain picks the manager, and not once rosters lock (migration team_managers). */
+const canMakeManager = computed(() => props.viewerIsCaptain && !isManager.value && !props.hasManager && !props.locked)
+const canMakePlayer = computed(() => props.viewerIsCaptain && isManager.value && !props.locked && !props.rosterFull)
 
 async function act(fn: () => Promise<{ ok: boolean; message?: string }>, success: string) {
   const result = await fn()
@@ -41,6 +51,12 @@ function toggleRole() {
   if (!player) return
   const role = player.role === 'starter' ? 'sub' : 'starter'
   void act(() => actions.setRole(player.memberId, role), `${player.name} is now a ${role}.`)
+}
+function setManagerRole(role: 'manager' | 'starter' | 'sub') {
+  const player = p.value
+  if (!player) return
+  const msg = role === 'manager' ? `${player.name} is now the team's manager.` : `${player.name} is now a ${role}.`
+  void act(() => actions.setRole(player.memberId, role), msg)
 }
 function toggleCoCaptain() {
   const player = p.value
@@ -65,16 +81,38 @@ function remove() {
 <template>
   <UiModal v-model="open" :title="p ? `Manage ${p.name}` : 'Manage player'" size="sm">
     <div v-if="p && !confirming" class="flex flex-col gap-2">
-      <UiButton
-        variant="secondary"
-        block
-        :disabled="actions.busy.value || (p.role === 'sub' ? startersFull : subsFull)"
-        @click="toggleRole"
-      >
-        {{ p.role === 'sub' ? 'Make starter' : 'Move to subs' }}
-      </UiButton>
-      <p v-if="p.role === 'sub' && startersFull" class="text-xs text-muted">All 4 starter spots are taken.</p>
-      <p v-if="p.role === 'starter' && subsFull" class="text-xs text-muted">All sub spots are taken.</p>
+      <template v-if="!isManager">
+        <UiButton
+          variant="secondary"
+          block
+          :disabled="actions.busy.value || (p.role === 'sub' ? startersFull : subsFull)"
+          @click="toggleRole"
+        >
+          {{ p.role === 'sub' ? 'Make starter' : 'Move to subs' }}
+        </UiButton>
+        <p v-if="p.role === 'sub' && startersFull" class="text-xs text-muted">All 4 starter spots are taken.</p>
+        <p v-if="p.role === 'starter' && subsFull" class="text-xs text-muted">All sub spots are taken.</p>
+        <UiButton v-if="canMakeManager" variant="secondary" block :disabled="actions.busy.value" @click="setManagerRole('manager')">
+          {{ p.isCaptain ? 'Manage the team instead of playing' : 'Make manager' }}
+        </UiButton>
+        <p v-if="canMakeManager" class="text-xs text-muted">
+          A manager runs the team but isn't a player: they don't use a roster spot and play only as this team's emergency sub.
+        </p>
+      </template>
+      <template v-else-if="canMakePlayer">
+        <UiButton variant="secondary" block :disabled="actions.busy.value || startersFull" @click="setManagerRole('starter')">
+          Make a starter
+        </UiButton>
+        <UiButton variant="secondary" block :disabled="actions.busy.value || subsFull" @click="setManagerRole('sub')">
+          Make a sub
+        </UiButton>
+      </template>
+      <p v-if="isManager && viewerIsCaptain && locked" class="text-xs text-muted">
+        Rosters are locked, so the manager can't become a player this season.
+      </p>
+      <p v-else-if="isManager && viewerIsCaptain && rosterFull" class="text-xs text-muted">
+        Every player spot is taken, so the manager can't become a player.
+      </p>
 
       <template v-if="viewerIsCaptain && !p.isCaptain">
         <UiButton variant="secondary" block :disabled="actions.busy.value" @click="toggleCoCaptain">

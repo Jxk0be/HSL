@@ -22,6 +22,8 @@ export interface EsubCandidate {
   activisionId: string | null
   platform: string | null
   role: string | null
+  /** The team's own manager (migration team_managers): the one person on a team who can be its emergency sub. */
+  isManager?: boolean
 }
 
 type Result = { ok: true } | { ok: false; message: string }
@@ -54,6 +56,8 @@ export function useMatchEmergencySubs(
 ) {
   const requests = ref<TeamEsubRequest[]>([])
   const roster = ref<RosterPlayerStatus[]>([])
+  /** The team's manager, offered first in the picker; they aren't one of the roster's players. */
+  const manager = ref<EsubCandidate | null>(null)
   /** Why this match takes no emergency subs (playoffs, or rosters are locked), else null. */
   const closed = ref<string | null>(null)
   const busy = ref(false)
@@ -76,7 +80,7 @@ export function useMatchEmergencySubs(
         .order('created_at', { ascending: false }),
       supabase
         .from('team_members')
-        .select('user_id, profile:profiles(activision_id, discord_username)')
+        .select('user_id, role, profile:profiles(activision_id, discord_username, platform)')
         .eq('team_id', t)
         .is('left_at', null)
         .eq('is_emergency', false),
@@ -91,7 +95,11 @@ export function useMatchEmergencySubs(
       state: stateOf(r),
     }))
     const out = new Map((absences ?? []).map((a) => [a.user_id, a.reason]))
-    roster.value = (members ?? []).map((tm) => ({
+    const mgr = (members ?? []).find((tm) => tm.role === 'manager')
+    manager.value = mgr
+      ? { id: mgr.user_id, activisionId: mgr.profile?.activision_id ?? mgr.profile?.discord_username ?? null, platform: mgr.profile?.platform ?? null, role: null, isManager: true }
+      : null
+    roster.value = (members ?? []).filter((tm) => tm.role !== 'manager').map((tm) => ({
       userId: tm.user_id,
       name: tm.profile?.activision_id ?? tm.profile?.discord_username ?? 'Player',
       out: out.has(tm.user_id),
@@ -157,7 +165,7 @@ export function useMatchEmergencySubs(
     await load()
     loaded.value = true
   }, { immediate: true })
-  return { requests, roster, closed, busy, loaded, request, clearOut, cancel, search, reload: load }
+  return { requests, roster, manager, closed, busy, loaded, request, clearOut, cancel, search, reload: load }
 }
 
 export interface MyEsubRequest {

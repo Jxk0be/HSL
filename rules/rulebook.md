@@ -6,6 +6,7 @@ Effective: December 3, 2026
 
 Recent changes:
 
+- **Dec 16, 2026** Added team managers: a team may have one manager who runs it but isn't a player, and who plays only as the team's own emergency sub (3.2, 3.4, 3.14, 4.4).
 - **Dec 14, 2026** Playoff eligibility: a player must be on their team's roster on the website and have played at least 1 regular-season match for that team (was 2) (5.6).
 - **Dec 14, 2026** Removed the 24-hour roster rule: anyone on the roster can play as soon as they join (4.2, 4.3).
 - **Dec 14, 2026** Playoff teams can agree on their own start time in the quarterfinals and the semifinals. On the playoff day itself, the latest time they can pick is 6:00 PM Eastern (6.1, 6.8).
@@ -62,11 +63,11 @@ Recent changes:
 
 <!-- TODO(owner): confirm the roster size (4 starters + 3 subs, max 7) for HSL. -->
 
-**3.2** A roster has up to 4 starters and up to 3 subs, for a maximum of 7 players. The captain counts as one of the starters.
+**3.2** A roster has up to 4 starters and up to 3 subs, for a maximum of 7 players. The captain counts as one of the starters, unless the captain is the team's manager (3.14). A manager doesn't count toward any of these limits.
 
 **3.3** Every team has one captain and may have one co-captain. The co-captain must be on the roster.
 
-**3.4** Teams can only be created while season signups are open. The player who creates a team becomes its captain and first starter.
+**3.4** Teams can only be created while season signups are open. The player who creates a team becomes its captain and first starter, or its captain and manager if they choose to manage instead of playing (3.14).
 
 **3.5** New teams are listed as pending until an admin approves them. A team needs at least 4 players on its roster before it can be approved. Only approved teams are scheduled.
 
@@ -86,6 +87,8 @@ Recent changes:
 
 **3.13** Every player on a roster, starters and subs alike, must be in the HSL Discord server for as long as they are on the team. Match reminders, check-in, team channels and staff contact all happen there. Players who aren't in the server are flagged on their team's page, and staff may hold a team's approval until everyone has joined.
 
+**3.14** A team may have one manager: someone who runs the team but isn't one of its players. The manager can do everything a co-captain can, but doesn't take a roster spot and can't be checked in as a player. The only way a manager plays is as their own team's emergency sub (4.3), never another team's. A manager is on that team for the season, so they can't play for, captain or manage any other team that season. Only the captain (by invite, or by switching a rostered player, themselves included) or league staff can make someone the manager. After rosters lock (3.10), the manager can still be added, removed or replaced, but nobody can switch between player and manager.
+
 ## 4. Substitutes
 
 **4.1** Subs can be swapped in only between maps, never during one.
@@ -94,7 +97,7 @@ Recent changes:
 
 **4.3** Emergency sub: if a team has fewer than 4 players available for a match (on the roster and able to play), the captain marks which players are out and may request a free agent for that match only, on the match page. A team may use at most 2 emergency subs in a match, and no more than it is short. The free agent must accept the request, and then an admin must approve it. Players marked out cannot play in that match once an emergency sub is approved. The emergency sub does not join the roster and stays a free agent. Emergency subs are not allowed once rosters lock (3.10), so there are none in the playoffs.
 
-**4.4** Emergency subs must be free agents (not on any team this season) and meet every rule in Section 2.
+**4.4** Emergency subs must be free agents (not on any team this season) and meet every rule in Section 2. The one exception is a team's own manager, who may be that team's emergency sub (3.14).
 
 ## 5. Season Format
 

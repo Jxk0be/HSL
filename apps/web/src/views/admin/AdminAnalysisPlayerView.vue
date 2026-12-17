@@ -83,7 +83,7 @@ const otherNames = computed(() => (c.value?.player.aliases ?? []).filter((a) => 
 const roleText = (r: { role: string | null; is_captain: boolean; is_co_captain: boolean; is_emergency: boolean; source: string; left_at: string | null }) =>
   [
     r.is_captain ? 'Captain' : r.is_co_captain ? 'Co-captain' : null,
-    r.is_emergency ? 'Emergency sub' : r.role === 'starter' ? 'Starter' : r.role === 'sub' ? 'Sub' : null,
+    r.is_emergency ? 'Emergency sub' : r.role === 'starter' ? 'Starter' : r.role === 'sub' ? 'Sub' : r.role === 'manager' ? 'Manager' : null,
     r.source === 'import' ? 'from the import' : null,
     r.left_at ? 'left' : null,
   ].filter(Boolean).join(' · ')

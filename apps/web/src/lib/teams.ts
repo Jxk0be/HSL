@@ -52,15 +52,32 @@ export function validateTag(tag: string): string | null {
   return TAG_PATTERN.test(tag.trim()) ? null : 'Tag must be 2–4 letters or numbers.'
 }
 
-/** Captain first, then co-captain, starters, subs; alphabetical within each group. */
+/** Captain first, then co-captain, starters, subs, then the manager; alphabetical within each group. */
 export function sortRoster(players: RosterPlayer[]): RosterPlayer[] {
-  const rank = (p: RosterPlayer) => (p.isCaptain ? 0 : p.isCoCaptain ? 1 : p.role === 'starter' ? 2 : 3)
+  const rank = (p: RosterPlayer) =>
+    p.isCaptain ? 0 : p.isCoCaptain ? 1 : p.role === 'starter' ? 2 : p.role === 'sub' ? 3 : 4
   return [...players].sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name))
 }
 
+/**
+ * A team's manager (owner decision, Dec 16, 2026): runs the team with a co-captain's powers but isn't a
+ * player. They don't use a roster spot, are never checked in, and play only as their own team's
+ * emergency sub. One per team. Mirrors migration team_managers.
+ */
+export const isManager = (p: { role: MemberRole }) => p.role === 'manager'
+
+/** The players on a roster (everyone but the manager). */
+export const playersOnly = <T extends { role: MemberRole }>(members: T[]): T[] => members.filter((m) => m.role !== 'manager')
+
+/** "Starter", "Sub" or "Manager". */
+export function memberRoleLabel(role: MemberRole): string {
+  return role === 'starter' ? 'Starter' : role === 'sub' ? 'Sub' : 'Manager'
+}
+
+/** Player counts: the manager isn't in any of them. */
 export function rosterCounts(players: RosterPlayer[]) {
   return {
-    total: players.length,
+    total: playersOnly(players).length,
     starters: players.filter((p) => p.role === 'starter').length,
     subs: players.filter((p) => p.role === 'sub').length,
   }

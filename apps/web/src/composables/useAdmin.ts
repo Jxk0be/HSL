@@ -5,6 +5,7 @@ import { playerName } from '@/lib/players'
 import { removePublicFiles } from '@/lib/publicFiles'
 import { useAuthStore } from '@/stores/auth'
 import type { Database, Json } from '@/types/database'
+import type { MemberRole } from '@/lib/teams'
 
 export type Result<T = void> = { ok: true; value: T } | { ok: false; message: string }
 
@@ -862,8 +863,8 @@ export function useStaffRoster() {
     busy.value = false
     return r
   }
-  const addPlayer = (teamId: string, userId: string, role: 'starter' | 'sub' | null = null) =>
-    run<'starter' | 'sub'>(supabase.rpc('admin_add_player', { p_team_id: teamId, p_user_id: userId, ...(role ? { p_role: role } : {}) }))
+  const addPlayer = (teamId: string, userId: string, role: MemberRole | null = null) =>
+    run<MemberRole>(supabase.rpc('admin_add_player', { p_team_id: teamId, p_user_id: userId, ...(role ? { p_role: role } : {}) }))
   const setCaptain = (teamId: string, userId: string) =>
     run<void>(supabase.rpc('admin_set_team_captain', { p_team_id: teamId, p_user_id: userId }))
   /** Takes an imported player who hasn't signed in off the roster, which frees the spot they hold. */

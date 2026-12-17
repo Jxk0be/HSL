@@ -51,6 +51,7 @@ const p = computed(() => auth.profile)
 const roleLabel = computed(() => {
   const t = auth.team
   if (!t) return ''
+  if (t.role === 'manager') return t.isCaptain ? 'Captain · Manager' : 'Manager'
   if (t.isCaptain) return 'Captain'
   if (t.isCoCaptain) return 'Co-captain'
   return t.role === 'starter' ? 'Starter' : 'Sub'

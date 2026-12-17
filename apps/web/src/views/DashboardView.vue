@@ -42,7 +42,7 @@ const roster = computed(() => d.team.value?.roster ?? [])
 const heroTeam = computed(() => {
   const t = auth.team
   if (!t) return null
-  const role = t.isCaptain ? 'Captain' : t.isCoCaptain ? 'Co-captain' : t.role === 'starter' ? 'Starter' : 'Sub'
+  const role = t.role === 'manager' ? (t.isCaptain ? 'Captain · Manager' : 'Manager') : t.isCaptain ? 'Captain' : t.isCoCaptain ? 'Co-captain' : t.role === 'starter' ? 'Starter' : 'Sub'
   return { id: t.id, name: t.name, tag: t.tag, logoUrl: t.logo_url, role }
 })
 const heroSeason = computed(() =>
@@ -105,7 +105,7 @@ const adminTiles = computed(() => {
 })
 
 const roleWord = (p: { isCaptain: boolean; isCoCaptain: boolean; role: string }) =>
-  p.isCaptain ? 'Captain' : p.isCoCaptain ? 'Co-captain' : p.role === 'starter' ? 'Starter' : 'Sub'
+  p.role === 'manager' ? (p.isCaptain ? 'Captain · Manager' : 'Manager') : p.isCaptain ? 'Captain' : p.isCoCaptain ? 'Co-captain' : p.role === 'starter' ? 'Starter' : 'Sub'
 </script>
 
 <template>

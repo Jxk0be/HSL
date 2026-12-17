@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { rosterCounts, sortRoster, validateLogo, validateTag, validateTeamName, type RosterPlayer } from '../teams'
+import { memberRoleLabel, playersOnly, rosterCounts, sortRoster, validateLogo, validateTag, validateTeamName, type RosterPlayer } from '../teams'
 import { dbErrorMessage } from '../errors'
 
 const player = (over: Partial<RosterPlayer>): RosterPlayer => ({
@@ -49,6 +49,18 @@ describe('roster helpers', () => {
 
   it('counts starters and subs', () => {
     expect(rosterCounts(roster)).toEqual({ total: 4, starters: 2, subs: 2 })
+  })
+
+  it('leaves the manager out of player counts and lists them last', () => {
+    const withManager = [player({ name: 'Mo', role: 'manager' }), ...roster]
+    expect(rosterCounts(withManager)).toEqual({ total: 4, starters: 2, subs: 2 })
+    expect(sortRoster(withManager).map((p) => p.name)).toEqual(['Cap', 'Co', 'Amy', 'Zed', 'Mo'])
+    expect(playersOnly(withManager)).toHaveLength(4)
+    // A captain who manages still comes first.
+    const capManager = [player({ name: 'Boss', role: 'manager', isCaptain: true }), player({ name: 'Amy', role: 'starter' })]
+    expect(sortRoster(capManager).map((p) => p.name)).toEqual(['Boss', 'Amy'])
+    expect(memberRoleLabel('manager')).toBe('Manager')
+    expect(memberRoleLabel('sub')).toBe('Sub')
   })
 })
 

@@ -23,7 +23,7 @@ const props = defineProps<{
 
 const toast = useToast()
 const subs = useMatchEmergencySubs(() => props.match, () => props.captainOf)
-const { requests, roster, closed, busy, loaded } = subs
+const { requests, roster, manager, closed, busy, loaded } = subs
 const open = computed(
   () => Boolean(props.captainOf) && ['scheduled', 'checkin_open', 'live'].includes(props.match.status) && (!closed.value || requests.value.length > 0),
 )
@@ -52,6 +52,8 @@ const note = ref('')
 const markable = computed(() => roster.value.filter((p) => !p.out))
 const availableAfter = computed(() => available.value - markOut.value.length)
 const canSend = computed(() => Boolean(picked.value) && availableAfter.value < 4 && active.value < MAX_EMERGENCY_SUBS)
+/** The team's own manager comes first: they can sub for this team only. */
+const candidates = computed(() => (manager.value ? [manager.value, ...results.value.filter((c) => c.id !== manager.value?.id)] : results.value))
 watchDebounced(query, async (q) => (results.value = await subs.search(q)), { debounce: 250 })
 
 async function openModal() {
@@ -89,8 +91,9 @@ async function backIn(userId: string, name: string) {
 <template>
   <UiCard v-if="loaded && open" eyebrow="Short a player?" title="Emergency sub">
     <p class="text-sm text-muted">
-      If fewer than 4 of your players can play, tick who's out and ask a free agent for this match only. They have to accept, then an
-      admin approves. Up to {{ MAX_EMERGENCY_SUBS }} per match; they stay free agents (rule 4.3).
+      If fewer than 4 of your players can play, tick who's out and ask a free agent<template v-if="manager"> or your manager</template> for
+      this match only. They have to accept, then an admin approves. Up to {{ MAX_EMERGENCY_SUBS }} per match; free agents stay free
+      agents (rule 4.3).
     </p>
     <p class="mt-3 text-sm">
       <span class="tnum font-semibold" :class="available < 4 ? 'text-loss' : 'text-win'">{{ available }}</span> of 4 players available.
@@ -142,15 +145,16 @@ async function backIn(userId: string, name: string) {
           <UiInput v-model="query" label="Find a free agent" placeholder="Activision ID" autocomplete="off" />
           <fieldset class="flex flex-col gap-1">
             <legend class="sr-only">Free agents</legend>
-            <p v-if="!results.length" class="text-sm text-muted">No free agents found.</p>
+            <p v-if="!candidates.length" class="text-sm text-muted">No free agents found.</p>
             <label
-              v-for="c in results"
+              v-for="c in candidates"
               :key="c.id"
               class="flex cursor-pointer items-center gap-3 border px-3 py-2 text-sm"
               :class="picked?.id === c.id ? 'border-text bg-surface-2' : 'border-line hover:border-line-strong'"
             >
               <input v-model="picked" type="radio" name="esub-player" :value="c" class="accent-[var(--color-text)]" />
               <span class="min-w-0 flex-1 truncate font-medium">{{ c.activisionId ?? 'Free agent' }}</span>
+              <UiBadge v-if="c.isManager" variant="outline">Your manager</UiBadge>
               <span class="text-xs text-muted">{{ [c.role, c.platform].filter(Boolean).join(' · ') }}</span>
             </label>
           </fieldset>

@@ -132,7 +132,7 @@ const created = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
                   class="font-medium link-hover"
                 >{{ m.name }}</RouterLink>
                 <span v-else class="font-medium">{{ m.name }}</span>
-                <span class="text-xs text-muted"> · {{ m.isCaptain ? 'Captain' : m.role === 'sub' ? 'Sub' : 'Starter' }}</span>
+                <span class="text-xs text-muted"> · {{ m.role === 'manager' ? (m.isCaptain ? 'Captain · Manager' : 'Manager') : m.isCaptain ? 'Captain' : m.role === 'sub' ? 'Sub' : 'Starter' }}</span>
                 <span v-if="withDivisions" class="text-xs text-muted"> · {{ m.rank ? RANK_LABELS[m.rank] : 'No rank' }}</span>
               </span>
               <span v-if="tiersLoading" class="text-faint" aria-hidden="true">…</span>

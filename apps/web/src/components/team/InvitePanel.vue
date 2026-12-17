@@ -15,6 +15,8 @@ const props = defineProps<{
   teamId: string
   openSpots: number
   locked: boolean
+  /** The viewer is the captain and the team has no manager: offer "As manager" (no player spot needed, works after the lock). */
+  canInviteManager?: boolean
 }>()
 
 const query = ref('')
@@ -24,11 +26,12 @@ const actions = useTeamActions()
 const toast = useToast()
 const pendingIds = computed(() => new Set(invites.value.map((i) => i.player.id)))
 const canInvite = computed(() => props.openSpots > 0 && !props.locked)
+const canSearch = computed(() => canInvite.value || Boolean(props.canInviteManager))
 
-async function invite(id: string, name: string) {
-  const result = await actions.invite(props.teamId, id)
+async function invite(id: string, name: string, asManager = false) {
+  const result = await actions.invite(props.teamId, id, asManager ? 'manager' : undefined)
   if (!result.ok) return toast.error(result.message)
-  toast.success(`Invite sent to ${name}. They have 7 days to accept.`)
+  toast.success(`${asManager ? 'Manager invite' : 'Invite'} sent to ${name}. They have 7 days to accept.`)
   await reload()
 }
 
@@ -50,10 +53,10 @@ const expires = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
         label="Find a player"
         placeholder="Discord name or Activision ID"
         autocomplete="off"
-        :disabled="!canInvite"
+        :disabled="!canSearch"
         :hint="
-          locked ? 'Rosters are locked for this season.'
-          : openSpots === 0 ? 'Your roster is full. Remove a player to invite someone new.'
+          locked ? (canInviteManager ? 'Rosters are locked for players. You can still invite a manager.' : 'Rosters are locked for this season.')
+          : openSpots === 0 ? (canInviteManager ? 'Your roster is full. You can still invite a manager, who doesn\'t use a spot.' : 'Your roster is full. Remove a player to invite someone new.')
           : `${openSpots} open ${openSpots === 1 ? 'spot' : 'spots'}. Invited players join when they accept.`
         "
       >
@@ -79,14 +82,25 @@ const expires = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
               </p>
             </div>
             <UiBadge v-if="pendingIds.has(r.id)" variant="accent">Invited</UiBadge>
-            <UiButton
-              v-else
-              size="sm"
-              :disabled="!canInvite || actions.busy.value"
-              @click="invite(r.id, r.name)"
-            >
-              Invite<span class="sr-only"> {{ r.name }}</span>
-            </UiButton>
+            <template v-else>
+              <UiButton
+                v-if="canInviteManager"
+                size="sm"
+                variant="secondary"
+                :disabled="actions.busy.value"
+                @click="invite(r.id, r.name, true)"
+              >
+                As manager<span class="sr-only"> {{ r.name }}</span>
+              </UiButton>
+              <UiButton
+                v-if="canInvite"
+                size="sm"
+                :disabled="actions.busy.value"
+                @click="invite(r.id, r.name)"
+              >
+                Invite<span class="sr-only"> {{ r.name }}</span>
+              </UiButton>
+            </template>
           </CardBackdrop>
         </ul>
       </div>
@@ -99,6 +113,7 @@ const expires = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
         <CardBackdrop v-for="i in invites" :key="i.id" as="li" :card="i.player.callingCard" still class="flex items-center gap-3 border border-line px-3 py-2">
           <UiAvatar :src="i.player.avatarUrl" :name="i.player.name" size="xs" decorative />
           <span class="min-w-0 flex-1 truncate text-sm">{{ i.player.name }}</span>
+          <UiBadge v-if="i.role === 'manager'" variant="neutral">Manager</UiBadge>
           <span class="text-xs text-muted">Expires {{ expires(i.expiresAt) }}</span>
           <UiButton size="sm" variant="ghost" :disabled="actions.busy.value" @click="cancel(i.id, i.player.name)">
             Cancel<span class="sr-only"> invite to {{ i.player.name }}</span>

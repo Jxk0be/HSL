@@ -61,7 +61,7 @@ const record = computed(() => career.value.career)
 const team = computed(() => {
   const p = player.value
   if (!p?.team) return null
-  const role = p.isCaptain ? 'Captain' : p.isCoCaptain ? 'Co-captain' : p.teamRole === 'sub' ? 'Sub' : 'Starter'
+  const role = p.teamRole === 'manager' ? (p.isCaptain ? 'Captain · Manager' : 'Manager') : p.isCaptain ? 'Captain' : p.isCoCaptain ? 'Co-captain' : p.teamRole === 'sub' ? 'Sub' : 'Starter'
   return { id: p.team.id, name: p.team.name, tag: p.team.tag, logoUrl: p.team.logoUrl, role }
 })
 

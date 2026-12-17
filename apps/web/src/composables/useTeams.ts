@@ -78,7 +78,7 @@ export function useTeamList(seasonId?: MaybeRefOrGetter<string | null | undefine
       status: t.status,
       division: t.division?.name ?? null,
       divisionId: t.division_id,
-      rosterSize: t.members.filter((m) => !m.left_at && !m.is_emergency).length,
+      rosterSize: t.members.filter((m) => !m.left_at && !m.is_emergency && m.role !== 'manager').length,
       starters: t.members
         .filter((m) => !m.left_at && !m.is_emergency && m.role === 'starter')
         .map((m) => ({ avatarUrl: m.profile?.avatar_url ?? null, name: m.profile?.activision_id ?? 'Player' })),
@@ -144,7 +144,7 @@ export function useTeam(id: MaybeRefOrGetter<string | null | undefined>) {
       status: data.status,
       division: data.division?.name ?? null,
       divisionId: data.division_id,
-      rosterSize: roster.length,
+      rosterSize: roster.filter((p) => p.role !== 'manager').length,
       starters: roster.filter((p) => p.role === 'starter').map((p) => ({ avatarUrl: p.avatarUrl, name: p.name })),
       seasonId: data.season_id,
       seasonName: data.season.name,

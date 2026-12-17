@@ -183,7 +183,7 @@ export async function syncUser(
     db.from('staff_roles').select('role').eq('user_id', userId),
     db
       .from('team_members')
-      .select('team:teams!inner(id, status, captain_id, co_captain_id, discord_role_id, season:seasons!inner(status))')
+      .select('role, team:teams!inner(id, status, captain_id, co_captain_id, discord_role_id, season:seasons!inner(status))')
       .eq('user_id', userId)
       .is('left_at', null)
       .eq('is_emergency', false),
@@ -196,16 +196,20 @@ export async function syncUser(
   const complete = completeRes.data
   const staff = staffRes.data
   const memberships = membershipsRes.data
+  // The embed's inferred types are wrong for a to-one join (same as before, when this mapped to any).
   // deno-lint-ignore no-explicit-any
-  const active = (memberships ?? []).map((m: any) => m.team).find(
+  const activeMembership: any = (memberships ?? []).find(
     // deno-lint-ignore no-explicit-any
-    (t: any) => t.status === 'approved' && ACTIVE.includes(t.season.status) && t.discord_role_id,
+    (m: any) => m.team.status === 'approved' && ACTIVE.includes(m.team.season.status) && m.team.discord_role_id,
   )
+  const active = activeMembership?.team
+  // A team's manager gets the Captain role too (they have a co-captain's powers).
+  const isManager = activeMembership?.role === 'manager'
 
   const want = desiredRoles(
     {
       teamRoleId: active?.discord_role_id ?? null,
-      isCaptain: Boolean(active && (active.captain_id === userId || active.co_captain_id === userId)),
+      isCaptain: Boolean(active && (isManager || active.captain_id === userId || active.co_captain_id === userId)),
       isFreeAgent: profile.is_free_agent,
       profileComplete: complete === true,
       banned: Boolean(profile.banned_until && new Date(profile.banned_until) > new Date()),
