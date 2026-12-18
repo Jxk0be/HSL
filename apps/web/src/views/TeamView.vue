@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import MapRowArt from '@/components/maps/MapRowArt.vue'
 import MatchCard from '@/components/match/MatchCard.vue'
+import BanNotice from '@/components/team/BanNotice.vue'
 import TeamDiscordAlert from '@/components/team/TeamDiscordAlert.vue'
 import TeamHero from '@/components/team/TeamHero.vue'
 import TeamResults from '@/components/team/TeamResults.vue'
@@ -21,17 +22,20 @@ import { useRecruitBoard } from '@/composables/useRecruiting'
 import { useTeamMapRecords } from '@/composables/useScoutReport'
 import { useStandings, useTeamPlayerStats, useTeamRecord, useDivisions } from '@/composables/useStats'
 import { useTeam } from '@/composables/useTeams'
+import { useTeamBans } from '@/composables/useTeamBans'
 import { site } from '@/config/site'
 import { formatKd } from '@/lib/leaderboard'
 import { formatRecord, topMaps } from '@/lib/scoutReport'
 import { useAuthStore } from '@/stores/auth'
 
 const RECENT = 4
+const bans = useTeamBans()
 
 const route = useRoute()
 const auth = useAuthStore()
 const id = computed(() => (typeof route.params.id === 'string' ? route.params.id : null))
 const { team, loading } = useTeam(id)
+const teamBan = computed(() => bans.teamBan(team.value?.id))
 const isMine = computed(() => team.value && auth.team?.id === team.value.id)
 // The team's own season, so a past season's team still shows its matches.
 const { matches, loading: matchesLoading } = useSeasonSchedule(() => team.value?.seasonId)
@@ -125,7 +129,8 @@ watch(team, (t) => {
 
       <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
         <!-- Rule 3.13, public: who on this roster isn't in the league Discord. -->
-        <TeamDiscordAlert class="mb-6" :status="discordStatus" :roster="team.roster" :can-manage="Boolean(isMine && (auth.team?.isCaptain || auth.team?.isCoCaptain))" />
+        <BanNotice v-if="teamBan" class="mb-6" :ban="teamBan" kind="team" />
+        <TeamDiscordAlert v-else class="mb-6" :status="discordStatus" :roster="team.roster" :can-manage="Boolean(isMine && (auth.team?.isCaptain || auth.team?.isCoCaptain))" />
 
         <UiTabs v-model="tab" :tabs="tabs" label="Team sections" hash-sync>
           <template #default="{ active }">

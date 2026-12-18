@@ -525,6 +525,7 @@ Deno.serve(async (req) => {
     const md = await syncMatchdayChannels(ctx.db, ctx.siteUrl, Date.now(), (what, matchId, err) => logError(ctx, what, { match_id: matchId }, err))
     if (md.opened) ctx.stats.matchday_opened = md.opened
     if (md.archived) ctx.stats.matchday_archived = md.archived
+    if (md.repaired) ctx.stats.matchday_repaired = md.repaired
   } catch (err) {
     await logError(ctx, 'matchday', {}, err)
   }

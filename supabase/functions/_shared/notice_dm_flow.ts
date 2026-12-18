@@ -5,7 +5,7 @@
  * for the next pass.
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { CANNOT_DM, createDmChannel, discordErrorCode, sendMessage } from './discord.ts'
+import { cannotDm, createDmChannel, sendMessage } from './discord.ts'
 import { noticeDm, type DmNotice } from './notice_dm_messages.ts'
 
 /** People per pass; the rest go 5 minutes later. */
@@ -33,7 +33,7 @@ export async function runNoticeDms(
       await sendMessage(channel.id, payload)
       sent++
     } catch (err) {
-      if (discordErrorCode(err) === CANNOT_DM) continue
+      if (cannotDm(err)) continue
       await db.rpc('notice_dm_release', { p_ids: row.notices.map((n) => n.id) })
       await onError(row.user_id, err)
     }

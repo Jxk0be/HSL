@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import LeagueTime from './LeagueTime.vue'
+import BannedTag from '@/components/team/BannedTag.vue'
+import { useTeamBans } from '@/composables/useTeamBans'
 import type { MatchCardData } from '@/composables/useMatches'
 import { slotName } from '@/lib/bracket'
 import { isVideoLink } from '@/lib/broadcast'
@@ -27,6 +29,7 @@ const props = withDefaults(
   { layout: 'card', forTeam: null, seeds: undefined },
 )
 const auth = useAuthStore()
+const bans = useTeamBans()
 
 const SIDES = ['home', 'away'] as const
 type Side = (typeof SIDES)[number]
@@ -47,7 +50,8 @@ const edge = computed(() =>
 const label = computed(() => {
   const m = props.match
   const s = settled.value ? `, final ${seriesScore(m, 'home')} to ${seriesScore(m, 'away')}` : ''
-  return `${m.home.name} vs ${m.away.name}${s}${outcome.value ? `, ${outcome.value.label.toLowerCase()}` : ''}${mine.value ? ' (your match)' : ''}`
+  const n = (side: Side) => `${m[side].name}${bans.isTeamBanned(m[side].id) ? ' (banned from the league)' : ''}`
+  return `${n('home')} vs ${n('away')}${s}${outcome.value ? `, ${outcome.value.label.toLowerCase()}` : ''}${mine.value ? ' (your match)' : ''}`
 })
 /** A saved replay, or a stream link that was itself a video. A bare channel link isn't a replay. */
 const replay = computed(() => !props.match.broadcastLive && (props.match.vodUrl ? 'page' : isVideoLink(props.match.broadcastUrl) ? 'link' : null))
@@ -79,6 +83,7 @@ const replay = computed(() => !props.match.broadcastLive && (props.match.vodUrl 
         <span v-else class="grid size-10 shrink-0 place-items-center" aria-hidden="true"><span class="grid size-8 place-items-center border border-line-strong font-heading text-sm text-muted">{{ match[side].tag.slice(0, 1) }}</span></span>
         <span class="truncate font-heading text-base sm:hidden">{{ match[side].tag }}</span>
         <span class="hidden truncate font-heading text-base sm:block">{{ match[side].name }}</span>
+        <BannedTag :ban="bans.teamBan(match[side].id)" size="xs" aria-hidden="true" />
       </div>
       <div class="order-2 min-w-26 text-center leading-tight whitespace-nowrap">
         <p v-if="settled" class="tnum text-xl font-bold" aria-hidden="true">
@@ -126,6 +131,7 @@ const replay = computed(() => !props.match.broadcastLive && (props.match.vodUrl 
           <p class="flex min-h-[2lh] items-center font-heading text-base leading-tight text-balance @xs:text-lg">
             <span class="line-clamp-2"><span v-if="seeds?.has(match[side].id)" class="tnum mr-1.5 text-xs text-muted"><span class="sr-only">Seed </span>{{ seeds.get(match[side].id) }}</span>{{ match[side].name }}</span>
           </p>
+          <BannedTag :ban="bans.teamBan(match[side].id)" size="xs" aria-hidden="true" />
         </div>
         <p v-if="settled" class="tnum order-2 text-2xl font-bold @xs:text-3xl" aria-hidden="true">
           <span :class="lost('home') ? 'text-muted' : ''">{{ seriesScore(match, 'home') }}</span><span class="text-muted">–</span><span :class="lost('away') ? 'text-muted' : ''">{{ seriesScore(match, 'away') }}</span>

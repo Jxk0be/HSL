@@ -8,7 +8,7 @@
  *   esub_dm2:<id>   the decision DM to the player
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { CANNOT_DM, createDmChannel, discordErrorCode, editMessage, sendMessage, type MessagePayload } from './discord.ts'
+import { cannotDm, createDmChannel, editMessage, sendMessage, type MessagePayload } from './discord.ts'
 import { claimEvent, findEvent, loadStaffRoleId, loadChannels, loadMatch, recordEvent, releaseEvent } from './match_data.ts'
 import {
   esubAdminMessage,
@@ -92,7 +92,7 @@ async function dm(discordId: string, payload: MessagePayload) {
     const msg = await sendMessage(channel.id, payload)
     return { channelId: channel.id, messageId: msg.id }
   } catch (err) {
-    if (discordErrorCode(err) === CANNOT_DM) return null
+    if (cannotDm(err)) return null
     throw err
   }
 }

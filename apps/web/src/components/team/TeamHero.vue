@@ -2,6 +2,8 @@
 import { computed, ref, watch } from 'vue'
 import TeamBanner from '@/components/team/TeamBanner.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
+import BannedTag from '@/components/team/BannedTag.vue'
+import { useTeamBans } from '@/composables/useTeamBans'
 import type { TeamDetail } from '@/composables/useTeams'
 
 /**
@@ -18,6 +20,8 @@ const props = defineProps<{
   /** Last results, newest first. */
   last5: string[]
 }>()
+const bans = useTeamBans()
+const ban = computed(() => bans.teamBan(props.team.id))
 const failed = ref(false)
 watch(() => props.team.logoUrl, () => (failed.value = false))
 const logo = computed(() => (failed.value ? null : props.team.logoUrl))
@@ -53,7 +57,8 @@ const logo = computed(() => (failed.value ? null : props.team.logoUrl))
             <div class="mt-3 flex flex-wrap items-center gap-2">
               <UiBadge variant="outline">{{ team.tag }}</UiBadge>
               <UiBadge v-if="team.status === 'pending'" variant="accent">Awaiting approval</UiBadge>
-              <UiBadge v-if="team.status === 'removed'" variant="loss">Removed</UiBadge>
+              <BannedTag v-if="ban" :ban="ban" />
+              <UiBadge v-else-if="team.status === 'removed'" variant="loss">Removed</UiBadge>
               <UiBadge v-if="recruiting" variant="accent">Recruiting</UiBadge>
               <slot name="actions" />
             </div>

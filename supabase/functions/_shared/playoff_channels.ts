@@ -53,6 +53,21 @@ export function playoffChannelName(slot: string | null, round: number | null, ho
   return `${slot ?? `P${round ?? 1}`}-${tag(home)}-vs-${tag(away)}`
 }
 
+/**
+ * A playoff match channel was made for another pair: a result overturned upstream re-paired the match
+ * in place (playoff_advance), so one of its two team roles has no overwrite on the channel. Unknown
+ * overwrites (an older read) or a team without a role yet never count as a change.
+ */
+export function playoffPairChanged(
+  overwrites: { id: string; type: number }[] | undefined,
+  homeRoleId: string | null,
+  awayRoleId: string | null,
+): boolean {
+  if (!overwrites || !homeRoleId || !awayRoleId) return false
+  const roles = new Set(overwrites.filter((o) => o.type === 0).map((o) => o.id))
+  return !roles.has(homeRoleId) || !roles.has(awayRoleId)
+}
+
 /** "Hardpoint → Search & Destroy → Hijack"; empty when no map has a fixed mode. */
 export const modeOrderText = (modes: (string | null)[]) => modes.map((m) => m ?? 'Any mode').join(' → ')
 

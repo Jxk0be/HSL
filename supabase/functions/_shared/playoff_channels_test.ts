@@ -7,6 +7,7 @@ import {
   modeOrderText,
   playoffChannelName,
   playoffIntro,
+  playoffPairChanged,
   shouldOpenPlayoff,
   slotTitle,
 } from './playoff_channels.ts'
@@ -87,4 +88,23 @@ Deno.test('the season cleanup also removes an empty Playoffs category', () => {
     { id: 'x', name: 'Other', type: 4, parent_id: null },
   ]
   assertEquals(emptyMatchCategories(channels), ['p'])
+})
+
+Deno.test('a playoff channel made for another pair is spotted by its team role overwrites', () => {
+  const ow = [
+    { id: 'guild', type: 0 },
+    { id: 'evap', type: 0 },
+    { id: 'cra', type: 0 },
+    { id: 'staff', type: 0 },
+    { id: 'bot', type: 1 },
+  ]
+  // EVAP vs CRA channel, but the match is now EVAP vs zVaS.
+  assertEquals(playoffPairChanged(ow, 'evap', 'zvas'), true)
+  assertEquals(playoffPairChanged(ow, 'evap', 'cra'), false)
+  assertEquals(playoffPairChanged(ow, 'cra', 'evap'), false)
+  // A member overwrite with the same id doesn't count as the team's role.
+  assertEquals(playoffPairChanged([{ id: 'evap', type: 0 }, { id: 'zvas', type: 1 }], 'evap', 'zvas'), true)
+  // Unknown: no overwrites read, or a team role not synced yet.
+  assertEquals(playoffPairChanged(undefined, 'evap', 'zvas'), false)
+  assertEquals(playoffPairChanged(ow, 'evap', null), false)
 })

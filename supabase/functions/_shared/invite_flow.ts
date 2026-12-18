@@ -4,7 +4,7 @@
  * invite row isn't touched and the audit log stays clean. "invite_done:<id>" marks the team notice.
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { CANNOT_DM, createDmChannel, discordErrorCode, editMessage, sendMessage } from './discord.ts'
+import { cannotDm, createDmChannel, editMessage, sendMessage } from './discord.ts'
 import { inviteClosedDm, inviteDm, inviteTeamNotice, type InviteInfo, type InviteStatus } from './invite_messages.ts'
 
 export interface InviteRow extends InviteInfo {
@@ -62,7 +62,7 @@ async function sendInviteDm(db: SupabaseClient, inv: InviteRow, siteUrl: string)
     await db.from('bot_events').insert({ kind: `invite:${inv.id}`, discord_channel_id: channel.id, discord_message_id: msg.id })
     return true
   } catch (err) {
-    if (discordErrorCode(err) === CANNOT_DM) return false
+    if (cannotDm(err)) return false
     throw err
   }
 }

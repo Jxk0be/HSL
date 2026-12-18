@@ -7,6 +7,7 @@ import MapRowArt from '@/components/maps/MapRowArt.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import KdTrendChart from '@/components/players/KdTrendChart.vue'
 import PlayerHero from '@/components/players/PlayerHero.vue'
+import BanNotice from '@/components/team/BanNotice.vue'
 import PlayerRankStrip from '@/components/players/PlayerRankStrip.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -19,6 +20,7 @@ import { resolveCallingCard } from '@/composables/useCallingCards'
 import { usePlayer } from '@/composables/useDirectory'
 import { useEightsPlayerCard } from '@/composables/useEights'
 import { useReady } from '@/composables/useReady'
+import { useTeamBans } from '@/composables/useTeamBans'
 import { usePlayerBreakdown, usePlayerStats } from '@/composables/useStats'
 import { site } from '@/config/site'
 import { slotName } from '@/lib/bracket'
@@ -33,6 +35,8 @@ const auth = useAuthStore()
 const route = useRoute()
 const id = computed(() => (typeof route.params.id === 'string' ? route.params.id : null))
 const { player, rank, extras, freeAgentPost, loading } = usePlayer(id)
+const bans = useTeamBans()
+const playerBan = computed(() => bans.playerBan(player.value?.id))
 // The role they set under Customize, else the one on their free agent post.
 const mainRole = computed(() => extras.value?.mainRole ?? freeAgentPost.value?.role ?? null)
 // Regular-season and playoff lines are kept apart: playoffs never count toward the regular season.
@@ -156,7 +160,7 @@ watch(player, (p) => {
         :stats="heroStats"
       >
         <template #badges>
-          <UiBadge v-if="player.banned" variant="loss">Banned</UiBadge>
+          <UiBadge v-if="player.banned || playerBan" variant="loss">Banned</UiBadge>
           <UiBadge v-else-if="player.isFreeAgent" variant="win">Free agent</UiBadge>
         </template>
         <template #actions>
@@ -170,6 +174,7 @@ watch(player, (p) => {
       </PlayerHero>
 
       <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
+        <BanNotice v-if="playerBan" :ban="playerBan" kind="player" />
         <AchievementShowcase v-if="!achievementsFailed" :achievements="achievements" :player-id="player.id" :own="isMe" />
 
         <UiTabs v-model="tab" :tabs="tabs" label="Player sections" hash-sync>

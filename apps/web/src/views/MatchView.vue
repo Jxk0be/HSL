@@ -13,6 +13,9 @@ import UiCountdown from '@/components/ui/UiCountdown.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import MatchStatus from '@/components/match/MatchStatus.vue'
+import BanNotice from '@/components/team/BanNotice.vue'
+import BannedTag from '@/components/team/BannedTag.vue'
+import { useTeamBans } from '@/composables/useTeamBans'
 import ReportStatusPanel from '@/components/report/ReportStatusPanel.vue'
 import DisputePanel from '@/components/match/DisputePanel.vue'
 import RescheduleCard from '@/components/match/RescheduleCard.vue'
@@ -37,6 +40,10 @@ const route = useRoute()
 const auth = useAuthStore()
 const id = computed(() => (typeof route.params.id === 'string' ? route.params.id : null))
 const { match, maps, screenshots, checkins, dispute, loading, reload } = useMatchDetail(id)
+const bans = useTeamBans()
+const matchBans = computed(() =>
+  match.value ? [bans.teamBan(match.value.home.id), bans.teamBan(match.value.away.id)].filter((b) => b !== null) : [],
+)
 // Only returned to the two teams and staff.
 const { status: reportStatus, loading: statusLoading } = useReportStatus(id)
 const ready = useReady(() => loading.value || statusLoading.value)
@@ -160,6 +167,7 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
             <RouterLink :to="`/teams/${match.home.id}`" class="flex min-w-0 flex-col items-center gap-2 text-center link-hover sm:flex-row-reverse sm:gap-4 sm:text-right">
               <TeamLogo :tag="match.home.tag" :name="match.home.name" :logo-url="match.home.logoUrl" size="lg" decorative />
               <span class="w-full truncate font-heading text-lg sm:w-auto sm:text-2xl lg:text-3xl">{{ match.home.name }}</span>
+              <BannedTag :ban="bans.teamBan(match.home.id)" />
             </RouterLink>
             <div class="text-center" :aria-label="final ? `Series ${series('home')} to ${series('away')}` : 'Not played yet'" role="img">
               <p v-if="final" class="tnum font-heading text-5xl leading-none sm:text-6xl">
@@ -172,6 +180,7 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
             <RouterLink :to="`/teams/${match.away.id}`" class="flex min-w-0 flex-col items-center gap-2 text-center link-hover sm:flex-row sm:gap-4 sm:text-left">
               <TeamLogo :tag="match.away.tag" :name="match.away.name" :logo-url="match.away.logoUrl" size="lg" decorative />
               <span class="w-full truncate font-heading text-lg sm:w-auto sm:text-2xl lg:text-3xl">{{ match.away.name }}</span>
+              <BannedTag :ban="bans.teamBan(match.away.id)" />
             </RouterLink>
           </div>
           <div class="mt-2 flex flex-wrap items-baseline justify-center gap-x-4 gap-y-1 text-center text-sm">
@@ -184,6 +193,9 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
               <UiCountdown v-if="!final && upcoming" :to="match.scheduledAt" ended-label="Match time" />
             </template>
             <p v-if="match.status === 'forfeit' && match.doubleForfeit" class="text-loss">Double forfeit: no time agreed by the deadline, a 0–2 loss for both teams.</p>
+          </div>
+          <div v-if="matchBans.length" class="mx-auto mt-4 flex max-w-2xl flex-col gap-2 text-left">
+            <BanNotice v-for="b in matchBans" :key="b.teamId" :ban="b" kind="match" />
           </div>
 
           <!-- Map strip: one line per map, side by side from sm up. -->

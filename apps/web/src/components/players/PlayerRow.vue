@@ -2,6 +2,8 @@
 import LevelBadge from '@/components/achievements/LevelBadge.vue'
 import CardBackdrop from '@/components/cards/CardBackdrop.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
+import BannedTag from '@/components/team/BannedTag.vue'
+import { useTeamBans } from '@/composables/useTeamBans'
 import { formatKd } from '@/lib/leaderboard'
 import type { PlayerFacts } from '@/lib/playerDirectory'
 import { shortGamertag } from '@/lib/players'
@@ -20,6 +22,7 @@ defineProps<{
   facts?: PlayerFacts
   showLevel?: boolean
 }>()
+const bans = useTeamBans()
 </script>
 
 <template>
@@ -38,6 +41,7 @@ defineProps<{
           :to="`/players/${id}`"
           class="min-w-0 truncate after:absolute after:inset-0 after:z-[1] focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-accent)]"
         >{{ shortGamertag(name) }}</RouterLink>
+        <BannedTag :ban="bans.playerBan(id)" player size="xs" />
         <LevelBadge v-if="showLevel && facts" :level="facts.level" size="sm" />
       </p>
       <p class="truncate text-xs text-text/75">{{ detail }}</p>
