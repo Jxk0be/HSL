@@ -410,6 +410,16 @@
     min-height: 100dvh;
   }
 
+  /* /overlay/*: OBS shows only what's drawn. A dark color-scheme would paint its own backdrop. */
+  html.stream-overlay {
+    color-scheme: normal;
+    overflow: hidden;
+  }
+  html.stream-overlay,
+  html.stream-overlay body {
+    background: transparent;
+  }
+
   :focus-visible {
     @apply outline-2 outline-offset-2 outline-accent;
   }

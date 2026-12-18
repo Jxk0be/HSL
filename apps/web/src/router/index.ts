@@ -148,6 +148,14 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Match stats', requiresAuth: true, staff: 'caster' },
   },
   {
+    // Transparent page for an OBS Browser Source. main.ts mounts OverlayApp for /overlay/*, so link to it
+    // only with a full page load (a new tab), never a RouterLink.
+    path: '/overlay/caster/:id',
+    name: 'caster-overlay',
+    component: () => import('@/views/overlay/CasterOverlayView.vue'),
+    meta: { title: 'Caster overlay' },
+  },
+  {
     path: '/teams-recruiting',
     name: 'teams-recruiting',
     component: () => import('@/views/TeamsRecruitingView.vue'),

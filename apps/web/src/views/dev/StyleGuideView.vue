@@ -52,6 +52,7 @@ import type { EightsCard } from '@/lib/eightsTiers'
 import EightsLobby from '@/components/eights/EightsLobby.vue'
 import EightsMatchCard from '@/components/eights/EightsMatchCard.vue'
 import type { EightsMatch, QueuedPlayer } from '@/composables/useEights'
+import CasterNameplate from '@/components/caster/CasterNameplate.vue'
 import CasterStatSide from '@/components/caster/CasterStatSide.vue'
 import ScoreboardReadPanel from '@/components/caster/ScoreboardReadPanel.vue'
 import DeskMatchCard from '@/components/admin/scheduling/DeskMatchCard.vue'
@@ -588,6 +589,12 @@ const sgBan: TeamBan = {
           </div>
         </div>
         <div class="mt-6"><PlayoffBracket :matches="sgBracket" :seeds="sgSeeds" season-name="Season 1" :loading="false" /></div>
+        <div class="mt-6 flex flex-col items-start gap-4 bg-track p-4">
+          <CasterNameplate name="cowboy27" :team="{ name: 'Seraphim', tag: 'SRPH', logoUrl: null }" size="full" class="max-w-full" />
+          <CasterNameplate name="A very long caster name" :team="{ name: 'The Longest Team Name Around', tag: 'WWWWW', logoUrl: null }" size="full" class="max-w-full" />
+          <CasterNameplate name="Jo" :team="null" size="full" class="max-w-full" />
+          <CasterNameplate name="cowboy27" :team="{ name: 'Seraphim', tag: 'SRPH', logoUrl: null }" size="compact" class="max-w-full" />
+        </div>
         <div class="mt-6 max-w-xl">
           <CasterStatSide v-model="sgStatLines" match-id="sample" :map-number="1" side="home" :team="{ tag: 'SRPH', name: 'Seraphim' }" :roster="sgStatRoster" :taken="new Set(sgStatLines.map((l) => l.key).filter(Boolean))" />
           <ScoreboardReadPanel
