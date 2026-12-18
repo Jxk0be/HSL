@@ -870,5 +870,8 @@ export function useStaffRoster() {
   /** Takes an imported player who hasn't signed in off the roster, which frees the spot they hold. */
   const removeImported = (importedId: string) =>
     run<void>(supabase.rpc('admin_remove_imported_player', { p_imported_id: importedId }))
-  return { busy, addPlayer, setCaptain, removeImported }
+  /** Admins only: clears the whole roster without banning anyone, so a new captain and players can take the team over. */
+  const overhaul = (teamId: string, reason: string, confirm: string) =>
+    run<{ released: number; imported: number }>(supabase.rpc('admin_overhaul_team', { p_team_id: teamId, p_reason: reason, p_confirm: confirm }))
+  return { busy, addPlayer, setCaptain, removeImported, overhaul }
 }

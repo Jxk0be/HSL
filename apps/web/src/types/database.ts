@@ -6396,6 +6396,10 @@ export type Database = {
         Returns: undefined
       }
       admin_mismatch_queue: { Args: Record<PropertyKey, never>; Returns: Json }
+      admin_overhaul_team: {
+        Args: { p_confirm: string; p_reason: string; p_team_id: string }
+        Returns: Json
+      }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_place_player: {
         Args: { p_division: string; p_reason?: string; p_user: string }
