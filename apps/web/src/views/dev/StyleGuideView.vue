@@ -30,6 +30,9 @@ import UiPagination from '@/components/ui/UiPagination.vue'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
 import type { TableSort } from '@/components/ui/types'
 import MatchCard from '@/components/match/MatchCard.vue'
+import BanNotice from '@/components/team/BanNotice.vue'
+import BannedTag from '@/components/team/BannedTag.vue'
+import type { TeamBan } from '@/lib/teamBans'
 import MapCallingCard from '@/components/maps/MapCallingCard.vue'
 import StandingsTable from '@/components/stats/StandingsTable.vue'
 import PlayoffBracket from '@/components/stats/PlayoffBracket.vue'
@@ -262,6 +265,17 @@ const sgDeskSubmit = async () => ({ ok: false, message: 'Sample only: nothing is
 const sgTeamCard: TeamSummary = {
   id: 't1', name: 'Seraphs', tag: 'SRPH', logoUrl: null, bannerUrl: null, status: 'approved', division: 'Premier', divisionId: 'd1', rosterSize: 6,
   starters: [{ avatarUrl: null, name: 'Kairo' }, { avatarUrl: null, name: 'Lumen' }, { avatarUrl: null, name: 'Vex' }, { avatarUrl: null, name: 'Nine' }],
+}
+
+// Team ban sample (admin_ban_team).
+const sgBan: TeamBan = {
+  teamId: 'sg-ban',
+  seasonId: 'sg',
+  name: 'Sample Squad',
+  tag: 'SMP',
+  bannedAt: '2026-12-17T20:00:00Z',
+  reason: 'Cronus device found on stream (rule 11.1).',
+  userIds: [],
 }
 </script>
 
@@ -551,6 +565,11 @@ const sgTeamCard: TeamSummary = {
 
       <section aria-labelledby="sg-league">
         <h2 id="sg-league" class="eyebrow-line mb-4 text-muted">League components (sample data)</h2>
+        <div class="mb-6 flex flex-col gap-3">
+          <p class="flex flex-wrap items-center gap-3 text-sm">Team ban: <BannedTag :ban="sgBan" /> <BannedTag :ban="sgBan" size="xs" player /></p>
+          <BanNotice :ban="sgBan" kind="team" />
+          <BanNotice :ban="sgBan" kind="player" />
+        </div>
         <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
           <MatchCard v-for="m in sgMatches" :key="m.id" :match="m" />
         </div>

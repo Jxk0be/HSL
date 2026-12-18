@@ -5784,6 +5784,9 @@ export type Database = {
       }
       teams: {
         Row: {
+          banned_at: string | null
+          banned_by: string | null
+          banned_reason: string | null
           banner_url: string | null
           captain_id: string | null
           co_captain_id: string | null
@@ -5808,6 +5811,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          banned_at?: string | null
+          banned_by?: string | null
+          banned_reason?: string | null
           banner_url?: string | null
           captain_id?: string | null
           co_captain_id?: string | null
@@ -5831,6 +5837,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          banned_at?: string | null
+          banned_by?: string | null
+          banned_reason?: string | null
           banner_url?: string | null
           captain_id?: string | null
           co_captain_id?: string | null
@@ -6246,6 +6255,10 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["member_role"]
       }
+      admin_ban_team: {
+        Args: { p_confirm: string; p_reason: string; p_team_id: string }
+        Returns: Json
+      }
       admin_clear_result: { Args: { p_match_id: string }; Returns: undefined }
       admin_delete_team: { Args: { p_team_id: string }; Returns: Json }
       admin_division_placements: {
@@ -6483,6 +6496,7 @@ export type Database = {
         Args: { p_key: string; p_points: number }
         Returns: undefined
       }
+      admin_team_ban_preview: { Args: { p_team_id: string }; Returns: Json }
       admin_unhide_from_leaderboard: {
         Args: { p_player_key: string }
         Returns: undefined
@@ -6570,6 +6584,18 @@ export type Database = {
       ban_player: {
         Args: { p_reason: string; p_until: string; p_user_id: string }
         Returns: undefined
+      }
+      banned_teams: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          banned_at: string
+          name: string
+          reason: string
+          season_id: string
+          tag: string
+          team_id: string
+          user_ids: string[]
+        }[]
       }
       broadcast_casters: {
         Args: { p_match_ids: string[] }
@@ -8161,6 +8187,50 @@ export type Database = {
         Returns: Database["public"]["Enums"]["match_status"]
       }
       take_unlock_news: { Args: Record<PropertyKey, never>; Returns: Json }
+      team_ban_discord: { Args: { p_team_id: string }; Returns: Json }
+      team_ban_open_matches: {
+        Args: { p_team_id: string }
+        Returns: {
+          away_series: number | null
+          away_team_id: string
+          best_of: number
+          bracket_slot: string | null
+          broadcast_by: string | null
+          broadcast_live: boolean
+          broadcast_started_at: string | null
+          broadcast_url: string | null
+          confirmed_at: string | null
+          counted: boolean
+          created_at: string
+          default_at: string
+          discord_match_channel_closed_at: string | null
+          discord_match_channel_id: string | null
+          division_id: string | null
+          double_forfeit: boolean
+          forfeit_team_id: string | null
+          home_series: number | null
+          home_team_id: string
+          id: string
+          play_by: string | null
+          playoff_round: number | null
+          result_source: Database["public"]["Enums"]["result_source"] | null
+          scheduled_at: string
+          season_id: string
+          stage: Database["public"]["Enums"]["match_stage"]
+          status: Database["public"]["Enums"]["match_status"]
+          time_tbd: boolean
+          updated_at: string
+          vod_url: string | null
+          week: number
+          winner_team_id: string | null
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "matches"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       team_discord_presence: {
         Args: { p_team_id: string }
         Returns: {

@@ -3,6 +3,8 @@ import { EyeOff } from 'lucide-vue-next'
 import RowArt from '@/components/cards/RowArt.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
+import BannedTag from '@/components/team/BannedTag.vue'
+import { useTeamBans } from '@/composables/useTeamBans'
 import type { TableSort } from '@/components/ui/types'
 import { playerLink, statText, STATS, type LeaderboardRow, type StatKey } from '@/lib/leaderboard'
 import { shortGamertag } from '@/lib/players'
@@ -25,6 +27,7 @@ const props = defineProps<{
 }>()
 defineEmits<{ hide: [row: LeaderboardRow] }>()
 const sort = defineModel<TableSort>('sort', { required: true })
+const bans = useTeamBans()
 
 function sortBy(key: string) {
   const text = key === 'name' || key === 'team_tag'
@@ -71,6 +74,7 @@ const strong = (key: StatKey) => (props.stat === key ? 'text-lg font-bold text-t
                 <RouterLink v-if="playerLink(r)" :to="playerLink(r)!" :title="r.name" class="block truncate font-heading text-lg leading-tight underline-offset-4 group-hover:underline">{{ shortGamertag(r.name) }}</RouterLink>
                 <span v-else class="block truncate font-heading text-lg leading-tight">{{ shortGamertag(r.name) }}</span>
                 <span class="tnum block truncate text-xs text-muted md:hidden">{{ r.team_tag ?? 'No team' }} · {{ r.maps_played }} {{ r.maps_played === 1 ? 'map' : 'maps' }} · {{ r.kills }}–{{ r.deaths }}</span>
+                <BannedTag class="mt-0.5" :ban="bans.playerBan(r.user_id)" player size="xs" />
                 <span v-if="me && r.user_id === me" class="hidden text-xs text-muted md:block">You</span>
                 <span v-if="r.incomplete" class="block truncate text-xs text-muted" :title="r.incomplete_reason ?? undefined">Incomplete data<template v-if="r.incomplete_reason">: {{ r.incomplete_reason }}</template></span>
               </span>

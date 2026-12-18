@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import LastFive from './LastFive.vue'
+import BannedTag from '@/components/team/BannedTag.vue'
+import { useTeamBans } from '@/composables/useTeamBans'
 import type { StandingRow } from '@/composables/useStats'
 import { useAuthStore } from '@/stores/auth'
 
@@ -14,6 +16,7 @@ const props = defineProps<{
   compact?: boolean
 }>()
 const auth = useAuthStore()
+const bans = useTeamBans()
 const columns = computed(() => (props.compact ? 4 : 7))
 const out = (i: number) => props.cutoff > 0 && i >= props.cutoff
 </script>
@@ -58,6 +61,7 @@ const out = (i: number) => props.cutoff > 0 && i >= props.cutoff
                 <span class="min-w-0">
                   <span class="flex items-baseline gap-2">
                     <span class="truncate font-heading text-lg leading-tight underline-offset-4 group-hover:underline sm:text-xl" :class="out(i) ? 'text-muted' : ''">{{ r.name }}</span>
+                    <BannedTag class="self-center" :ban="bans.teamBan(r.team_id)" size="xs" />
                     <span v-if="r.needs_admin_decision" class="text-sm" title="Still tied after every tiebreak; league staff decide the order">*</span>
                   </span>
                   <span v-if="auth.team?.id === r.team_id" class="block text-xs text-muted">Your team</span>

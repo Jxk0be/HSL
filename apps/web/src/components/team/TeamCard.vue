@@ -3,6 +3,8 @@ import { ref, watch } from 'vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
+import BannedTag from '@/components/team/BannedTag.vue'
+import { useTeamBans } from '@/composables/useTeamBans'
 import type { TeamSummary } from '@/composables/useTeams'
 import type { TeamRecord } from '@/composables/useTeamHub'
 
@@ -26,6 +28,7 @@ const props = defineProps<{
 }>()
 defineEmits<{ interest: [postId: string] }>()
 
+const bans = useTeamBans()
 const failed = ref(false)
 watch(() => props.team.logoUrl, () => (failed.value = false))
 </script>
@@ -79,6 +82,7 @@ watch(() => props.team.logoUrl, () => (failed.value = false))
         class="line-clamp-2 after:absolute after:inset-0 after:z-[1] focus-visible:outline-none focus-visible:after:shadow-[inset_0_0_0_2px_var(--color-accent)]"
       >{{ team.name }}</RouterLink>
     </h3>
+    <p v-if="bans.isTeamBanned(team.id)" class="mt-1 flex justify-center"><BannedTag :ban="bans.teamBan(team.id)" size="xs" /></p>
 
     <div v-if="record" class="mt-2 flex items-center justify-center gap-3">
       <p class="tnum text-xl font-bold" :aria-label="`${record.wins} wins, ${record.losses} losses`">{{ record.wins }}–{{ record.losses }}</p>

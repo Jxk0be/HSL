@@ -5,6 +5,8 @@ import CardStrip from '@/components/cards/CardStrip.vue'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
+import BannedTag from '@/components/team/BannedTag.vue'
+import { useTeamBans } from '@/composables/useTeamBans'
 import type { DirectoryPlayer } from '@/composables/useDirectory'
 import { formatKd } from '@/lib/leaderboard'
 import type { PlayerFacts } from '@/lib/playerDirectory'
@@ -13,6 +15,7 @@ import { rankLabel } from '@/lib/validation/profile'
 
 /** A player on the Players page from 640px up (phones get PlayerRow). The whole tile links to them. */
 const props = defineProps<{ player: DirectoryPlayer; facts?: PlayerFacts }>()
+const bans = useTeamBans()
 const title = computed(() => (props.player.isCaptain ? 'Captain' : props.player.isCoCaptain ? 'Co-captain' : null))
 </script>
 
@@ -31,6 +34,7 @@ const title = computed(() => (props.player.isCaptain ? 'Captain' : props.player.
         >{{ shortGamertag(player.name) }}</RouterLink>
       </h3>
       <p class="mt-1 flex items-center gap-2 text-xs text-muted">
+        <BannedTag :ban="bans.playerBan(player.id)" player size="xs" />
         <PlatformBadge :platform="player.platform" />
         <span v-if="facts?.rank" class="truncate"><span class="sr-only">Rank: </span>{{ rankLabel(facts.rank) }}</span>
       </p>

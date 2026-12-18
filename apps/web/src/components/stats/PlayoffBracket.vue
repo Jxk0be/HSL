@@ -5,6 +5,8 @@ import UiLoader from '@/components/ui/UiLoader.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
+import BannedTag from '@/components/team/BannedTag.vue'
+import { useTeamBans } from '@/composables/useTeamBans'
 import ResultEditorModal from '@/components/admin/ResultEditorModal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useRecusal } from '@/composables/useAdmin'
@@ -27,6 +29,7 @@ const props = defineProps<{
   times?: PlayoffTimes
 }>()
 const emit = defineEmits<{ changed: [] }>()
+const bans = useTeamBans()
 
 const auth = useAuthStore()
 const { isRecused } = useRecusal()
@@ -122,6 +125,7 @@ function openScore(m: BracketMatchIn) {
                       <span class="tnum w-4 text-xs text-muted">{{ seedOf.get(slot.match[side].id) ?? '' }}</span>
                       <TeamLogo :tag="slot.match[side].tag" :name="slot.match[side].name" :logo-url="slot.match[side].logoUrl" size="sm" decorative />
                       <span class="min-w-0 flex-1 truncate text-sm" :class="won(slot.match, side) ? 'font-medium text-text' : ''">{{ slot.match[side].name }}</span>
+                      <BannedTag :ban="bans.teamBan(slot.match[side].id)" size="xs" />
                       <span class="tnum text-lg font-bold" :class="won(slot.match, side) ? 'text-text' : 'text-faint'">{{ score(slot.match, side) ?? '' }}</span>
                     </div>
                     <p v-if="!slot.match.winnerTeamId" class="border-t border-line px-3 py-1.5 text-xs text-muted">
@@ -145,6 +149,7 @@ function openScore(m: BracketMatchIn) {
                           decorative
                         />
                         <span class="min-w-0 flex-1 truncate text-sm text-text">{{ slot[`${side}Team`]!.name }}</span>
+                        <BannedTag :ban="bans.teamBan(slot[`${side}Team`]!.id)" size="xs" />
                       </div>
                       <p v-else class="px-3 py-2 text-sm text-faint" :class="side === 'away' ? 'border-t border-dashed border-line' : ''">
                         {{ side === 'home' ? slot.homeLabel : slot.awayLabel }}

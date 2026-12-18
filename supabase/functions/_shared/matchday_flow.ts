@@ -15,7 +15,7 @@
  *    exists; the id is in discord_boards `playoffgen:<season>` and the season cleanup deletes it.
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { createChannel, discordErrorCode, editChannel, getGuildChannels, pinMessage, sendMessage, UNKNOWN_CHANNEL, type GuildChannel } from './discord.ts'
+import { createChannel, deleteChannel, discordErrorCode, editChannel, getGuildChannels, pinMessage, sendMessage, UNKNOWN_CHANNEL, type GuildChannel } from './discord.ts'
 import {
   GENERAL_CHANNEL_NAME,
   generalAccessHash,
@@ -24,6 +24,7 @@ import {
   PLAYOFF_CATEGORY,
   playoffChannelName,
   playoffIntro,
+  playoffPairChanged,
   shouldOpenPlayoff,
 } from './playoff_channels.ts'
 import { loadRosterDiscordIds } from './match_data.ts'
@@ -96,11 +97,11 @@ export async function syncMatchdayChannels(
   siteUrl: string,
   now: number,
   onError: (what: string, matchId: string, err: unknown) => Promise<void>,
-): Promise<{ opened: number; archived: number }> {
+): Promise<{ opened: number; archived: number; repaired: number }> {
   const env = await loadEnv(db)
-  if (!env) return { opened: 0, archived: 0 }
+  if (!env) return { opened: 0, archived: 0, repaired: 0 }
 
-  const [{ data: due }, { data: weekly }, { data: playoff }, { data: done }] = await Promise.all([
+  const [{ data: due }, { data: weekly }, { data: playoff }, { data: done }, { data: livePlayoff }] = await Promise.all([
     db
       .from('matches')
       .select(COLUMNS)
@@ -135,6 +136,14 @@ export async function syncMatchdayChannels(
       .is('discord_match_channel_closed_at', null)
       .in('status', SETTLED)
       .limit(20),
+    // Open playoff channels, to catch a match re-paired by an overturned result upstream.
+    db
+      .from('matches')
+      .select(COLUMNS)
+      .eq('stage', 'playoff')
+      .not('discord_match_channel_id', 'is', null)
+      .is('discord_match_channel_closed_at', null)
+      .not('status', 'in', `(${SETTLED.join(',')})`),
   ])
   const toOpen = [
     ...((due ?? []) as unknown as Row[]).filter((m) => shouldOpen(m.scheduled_at, now)),
@@ -142,9 +151,32 @@ export async function syncMatchdayChannels(
     ...((playoff ?? []) as unknown as Row[]).filter((m) => shouldOpenPlayoff(m.scheduled_at, now)),
   ]
   const toArchive = (done ?? []) as unknown as Row[]
-  if (!toOpen.length && !toArchive.length) return { opened: 0, archived: 0 }
+  const openPlayoff = (livePlayoff ?? []) as unknown as Row[]
+  if (!toOpen.length && !toArchive.length && !openPlayoff.length) return { opened: 0, archived: 0, repaired: 0 }
 
   const channels = await getGuildChannels(env.guildId)
+  let repaired = 0
+
+  // A playoff channel made for a pair that no longer plays this match (a staff override upstream
+  // changed who advanced): delete it and open a new one for the current pair below, in this pass.
+  for (const m of openPlayoff) {
+    const channelId = m.discord_match_channel_id!
+    const ch = channels.find((c) => c.id === channelId)
+    if (!ch || !playoffPairChanged(ch.permission_overwrites, m.home.discord_role_id, m.away.discord_role_id)) continue
+    try {
+      await deleteChannel(channelId, `${REASON}: the matchup changed after a result was overturned`).catch((err) => {
+        if (discordErrorCode(err) !== UNKNOWN_CHANNEL) throw err
+      })
+      const idx = channels.indexOf(ch)
+      if (idx >= 0) channels.splice(idx, 1)
+      const { error } = await db.from('matches').update({ discord_match_channel_id: null }).eq('id', m.id).eq('discord_match_channel_id', channelId)
+      if (error) throw new Error(`clearing the old channel failed: ${error.message}`)
+      repaired++
+      if (shouldOpenPlayoff(m.scheduled_at, now)) toOpen.push({ ...m, discord_match_channel_id: null })
+    } catch (err) {
+      await onError('matchday_repair', m.id, err)
+    }
+  }
   const modeNames = toOpen.some((m) => m.stage === 'playoff') ? await loadModeNames(db) : new Map<number, string>()
   let opened = 0
   let archived = 0
@@ -230,7 +262,7 @@ export async function syncMatchdayChannels(
       await onError('matchday_archive', m.id, err)
     }
   }
-  return { opened, archived }
+  return { opened, archived, repaired }
 }
 
 /** series_slot → mode name, active modes only. */

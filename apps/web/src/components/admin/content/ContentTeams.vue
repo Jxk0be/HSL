@@ -12,12 +12,16 @@ import UiModal from '@/components/ui/UiModal.vue'
 import TeamBannerField from '@/components/team/TeamBannerField.vue'
 import TeamIdentityForm from '@/components/team/TeamIdentityForm.vue'
 import StaffRosterModal from '@/components/admin/content/StaffRosterModal.vue'
+import TeamBanDrawer from '@/components/admin/content/TeamBanDrawer.vue'
+import BannedTag from '@/components/team/BannedTag.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import { useActionsMenu, type RowAction } from '@/composables/useActionsMenu'
 import { useContentTeams, useRecusal, type ContentTeam } from '@/composables/useAdmin'
 import { useTeamActions } from '@/composables/useTeamActions'
 import { useToast } from '@/composables/useToast'
+import { useTeamBans } from '@/composables/useTeamBans'
+import { useAuthStore } from '@/stores/auth'
 import type { TeamIdentity } from '@/lib/teams'
 
 const props = defineProps<{ seasonId: string }>()
@@ -128,16 +132,33 @@ async function confirmDelete() {
   )
 }
 
+// Ban the team from the league (Admins only): drawer with everything it does.
+const auth = useAuthStore()
+const bans = useTeamBans()
+const banOpen = ref(false)
+const banTeamId = ref<string | null>(null)
+function askBan(t: ContentTeam) {
+  banTeamId.value = t.id
+  banOpen.value = true
+}
+
 // Actions menu (same pattern as Matches & results)
 const menu = useActionsMenu()
 const openId = menu.openId
-type Action = 'edit' | 'roster' | 'restore' | 'page' | 'delete'
+type Action = 'edit' | 'roster' | 'restore' | 'page' | 'ban' | 'delete'
 function actionsFor(t: ContentTeam): RowAction<Action>[] {
   const list: RowAction<Action>[] = []
+  const banned = bans.isTeamBanned(t.id)
+  if (banned) {
+    list.push({ key: 'page', label: 'Open the team page', hint: 'Banned from the league: the team and its roster are frozen', to: `/teams/${t.id}` })
+    return list
+  }
   if (t.status !== 'removed') list.push({ key: 'roster', label: 'Change the roster', hint: 'Add or remove players, pick the captain and co-captain' })
   list.push({ key: 'edit', label: 'Edit team details', hint: 'Name, tag, logo, description and banner' })
   if (t.status === 'removed' && t.rosterSize > 0) list.push({ key: 'restore', label: 'Restore the team', hint: 'Make it an approved team again' })
   list.push({ key: 'page', label: 'Open the team page', hint: 'Roster, matches and stats as everyone sees them', to: `/teams/${t.id}` })
+  if (auth.isOwner && t.status !== 'removed')
+    list.push({ key: 'ban', label: 'Ban team from the league', hint: 'Forfeit its unplayed matches, ban its players here and on Discord', danger: true })
   if (t.status !== 'removed' || t.rosterSize > 0)
     list.push({ key: 'delete', label: 'Delete the team', hint: 'Every player becomes a free agent', danger: true })
   return list
@@ -147,6 +168,7 @@ async function run(t: ContentTeam, a: Action) {
   if (a === 'edit') edit(t)
   else if (a === 'roster') openRoster(t)
   else if (a === 'delete') askDelete(t)
+  else if (a === 'ban') askBan(t)
   else if (a === 'restore') {
     await apply(t, { status: 'approved' }, `${t.name} restored.`)
     menu.close()
@@ -168,7 +190,8 @@ async function run(t: ContentTeam, a: Action) {
             <RouterLink :to="`/teams/${t.id}`" class="font-medium link-hover">{{ t.name }} [{{ t.tag }}]</RouterLink>
             <span class="block text-xs text-muted">{{ t.rosterSize }} {{ t.rosterSize === 1 ? 'player' : 'players' }} · {{ t.forfeits }} {{ t.forfeits === 1 ? 'forfeit' : 'forfeits' }}</span>
           </span>
-          <UiBadge :variant="t.status === 'approved' ? 'win' : t.status === 'removed' ? 'loss' : 'accent'">{{ t.status }}</UiBadge>
+          <BannedTag v-if="bans.isTeamBanned(t.id)" :ban="bans.teamBan(t.id)" />
+          <UiBadge v-else :variant="t.status === 'approved' ? 'win' : t.status === 'removed' ? 'loss' : 'accent'">{{ t.status }}</UiBadge>
           <RecusedNotice v-if="isRecused(t.id)" />
           <ActionsButton v-else :id="menu.buttonId(t.id)" :menu-id="menu.menuId(t.id)" :open="openId === t.id" :subject="t.name" @toggle="menu.toggle(t.id)" />
         </div>
@@ -207,6 +230,8 @@ async function run(t: ContentTeam, a: Action) {
         <PublicLogNotice />
       </div>
     </UiModal>
+
+    <TeamBanDrawer v-model="banOpen" :team-id="banTeamId" @banned="c.reload()" />
 
     <StaffRosterModal v-model="rosterOpen" :team-id="rosterTeam?.id ?? null" :team-name="rosterTeam?.name ?? ''" @changed="c.reload()" />
 

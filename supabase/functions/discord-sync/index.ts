@@ -19,7 +19,7 @@ import { adminClient } from '../_shared/supabase.ts'
 import { postAllGuides, siteUrl } from './guides.ts'
 import { postAnnouncementNow, postCustomAnnouncement, previewAnnouncements } from '../_shared/announcement_flow.ts'
 import type { AnnouncementKey } from '../_shared/announcements.ts'
-import { emptyStats, ensureSettings, fullResync, kickFromDiscord, logError, removeTeamDiscord, stripLeagueRoles, syncTeam, syncUser, type SyncEnv } from './sync.ts'
+import { banTeamFromDiscord, emptyStats, ensureSettings, fullResync, kickFromDiscord, logError, removeTeamDiscord, stripLeagueRoles, syncTeam, syncUser, type SyncEnv } from './sync.ts'
 import { advanceMatch, bumpQueueBoard, postMissingMatches } from '../_shared/eights_flow.ts'
 import { loadChannels } from '../_shared/match_data.ts'
 import { syncServerMembers } from '../_shared/members_sync.ts'
@@ -239,6 +239,11 @@ Deno.serve(async (req) => {
         case 'user_sync': {
           const settings = await ensureSettings(env, undefined, { needCategory: false })
           await syncUser(env, String(body.user_id), settings, stats)
+          break
+        }
+        case 'team_banned': {
+          const settings = await ensureSettings(env)
+          await banTeamFromDiscord(env, String(body.team_id), settings, stats)
           break
         }
         case 'kick_member':

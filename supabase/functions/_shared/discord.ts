@@ -198,6 +198,8 @@ export interface GuildChannel {
   name: string
   type: number
   parent_id?: string | null
+  /** Role (type 0) and member (type 1) overwrites, as GET /guilds/{id}/channels returns them. */
+  permission_overwrites?: { id: string; type: number }[]
 }
 /** The parts of a Discord user the site shows (avatar is a hash; null = default avatar). */
 export interface DiscordUserProfile {
@@ -227,12 +229,23 @@ export const UNKNOWN_ROLE = 10011
 export const UNKNOWN_CHANNEL = 10003
 export const UNKNOWN_MESSAGE = 10008
 export const CANNOT_DM = 50007
+/** "Cannot send messages to this user due to having no mutual guilds": they left the server. */
+export const NO_MUTUAL_GUILDS = 50278
 
 export function discordErrorCode(err: unknown): number | null {
   if (err instanceof DiscordError && err.body && typeof err.body === 'object' && 'code' in err.body) {
     return Number((err.body as { code: unknown }).code)
   }
   return null
+}
+
+/**
+ * A DM that can never arrive: the user closed their DMs (50007) or shares no server with the bot any
+ * more (50278: left or was banned). Retrying won't help, so DM senders drop it instead of logging it.
+ */
+export function cannotDm(err: unknown): boolean {
+  const code = discordErrorCode(err)
+  return code === CANNOT_DM || code === NO_MUTUAL_GUILDS
 }
 
 export const MISSING_ACCESS = 50001
@@ -274,6 +287,13 @@ export const getGuildChannels = (guildId: string) =>
 /** Kick a member from the server (they can rejoin with an invite). Needs Kick Members and a higher role. */
 export const kickGuildMember = (guildId: string, userId: string, reason?: string) =>
   discordRequest('DELETE', `/guilds/${guildId}/members/${userId}`, { reason })
+
+/**
+ * Ban from the server (also works for someone who already left). Needs Ban Members and a higher role.
+ * No messages are deleted.
+ */
+export const banGuildMember = (guildId: string, userId: string, reason?: string) =>
+  discordRequest('PUT', `/guilds/${guildId}/bans/${userId}`, { body: { delete_message_seconds: 0 }, reason })
 
 export const getGuildMember = (guildId: string, userId: string) =>
   discordRequest<GuildMember>('GET', `/guilds/${guildId}/members/${userId}`)

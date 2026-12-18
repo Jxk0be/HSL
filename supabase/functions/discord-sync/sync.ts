@@ -15,6 +15,7 @@ import {
   getGuildChannels,
   getGuildMember,
   kickGuildMember,
+  banGuildMember,
   getGuildRoles,
   removeMemberRole,
   setRolePositions,
@@ -183,7 +184,7 @@ export async function syncUser(
     db.from('staff_roles').select('role').eq('user_id', userId),
     db
       .from('team_members')
-      .select('role, team:teams!inner(id, status, captain_id, co_captain_id, discord_role_id, season:seasons!inner(status))')
+      .select('role, team:teams!inner(id, status, banned_at, captain_id, co_captain_id, discord_role_id, season:seasons!inner(status))')
       .eq('user_id', userId)
       .is('left_at', null)
       .eq('is_emergency', false),
@@ -200,7 +201,8 @@ export async function syncUser(
   // deno-lint-ignore no-explicit-any
   const activeMembership: any = (memberships ?? []).find(
     // deno-lint-ignore no-explicit-any
-    (m: any) => m.team.status === 'approved' && ACTIVE.includes(m.team.season.status) && m.team.discord_role_id,
+    (m: any) =>
+      m.team.status === 'approved' && !m.team.banned_at && ACTIVE.includes(m.team.season.status) && m.team.discord_role_id,
   )
   const active = activeMembership?.team
   // A team's manager gets the Captain role too (they have a co-captain's powers).
@@ -261,6 +263,52 @@ export async function kickFromDiscord(env: SyncEnv, discordId: string, userId: s
   if (userId) await recordPresence(env.db, userId, false)
 }
 
+/**
+ * A team banned from the league (admin_ban_team): ban every roster member from the server, delete the
+ * team's role and channels (syncTeam sees the ban) and every match channel that isn't archived yet.
+ * Safe to run again: missing members, channels and roles count as done.
+ */
+export async function banTeamFromDiscord(env: SyncEnv, teamId: string, settings: DiscordSettings, stats: SyncStats) {
+  const { data, error } = await env.db.rpc('team_ban_discord', { p_team_id: teamId })
+  if (error) throw new Error(`team_ban read failed: ${error.message}`)
+  const info = data as {
+    banned: boolean | null
+    reason: string | null
+    members: { user_id: string; discord_id: string }[]
+    match_channels: { match_id: string; channel_id: string }[]
+  }
+  if (!info?.banned) return
+  const reason = `${REASON}: team banned from the league${info.reason ? ` (${info.reason})` : ''}`.slice(0, 500)
+
+  await syncTeam(env, teamId, settings, stats, { syncMembers: false })
+
+  const done: string[] = []
+  for (const m of info.match_channels ?? []) {
+    try {
+      await ignoreMissing(deleteChannel(m.channel_id, reason))
+      done.push(m.match_id)
+    } catch (err) {
+      stats.errors++
+      await logError(env.db, 'team_banned:match_channel', { team_id: teamId, match_id: m.match_id }, err)
+    }
+  }
+  if (done.length) {
+    const { error: forgetError } = await env.db.rpc('season_cleanup_forget_channels', { p_match_ids: done, p_pairing_ids: [] })
+    if (forgetError) throw new Error(`team_ban channel save failed: ${forgetError.message}`)
+  }
+
+  for (const member of info.members ?? []) {
+    try {
+      await banGuildMember(env.guildId, member.discord_id, reason)
+      await recordPresence(env.db, member.user_id, false)
+      stats.users++
+    } catch (err) {
+      stats.errors++
+      await logError(env.db, 'team_banned:member', { team_id: teamId, user_id: member.user_id }, err)
+    }
+  }
+}
+
 /** A removed site account keeps nothing league-related on Discord: take off every managed role. */
 export async function stripLeagueRoles(env: SyncEnv, discordId: string, settings: DiscordSettings) {
   let current: string[]
@@ -291,14 +339,15 @@ export async function syncTeam(
   const { db, guildId } = env
   const { data: team, error: teamError } = await db
     .from('teams')
-    .select('id, name, tag, status, discord_role_id, discord_channel_id, discord_voice_channel_id, season:seasons!inner(status)')
+    .select('id, name, tag, status, banned_at, discord_role_id, discord_channel_id, discord_voice_channel_id, season:seasons!inner(status)')
     .eq('id', teamId)
     .maybeSingle()
   if (teamError) throw new Error(`team_sync read failed: ${teamError.message}`)
   if (!team) return
 
   // deno-lint-ignore no-explicit-any
-  const live = team.status === 'approved' && ACTIVE.includes((team.season as any).status)
+  // A team banned from the league keeps nothing on Discord.
+  const live = team.status === 'approved' && !team.banned_at && ACTIVE.includes((team.season as any).status)
   if (!live) {
     if (team.discord_role_id || team.discord_channel_id || team.discord_voice_channel_id) {
       await removeTeamDiscord(env, team.discord_role_id, team.discord_channel_id, team.discord_voice_channel_id)
@@ -438,11 +487,11 @@ export async function fullResync(env: SyncEnv): Promise<SyncStats> {
   // Every team that is live, or that still has Discord ids to clean up.
   const { data: teams, error: teamsError } = await db
     .from('teams')
-    .select('id, status, discord_role_id, discord_voice_channel_id, season:seasons!inner(status)')
+    .select('id, status, banned_at, discord_role_id, discord_voice_channel_id, season:seasons!inner(status)')
   if (teamsError) throw new Error(`full_resync read failed: ${teamsError.message}`)
   for (const t of teams ?? []) {
     // deno-lint-ignore no-explicit-any
-    const live = t.status === 'approved' && ACTIVE.includes((t.season as any).status)
+    const live = t.status === 'approved' && !t.banned_at && ACTIVE.includes((t.season as any).status)
     if (!live && !t.discord_role_id && !t.discord_voice_channel_id) continue
     try {
       // No shared guildRoles here: moving a team role shifts other roles' positions, so each team

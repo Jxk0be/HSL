@@ -6,7 +6,7 @@
  *   iclaim_dm:<claim>     the decision DM to the player
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
-import { CANNOT_DM, createDmChannel, discordErrorCode, editMessage, sendMessage, type MessagePayload } from './discord.ts'
+import { cannotDm, createDmChannel, editMessage, sendMessage, type MessagePayload } from './discord.ts'
 import { claimAdminAlert, claimAdminClosed, claimDecisionDm, type ClaimInfo, type ClaimStatus } from './claim_messages.ts'
 import { withAdminPing } from './admin_alerts.ts'
 
@@ -82,7 +82,7 @@ async function dm(discordId: string, payload: MessagePayload) {
     const msg = await sendMessage(channel.id, payload)
     return { channelId: channel.id, messageId: msg.id }
   } catch (err) {
-    if (discordErrorCode(err) === CANNOT_DM) return null // DMs closed: the site shows the status
+    if (cannotDm(err)) return null // DMs closed: the site shows the status
     throw err
   }
 }
