@@ -71,10 +71,13 @@ const strong = (key: StatKey) => (props.stat === key ? 'text-lg font-bold text-t
             <span class="flex min-h-10 items-center gap-3">
               <UiAvatar :src="r.avatar_url" :name="r.name" size="md" decorative />
               <span class="min-w-0 [text-shadow:0_1px_3px_rgb(0_0_0/0.9)]">
-                <RouterLink v-if="playerLink(r)" :to="playerLink(r)!" :title="r.name" class="block truncate font-heading text-lg leading-tight underline-offset-4 group-hover:underline">{{ shortGamertag(r.name) }}</RouterLink>
-                <span v-else class="block truncate font-heading text-lg leading-tight">{{ shortGamertag(r.name) }}</span>
+                <!-- The tag shares the name's line, so a banned row is as tall as any other. -->
+                <span class="flex items-center gap-2">
+                  <RouterLink v-if="playerLink(r)" :to="playerLink(r)!" :title="r.name" class="min-w-0 truncate font-heading text-lg leading-tight underline-offset-4 group-hover:underline">{{ shortGamertag(r.name) }}</RouterLink>
+                  <span v-else class="min-w-0 truncate font-heading text-lg leading-tight">{{ shortGamertag(r.name) }}</span>
+                  <BannedTag :ban="bans.playerBan(r.user_id)" player size="xs" />
+                </span>
                 <span class="tnum block truncate text-xs text-muted md:hidden">{{ r.team_tag ?? 'No team' }} · {{ r.maps_played }} {{ r.maps_played === 1 ? 'map' : 'maps' }} · {{ r.kills }}–{{ r.deaths }}</span>
-                <BannedTag class="mt-0.5" :ban="bans.playerBan(r.user_id)" player size="xs" />
                 <span v-if="me && r.user_id === me" class="hidden text-xs text-muted md:block">You</span>
                 <span v-if="r.incomplete" class="block truncate text-xs text-muted" :title="r.incomplete_reason ?? undefined">Incomplete data<template v-if="r.incomplete_reason">: {{ r.incomplete_reason }}</template></span>
               </span>
