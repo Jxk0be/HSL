@@ -13,6 +13,7 @@ import TeamBannerField from '@/components/team/TeamBannerField.vue'
 import TeamIdentityForm from '@/components/team/TeamIdentityForm.vue'
 import StaffRosterModal from '@/components/admin/content/StaffRosterModal.vue'
 import TeamBanDrawer from '@/components/admin/content/TeamBanDrawer.vue'
+import TeamOverhaulDrawer from '@/components/admin/content/TeamOverhaulDrawer.vue'
 import BannedTag from '@/components/team/BannedTag.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
@@ -108,7 +109,25 @@ const rosterOpen = ref(false)
 const rosterTeam = ref<ContentTeam | null>(null)
 function openRoster(t: ContentTeam) {
   rosterTeam.value = t
+  overhauling.value = false
   rosterOpen.value = true
+}
+
+// Overhaul (Admins only): clear the roster, pick the new one, then rebrand. Each step opens the next.
+const overhaulOpen = ref(false)
+const overhauling = ref(false)
+function askOverhaul(t: ContentTeam) {
+  rosterTeam.value = t
+  overhaulOpen.value = true
+}
+function onCleared() {
+  overhauling.value = true
+  rosterOpen.value = true
+  void c.reload()
+}
+function onRosterNext() {
+  rosterOpen.value = false
+  if (rosterTeam.value) edit(rosterTeam.value)
 }
 
 // Delete: every player becomes a free agent; teams with matches are kept as "removed".
@@ -145,7 +164,7 @@ function askBan(t: ContentTeam) {
 // Actions menu (same pattern as Matches & results)
 const menu = useActionsMenu()
 const openId = menu.openId
-type Action = 'edit' | 'roster' | 'restore' | 'page' | 'ban' | 'delete'
+type Action = 'edit' | 'roster' | 'restore' | 'page' | 'overhaul' | 'ban' | 'delete'
 function actionsFor(t: ContentTeam): RowAction<Action>[] {
   const list: RowAction<Action>[] = []
   const banned = bans.isTeamBanned(t.id)
@@ -158,6 +177,8 @@ function actionsFor(t: ContentTeam): RowAction<Action>[] {
   if (t.status === 'removed' && t.rosterSize > 0) list.push({ key: 'restore', label: 'Restore the team', hint: 'Make it an approved team again' })
   list.push({ key: 'page', label: 'Open the team page', hint: 'Roster, matches and stats as everyone sees them', to: `/teams/${t.id}` })
   if (auth.isOwner && t.status !== 'removed')
+    list.push({ key: 'overhaul', label: 'Overhaul the team', hint: 'Clear the roster, then pick a new captain and players and rebrand', danger: true })
+  if (auth.isOwner && t.status !== 'removed')
     list.push({ key: 'ban', label: 'Ban team from the league', hint: 'Forfeit its unplayed matches, ban its players here and on Discord', danger: true })
   if (t.status !== 'removed' || t.rosterSize > 0)
     list.push({ key: 'delete', label: 'Delete the team', hint: 'Every player becomes a free agent', danger: true })
@@ -168,6 +189,7 @@ async function run(t: ContentTeam, a: Action) {
   if (a === 'edit') edit(t)
   else if (a === 'roster') openRoster(t)
   else if (a === 'delete') askDelete(t)
+  else if (a === 'overhaul') askOverhaul(t)
   else if (a === 'ban') askBan(t)
   else if (a === 'restore') {
     await apply(t, { status: 'approved' }, `${t.name} restored.`)
@@ -233,7 +255,16 @@ async function run(t: ContentTeam, a: Action) {
 
     <TeamBanDrawer v-model="banOpen" :team-id="banTeamId" @banned="c.reload()" />
 
-    <StaffRosterModal v-model="rosterOpen" :team-id="rosterTeam?.id ?? null" :team-name="rosterTeam?.name ?? ''" @changed="c.reload()" />
+    <TeamOverhaulDrawer v-model="overhaulOpen" :team-id="rosterTeam?.id ?? null" @cleared="onCleared" />
+
+    <StaffRosterModal
+      v-model="rosterOpen"
+      :team-id="rosterTeam?.id ?? null"
+      :team-name="rosterTeam?.name ?? ''"
+      :overhaul="overhauling"
+      @changed="c.reload()"
+      @next="onRosterNext"
+    />
 
     <UiModal v-model="deleteOpen" :title="deleting ? `Delete ${deleting.name}?` : 'Delete team?'">
       <div v-if="deleting" class="flex flex-col gap-4 text-sm">

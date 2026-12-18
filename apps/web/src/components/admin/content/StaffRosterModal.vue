@@ -22,9 +22,10 @@ import { memberRoleLabel, sortRoster, type MemberRole, type RosterPlayer } from 
  * the captain and co-captain, switch starter/sub, and free the spots held by imported players who
  * haven't signed in. Staff changes aren't held by the roster lock or the 24-hour wait; size and role caps still apply.
  */
-const props = defineProps<{ teamId: string | null; teamName: string }>()
+/** `overhaul`: opened right after the roster was cleared (TeamOverhaulDrawer); adds a Next button to the team details. */
+const props = defineProps<{ teamId: string | null; teamName: string; overhaul?: boolean }>()
 const open = defineModel<boolean>({ required: true })
-const emit = defineEmits<{ changed: [] }>()
+const emit = defineEmits<{ changed: []; next: [] }>()
 
 const toast = useToast()
 const { team, loading, reload } = useTeam(() => (open.value ? props.teamId : null))
@@ -152,7 +153,7 @@ async function add(id: string, name: string, asManager = false) {
             <span class="tnum">{{ held.length }}</span> held for imported players</template>. The roster lock doesn't apply here.
         </p>
         <p v-if="!team.captainId" class="card-accent border border-line bg-surface-2 px-4 py-3 text-sm">
-          This team has no captain. Pick one with Actions → Make captain.
+          {{ roster.length ? 'This team has no captain. Pick one with Actions → Make captain.' : 'This team has no captain. The first player you add becomes captain; you can change it with Actions → Make captain.' }}
         </p>
 
         <ul class="chamfer relative flex flex-col divide-y divide-line border border-line bg-surface">
@@ -227,6 +228,10 @@ async function add(id: string, name: string, asManager = false) {
           <p v-else-if="query.trim().length >= 2" class="text-sm text-muted">No players found who can join.</p>
         </section>
         <PublicLogNotice />
+        <div v-if="overhaul" class="flex flex-wrap justify-end gap-2">
+          <UiButton variant="ghost" @click="open = false">Finish later</UiButton>
+          <UiButton :disabled="busy" @click="emit('next')">Next: name and logo</UiButton>
+        </div>
       </template>
     </div>
   </UiModal>
