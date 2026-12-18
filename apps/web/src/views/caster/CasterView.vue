@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import CastingDeskPanel from '@/components/caster/CastingDeskPanel.vue'
+import StreamOverlayCard from '@/components/caster/StreamOverlayCard.vue'
 import StreamPlayer from '@/components/broadcast/StreamPlayer.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
@@ -115,6 +116,8 @@ async function refreshMembers() {
                 <h2 id="my-matches" class="eyebrow-line mb-3 text-muted">My matches</h2>
                 <CastingDeskPanel only-mine :stream-url="streamUrl" />
               </section>
+
+              <StreamOverlayCard v-if="auth.profile" :user-id="auth.profile.id" />
             </div>
 
             <!-- Matches to claim -->
