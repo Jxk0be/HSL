@@ -38,7 +38,7 @@ watch(title, (t) => (document.title = `${t} · ${site.shortName}`), { immediate:
     </div>
 
     <template v-else>
-      <CardBackdrop :card="extras?.callingCard ?? null" wash="soft" class="texture-crack relative isolate overflow-hidden border-b border-line bg-surface">
+      <CardBackdrop :card="extras?.callingCard ?? null" wash="soft" whole class="texture-crack relative isolate overflow-hidden border-b border-line bg-surface">
         <div class="relative mx-auto flex max-w-7xl flex-col gap-4 px-4 py-8 sm:flex-row sm:items-end sm:px-6 sm:py-10">
           <UiAvatar :src="player.avatarUrl" :name="player.name" size="xl" decorative />
           <div class="min-w-0 flex-1">

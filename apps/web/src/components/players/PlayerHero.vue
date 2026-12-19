@@ -60,6 +60,7 @@ async function copyId(id: string) {
     as="section"
     :card="callingCard"
     wash="soft"
+    whole
     class="texture-crack border-t-4 border-b border-b-line bg-surface"
     :style="{ borderTopColor: accent }"
     aria-labelledby="player-name"

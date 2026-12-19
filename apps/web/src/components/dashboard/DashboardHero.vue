@@ -29,7 +29,7 @@ defineProps<{
 </script>
 
 <template>
-  <CardBackdrop as="section" :card="callingCard" wash="soft" class="texture-crack border-b border-line bg-surface" aria-labelledby="dash-name">
+  <CardBackdrop as="section" :card="callingCard" wash="soft" whole class="texture-crack border-b border-line bg-surface" aria-labelledby="dash-name">
     <div class="mx-auto max-w-7xl px-4 sm:px-6">
       <div class="flex flex-col gap-5 py-6 sm:flex-row sm:items-center sm:gap-7 sm:py-8">
         <UiAvatar :src="avatarUrl" :name="name" size="lg" decorative class="size-20! ring-4 ring-bg/70 sm:size-24!" />

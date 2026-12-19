@@ -5,6 +5,9 @@
  * stacked on a phone. Covering a tall box would zoom a 15:4 banner in until only a third of it
  * shows, so below `TALL_RATIO` the art is drawn as a 15:4 banner across the top instead (it fades
  * out; image cards get a blurred copy of themselves underneath).
+ *
+ * Page heroes pass `whole`: the card is never zoomed or cropped. Wider than 15:4 it stands on the
+ * right at the hero's full height and fades out to the left; narrower, it's the top banner.
  */
 export const CARD_RATIO = 15 / 4
 /** Boxes narrower than this (width / height) get the banner layout. Covering a 2.4:1 box still shows 64% of the card's width. */
@@ -52,15 +55,16 @@ export function animatedCardProblem(width: number, height: number, bytes: number
 }
 
 export interface CardArtLayout {
-  mode: 'fill' | 'banner'
+  mode: 'fill' | 'banner' | 'side'
   /** The width (CSS px) the art is drawn at, for `sizes`; 0 until measured. */
   drawWidth: number
 }
 
-export function cardArtLayout(width: number, height: number, backdrop: boolean): CardArtLayout {
+export function cardArtLayout(width: number, height: number, backdrop: boolean, whole = false): CardArtLayout {
   if (width <= 0) return { mode: 'fill', drawWidth: 0 }
   if (!backdrop || height <= 0) return { mode: 'fill', drawWidth: Math.ceil(width) }
-  if (width / height < TALL_RATIO) return { mode: 'banner', drawWidth: Math.ceil(width) }
+  if (whole && width / height >= CARD_RATIO) return { mode: 'side', drawWidth: Math.ceil(height * CARD_RATIO) }
+  if (whole || width / height < TALL_RATIO) return { mode: 'banner', drawWidth: Math.ceil(width) }
   // object-fit: cover — the art is as wide as the box, or wider when the box is taller than 15:4.
   return { mode: 'fill', drawWidth: Math.ceil(Math.max(width, height * CARD_RATIO)) }
 }

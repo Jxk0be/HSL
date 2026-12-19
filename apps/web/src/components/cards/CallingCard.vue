@@ -13,7 +13,8 @@ import { cardArtLayout, type CardImage } from '@/lib/callingCardArt'
  *
  * As a backdrop the art covers its parent while the parent is roughly banner-shaped; in a tall
  * parent (a stacked hero or podium entry on a phone) it sits as a 15:4 banner across the top and
- * fades out, instead of being zoomed in to fill the height (see lib/callingCardArt.ts).
+ * fades out, instead of being zoomed in to fill the height (see lib/callingCardArt.ts). Page heroes
+ * pass `whole`, which never crops the card: in a wide hero it stands on the right and fades left.
  */
 const props = defineProps<{
   /** A built-in id (config/callingCards.ts); ignored when `image` is set. */
@@ -30,6 +31,8 @@ const props = defineProps<{
   label?: string
   /** Background mode: the art fills its (positioned) parent, no frame, no name, hidden from screen readers. */
   backdrop?: boolean
+  /** Backdrop only: always show the whole card, never zoomed in (page heroes). */
+  whole?: boolean
   /** No motion (long lists, so a page of rows stays cheap). */
   still?: boolean
   /** Load the image right away, even while hidden (menus, so it's there when they open). */
@@ -38,7 +41,7 @@ const props = defineProps<{
 
 const root = useTemplateRef<HTMLElement>('root')
 const { width, height } = useElementSize(root)
-const layout = computed(() => cardArtLayout(width.value, height.value, !!props.backdrop))
+const layout = computed(() => cardArtLayout(width.value, height.value, !!props.backdrop, props.whole))
 
 const uid = useId()
 const id = (s: string) => `${uid}-${s}`
@@ -71,7 +74,7 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
     :aria-label="backdrop ? undefined : ariaLabel"
     :aria-hidden="backdrop ? 'true' : undefined"
   >
-    <!-- Tall parent: a soft, blurred copy of the image fills the space under the banner. -->
+    <!-- Tall parent: a soft, blurred copy of the image fills the space under the banner (beside a `side` card it only made bands). -->
     <img
       v-if="image && layout.mode === 'banner'"
       :src="image.small"
@@ -82,7 +85,13 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
       draggable="false"
       class="absolute inset-0 size-full scale-125 object-cover opacity-30 blur-2xl"
     />
-    <div :class="layout.mode === 'banner' ? 'cc-banner absolute inset-x-0 top-0 aspect-[15/4]' : 'absolute inset-0'">
+    <div
+      :class="{
+        'absolute inset-0': layout.mode === 'fill',
+        'cc-banner absolute inset-x-0 top-0 aspect-[15/4]': layout.mode === 'banner',
+        'cc-side absolute inset-y-0 right-0 aspect-[15/4]': layout.mode === 'side',
+      }"
+    >
     <!-- Only `sizes` needs the measured width; `still` art renders at once, so a hidden menu keeps its card. -->
     <picture v-if="image && (still || layout.drawWidth > 0)">
       <!-- Animated cards: the original plays; reduced motion gets the still first frame. -->
@@ -214,6 +223,9 @@ const ariaLabel = computed(() => `${props.label ?? 'Calling card'}${props.name ?
 }
 .cc-banner {
   mask-image: linear-gradient(to bottom, #000 55%, transparent);
+}
+.cc-side {
+  mask-image: linear-gradient(to right, transparent, #000 35%);
 }
 .cc-pulse {
   animation: cc-pulse 3s ease-in-out infinite;

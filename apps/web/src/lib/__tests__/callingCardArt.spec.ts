@@ -20,6 +20,12 @@ describe('cardArtLayout', () => {
     expect(cardArtLayout(375, 420, true)).toEqual({ mode: 'banner', drawWidth: 375 })
     expect(cardArtLayout(343, 170, true)).toEqual({ mode: 'banner', drawWidth: 343 })
   })
+  it('never crops the card in page heroes', () => {
+    expect(cardArtLayout(2000, 317, true, true)).toEqual({ mode: 'side', drawWidth: 1189 })
+    expect(cardArtLayout(1200, 320, true, true)).toEqual({ mode: 'side', drawWidth: 1200 })
+    expect(cardArtLayout(1280, 450, true, true)).toEqual({ mode: 'banner', drawWidth: 1280 })
+    expect(cardArtLayout(375, 600, true, true)).toEqual({ mode: 'banner', drawWidth: 375 })
+  })
 })
 
 describe('bannerCrop', () => {
