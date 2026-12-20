@@ -10,7 +10,7 @@ import { useTeamBans } from '@/composables/useTeamBans'
 import ResultEditorModal from '@/components/admin/ResultEditorModal.vue'
 import { useAuthStore } from '@/stores/auth'
 import { useRecusal } from '@/composables/useAdmin'
-import { buildBracket, champion, type BracketMatchIn, type BracketTeam, type PlayoffTimes } from '@/lib/bracket'
+import { buildBracket, champion, isBye, type BracketMatchIn, type BracketTeam, type PlayoffTimes } from '@/lib/bracket'
 import { canPickTime } from '@/lib/matchTime'
 import { winsNeeded } from '@/lib/reporting'
 
@@ -25,6 +25,8 @@ const props = defineProps<{
   /** Teams in seed order; empty until an Admin sets the bracket up. */
   seeds: BracketTeam[]
   seasonName: string
+  /** One of several divisions' brackets. */
+  division?: boolean
   loading: boolean
   times?: PlayoffTimes
 }>()
@@ -77,7 +79,7 @@ function openScore(m: BracketMatchIn) {
     <UiEmptyState
       v-else-if="!seeds.length"
       title="The bracket isn't set yet"
-      description="The top 8 teams make the playoffs once the regular season ends. Check the standings to see who's in."
+      :description="`The top 8 teams${division ? ' of the division' : ''} make the playoffs once the regular season ends. Check the standings to see who's in.`"
     >
       <UiButton to="/standings" variant="secondary">Standings</UiButton>
     </UiEmptyState>
@@ -113,7 +115,7 @@ function openScore(m: BracketMatchIn) {
                 >
                   <p class="flex items-center justify-between border-b border-line px-3 py-1 text-[0.7rem] text-faint">
                     <span>{{ slot.def.short }}</span>
-                    <span>Best of {{ slot.def.bestOf }}</span>
+                    <span>{{ isBye(slot.def, seeds) ? 'Through to the semifinals' : `Best of ${slot.def.bestOf}` }}</span>
                   </p>
                   <template v-if="slot.match">
                     <div

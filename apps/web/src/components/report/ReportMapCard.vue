@@ -20,6 +20,8 @@ const props = defineProps<{
   removable: boolean
   /** This map number's fixed mode (game_modes.series_slot); the mode can't be changed. */
   fixedMode?: GameMode | null
+  /** The map from the map veto; it can't be changed. */
+  fixedMap?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -99,7 +101,11 @@ function removeShot(path: string) {
           <option v-for="m in modeOptions" :key="m.id" :value="m.id">{{ m.name }}</option>
         </select>
       </label>
-      <label class="flex flex-col gap-1.5 text-sm">
+      <div v-if="fixedMap" class="flex flex-col gap-1.5 text-sm">
+        <span class="font-medium">Map</span>
+        <span class="flex h-10 items-center border border-line bg-surface-2 px-3 font-semibold">{{ fixedMap }}</span>
+      </div>
+      <label v-else class="flex flex-col gap-1.5 text-sm">
         <span class="font-medium">Map</span>
         <select
           :value="model.mapId"

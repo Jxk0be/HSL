@@ -5,8 +5,8 @@
  *    the quarterfinals when the bracket is made, later rounds the moment the round before ends),
  *    in the "Playoffs" category. It is archived like any match channel once the match is settled
  *    (a team advanced, or an overturned result canceled it).
- *  - One #playoff-general channel per season for all 8 playoff teams, HSL Staff and HSL Caster,
- *    opened when the bracket exists and deleted by the season cleanup.
+ *  - One #playoff-general channel per bracket (one per division with 2+ divisions) for its playoff
+ *    teams, HSL Staff and HSL Caster, opened when the bracket exists and deleted by the season cleanup.
  */
 import type { MessagePayload } from './discord.ts'
 import { halEmbed } from './embeds.ts'
@@ -16,9 +16,12 @@ import { OPEN_UNTIL, PLAYOFF_CATEGORY } from './matchday_messages.ts'
 
 export { PLAYOFF_CATEGORY }
 export const GENERAL_CHANNEL_NAME = 'playoff-general'
-/** discord_boards family for the general channel: `playoffgen:<season>`. */
+/** discord_boards family for the general channel: `playoffgen:<season>`, or `playoffgen:<season>:<division>` with 2+ divisions. */
 export const GENERAL_FAMILY = 'playoffgen'
-export const generalKey = (seasonId: string) => `${GENERAL_FAMILY}:${seasonId}`
+export const generalKey = (seasonId: string, divisionId?: string | null) => [GENERAL_FAMILY, seasonId, divisionId].filter(Boolean).join(':')
+/** "playoff-general", or "playoff-general-hsl-genesis". */
+export const generalChannelName = (division?: string | null) =>
+  division ? `${GENERAL_CHANNEL_NAME}-${division.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')}` : GENERAL_CHANNEL_NAME
 
 export interface PlayoffTeam {
   id: string
@@ -115,7 +118,11 @@ export function generalIntro(
     const t = o.seeds[n - 1]
     return t ? `${n}. ${t.name} [${t.tag}]` : `${n}. ?`
   }
-  const pairs: [number, number][] = [[1, 8], [4, 5], [2, 7], [3, 6]]
+  // Fewer than 8 teams (a small division): the seeds without an opponent start in the semifinals.
+  const size = o.seeds.length
+  const all: [number, number][] = [[1, 8], [4, 5], [2, 7], [3, 6]]
+  const pairs = all.filter(([, b]) => b <= size)
+  const byes = all.filter(([, b]) => b > size).map(([a]) => o.seeds[a - 1]?.tag ?? String(a))
   const pairLine = ([a, b]: [number, number]) => `${o.seeds[a - 1]?.tag ?? a} v ${o.seeds[b - 1]?.tag ?? b}`
   const night = o.start
     ? `Round 1 starts ${discordTime(o.start)}${o.startBy ? ` and must start by ${discordTime(o.startBy)}` : ''}. The two teams in a round 1 or 2 match can agree on another time, up to 6 PM ET that day, with **/schedule** in their matchup channel or on the match page.`
@@ -127,9 +134,11 @@ export function generalIntro(
         title: `${o.seasonName} playoffs`,
         url: `${siteUrl}/playoffs`,
         description:
-          `Welcome to the playoffs. This channel is for all 8 teams and staff: questions, announcements and anything for the whole night.\n\n` +
-          `**Seeds**\n${Array.from({ length: 8 }, (_, i) => seed(i + 1)).join('\n')}\n\n` +
-          `**Quarterfinals:** ${pairs.map(pairLine).join(', ')}\n${night}\n\n` +
+          `Welcome to the playoffs. This channel is for all ${size} teams and staff: questions, announcements and anything for the whole night.\n\n` +
+          `**Seeds**\n${Array.from({ length: size }, (_, i) => seed(i + 1)).join('\n')}\n\n` +
+          (pairs.length ? `**Quarterfinals:** ${pairs.map(pairLine).join(', ')}\n` : '') +
+          (byes.length ? `**Straight to the semifinals:** ${byes.join(', ')}\n` : '') +
+          `${night}\n\n` +
           'Each series gets its own matchup channel when both teams are known; later rounds are played straight after the round before. Quarterfinals are best of 3, semifinals best of 5 and the final best of 7.\n\n' +
           "**Who can play:** only players on their team's roster on the site who played at least 1 regular-season match for that team (5.6).\n\n" +
           `[Live bracket](${siteUrl}/playoffs)`,

@@ -1,7 +1,7 @@
 /**
  * Season cleanup (after admin_end_season): removes everything the ended season left in Discord.
  *  1. every team role and team text/voice channel of the season (syncTeam removes them because
- *     the season is no longer running),
+ *     the season is no longer running), and its division roles,
  *  2. every match/matchup channel of the season, archived ones included, and preseason channels,
  *  3. match categories left empty (Match Archive N, Matchups, Match Day; recreated by name later),
  *  4. resyncs every player rostered that season (team, Captain and Player roles off, Free Agent on).
@@ -14,7 +14,7 @@
 import { deleteChannel, discordErrorCode, getGuildChannels, UNKNOWN_CHANNEL } from '../_shared/discord.ts'
 import { emptyMatchCategories } from '../_shared/matchday_messages.ts'
 import { generalKey } from '../_shared/playoff_channels.ts'
-import { emptyStats, ensureSettings, logError, syncTeam, syncUser, type SyncEnv } from './sync.ts'
+import { emptyStats, ensureSettings, logError, syncDivisionRoles, syncTeam, syncUser, type SyncEnv } from './sync.ts'
 
 const REASON = 'HSL season ended'
 const BATCH = 50
@@ -102,6 +102,13 @@ export async function runSeasonCleanup(env: SyncEnv, seasonId: string, budgetMs 
       }
     }
 
+    // 1b. Division roles (the season isn't running, so syncDivisionRoles deletes them).
+    try {
+      await syncDivisionRoles(env)
+    } catch (err) {
+      await fail('division_roles', {}, err)
+    }
+
     // 2. Match and preseason channels.
     const [{ data: matches }, { data: pairings }] = await Promise.all([
       db.from('matches').select('id, discord_match_channel_id').eq('season_id', seasonId).not('discord_match_channel_id', 'is', null),
@@ -133,10 +140,10 @@ export async function runSeasonCleanup(env: SyncEnv, seasonId: string, budgetMs 
     }
     await forget()
 
-    // 2b. #playoff-general (discord_boards `playoffgen:<season>`).
+    // 2b. #playoff-general (discord_boards `playoffgen:<season>`, one per division with 2+).
     try {
-      const { data: general } = await db.from('discord_boards').select('key, channel_id').eq('key', generalKey(seasonId)).maybeSingle()
-      if (general) {
+      const { data: channels } = await db.from('discord_boards').select('key, channel_id').like('key', `${generalKey(seasonId)}%`)
+      for (const general of channels ?? []) {
         await deleteIfThere(general.channel_id)
         await db.from('discord_boards').delete().eq('key', general.key)
         counts.channels++

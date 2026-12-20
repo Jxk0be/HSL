@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, useId } from 'vue'
 import { divisionChoices, rangeLabel, type RankedDivision } from '@/lib/divisionRanks'
 import { RANK_LABELS, type CodRank } from '@/lib/validation/profile'
 
@@ -10,6 +10,8 @@ import { RANK_LABELS, type CodRank } from '@/lib/validation/profile'
 const props = defineProps<{ divisions: RankedDivision[]; rank: CodRank | null | undefined }>()
 const model = defineModel<string | null>({ required: true })
 
+// My Team can show two of these (bring a team back, create a team): each needs its own radio group.
+const group = useId()
 const choices = computed(() => divisionChoices(props.divisions, props.rank))
 </script>
 
@@ -29,7 +31,7 @@ const choices = computed(() => divisionChoices(props.divisions, props.rank))
       <input
         v-model="model"
         type="radio"
-        name="team-division"
+        :name="group"
         class="mt-1 accent-[var(--color-text)]"
         :value="c.division.id"
         :disabled="c.blocked"

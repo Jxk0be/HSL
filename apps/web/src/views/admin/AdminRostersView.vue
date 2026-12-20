@@ -13,8 +13,11 @@ import LeagueTime from '@/components/match/LeagueTime.vue'
 import RankExceptionsPanel from '@/components/admin/RankExceptionsPanel.vue'
 import { useRecusal, useRosterRequests, type RosterRequestRow } from '@/composables/useAdmin'
 import { useToast } from '@/composables/useToast'
+import { useAuthStore } from '@/stores/auth'
 
 const toast = useToast()
+// Iridescent exceptions only matter in seasons that require one (Season 1).
+const auth = useAuthStore()
 const r = useRosterRequests()
 const { rows, loading, busy } = r
 // Latched: later reloads (after an action, realtime) keep the content instead of re-showing the loader.
@@ -79,7 +82,7 @@ async function review(q: RosterRequestRow, approve: boolean) {
           </div>
         </li>
       </ul>
-      <div class="mt-10 border-t border-line pt-8"><RankExceptionsPanel /></div>
+      <div v-if="auth.iridescentExceptionRequired" class="mt-10 border-t border-line pt-8"><RankExceptionsPanel /></div>
     </div>
   </div>
 </template>

@@ -15,6 +15,7 @@ import { useMatchDetail } from '@/composables/useMatches'
 import { refreshServerMembers, searchStatPlayers, useCasterSheet, type StatPlayerOption } from '@/composables/useCaster'
 import { useScoreboardRead } from '@/composables/useScoreboardRead'
 import { useReady } from '@/composables/useReady'
+import { useMatchVeto } from '@/composables/useVeto'
 import { useToast } from '@/composables/useToast'
 import { ACCEPTED_IMAGE_TYPES } from '@/lib/image'
 import { weekLabel } from '@/lib/preseason'
@@ -139,6 +140,9 @@ const tabs = computed(() =>
   (form.value?.maps ?? []).map((m) => ({ value: String(m.number), label: `Map ${m.number}${mapHasStats(m) ? ' ✓' : ''}` })),
 )
 const current = computed(() => form.value?.maps.find((m) => String(m.number) === tab.value) ?? null)
+/** Maps known from the veto before there's a result. */
+const { veto } = useMatchVeto(matchId, null)
+const vetoFor = (n: number) => veto.value?.lineup.find((l) => l.number === n) ?? null
 const resultFor = (n: number) => detail.maps.value.find((m) => m.number === n) ?? null
 const takenOn = (n: number) => {
   const m = form.value?.maps.find((x) => x.number === n)
@@ -284,6 +288,11 @@ async function refreshMembers() {
                   <span class="font-heading text-lg">{{ resultFor(current.number)!.mode }}</span>
                   <span>{{ resultFor(current.number)!.map }}</span>
                   <span class="tnum text-muted">{{ match.home.tag }} {{ resultFor(current.number)!.homeScore ?? '–' }} – {{ resultFor(current.number)!.awayScore ?? '–' }} {{ match.away.tag }}</span>
+                </template>
+                <template v-else-if="!confirmed && vetoFor(current.number)">
+                  <span class="font-heading text-lg">{{ vetoFor(current.number)!.mode }}</span>
+                  <span>{{ vetoFor(current.number)!.map }}</span>
+                  <span class="text-muted">From the map veto · awaiting result</span>
                 </template>
                 <span v-else class="text-muted">{{ confirmed ? 'Not in the confirmed result' : 'Awaiting result' }}</span>
               </p>

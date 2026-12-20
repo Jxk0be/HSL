@@ -16,7 +16,7 @@ interface SeasonPick {
 }
 
 /** The running season (regular or playoffs), else the latest that finished. */
-async function statsSeason(db: SupabaseClient): Promise<SeasonPick | null> {
+export async function statsSeason(db: SupabaseClient): Promise<SeasonPick | null> {
   const { data: running } = await db
     .from('seasons')
     .select('id, name, playoff_teams')
@@ -36,7 +36,7 @@ async function statsSeason(db: SupabaseClient): Promise<SeasonPick | null> {
 }
 
 // deno-lint-ignore no-explicit-any
-const toLine = (r: any): StatLine => ({
+export const toLine = (r: any): StatLine => ({
   player_key: String(r.player_key),
   user_id: r.user_id ?? null,
   name: String(r.name ?? 'Player'),
@@ -49,6 +49,29 @@ const toLine = (r: any): StatLine => ({
   map_wins: Number(r.map_wins ?? 0),
   win_pct: Number(r.win_pct ?? 0),
 })
+
+/** Who a Discord user is in the stats: registered players by profile id, everyone else by server member id. */
+export async function playerKey(db: SupabaseClient, discordId: string) {
+  const { data: profile, error } = await db.from('profiles').select('id, activision_id, discord_username').eq('discord_id', discordId).maybeSingle()
+  if (error) throw error
+  if (profile) return { profile, key: profile.id as string }
+  const { data: member } = await db.from('server_members').select('public_id').eq('discord_id', discordId).maybeSingle()
+  return { profile: null, key: member?.public_id ? `m:${member.public_id}` : null }
+}
+
+/** Career totals; null for players hidden from the leaderboards, who read as having no stats. */
+export async function careerOf(db: SupabaseClient, userId: string): Promise<(Career & { mapWins: number }) | null> {
+  const [hidden, breakdown] = await Promise.all([
+    db.rpc('leaderboard_is_hidden', { p_key: userId, p_user: userId }),
+    db.rpc('player_breakdown', { p_user_id: userId }),
+  ])
+  if (hidden.error) throw hidden.error
+  if (breakdown.error) throw breakdown.error
+  const c = breakdown.data?.career
+  if (hidden.data || !c) return null
+  const n = (k: string) => Number(c[k] ?? 0)
+  return { maps: n('maps'), kills: n('kills'), deaths: n('deaths'), wins: n('wins'), losses: n('losses'), mvps: n('mvps'), seasons: n('seasons'), mapWins: n('map_wins') }
+}
 
 export const statsCommand: Handler = {
   public: true,
@@ -63,13 +86,7 @@ export const statsCommand: Handler = {
         const season = await statsSeason(db)
         if (!season) return statsMessage({ name: target?.global_name ?? target?.username ?? 'That player', profileId: null, seasonName: 'this season', regular: null, regularRank: null, minMaps: 0, playoff: null, career: null }, deps.siteUrl)
 
-        // Registered players are keyed by profile id; people who never signed in by their server member id.
-        const { data: profile } = await db.from('profiles').select('id, activision_id, discord_username').eq('discord_id', targetId).maybeSingle()
-        let key: string | null = profile?.id ?? null
-        if (!key) {
-          const { data: member } = await db.from('server_members').select('public_id').eq('discord_id', targetId).maybeSingle()
-          key = member?.public_id ? `m:${member.public_id}` : null
-        }
+        const { profile, key } = await playerKey(db, targetId)
 
         const [reg, po] = await Promise.all([
           db.rpc('season_leaderboard', { p_season_id: season.id, p_stage: 'regular' }),
@@ -81,13 +98,7 @@ export const statsCommand: Handler = {
         const mine = key ? regular.find((r) => r.player_key === key) ?? null : null
         const minePo = key ? playoffs.find((r) => r.player_key === key) ?? null : null
 
-        let career: Career | null = null
-        if (profile) {
-          const { data } = await db.rpc('player_breakdown', { p_user_id: profile.id })
-          // deno-lint-ignore no-explicit-any
-          const c = (data as any)?.career
-          if (c) career = { maps: Number(c.maps ?? 0), kills: Number(c.kills ?? 0), deaths: Number(c.deaths ?? 0), wins: Number(c.wins ?? 0), losses: Number(c.losses ?? 0), mvps: Number(c.mvps ?? 0), seasons: Number(c.seasons ?? 0) }
-        }
+        const career = profile ? await careerOf(db, profile.id) : null
 
         const name = mine?.name ?? minePo?.name ?? profile?.activision_id ?? target?.global_name ?? target?.username ?? profile?.discord_username ?? 'That player'
         return statsMessage(

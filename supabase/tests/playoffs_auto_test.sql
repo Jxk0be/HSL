@@ -67,7 +67,7 @@ begin
   if (select count(*) from public.matches where season_id = v_season and bracket_slot like 'QF%' and scheduled_at = v_start and not time_tbd) <> 4 then
     raise exception 'FAIL: quarterfinals not at the playoff night';
   end if;
-  if not exists (select 1 from public.audit_log where table_name = 'playoff_brackets' and row_id = v_season::text and actor_role = 'system') then
+  if not exists (select 1 from public.audit_log where table_name = 'playoff_brackets' and row_id = (select id::text from public.playoff_brackets where season_id = v_season) and actor_role = 'system') then
     raise exception 'FAIL: no system audit row for the bracket';
   end if;
   v_checks := v_checks + 4;

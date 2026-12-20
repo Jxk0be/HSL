@@ -14,7 +14,7 @@ declare
   v_res jsonb;
   v_outbox bigint;
   v_pending int;
-  t1 uuid; p1 uuid; p2 uuid; p3 uuid; p4 uuid; m1 uuid;
+  t1 uuid; p1 uuid; p2 uuid; p3 uuid; p4 uuid; m1 uuid; v_note text;
   c3 uuid; c4 uuid; c5 uuid; c4b uuid; c5b uuid;
   v_n int;
   v_checks int := 0;
@@ -293,6 +293,19 @@ begin
     raise exception 'FAIL: Admin approve %', v_res;
   end if;
   v_checks := v_checks + 2;
+
+  -- Once the season is over a claim links the account (stats) but adds nobody to the old roster.
+  perform set_config('request.jwt.claims', '', true);
+  perform set_config('hal.season_ending', 'on', true);
+  update public.seasons set status = 'complete' where id = (select season_id from public.teams where id = t1);
+  insert into public.imported_players (external_key, name, team_id, role, imported_at) values ('test:late', 'Late Claim', t1, 'sub', now()) returning id into p4;
+  v_note := public.import_claim_player(p4, u[5]);
+  if v_note <> 'claimed'
+     or exists (select 1 from public.team_members where team_id = t1 and user_id = u[5] and left_at is null)
+     or not exists (select 1 from public.imported_players where id = p4 and user_id = u[5] and note is null) then
+    raise exception 'FAIL: a claim after the season should only link the account';
+  end if;
+  v_checks := v_checks + 1;
 
   raise exception 'ALL TESTS PASSED (% checks)', v_checks;
 end;

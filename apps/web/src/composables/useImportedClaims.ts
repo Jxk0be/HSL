@@ -10,6 +10,7 @@ async function rpc<T>(p: PromiseLike<{ data: unknown; error: { code?: string; me
 }
 
 interface RawClaims {
+  season_over?: boolean
   linked: { name: string; team_name: string | null; team_tag: string | null } | null
   claims: {
     id: string
@@ -43,6 +44,7 @@ export function useMyImportedClaims() {
     const raw = data as unknown as RawClaims
     error.value = null
     state.value = {
+      seasonOver: raw.season_over === true,
       linked: raw.linked ? { name: raw.linked.name, team: team(raw.linked.team_name, raw.linked.team_tag) } : null,
       claims: raw.claims.map(
         (c): MyClaim => ({

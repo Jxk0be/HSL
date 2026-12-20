@@ -19,10 +19,23 @@ const raw = {
 describe('end season', () => {
   it('parses the preview', () => {
     const p = parsePreview(raw)
-    expect(p?.champion?.tag).toBe('SNT')
+    expect(p?.champions.map((c) => c.tag)).toEqual(['SNT'])
     expect(p?.matchChannels).toBe(45)
     expect(parsePreview(null)).toBeNull()
-    expect(parsePreview({ ...raw, champion: null, champion_problem: 'The grand final isn’t settled yet.' })?.champion).toBeNull()
+    expect(parsePreview({ ...raw, champion: null, champion_problem: 'The grand final isn’t settled yet.' })?.champions).toEqual([])
+  })
+
+  it('names each division\'s champion, once every division has one', () => {
+    const champions = [
+      { id: 't1', name: 'Saints', tag: 'SNT', logo_url: null, division: 'Ascension' },
+      { id: 't2', name: 'Jokerz', tag: 'JKRZ', logo_url: null, division: 'Genesis' },
+    ]
+    const lines = endSeasonLines(parsePreview({ ...raw, champions })!)
+    expect(lines.slice(0, 2)).toEqual([
+      'Saints [SNT] is saved as the Season 1 Ascension champion (Hall of Champions).',
+      'Jokerz [JKRZ] is saved as the Season 1 Genesis champion (Hall of Champions).',
+    ])
+    expect(parsePreview({ ...raw, champion: null, champions: champions.slice(0, 1) })?.champions).toEqual([])
   })
 
   it('needs the season name, ignoring case and outer spaces', () => {

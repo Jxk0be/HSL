@@ -10,7 +10,7 @@ const auth = useAuthStore()
 const label = computed(() => {
   if (!props.rank) return null
   // From Season 2 on Iridescent plays without an exception, so there's nothing to show.
-  if (props.rank === 'iridescent' && auth.iridescentExceptionRequired) return props.exceptionAt ? 'Iridescent · exception' : 'Iridescent · pending'
+  if (props.rank === 'iridescent' && auth.rankRulesLoaded && auth.iridescentExceptionRequired) return props.exceptionAt ? 'Iridescent · exception' : 'Iridescent · pending'
   return rankLabel(props.rank)
 })
 </script>

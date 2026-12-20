@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import LeagueTime from './LeagueTime.vue'
 import BannedTag from '@/components/team/BannedTag.vue'
 import { useTeamBans } from '@/composables/useTeamBans'
+import { useVetoLineup } from '@/composables/useVeto'
 import type { MatchCardData } from '@/composables/useMatches'
 import { slotName } from '@/lib/bracket'
 import { isVideoLink } from '@/lib/broadcast'
@@ -10,6 +11,7 @@ import { statusWord, teamOutcome } from '@/lib/matchOutcome'
 import { weekLabel } from '@/lib/preseason'
 import { seriesScore } from '@/lib/reporting'
 import { formatLocalDate, formatLocalDay } from '@/lib/time'
+import { lineupText } from '@/lib/veto'
 import { useAuthStore } from '@/stores/auth'
 
 /**
@@ -30,6 +32,7 @@ const props = withDefaults(
 )
 const auth = useAuthStore()
 const bans = useTeamBans()
+const lineup = useVetoLineup(() => props.match)
 
 const SIDES = ['home', 'away'] as const
 type Side = (typeof SIDES)[number]
@@ -139,6 +142,7 @@ const replay = computed(() => !props.match.broadcastLive && (props.match.vodUrl 
         <p v-else class="order-2 font-heading text-2xl text-muted" aria-hidden="true">VS</p>
       </div>
 
+      <p v-if="lineup" class="px-4 pb-2 text-center text-xs text-muted">{{ lineupText(lineup) }}</p>
       <div class="flex min-h-9 items-center gap-3 border-t border-line/70 px-4 py-1.5 text-sm sm:min-h-11" :class="match.broadcastLive || replay ? 'justify-between' : 'justify-center'">
         <RouterLink
           :to="`/matches/${match.id}`"

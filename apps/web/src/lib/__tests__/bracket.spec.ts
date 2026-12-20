@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { SLOTS, buildBracket, champion, defaultPlayoffNight, playoffCountdown, roundOneStart, slotName, type BracketMatchIn, type BracketTeam } from '../bracket'
+import { SLOTS, buildBracket, champion, defaultPlayoffNight, isBye, playoffCountdown, roundOneStart, slotName, type BracketMatchIn, type BracketTeam } from '../bracket'
 
 const seeds: BracketTeam[] = Array.from({ length: 8 }, (_, i) => ({ id: `t${i + 1}`, tag: `T${i + 1}`, name: `Team ${i + 1}`, logoUrl: null }))
 const t = (n: number) => seeds[n - 1]!
@@ -63,6 +63,15 @@ describe('single-elimination layout', () => {
     expect(sf1.awayTeam).toBeNull()
     expect(sf1.awayLabel).toBe('Winner of QF 2')
     expect(cols[2]!.slots[0]!.homeTeam).toBeNull()
+  })
+
+  it('gives the top seeds a bye with fewer than 8 teams', () => {
+    const six = seeds.slice(0, 6)
+    expect(SLOTS.filter((s) => isBye(s, six)).map((s) => s.slot)).toEqual(['QF1', 'QF3'])
+    expect(SLOTS.some((s) => isBye(s, seeds) || isBye(s, []))).toBe(false)
+    const cols = buildBracket([], six)
+    expect(cols[0]!.slots[0]).toMatchObject({ homeLabel: 'Team 1', awayLabel: 'Bye', awayTeam: null })
+    expect(cols[1]!.slots[0]).toMatchObject({ homeTeam: { id: 't1' }, awayTeam: null })
   })
 })
 

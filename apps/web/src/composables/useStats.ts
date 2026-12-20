@@ -8,6 +8,7 @@ import { EMPTY_BREAKDOWN, type Breakdown } from '@/lib/playerStats'
 import { dbErrorMessage } from '@/lib/errors'
 import type { RankedDivision } from '@/lib/divisionRanks'
 import { EMPTY_RECORDS, type LeagueRecords } from '@/lib/records'
+import { useAuthStore } from '@/stores/auth'
 
 export type { LeaderboardKey, LeaderboardRow }
 
@@ -67,6 +68,25 @@ export function useDivisions(seasonId: MaybeRefOrGetter<string | null | undefine
   /** True when the season has 2+ divisions (Season 2 on): only then do pages show division names, tabs and filters. */
   const multi = computed(() => divisions.value.length >= 2)
   return { divisions, multi, loading }
+}
+
+/**
+ * The division a per-division page shows, with its pills: yours first, else the top one. `divisionId`
+ * is null in a season without 2+ divisions, where the pages show no division at all.
+ */
+export function useDivisionChoice(seasonId: MaybeRefOrGetter<string | null | undefined>) {
+  const { divisions, multi, loading } = useDivisions(seasonId)
+  const auth = useAuthStore()
+  const picked = ref('')
+  watch(() => toValue(seasonId), () => (picked.value = ''))
+  const divisionId = computed(() => {
+    if (!multi.value) return null
+    const known = (id: string | null | undefined) => divisions.value.find((d) => d.id === id)?.id
+    return known(picked.value) ?? known(auth.team?.divisionId) ?? divisions.value[0]!.id
+  })
+  const division = computed({ get: () => divisionId.value ?? '', set: (id: string) => (picked.value = id) })
+  const tabs = computed(() => (multi.value ? divisions.value.map((d) => ({ value: d.id, label: d.name })) : []))
+  return { division, divisionId, tabs, multi, divisions, loading }
 }
 
 /**

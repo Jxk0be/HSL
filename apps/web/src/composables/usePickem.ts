@@ -18,8 +18,14 @@ export interface MyBracket {
   savedAt: string
 }
 
-/** A season's pick'em: my own picks, both leaderboards and, once picks close, how everyone picked. */
-export function usePickem(seasonId: MaybeRefOrGetter<string | null | undefined>, week: MaybeRefOrGetter<number | null>) {
+/** The optional last argument of the bracket functions: none in a season without divisions. */
+const inDivision = (d: string | null) => (d ? { p_division_id: d } : {})
+
+/**
+ * A season's pick'em: my own picks, both leaderboards and, once picks close, how everyone picked.
+ * Playoff brackets are per division (null = a season without them).
+ */
+export function usePickem(seasonId: MaybeRefOrGetter<string | null | undefined>, week: MaybeRefOrGetter<number | null>, divisionId: MaybeRefOrGetter<string | null> = null) {
   const auth = useAuthStore()
   const bracketOpen = ref(false)
   const myBracket = ref<MyBracket | null>(null)
@@ -43,25 +49,26 @@ export function usePickem(seasonId: MaybeRefOrGetter<string | null | undefined>,
 
   async function load() {
     const s = toValue(seasonId)
+    const d = toValue(divisionId)
     const me = auth.user?.id
     if (!s) return
     const [open, playoff, season, shares, bracket, picks] = await Promise.all([
-      supabase.rpc('pickem_bracket_open', { p_season_id: s }),
-      supabase.rpc('pickem_leaderboard', { p_season_id: s, p_stage: 'playoff' }),
+      supabase.rpc('pickem_bracket_open', { p_season_id: s, ...inDivision(d) }),
+      supabase.rpc('pickem_leaderboard', { p_season_id: s, p_stage: 'playoff', ...inDivision(d) }),
       supabase.rpc('pickem_leaderboard', { p_season_id: s, p_stage: 'regular' }),
-      supabase.rpc('pickem_crowd', { p_season_id: s }),
-      me ? supabase.from('pickem_brackets').select('picks, final_maps, saved_at').eq('season_id', s).eq('user_id', me).maybeSingle() : null,
+      supabase.rpc('pickem_crowd', { p_season_id: s, ...inDivision(d) }),
+      me ? supabase.from('pickem_brackets').select('picks, final_maps, saved_at, bracket:playoff_brackets!inner(division_id)').eq('season_id', s).eq('user_id', me) : null,
       me ? supabase.from('pickem_picks').select('match_id, team_id, match:matches!inner(season_id)').eq('user_id', me).eq('match.season_id', s) : null,
       loadWeek(),
     ])
-    if (s !== toValue(seasonId) || me !== auth.user?.id) return
+    if (s !== toValue(seasonId) || d !== toValue(divisionId) || me !== auth.user?.id) return
     failed.value = Boolean(open.error || playoff.error || season.error || shares.error || bracket?.error || picks?.error)
     if (!failed.value) {
       bracketOpen.value = open.data ?? false
       playoffBoard.value = playoff.data ?? []
       seasonBoard.value = season.data ?? []
       crowd.value = shares.data ?? []
-      const b = bracket?.data
+      const b = bracket?.data?.find((x) => !d || x.bracket.division_id === d)
       myBracket.value = b ? { picks: b.picks as Picks, finalMaps: b.final_maps, savedAt: b.saved_at } : null
       myPicks.value = Object.fromEntries((picks?.data ?? []).map((p) => [p.match_id, p.team_id]))
     }
@@ -70,7 +77,7 @@ export function usePickem(seasonId: MaybeRefOrGetter<string | null | undefined>,
 
   useRealtime('pickem', [{ table: 'matches' }], () => void load(), 1500)
   watch(
-    [() => toValue(seasonId), () => auth.user?.id],
+    [() => toValue(seasonId), () => auth.user?.id, () => toValue(divisionId)],
     () => {
       loading.value = true
       void load()
@@ -83,7 +90,7 @@ export function usePickem(seasonId: MaybeRefOrGetter<string | null | undefined>,
     const s = toValue(seasonId)
     if (!s) return { ok: false, message: 'No season is running.' }
     saving.value = true
-    const { error } = await supabase.rpc('pickem_save_bracket', { p_season_id: s, p_picks: picks, p_final_maps: finalMaps })
+    const { error } = await supabase.rpc('pickem_save_bracket', { p_season_id: s, p_picks: picks, p_final_maps: finalMaps, ...inDivision(toValue(divisionId)) })
     await load()
     saving.value = false
     return error ? { ok: false, message: dbErrorMessage(error) } : { ok: true }
@@ -109,10 +116,14 @@ export interface PlayerBracket extends MyBracket {
   userId: string
 }
 
-/** Every bracket of the season, oldest first. RLS returns only your own unless you're an Admin. Null when it failed. */
-export async function loadAllBrackets(seasonId: string): Promise<PlayerBracket[] | null> {
-  const { data } = await supabase.from('pickem_brackets').select('user_id, picks, final_maps, saved_at').eq('season_id', seasonId).order('saved_at')
-  return data?.map((b) => ({ userId: b.user_id, picks: b.picks as Picks, finalMaps: b.final_maps, savedAt: b.saved_at })) ?? null
+/** Every bracket of the season (and division), oldest first. RLS returns only your own unless you're an Admin. Null when it failed. */
+export async function loadAllBrackets(seasonId: string, divisionId: string | null): Promise<PlayerBracket[] | null> {
+  const { data } = await supabase
+    .from('pickem_brackets')
+    .select('user_id, picks, final_maps, saved_at, bracket:playoff_brackets!inner(division_id)')
+    .eq('season_id', seasonId)
+    .order('saved_at')
+  return data?.filter((b) => !divisionId || b.bracket.division_id === divisionId).map((b) => ({ userId: b.user_id, picks: b.picks as Picks, finalMaps: b.final_maps, savedAt: b.saved_at })) ?? null
 }
 
 /** What the signed-in player can still pick, for the dashboard: an unmade playoff bracket, or matches this week. */
@@ -128,13 +139,17 @@ export function usePickemTodo(seasonId: MaybeRefOrGetter<string | null | undefin
     async ([s, me]) => {
       loaded.value = false
       if (!s || !me) return
-      const [open, bracket, picks] = await Promise.all([
-        supabase.rpc('pickem_bracket_open', { p_season_id: s }),
-        supabase.from('pickem_brackets').select('season_id').eq('season_id', s).eq('user_id', me).maybeSingle(),
+      // The playoffs have one bracket per division: any of them still open without mine counts.
+      const [brackets, mine, picks] = await Promise.all([
+        supabase.from('playoff_brackets').select('id, division_id').eq('season_id', s),
+        supabase.from('pickem_brackets').select('bracket_id').eq('season_id', s).eq('user_id', me),
         supabase.from('pickem_picks').select('match_id').eq('user_id', me),
       ])
-      if (open.error || bracket.error || picks.error) return
-      needsBracket.value = open.data && !bracket.data
+      if (brackets.error || mine.error || picks.error) return
+      const missing = brackets.data.filter((b) => !mine.data.some((m) => m.bracket_id === b.id))
+      const open = await Promise.all(missing.map((b) => supabase.rpc('pickem_bracket_open', { p_season_id: s, ...inDivision(b.division_id) })))
+      if (open.some((o) => o.error)) return
+      needsBracket.value = open.some((o) => o.data)
       picked.value = new Set(picks.data.map((p) => p.match_id))
       loaded.value = true
     },

@@ -15,6 +15,7 @@ import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
 import UiSortHeader from '@/components/ui/UiSortHeader.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
+import { useAwardWinners } from '@/composables/useAwards'
 import { useAchievements } from '@/composables/useAchievements'
 import { resolveCallingCard } from '@/composables/useCallingCards'
 import { usePlayer } from '@/composables/useDirectory'
@@ -23,6 +24,7 @@ import { useReady } from '@/composables/useReady'
 import { useTeamBans } from '@/composables/useTeamBans'
 import { usePlayerBreakdown, usePlayerStats } from '@/composables/useStats'
 import { site } from '@/config/site'
+import { awardLabel } from '@/lib/awards'
 import { slotName } from '@/lib/bracket'
 import { bestBy, formatKd, percent, type NamedLine } from '@/lib/playerStats'
 import { profileColorVar, SOCIALS } from '@/lib/profileExtras'
@@ -47,8 +49,9 @@ const { breakdown: career, loading: careerLoading } = usePlayerBreakdown(id)
 const { breakdown: thisSeason, loading: seasonLoading } = usePlayerBreakdown(id, () => current.value?.season_id ?? null)
 const { card: eightsCard, loading: eightsLoading, failed: eightsFailed } = useEightsPlayerCard(id)
 const { achievements, level, loading: achievementsLoading, failed: achievementsFailed } = useAchievements(id)
+const { winners: awards, loading: awardsLoading } = useAwardWinners({ userId: id })
 const ready = useReady(
-  () => loading.value || statsLoading.value || careerLoading.value || seasonLoading.value || eightsLoading.value || achievementsLoading.value,
+  () => loading.value || statsLoading.value || careerLoading.value || seasonLoading.value || eightsLoading.value || achievementsLoading.value || awardsLoading.value,
 )
 
 const isMe = computed(() => Boolean(player.value && auth.user?.id === player.value.id))
@@ -162,6 +165,9 @@ watch(player, (p) => {
         <template #badges>
           <UiBadge v-if="player.banned || playerBan" variant="loss">Banned</UiBadge>
           <UiBadge v-else-if="player.isFreeAgent" variant="win">Free agent</UiBadge>
+          <RouterLink v-for="a in awards" :key="`${a.season_id}:${a.category}`" :to="`/awards?season=${a.season_id}`" class="ring-focus">
+            <UiBadge variant="accent">{{ a.season_name }} {{ awardLabel(a.category) }}</UiBadge>
+          </RouterLink>
         </template>
         <template #actions>
           <UiButton v-if="isMe" to="/profile" variant="secondary" size="sm">Edit profile</UiButton>

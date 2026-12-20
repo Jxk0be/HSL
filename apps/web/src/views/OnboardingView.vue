@@ -3,7 +3,7 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ImportedClaimModal from '@/components/profile/ImportedClaimModal.vue'
 import { useMyImportedClaims } from '@/composables/useImportedClaims'
-import { canClaim } from '@/lib/importedClaims'
+import { asksAtSignup } from '@/lib/importedClaims'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import ProfileForm from '@/components/profile/ProfileForm.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
@@ -19,13 +19,14 @@ const router = useRouter()
 const toast = useToast()
 
 // Season 1 players: after the profile saves, ask "Already on one of the official teams for Season 1?"
+// (only until Season 1 ends).
 const claims = useMyImportedClaims()
 const claimOpen = ref(false)
 let finished = false
 
 async function saved() {
   await claims.reload()
-  if (!claims.error.value && canClaim(claims.state.value, auth.isPlayer)) claimOpen.value = true
+  if (!claims.error.value && asksAtSignup(claims.state.value, auth.isPlayer)) claimOpen.value = true
   else await done()
 }
 

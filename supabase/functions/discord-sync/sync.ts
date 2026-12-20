@@ -31,6 +31,8 @@ import {
 import { saveDiscordProfile } from '../_shared/discord_profile.ts'
 import {
   desiredRoles,
+  divisionRoleColor,
+  divisionRolePlan,
   FIXED_ROLE_SPECS,
   oldestRoleNamed,
   roleDiff,
@@ -42,6 +44,7 @@ import {
   teamVoiceChannelName,
   teamVoiceOverwrites,
   type DiscordSettings,
+  type DivisionRow,
   type FixedRoles,
 } from './plan.ts'
 import { postTeamGuide } from './guides.ts'
@@ -148,8 +151,92 @@ export async function ensureSettings(
 }
 
 async function managedRoleIds(db: SupabaseClient, fixed: FixedRoles): Promise<Set<string>> {
-  const { data } = await db.from('teams').select('discord_role_id').not('discord_role_id', 'is', null)
-  return new Set([...Object.values(fixed), ...(data ?? []).map((t) => t.discord_role_id as string)])
+  const [teams, divisions] = await Promise.all([
+    db.from('teams').select('discord_role_id').not('discord_role_id', 'is', null),
+    db.from('divisions').select('discord_role_id').not('discord_role_id', 'is', null),
+  ])
+  const error = teams.error ?? divisions.error
+  if (error) throw new Error(`managed roles read failed: ${error.message}`)
+  return new Set([...Object.values(fixed), ...[...teams.data!, ...divisions.data!].map((t) => t.discord_role_id as string)])
+}
+
+// ---- Division roles ------------------------------------------------------------
+/**
+ * One role per division while its season runs with 2+ divisions (divisionRolePlan): makes missing ones,
+ * renames changed ones, deletes the rest. Players get them in syncUser. A role is never matched by name:
+ * an existing role that happens to share a division's name could carry permissions. Returns the
+ * divisions whose role was just made. Costs one read when no division needs a role (Season 1).
+ */
+export async function syncDivisionRoles(env: SyncEnv): Promise<string[]> {
+  const { db, guildId } = env
+  const { data, error } = await db.from('divisions').select('id, season_id, name, tier, discord_role_id, season:seasons!inner(status)')
+  if (error) throw new Error(`division roles read failed: ${error.message}`)
+  // deno-lint-ignore no-explicit-any
+  const rows = (data ?? []) as any[]
+  const running = new Set<string>(rows.filter((d) => ACTIVE.includes(d.season.status)).map((d) => d.season_id))
+  const { keep, drop } = divisionRolePlan(rows as DivisionRow[], running)
+
+  for (const d of drop) {
+    await ignoreMissing(deleteRole(guildId, d.discord_role_id!, REASON))
+    const { error: e } = await db.from('divisions').update({ discord_role_id: null }).eq('id', d.id).eq('discord_role_id', d.discord_role_id!)
+    if (e) throw new Error(`division role save failed: ${e.message}`)
+  }
+  if (!keep.length) return []
+
+  // Read after the rows: a role another sync saved a moment ago is always in this list.
+  const roles = new Map((await getGuildRoles(guildId)).map((r) => [r.id, r]))
+  const made: string[] = []
+  for (const d of keep) {
+    const name = d.name.slice(0, 100)
+    const existing = d.discord_role_id ? roles.get(d.discord_role_id) : undefined
+    if (existing) {
+      if (existing.name !== name) await editRole(guildId, existing.id, { name }, REASON)
+      continue
+    }
+    const created = await createRole(guildId, { name, color: divisionRoleColor(d.tier), mentionable: false, hoist: false }, REASON)
+    // Only saved over the value we read: if another sync got there first, ours is a duplicate.
+    const save = db.from('divisions').update({ discord_role_id: created.id }).eq('id', d.id)
+    const { data: saved, error: e } = await (d.discord_role_id ? save.eq('discord_role_id', d.discord_role_id) : save.is('discord_role_id', null)).select('id')
+    if (e || !saved?.length) {
+      await ignoreMissing(deleteRole(guildId, created.id, `${REASON}: duplicate`))
+      if (e) throw new Error(`division role save failed: ${e.message}`)
+      continue
+    }
+    made.push(d.id)
+  }
+  return made
+}
+
+/**
+ * Gives a division role that was just made to the players already on that division's teams. Whichever
+ * sync made the role does this, so nobody is missed when several run at once. `exceptTeam`: a team whose
+ * members the caller syncs itself.
+ */
+async function syncDivisionPlayers(env: SyncEnv, divisionIds: string[], settings: DiscordSettings, stats: SyncStats, exceptTeam?: string) {
+  if (!divisionIds.length) return
+  const { data, error } = await env.db
+    .from('team_members')
+    .select('user_id, team_id, team:teams!inner(status, division_id)')
+    .in('team.division_id', divisionIds)
+    .eq('team.status', 'approved')
+    .is('left_at', null)
+    .eq('is_emergency', false)
+  if (error) throw new Error(`division players read failed: ${error.message}`)
+  const managed = await managedRoleIds(env.db, settings.roles)
+  for (const m of (data ?? []).filter((x) => x.team_id !== exceptTeam)) {
+    try {
+      await syncUser(env, m.user_id, settings, stats, managed)
+    } catch (err) {
+      stats.errors++
+      await logError(env.db, 'user_sync', { user_id: m.user_id }, err)
+    }
+  }
+}
+
+/** A division was added, renamed or deleted while its season runs. A deleted role comes off everyone by itself. */
+export async function syncDivisions(env: SyncEnv, settings: DiscordSettings, stats: SyncStats, removedRoleId: string | null) {
+  if (removedRoleId) await ignoreMissing(deleteRole(env.guildId, removedRoleId, REASON))
+  await syncDivisionPlayers(env, await syncDivisionRoles(env), settings, stats)
 }
 
 // ---- Users -------------------------------------------------------------------
@@ -184,7 +271,7 @@ export async function syncUser(
     db.from('staff_roles').select('role').eq('user_id', userId),
     db
       .from('team_members')
-      .select('role, team:teams!inner(id, status, banned_at, captain_id, co_captain_id, discord_role_id, season:seasons!inner(status))')
+      .select('role, team:teams!inner(id, status, banned_at, captain_id, co_captain_id, discord_role_id, division:divisions(discord_role_id), season:seasons!inner(status))')
       .eq('user_id', userId)
       .is('left_at', null)
       .eq('is_emergency', false),
@@ -207,10 +294,12 @@ export async function syncUser(
   const active = activeMembership?.team
   // A team's manager gets the Captain role too (they have a co-captain's powers).
   const isManager = activeMembership?.role === 'manager'
+  const divisionRoleId: string | null = active?.division?.discord_role_id ?? null
 
   const want = desiredRoles(
     {
       teamRoleId: active?.discord_role_id ?? null,
+      divisionRoleId,
       isCaptain: Boolean(active && (isManager || active.captain_id === userId || active.co_captain_id === userId)),
       isFreeAgent: profile.is_free_agent,
       profileComplete: complete === true,
@@ -241,7 +330,15 @@ export async function syncUser(
   }
 
   const { add, remove } = roleDiff(current, want, managed ?? (await managedRoleIds(db, settings.roles)))
-  for (const role of add) await addMemberRole(guildId, profile.discord_id, role, REASON)
+  for (const role of add) {
+    try {
+      await addMemberRole(guildId, profile.discord_id, role, REASON)
+    } catch (err) {
+      // A division role deleted by hand in Discord must not hold up the rest (the next team sync makes it again).
+      if (role !== divisionRoleId || discordErrorCode(err) !== UNKNOWN_ROLE) throw err
+      await logError(db, 'division_role', { user_id: userId }, err)
+    }
+  }
   for (const role of remove) await removeMemberRole(guildId, profile.discord_id, role, REASON)
   stats.users++
   stats.rolesAdded += add.length
@@ -334,7 +431,7 @@ export async function syncTeam(
   teamId: string,
   settings: DiscordSettings,
   stats: SyncStats,
-  opts: { syncMembers?: boolean; guildRoles?: GuildRole[]; channelNames?: Map<string, string> } = {},
+  opts: { syncMembers?: boolean; guildRoles?: GuildRole[]; channelNames?: Map<string, string>; divisionRoles?: boolean } = {},
 ): Promise<void> {
   const { db, guildId } = env
   const { data: team, error: teamError } = await db
@@ -355,6 +452,16 @@ export async function syncTeam(
     }
     stats.teams++
     return
+  }
+
+  // The division roles, before any player is given one. Never blocks the team's own role and channels.
+  if (opts.divisionRoles !== false) {
+    try {
+      await syncDivisionPlayers(env, await syncDivisionRoles(env), settings, stats, teamId)
+    } catch (err) {
+      stats.errors++
+      await logError(db, 'division_roles', { team_id: teamId }, err)
+    }
   }
 
   // Role: reuse if it still exists, rename if needed, otherwise create.
@@ -484,6 +591,13 @@ export async function fullResync(env: SyncEnv): Promise<SyncStats> {
   const settings = await ensureSettings(env, guildRoles, { channels })
   const channelNames = new Map(channels.map((c) => [c.id, c.name]))
 
+  try {
+    await syncDivisionRoles(env)
+  } catch (err) {
+    stats.errors++
+    await logError(db, 'division_roles', {}, err)
+  }
+
   // Every team that is live, or that still has Discord ids to clean up.
   const { data: teams, error: teamsError } = await db
     .from('teams')
@@ -496,7 +610,7 @@ export async function fullResync(env: SyncEnv): Promise<SyncStats> {
     try {
       // No shared guildRoles here: moving a team role shifts other roles' positions, so each team
       // reads the current order.
-      await syncTeam(env, t.id, settings, stats, { syncMembers: false, channelNames })
+      await syncTeam(env, t.id, settings, stats, { syncMembers: false, channelNames, divisionRoles: false })
     } catch (err) {
       stats.errors++
       await logError(db, 'team_sync', { team_id: t.id }, err)

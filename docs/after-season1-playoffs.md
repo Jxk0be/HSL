@@ -11,19 +11,22 @@ still uses, or only makes sense once Season 1 is over. Full background: `docs/se
 - Give the **Season 1 Oracle** calling card to the pick'em winner (Control center → Calling cards → exclusive holders),
   and replace its placeholder art if there's a real one.
 
-## 2. Playoffs and champions per division (plan step 6, the biggest change)
-- `playoff_brackets` is keyed by season: make it (season, division), moving Season 1's row to its Premier division in
-  the same migration.
-- Per division: the automatic bracket build (`playoff_auto_generate`, trigger `matches_playoff_auto`, `regular_matches_left`
-  counted per division), `bracket_slot` unique per season **and division**, the playoff night (`admin_set_playoff_night`,
-  `playoff_night`), round 1/2 scheduling limits, #playoff-general and the playoff channel names.
-- A champion per division (a column on `divisions` or a `season_division_champions` table); `season_champion`,
-  `admin_end_season` and the End season drawer need every division's champion. Hall of Champions already groups by division.
-- Site: bracket panel and `/playoffs` per division (tabs with `hide-single`), the Playoffs header button, pick'em
-  (one bracket per division: `pickem_brackets`, `pickem_bracket_open`, leaderboards).
-- Owner decision still open (plan default 3): one 8-team bracket per division on the same night. Confirm before building.
+- **Season awards** (once deployed): enter the missing caster stats first, then Control center → Season awards → "Draw up the
+  nominees", check them, "Open voting" (5 days, can't be restarted). Break any tie there afterward; the bot posts the
+  winners once no tie is left. Winners' calling cards are given by hand.
 
-## 3. Discord division roles (plan step 7)
+- **New bot commands** (`/team`, `/next`, `/bracket`, `/compare`): after the functions are deployed, run
+  `pnpm commands:register` (they don't show in Discord until then), then Control center → Discord → "Post channel guides".
+
+## 2. Playoffs and champions per division (plan step 6): BUILT Dec 20, 2026
+- The database part is live (migration `division_playoffs`); Season 1 behaves as before. See CLAUDE.md, "Playoffs per
+  division". One bracket per division on the same night; a division of 4 to 7 teams gets byes.
+- Publish the new rule 5.8 with the Season 2 rulebook. If a division could start its playoffs with fewer than 8 teams,
+  add a line about byes to it.
+
+## 3. Discord division roles (plan step 7): BUILT Dec 19, 2026
+- Only left to do: check the roles on the first few approved Season 2 teams.
+- What was asked for:
 - Rostered players get their team's division role automatically (owner, Dec 15, 2026: it must be automatic). Free agents
   don't (their #free-agents post already shows the division).
 - Bot: one role per division, named from `divisions.name` (store the role id on the division), added in `desiredRoles`
@@ -49,16 +52,14 @@ still uses, or only makes sense once Season 1 is over. Full background: `docs/se
   5.4, 5.8) with dated Recent changes entries, and update the #rules summary in `docs/discord-server-text.md`.
 - Don't publish the new 5.8 before step 2 above is live. The rulebook goes live with the next Netlify deploy.
 
-## 6. Season 1 leftovers
-- **Import claims:** a Season 1 claim puts the player on their imported team when approved. Once Season 1 ends it should
-  only move their stats, and onboarding should stop asking "Already on one of the official teams for Season 1?" by default.
-- **Home copy:** the status line "Season 1 · Signups open soon" is hard-coded in `apps/web/src/content/home.ts`.
-- **Pick'em:** name Season 2's winner card in `apps/web/src/config/pickem.ts` and `PRIZE_CARDS` in
-  `supabase/functions/_shared/pickem_messages.ts`.
-- **Bring your team back (optional):** teams belong to one season, so returning teams start from scratch. A button that
-  copies name, tag, logo and banner from last season's team would save captains time.
-- **Roster approvals:** the Iridescent exceptions list no longer matters once Season 2 is the active season; hide it
-  when `iridescent_exception_required()` is false.
+## 6. Season 1 leftovers: BUILT Dec 20, 2026
+- Import claims move only stats once Season 1 has ended, and onboarding stops asking (migration
+  `import_claims_after_season`). My Profile still offers the claim.
+- The home page's between-seasons line no longer names Season 1, and the Iridescent exceptions list hides itself in
+  seasons that don't need exceptions.
+- Still to do by the owner: upload a winner's card for Season 2's pick'em, then name it in
+  `apps/web/src/config/pickem.ts` and `PRIZE_CARDS` (`supabase/functions/_shared/pickem_messages.ts`). Without one,
+  pick'em just doesn't mention a card.
 
 ## 7. Team managers (owner decision, Dec 16, 2026; BUILT Dec 16, 2026, see CLAUDE.md)
 Built early on the owner's call (migrations `team_manager_enum` + `team_managers`, rule 3.14). The notes below are
@@ -95,7 +96,9 @@ Defaults below are suggestions; confirm them before building:
   UI (My Team, team page, `StaffRosterModal`), and a rulebook entry in sections 3 and 4.
 
 ## 8. Later
-- **Map veto** (`docs/map-veto-plan.md`, nothing built): turn-based ban/pick/side veto before matches. Big on its own;
-  doesn't block signups.
-- **Leaderboard load time:** `/leaderboard` takes about 12 seconds to show on the dev server (it did before the Season 2
-  changes too) although each query answers in under 0.2s. Worth profiling.
+- **Availability poll** (Dec 19, 2026): on for new seasons, shown in matchup channels and on match pages from week 1. Turn it
+  off under Season settings if you don't want it.
+- **Map veto** (`docs/map-veto-plan.md`): built Dec 19, 2026, on for new seasons. Before Season 2's preseason: check the map
+  pool and the order on Control center → Modes & maps → Map veto, and play one through in the server.
+- **Leaderboard load time:** measured Dec 20, 2026: 1.9 s on the dev server with live data, 3.0 s on the deployed site (first visit,
+  before the faster first load is deployed). The 12 s seen earlier didn't come back.

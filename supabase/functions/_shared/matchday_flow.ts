@@ -11,14 +11,14 @@
  *  - archive: once the match is confirmed, forfeited or canceled, the teams lose access, the
  *             channel moves to a "Match Archive" category (a new one each 50 channels) and stays
  *             for audit. matches.discord_match_channel_closed_at marks it done.
- *  - #playoff-general (syncPlayoffGeneral): one channel for the 8 playoff teams once the bracket
- *    exists; the id is in discord_boards `playoffgen:<season>` and the season cleanup deletes it.
+ *  - #playoff-general (syncPlayoffGeneral): one channel per bracket for its playoff teams; the id is
+ *    in discord_boards `playoffgen:<season>[:<division>]` and the season cleanup deletes it.
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { createChannel, deleteChannel, discordErrorCode, editChannel, getGuildChannels, pinMessage, sendMessage, UNKNOWN_CHANNEL, type GuildChannel } from './discord.ts'
 import {
-  GENERAL_CHANNEL_NAME,
   generalAccessHash,
+  generalChannelName,
   generalIntro,
   generalKey,
   PLAYOFF_CATEGORY,
@@ -274,17 +274,37 @@ async function loadModeNames(db: SupabaseClient): Promise<Map<number, string>> {
 type GeneralTeam = { id: string; name: string; tag: string; discord_role_id: string | null }
 
 /**
- * #playoff-general: made once the running season has a bracket, for the 8 seeded teams (their team
- * roles), HSL Staff, HSL Caster and the bot; access is redone when the seeds or a team role change.
- * Returns 'opened' | 'updated' | null.
+ * #playoff-general: made once the running season has a bracket (one channel per division with 2+
+ * divisions), for the seeded teams (their team roles), HSL Staff, HSL Caster and the bot; access is
+ * redone when the seeds or a team role change.
  */
-export async function syncPlayoffGeneral(db: SupabaseClient, siteUrl: string): Promise<'opened' | 'updated' | null> {
+export async function syncPlayoffGeneral(db: SupabaseClient, siteUrl: string): Promise<{ opened: number; updated: number }> {
+  const done = { opened: 0, updated: 0 }
   const env = await loadEnv(db)
-  if (!env) return null
+  if (!env) return done
   const { data: season } = await db.from('seasons').select('id, name').in('status', ['regular', 'playoffs']).maybeSingle()
-  if (!season) return null
-  const { data: bracket } = await db.from('playoff_brackets').select('seeds, deadlines').eq('season_id', season.id).maybeSingle()
-  if (!bracket) return null
+  if (!season) return done
+  const [{ data: brackets }, { data: divisions }] = await Promise.all([
+    db.from('playoff_brackets').select('division_id, seeds, deadlines').eq('season_id', season.id),
+    db.from('divisions').select('id, name').eq('season_id', season.id),
+  ])
+  for (const b of brackets ?? []) {
+    const division = (divisions ?? []).length > 1 ? ((divisions ?? []).find((d) => d.id === b.division_id) ?? null) : null
+    const r = await syncGeneral(db, env, season, b, division, siteUrl)
+    if (r) done[r]++
+  }
+  return done
+}
+
+async function syncGeneral(
+  db: SupabaseClient,
+  env: Env,
+  season: { id: string; name: string },
+  bracket: { seeds: unknown; deadlines: unknown },
+  division: { id: string; name: string } | null,
+  siteUrl: string,
+): Promise<'opened' | 'updated' | null> {
+  const seasonName = division ? `${season.name} ${division.name}` : season.name
   const seedIds = (bracket.seeds ?? []) as string[]
   const { data: teamRows } = await db.from('teams').select('id, name, tag, discord_role_id').in('id', seedIds)
   const seeds = seedIds.map((id) => (teamRows ?? []).find((t) => t.id === id)).filter((t): t is GeneralTeam => Boolean(t))
@@ -292,7 +312,7 @@ export async function syncPlayoffGeneral(db: SupabaseClient, siteUrl: string): P
   if (seeds.length < seedIds.length || roleIds.length < seeds.length) return null // team roles not synced yet; next run
   const overwrites = openOverwrites({ guildId: env.guildId, teamRoleIds: roleIds, staffRoleId: env.staffRoleId, casterRoleId: env.casterRoleId, botUserId: env.botUserId })
   const hash = generalAccessHash(roleIds)
-  const key = generalKey(season.id)
+  const key = generalKey(season.id, division?.id)
   const { data: row } = await db.from('discord_boards').select('channel_id, content_hash').eq('key', key).maybeSingle()
 
   if (row) {
@@ -312,9 +332,9 @@ export async function syncPlayoffGeneral(db: SupabaseClient, siteUrl: string): P
   const ch = await createChannel(
     env.guildId,
     {
-      name: GENERAL_CHANNEL_NAME,
+      name: generalChannelName(division?.name),
       parent_id: parent,
-      topic: `${season.name} playoffs: all 8 teams and staff. Deleted when the season ends.`,
+      topic: `${seasonName} playoffs: all ${seeds.length} teams and staff. Deleted when the season ends.`,
       permission_overwrites: overwrites,
     },
     REASON,
@@ -325,7 +345,7 @@ export async function syncPlayoffGeneral(db: SupabaseClient, siteUrl: string): P
   const rosters = await Promise.all(seeds.map((t) => loadRosterDiscordIds(db, t.id)))
   const intro = await sendMessage(
     ch.id,
-    withMentions(generalIntro({ seasonName: season.name, seeds, start: deadlines.start ?? null, startBy: deadlines.start_by ?? null }, siteUrl), rosters.flat()),
+    withMentions(generalIntro({ seasonName, seeds, start: deadlines.start ?? null, startBy: deadlines.start_by ?? null }, siteUrl), rosters.flat()),
   )
   await db.from('discord_boards').update({ message_id: intro.id }).eq('key', key)
   await pinMessage(ch.id, intro.id, REASON).catch(() => undefined)

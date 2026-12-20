@@ -5,6 +5,7 @@
  *  - Postgres triggers via pg_net (header x-hal-sync-secret = Vault discord_sync_secret)
  *    actions: team_sync, team_removed, user_sync (team_approved/team_renamed/member_joined/
  *    member_left/staff_role_changed/free_agent_changed are accepted as aliases).
+ *    divisions_sync {removed_role_id}: a division was added, renamed or deleted in a running season.
  *  - The owner's buttons on Admin → Discord (Supabase user JWT; owner only): full_resync, and
  *    post_guides (posts or refreshes the pinned channel guides).
  *  - season_cleanup {season_id}: queued by admin_end_season (secret), re-queued by itself and the
@@ -19,9 +20,11 @@ import { adminClient } from '../_shared/supabase.ts'
 import { postAllGuides, siteUrl } from './guides.ts'
 import { postAnnouncementNow, postCustomAnnouncement, previewAnnouncements } from '../_shared/announcement_flow.ts'
 import type { AnnouncementKey } from '../_shared/announcements.ts'
-import { banTeamFromDiscord, emptyStats, ensureSettings, fullResync, kickFromDiscord, logError, removeTeamDiscord, stripLeagueRoles, syncTeam, syncUser, type SyncEnv } from './sync.ts'
+import { banTeamFromDiscord, emptyStats, ensureSettings, fullResync, kickFromDiscord, logError, removeTeamDiscord, stripLeagueRoles, syncDivisions, syncTeam, syncUser, type SyncEnv } from './sync.ts'
 import { advanceMatch, bumpQueueBoard, postMissingMatches } from '../_shared/eights_flow.ts'
 import { loadChannels } from '../_shared/match_data.ts'
+import { syncPoll } from '../_shared/availability_flow.ts'
+import { syncVeto } from '../_shared/veto_flow.ts'
 import { syncServerMembers } from '../_shared/members_sync.ts'
 import { runSeasonCleanup } from './season_cleanup.ts'
 
@@ -241,6 +244,11 @@ Deno.serve(async (req) => {
           await syncUser(env, String(body.user_id), settings, stats)
           break
         }
+        case 'divisions_sync': {
+          const settings = await ensureSettings(env, undefined, { needCategory: false })
+          await syncDivisions(env, settings, stats, (body.removed_role_id as string) ?? null)
+          break
+        }
         case 'team_banned': {
           const settings = await ensureSettings(env)
           await banTeamFromDiscord(env, String(body.team_id), settings, stats)
@@ -273,6 +281,14 @@ Deno.serve(async (req) => {
           }
           break
         }
+        case 'availability_changed':
+          // Someone answered a match's availability poll.
+          await syncPoll(env.db, String(body.match_id), siteUrl())
+          break
+        case 'veto_changed':
+          // A map veto started, moved on or was changed by staff: redraw its posts.
+          await syncVeto(env.db, String(body.match_id), siteUrl())
+          break
         case 'audit_log':
           // Posting audit entries to #audit-log is a later step.
           break

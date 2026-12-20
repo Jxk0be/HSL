@@ -91,3 +91,9 @@ Deno.test('the 24h reminder says today or tomorrow by the league calendar day', 
   assertEquals(reminderMessage(m, 'a', 24, 'https://x', Date.parse('2026-12-11T20:15:00Z')).embeds?.[0]?.title, 'Match today vs B')
   assertEquals(reminderMessage(m, 'a', 24, 'https://x', Date.parse('2026-12-11T02:00:00Z')).embeds?.[0]?.title, 'Match tomorrow vs B')
 })
+
+Deno.test('results name the division when there are several', () => {
+  const m = { ...match, status: 'forfeit' as const, homeSeries: null, awaySeries: null, winnerTeamId: 'a', forfeitTeamId: 'h' }
+  const title = (division: string | null) => resultMessage({ ...m, division }, [], null, 'https://hsl.example').embeds![0]!.title!
+  assertEquals(title('HSL Genesis'), `${title(null)} · HSL Genesis`)
+})

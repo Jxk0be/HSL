@@ -63,7 +63,16 @@ async function loadSlots(db: ReturnType<typeof adminClient>, matchId: string): P
   return slots.map((n) => (n === null ? null : ((data ?? []).find((m) => m.series_slot === n) ?? null)))
 }
 
-function modal(match: Reportable, prefill: string[], slots: (Named | null)[], bestOf: number) {
+/** The maps of a finished map veto by map number, 'running' while it isn't finished, or null without one. */
+async function loadVetoMaps(db: ReturnType<typeof adminClient>, matchId: string): Promise<Named[] | 'running' | null> {
+  const { data, error } = await db.from('map_vetoes').select('status, lineup').eq('match_id', matchId).maybeSingle()
+  if (error) throw error
+  if (!data) return null
+  if (data.status !== 'done') return 'running'
+  return (data.lineup as { map_id: string; map: string }[]).map((l) => ({ id: l.map_id, name: l.map }))
+}
+
+function modal(match: Reportable, prefill: string[], slots: (Named | null)[], bestOf: number, fixed: Named[] | null) {
   const scoreOrder = `${match.home_tag}-${match.away_tag}`
   const need = winsNeeded(bestOf)
   return {
@@ -77,11 +86,11 @@ function modal(match: Reportable, prefill: string[], slots: (Named | null)[], be
           {
             type: 4,
             custom_id: `map${n}`,
-            label: (slot ? `Map ${n} ${slot.name}: map | ${scoreOrder}` : `Map ${n}: mode | map | ${scoreOrder} score`).slice(0, 45),
+            label: (slot && fixed?.[n - 1] ? `${n}. ${fixed[n - 1]!.name} (${slot.name}): ${scoreOrder}` : slot ? `Map ${n} ${slot.name}: map | ${scoreOrder}` : `Map ${n}: mode | map | ${scoreOrder} score`).slice(0, 45),
             style: 1,
             required: n <= need,
             max_length: 100,
-            placeholder: n > need ? 'Only if the series went this far' : slot ? 'Map | home-away, e.g. Lotus | 250-187' : 'Mode | Map | home-away',
+            placeholder: n > need ? 'Only if the series went this far' : fixed ? 'The score, e.g. 250-187' : slot ? 'Map | home-away, e.g. Lotus | 250-187' : 'Mode | Map | home-away',
             ...(prefill[n - 1] ? { value: prefill[n - 1] } : {}),
           },
         ],
@@ -103,6 +112,11 @@ export const reportCommand: Handler = {
     // A best-of-7 needs 7 lines; a Discord form holds 5.
     if ((await loadBestOf(adminClient(), matchId)) > 5) {
       return ephemeral(`A best-of-7 is reported on the site: ${Deno.env.get('SITE_URL') ?? ''}/report/${matchId}`, 'error')
+    }
+
+    const fixed = await loadVetoMaps(adminClient(), matchId)
+    if (fixed === 'running') {
+      return ephemeral(`Finish the map veto first: ${Deno.env.get('SITE_URL') ?? ''}/matches/${matchId}`, 'error')
     }
 
     // Screenshots arrive with the command; keep them until the modal comes back.
@@ -132,12 +146,14 @@ export const reportCommand: Handler = {
       const nameOf = (list: { id: string; name: string }[] | null, id: string) => list?.find((x) => x.id === id)?.name ?? ''
       // deno-lint-ignore no-explicit-any
       prefill = (draft.maps as any[]).map((m, i) =>
-        slots[i]?.id === m.mode_id
+        fixed?.[i] && slots[i]?.id === m.mode_id
+          ? `${m.home_score}-${m.away_score}`
+          : slots[i]?.id === m.mode_id
           ? `${nameOf(maps, m.map_id)} | ${m.home_score}-${m.away_score}`
           : `${nameOf(modes, m.mode_id)} | ${nameOf(maps, m.map_id)} | ${m.home_score}-${m.away_score}`,
       )
     }
-    return { kind: 'modal', data: modal(match, prefill, slots, bestOf) }
+    return { kind: 'modal', data: modal(match, prefill, slots, bestOf, fixed) }
   },
 }
 
@@ -162,12 +178,13 @@ export const reportModal: Handler = {
         const { data: pending } = await db.from('pending_discord_reports').select('attachments').eq('discord_user_id', user.id).eq('match_id', matchId).maybeSingle()
         if (!pending) return { embeds: [noticeEmbed('This report form expired. Run /report again.', 'error')] }
 
-        const [{ data: modes }, { data: maps }, { data: legal }, slots, bestOf] = await Promise.all([
+        const [{ data: modes }, { data: maps }, { data: legal }, slots, bestOf, fixed] = await Promise.all([
           db.from('game_modes').select('id, name').eq('active', true),
           db.from('maps').select('id, name').eq('active', true),
           db.from('map_modes').select('map_id, mode_id'),
           loadSlots(db, matchId),
           loadBestOf(db, matchId),
+          loadVetoMaps(db, matchId),
         ])
         const parsed = parseReportLines(lines, {
           modes: modes ?? [],
@@ -175,6 +192,7 @@ export const reportModal: Handler = {
           legal: new Set((legal ?? []).map((x) => `${x.map_id}:${x.mode_id}`)),
           slots,
           bestOf,
+          fixedMaps: Array.isArray(fixed) ? fixed : undefined,
         })
         if (!parsed.ok) {
           return {

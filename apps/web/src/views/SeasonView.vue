@@ -20,7 +20,8 @@ import { useSeasonSchedule } from '@/composables/useMatches'
 import { useTeamList } from '@/composables/useTeams'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import { seasonChampion, seasonTotals } from '@/lib/seasonHub'
+import { seasonChampions, seasonTotals } from '@/lib/seasonHub'
+import { useDivisions } from '@/composables/useStats'
 import { getSeasonPhase, nextMilestone, phaseLabel, seasonSteps, stepDates } from '@/lib/seasonPhase'
 import { site } from '@/config/site'
 
@@ -81,11 +82,17 @@ const cta = computed<{ label: string; to: string } | null>(() => {
 })
 
 // ---- Header -----------------------------------------------------------------------
-const winner = computed(() => seasonChampion(matches.value))
+const { divisions, multi } = useDivisions(() => season.value?.id)
+const winners = computed(() => {
+  const order = (id: string | null) => divisions.value.findIndex((d) => d.id === id)
+  return seasonChampions(matches.value)
+    .sort((a, b) => order(a.divisionId) - order(b.divisionId))
+    .map((w) => ({ team: w.team, division: multi.value ? (divisions.value[order(w.divisionId)]?.name ?? null) : null }))
+})
 const stepNotes = computed(() => {
   const s = season.value
   if (!s) return {}
-  return { signups: s.status === 'signups' ? 'Open now' : 'Closed', ...stepDates(s), complete: winner.value?.name ?? 'To be decided' }
+  return { signups: s.status === 'signups' ? 'Open now' : 'Closed', ...stepDates(s), complete: winners.value.map((w) => w.team.name).join(', ') || 'To be decided' }
 })
 const stats = computed(() => {
   const t = seasonTotals(matches.value)
@@ -154,7 +161,7 @@ watch(
         :steps="steps"
         :step-notes="stepNotes"
         :next="milestone"
-        :champion="winner"
+        :champions="winners"
         :stats="stats"
       >
         <template #actions>

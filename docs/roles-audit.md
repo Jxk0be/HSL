@@ -42,7 +42,7 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 | Players and bans: `ban_player`, `admin_remove_account`, `admin_kick_from_discord`, stat flags | `is_admin` + `account_action_block` | Admin + Staff | Admin + Staff |
 | Team delete | `admin_delete_team` | Admin + Staff | Admin + Staff |
 | Schedule generation | `create_matches` | Admin + Staff | Admin (Dec 8, 2026) |
-| Playoff bracket setup | `playoff_generate` (`playoff_advance` is internal, run by trigger) | Admin + Staff | Admin (Dec 8, 2026) |
+| Playoff bracket setup (one per division) | `playoff_generate` (`playoff_advance`, `playoff_advance_bracket`, `playoff_groups` and `playoff_bracket_id` are internal) | Admin + Staff | Admin (Dec 8, 2026) |
 | Preseason: invites, cancel pairing | `preseason_send_invites`, `preseason_cancel_pairing` | Admin + Staff | Admin + Staff |
 | Preseason pairings | `preseason_generate` (stamps `seasons.preseason_generated_at` as SECURITY DEFINER) | Admin + Staff | Admin (Dec 8, 2026) |
 | Map pool: game_modes, maps, map_modes, GAs, `map-media` bucket | RLS `is_admin` | Admin + Staff | Admin + Staff (league content, not a season setting) |
@@ -82,6 +82,26 @@ The Integrity Director (`staff_roles` value `integrity`) gets only this; give th
 
 - Season 2 divisions (Dec 15, 2026): division rank ranges are Admin-only (the existing "owner manages divisions" policy). Moving a team's division, its requested division, and adding a player above a division's top rank go through `can_staff_team` (Admin + Staff, recusal); captains and players are refused (`teams_placement`, `team_members_division_rank`, `team_invites_division_rank`; tested in `team_divisions_test.sql`). Placing a player in a division by hand (`admin_place_player`) is Admin + Staff (`is_admin()`), recused from yourself and teammates (Admins exempt), with a public reason.
 - Scheduling desk (step 10): done; writes use `can_staff_match` like the other match functions (tested in `scheduling_desk_test.sql`).
+
+## Season awards (Dec 19, 2026)
+
+- Drawing up nominees, opening voting and breaking ties (`admin_awards_prepare`, `admin_awards_open`, `admin_award_break_tie`): Admin only.
+- Adding and removing a nominee (`admin_award_add`, `admin_award_remove`): Admin + Staff, recused from themselves and teammates (Admins exempt), with a public reason. Nobody, Admins included, can read a ballot or a count before voting closes (tested in `season_awards_test.sql`).
+
+## Availability poll (Dec 19, 2026)
+
+- The two teams' players (not managers, emergency subs or banned players) answer for themselves: `save_availability(match, slots)`.
+- The two teams (managers included), Staff and Admins can see who picked what: `match_availability_poll(match)` and `match_availability`.
+  Nobody else can.
+- Only a captain, co-captain or manager can propose a suggested time (`match_propose_time`, unchanged).
+- Admins turn it on or off per season (`seasons.availability_poll_enabled`).
+
+## Map veto (Dec 19, 2026)
+
+- Taking a turn (`veto_act` on the site, `veto_act_as` for the bot, service role only): the captain, co-captain or manager of the team whose turn it is.
+- Start, pause, resume, start over, change a map or side, finish (`admin_veto`): Admin + Staff, recused from their own team's matches (Admins exempt), with a public reason; one audit row each.
+- Order and timer (`admin_save_veto_template`) and the maps in the veto pool (`map_modes`): Admin + Staff, like the map pool. Turning it on or off for a season: Admin.
+- Anyone can read a veto (`map_vetoes`, `map_veto_steps`), except who pressed the button (`acted_by`).
 
 ## Audit log labels
 

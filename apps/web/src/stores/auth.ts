@@ -48,6 +48,8 @@ export const useAuthStore = defineStore('auth', () => {
   const crimsonTierRequired = ref(false)
   /** Season 1 yes, Season 2 on no: Iridescent needs an Admin-approved exception (rule 2.9). */
   const iridescentExceptionRequired = ref(true)
+  /** The two rules above have been answered (they never hold up a page, see refresh()). */
+  const rankRulesLoaded = ref(false)
   let initPromise: Promise<void> | null = null
 
   const user = computed(() => session.value?.user ?? null)
@@ -172,10 +174,14 @@ export const useAuthStore = defineStore('auth', () => {
     crimsonTierRequired.value = !tier.error && tier.data === true
     // On a failed read keep asking for the exception (the database decides anyway).
     iridescentExceptionRequired.value = exception.error ? true : exception.data === true
+    rankRulesLoaded.value = true
   }
 
   async function loadDiscordPresence() {
+    const uid = session.value?.user.id
     const { data } = await supabase.rpc('my_discord_presence')
+    // Signed out (or someone else signed in) meanwhile.
+    if (session.value?.user.id !== uid) return
     inDiscord.value = data?.[0]?.in_server ?? null
   }
 
@@ -202,15 +208,21 @@ export const useAuthStore = defineStore('auth', () => {
   /** Reload everything about the signed-in user (after saving the profile, joining a team, ...). */
   async function refresh() {
     const uid = session.value?.user.id
+    // Pages wait for refresh() on the first visit, so it only waits for what they can't start without.
+    const rankRules = loadSeasonRankRules().catch(() => undefined)
     if (!uid) {
       roles.value = []
       profile.value = null
       team.value = null
       inDiscord.value = null
-      await loadSeasonRankRules()
       return
     }
-    await Promise.all([loadAccess(uid), loadProfile(uid), loadDiscordPresence(), loadSeasonRankRules()])
+    void loadDiscordPresence().catch(() => undefined)
+    await Promise.all([loadAccess(uid), loadProfile(uid)])
+    // The rules only change what a Crimson (no tier) or Iridescent player may do: they wait, so they
+    // never see a wrong notice. They don't matter for anyone else's account.
+    const rank = profile.value?.cod_rank
+    if (rank === 'crimson' || rank === 'iridescent') await rankRules
     // Catch up Discord roles (and the in-server check) for players who joined the server after
     // logging in. Throttled in the database; runs in the background.
     void recheckDiscord().catch(() => undefined)
@@ -269,6 +281,7 @@ export const useAuthStore = defineStore('auth', () => {
     inDiscord,
     crimsonTierRequired,
     iridescentExceptionRequired,
+    rankRulesLoaded,
     needsCrimsonTier,
     recheckDiscord,
     isSignedIn,

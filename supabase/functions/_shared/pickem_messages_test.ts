@@ -22,6 +22,15 @@ Deno.test('one playoff post fits each moment', () => {
   assertEquals(playoffPost(start, [...qfs('a'), m('SF1', 'a'), m('SF2', 'a'), m('F', 'a', 'forfeit')], night), 'final')
 })
 
+Deno.test('a small division posts about the quarterfinals it has, and names itself', () => {
+  const night = at('2026-12-20T03:00:00Z')
+  assertEquals(playoffPost(start, [m('QF2', 'a'), m('QF4', 'b')], night, 6), 'qf')
+  // 4 teams start in the semifinals: no quarterfinal post.
+  assertEquals(playoffPost(start, [m('SF1', null), m('SF2', null)], at('2026-12-14T18:00:00Z'), 4), 'open')
+  const open = playoffMessage('open', { season: 'Season 2', division: 'HSL Genesis', startAt: start, lines: [], siteUrl: site })!
+  assertEquals(open.embeds![0]!.title, "Playoff pick'em is open · HSL Genesis")
+})
+
 Deno.test('picks close at the earliest quarterfinal, else the start of the night', () => {
   assertEquals(roundOneStart([], start), start)
   const early = { ...m('QF2', null), scheduledAt: '2026-12-18T01:00:00Z' }

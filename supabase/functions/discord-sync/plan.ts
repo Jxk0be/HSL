@@ -25,6 +25,8 @@ export interface DiscordSettings {
 export interface UserState {
   /** The team role of the player's active, approved team this season. */
   teamRoleId: string | null
+  /** That team's division role; null in a season with one division. */
+  divisionRoleId?: string | null
   isCaptain: boolean
   isFreeAgent: boolean
   profileComplete: boolean
@@ -39,6 +41,7 @@ export function desiredRoles(state: UserState, fixed: FixedRoles): Set<string> {
     want.add(state.teamRoleId)
     want.add(fixed.player)
     if (state.isCaptain) want.add(fixed.captain)
+    if (state.divisionRoleId) want.add(state.divisionRoleId)
   } else if (state.isFreeAgent && state.profileComplete && !state.banned) {
     want.add(fixed.free_agent)
   }
@@ -212,6 +215,28 @@ export const FIXED_ROLE_SPECS: Record<keyof FixedRoles, { name: string; color: n
   player: { name: 'Player', color: 0x9b978d },
   free_agent: { name: 'Free Agent', color: 0x4fb07c },
 }
+
+export interface DivisionRow {
+  id: string
+  season_id: string
+  name: string
+  tier: number
+  discord_role_id: string | null
+}
+
+/**
+ * Which division roles should exist: one per division of a running season that has 2+ divisions.
+ * Everything else that still has a role loses it (season over, or only one division left).
+ */
+export function divisionRolePlan<T extends DivisionRow>(divisions: readonly T[], runningSeasons: ReadonlySet<string>): { keep: T[]; drop: T[] } {
+  const count = new Map<string, number>()
+  for (const d of divisions) count.set(d.season_id, (count.get(d.season_id) ?? 0) + 1)
+  const wanted = (d: T) => runningSeasons.has(d.season_id) && (count.get(d.season_id) ?? 0) > 1
+  return { keep: divisions.filter(wanted), drop: divisions.filter((d) => !wanted(d) && d.discord_role_id) }
+}
+
+/** By tier (1 = top). Only set when the role is made, so a color changed in Discord stays. */
+export const divisionRoleColor = (tier: number) => [0xe8743b, 0x4f9fd1][tier - 1] ?? 0x8a8f98
 
 export const TEAM_ROLE_COLOR = 0xc99400
 export const TEAM_CATEGORY_NAME = 'Team Channels'

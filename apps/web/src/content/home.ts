@@ -3,7 +3,8 @@ export const homeContent = {
   eyebrow: 'Call of Duty · NA · Gold to Crimson',
   headline: 'One league. Every map matters.',
   intro: 'Follow the standings, match results, and player performances as the HSL season unfolds.',
-  status: 'Season 1 · Signups open soon',
+  /** Between seasons (the season's own name and status show while there's one). */
+  status: 'Next season · Signups open soon',
   facts: [
     { label: 'Entry', value: 'Free' },
     { label: 'Ranks', value: 'Gold – Crimson' },

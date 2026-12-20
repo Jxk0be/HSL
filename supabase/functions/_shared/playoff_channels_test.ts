@@ -2,6 +2,7 @@ import { assert, assertEquals, assertStringIncludes } from 'jsr:@std/assert@1'
 import { emptyMatchCategories } from './matchday_messages.ts'
 import {
   generalAccessHash,
+  generalChannelName,
   generalIntro,
   generalKey,
   modeOrderText,
@@ -80,6 +81,18 @@ Deno.test('#playoff-general: intro lists seeds and quarterfinals; access hash ig
   assertStringIncludes(d, 'must start by <t:')
   assertEquals(generalAccessHash(['b', 'a']), generalAccessHash(['a', 'b']))
   assertEquals(generalKey('abc'), 'playoffgen:abc')
+})
+
+Deno.test('a small division: its own channel, and byes instead of missing pairs', () => {
+  assertEquals(generalKey('abc', 'div'), 'playoffgen:abc:div')
+  assertEquals(generalChannelName(), 'playoff-general')
+  assertEquals(generalChannelName('HSL Genesis'), 'playoff-general-hsl-genesis')
+  const seeds = Array.from({ length: 6 }, (_, i) => team(`S${i + 1}`))
+  const d = generalIntro({ seasonName: 'Season 2 HSL Genesis', seeds, start: null, startBy: null }, 'https://x.test').embeds![0]!.description!
+  assertStringIncludes(d, 'for all 6 teams')
+  assertStringIncludes(d, '**Quarterfinals:** S4 v S5, S3 v S6\n**Straight to the semifinals:** S1, S2')
+  const four = generalIntro({ seasonName: 'S', seeds: seeds.slice(0, 4), start: null, startBy: null }, 'https://x.test').embeds![0]!.description!
+  assertEquals(four.includes('**Quarterfinals:**'), false)
 })
 
 Deno.test('the season cleanup also removes an empty Playoffs category', () => {

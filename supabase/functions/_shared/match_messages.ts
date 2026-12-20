@@ -159,18 +159,21 @@ export function resultMessage(
     winnerTeamId: string | null
     forfeitTeamId: string | null
     doubleForfeit?: boolean
+    /** Only set when the season has 2+ divisions. */
+    division?: string | null
   },
   maps: ResultMap[],
   top: TopPerformer | null,
   siteUrl: string,
 ): MessagePayload {
   const winner = m.winnerTeamId === m.home.id ? m.home : m.winnerTeamId === m.away.id ? m.away : null
+  const title = `${m.home.tag} vs ${m.away.tag} · ${weekLabel(m.week)}${m.division ? ` · ${m.division}` : ''}`
   if (m.status === 'forfeit' && m.doubleForfeit) {
     return {
       allowed_mentions: NO_PINGS,
       embeds: [
         halEmbed({
-          title: `${m.home.tag} vs ${m.away.tag} · ${weekLabel(m.week)}`,
+          title,
           url: matchUrl(siteUrl, m.id),
           description: `**Double forfeit:** ${m.home.name} and ${m.away.name} didn't agree on a time by the deadline, so both take a 0–2 loss.
 [Match page](${matchUrl(siteUrl, m.id)})`,
@@ -184,7 +187,7 @@ export function resultMessage(
       allowed_mentions: NO_PINGS,
       embeds: [
         halEmbed({
-          title: `${m.home.tag} vs ${m.away.tag} · ${weekLabel(m.week)}`,
+          title,
           url: matchUrl(siteUrl, m.id),
           description: `**${winner?.name ?? '?'}** wins by forfeit (${loser.name} forfeited).\n[Match page](${matchUrl(siteUrl, m.id)})`,
         }),
@@ -205,7 +208,7 @@ export function resultMessage(
     allowed_mentions: NO_PINGS,
     embeds: [
       halEmbed({
-        title: `${m.home.tag} vs ${m.away.tag} · ${weekLabel(m.week)}`,
+        title,
         url: matchUrl(siteUrl, m.id),
         description: `${side(m.home, m.homeSeries)} – ${side(m.away, m.awaySeries)}\n[Match page](${matchUrl(siteUrl, m.id)})`,
         fields: fields.slice(0, 25),

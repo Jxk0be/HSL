@@ -5,12 +5,13 @@ import UiInput from '@/components/ui/UiInput.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
+import UiTabs from '@/components/ui/UiTabs.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
 import type { AdminTeam, Division } from '@/composables/useSeasonAdmin'
 import { usePlayoffBracket, usePlayoffSetup } from '@/composables/usePlayoffs'
 import { useStandings } from '@/composables/useStats'
 import { useToast } from '@/composables/useToast'
-import { SLOTS, defaultPlayoffNight } from '@/lib/bracket'
+import { SLOTS, defaultPlayoffNight, isBye } from '@/lib/bracket'
 import { addDays, formatLeagueTime, mondayOf, toZoned, zonedToUtc } from '@/lib/time'
 import type { Database } from '@/types/database'
 
@@ -20,6 +21,7 @@ import type { Database } from '@/types/database'
  * and creates the quarterfinals for the playoff night (playoff_auto_generate). Here Admins set the
  * night (round 1's start and the time it must start by), watch how many matches are left, and can
  * start over with other seeds (a tie left to an admin decision) until a playoff match is played.
+ * With 2+ divisions each has its own bracket, made when that division is settled, on the same night.
  */
 const props = defineProps<{
   season: Database['public']['Tables']['seasons']['Row']
@@ -30,8 +32,15 @@ const props = defineProps<{
 
 const toast = useToast()
 const seasonId = computed(() => props.season.id)
-const { rows: standings, loading: standingsLoading } = useStandings(seasonId, null)
-const { bracket, matches, regularLeft, loading: bracketLoading, reload } = usePlayoffBracket(seasonId)
+const picked = ref('')
+const divisionId = computed(() => (props.divisions.length >= 2 ? picked.value || props.divisions[0]!.id : null))
+const division = computed({ get: () => divisionId.value ?? '', set: (id: string) => (picked.value = id) })
+const divisionName = computed(() => props.divisions.find((d) => d.id === divisionId.value)?.name)
+const teams = computed(() => props.teams.filter((t) => !divisionId.value || t.divisionId === divisionId.value))
+/** 4 to 8 teams play: with fewer than 8 the top seeds get a bye. */
+const size = computed(() => Math.min(8, bracket.value?.seeds.length ?? teams.value.length))
+const { rows: standings, loading: standingsLoading } = useStandings(seasonId, divisionId)
+const { bracket, matches, regularLeft, loading: bracketLoading, reload } = usePlayoffBracket(seasonId, divisionId)
 const setup = usePlayoffSetup()
 const tz = computed(() => props.season.timezone)
 
@@ -69,17 +78,17 @@ async function saveNight() {
 // ---- Seeds: the standings order (projected until the bracket exists) -------------------
 const order = ref<string[]>([])
 watch(
-  standings,
-  (rows) => {
+  [standings, teams],
+  ([rows]) => {
     const ranked = rows.map((r) => r.team_id)
-    const rest = props.teams.map((t) => t.id).filter((id) => !ranked.includes(id))
+    const rest = teams.value.map((t) => t.id).filter((id) => !ranked.includes(id))
     order.value = [...ranked, ...rest]
   },
   { immediate: true },
 )
 const rowOf = (id: string) => standings.value.find((r) => r.team_id === id)
 const nameOf = (id: string) => props.teams.find((t) => t.id === id)?.name ?? rowOf(id)?.name ?? 'Unknown'
-const changedFromSaved = computed(() => order.value.slice(0, 8).some((id, i) => bracket.value?.seeds[i]?.id !== id))
+const changedFromSaved = computed(() => order.value.slice(0, size.value).some((id, i) => bracket.value?.seeds[i]?.id !== id))
 function move(i: number, dir: -1 | 1) {
   const j = i + dir
   if (j < 0 || j >= order.value.length) return
@@ -90,6 +99,7 @@ function move(i: number, dir: -1 | 1) {
 
 // ---- Start over (other seeds) while nothing is played -------------------------------------
 const replacing = ref(false)
+watch(divisionId, () => (replacing.value = false))
 function startOver() {
   if (!bracket.value) return
   order.value = [...bracket.value.seeds.map((t) => t.id), ...order.value.filter((id) => !bracket.value!.seeds.some((t) => t.id === id))]
@@ -97,7 +107,7 @@ function startOver() {
 }
 async function saveSeeds() {
   if (nightProblem.value) return toast.error(nightProblem.value)
-  const r = await setup.generate(props.season.id, order.value.slice(0, 8), { start: iso(night.value.start), start_by: iso(night.value.startBy) }, true)
+  const r = await setup.generate(props.season.id, order.value.slice(0, size.value), { start: iso(night.value.start), start_by: iso(night.value.startBy) }, true)
   if (!r.ok) return toast.error(r.message)
   toast.success('Seeds saved. The quarterfinals were made again.')
   replacing.value = false
@@ -115,9 +125,9 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
 <template>
   <div class="flex flex-col gap-6">
     <p class="text-sm text-muted">
-      Top 8, single elimination, played in one night: 1 v 8, 4 v 5, 2 v 7 and 3 v 6, then the semifinals and the final.
+      Top 8{{ divisionName ? ' of each division' : '' }}, single elimination, played in one night: 1 v 8, 4 v 5, 2 v 7 and 3 v 6, then the semifinals and the final.
       Quarterfinals are best of 3 (Hardpoint, S&D, Hijack), semifinals best of 5 and the final best of 7 (CDL order). The better seed is home and picks the first map.
-      The bracket is made automatically the moment the last regular-season match is settled; score each match (and enter
+      {{ divisionName ? "Each division's bracket" : 'The bracket' }} is made automatically the moment its last regular-season match is settled; score each match (and enter
       its stats) on the bracket as it ends.
     </p>
 
@@ -130,7 +140,7 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
         <p class="text-sm text-muted">
           The quarterfinals start at the start time, and each later match straight after the round before. The two teams in a
           round 1 or 2 match can agree on another time, no later than 6 PM ET on this date. Changing the night keeps times the teams agreed on.
-          Times are Eastern.
+          {{ divisionName ? 'Every division plays on this night. ' : '' }}Times are Eastern.
         </p>
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-3">
           <UiInput v-model="night.date" type="date" label="Date (ET)" :disabled="!canEdit || played" />
@@ -142,6 +152,8 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
           <span><UiButton size="sm" variant="secondary" :loading="setup.busy.value" :disabled="!!nightProblem" @click="saveNight">Save playoff night</UiButton></span>
         </div>
       </section>
+
+      <UiTabs v-if="divisionName" v-model="division" :tabs="divisions.map((d) => ({ value: d.id, label: d.name }))" label="Division" variant="pill" />
 
       <!-- Saved bracket -->
       <template v-if="bracket && !replacing">
@@ -176,7 +188,7 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
                 <UiBadge v-if="r.match.winnerTeamId" variant="win">{{ r.match.winnerTeamId === r.match.home.id ? r.match.home.tag : r.match.away.tag }} won</UiBadge>
                 <span v-else class="text-xs text-muted">{{ r.def.round === 1 ? formatLeagueTime(r.match.scheduledAt, season.timezone) : 'Straight after the round before' }}</span>
               </template>
-              <span v-else class="flex-1 text-faint">Waiting for earlier results</span>
+              <span v-else class="flex-1 text-faint">{{ isBye(r.def, bracket.seeds) ? `Bye: ${bracket.seeds[Number(r.def.home.slice(5)) - 1]?.name} goes through` : 'Waiting for earlier results' }}</span>
             </li>
           </ul>
           <p class="text-xs text-muted">
@@ -197,9 +209,9 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
             v-for="(id, i) in order"
             :key="id"
             class="flex flex-wrap items-center gap-3 px-4 py-2 text-sm"
-            :class="[i >= 8 ? 'text-faint' : '', i === 8 ? 'border-t-2 border-t-line-strong' : '']"
+            :class="[i >= size ? 'text-faint' : '', i === size ? 'border-t-2 border-t-line-strong' : '']"
           >
-            <span class="tnum w-6 text-muted">{{ i < 8 ? i + 1 : '–' }}</span>
+            <span class="tnum w-6 text-muted">{{ i < size ? i + 1 : '–' }}</span>
             <span class="min-w-32 flex-1">{{ nameOf(id) }}</span>
             <span v-if="rowOf(id)" class="tnum text-xs text-muted">{{ rowOf(id)!.wins }}–{{ rowOf(id)!.losses }} · {{ rowOf(id)!.win_pct }}%</span>
             <UiBadge v-if="rowOf(id)?.needs_admin_decision" variant="accent">Tied: admin decides</UiBadge>
@@ -217,9 +229,9 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
       </section>
 
       <UiEmptyState
-        v-else-if="order.length < 8"
+        v-else-if="order.length < 4"
         title="Not enough teams for the playoffs"
-        :description="`The playoffs need 8 approved teams; this season has ${order.length}.`"
+        :description="`The playoffs need at least 4 approved teams; ${divisionName ?? 'this season'} has ${order.length}.`"
       />
 
       <!-- Waiting for the regular season -->
@@ -233,14 +245,15 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
           <template v-else>Every regular-season match is settled; the bracket is being made.</template>
         </p>
         <h4 class="eyebrow-line text-muted">Projected seeds (the standings right now)</h4>
+        <p v-if="size < 8" class="text-sm text-muted">With {{ size }} teams, seeds 1{{ size < 7 ? ` to ${8 - size}` : '' }} {{ size < 7 ? 'start' : 'starts' }} in the semifinals.</p>
         <ol class="chamfer relative flex flex-col divide-y divide-line border border-line bg-surface">
           <li
             v-for="(id, i) in order"
             :key="id"
             class="flex flex-wrap items-center gap-3 px-4 py-2 text-sm"
-            :class="[i >= 8 ? 'text-faint' : '', i === 8 ? 'border-t-2 border-t-line-strong' : '']"
+            :class="[i >= size ? 'text-faint' : '', i === size ? 'border-t-2 border-t-line-strong' : '']"
           >
-            <span class="tnum w-6 text-muted">{{ i < 8 ? i + 1 : '–' }}</span>
+            <span class="tnum w-6 text-muted">{{ i < size ? i + 1 : '–' }}</span>
             <span class="min-w-32 flex-1">{{ nameOf(id) }}</span>
             <span v-if="rowOf(id)" class="tnum text-xs text-muted">{{ rowOf(id)!.wins }}–{{ rowOf(id)!.losses }} · {{ rowOf(id)!.win_pct }}%</span>
             <UiBadge v-if="rowOf(id)?.needs_admin_decision" variant="accent">Tied: admin decides</UiBadge>

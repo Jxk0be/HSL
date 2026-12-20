@@ -7,7 +7,8 @@ export interface EndSeasonPreview {
   seasonId: string
   name: string
   status: string
-  champion: { id: string; name: string; tag: string; logoUrl: string | null } | null
+  /** Every division's champion (one without divisions); empty until all are decided. */
+  champions: { id: string; name: string; tag: string; logoUrl: string | null; division: string | null }[]
   championProblem: string | null
   unplayedMatches: number
   disputedMatches: number
@@ -34,12 +35,16 @@ const str = (v: unknown) => (typeof v === 'string' ? v : null)
 export function parsePreview(raw: unknown): EndSeasonPreview | null {
   if (!raw || typeof raw !== 'object') return null
   const r = raw as Raw
-  const c = r.champion && typeof r.champion === 'object' ? (r.champion as Raw) : null
+  // `champion` is only set once every division has one.
+  const top = r.champion && typeof r.champion === 'object' ? (r.champion as Raw) : null
+  const all = Array.isArray(r.champions) && r.champions.length ? (r.champions as Raw[]) : [top]
   return {
     seasonId: String(r.season_id ?? ''),
     name: String(r.name ?? ''),
     status: String(r.status ?? ''),
-    champion: c ? { id: String(c.id), name: String(c.name), tag: String(c.tag), logoUrl: str(c.logo_url) } : null,
+    champions: top
+      ? all.flatMap((c) => (c ? [{ id: String(c.id), name: String(c.name), tag: String(c.tag), logoUrl: str(c.logo_url), division: str(c.division) }] : []))
+      : [],
     championProblem: str(r.champion_problem),
     unplayedMatches: num(r.unplayed_matches),
     disputedMatches: num(r.disputed_matches),
@@ -79,7 +84,7 @@ const plural = (n: number, one: string, many = `${one}s`) => `${n} ${n === 1 ? o
 /** Plain lines for the drawer's "What happens" box. */
 export function endSeasonLines(p: EndSeasonPreview): string[] {
   const lines: string[] = []
-  if (p.champion) lines.push(`${p.champion.name} [${p.champion.tag}] is saved as the ${p.name} champion (Hall of Champions).`)
+  for (const c of p.champions) lines.push(`${c.name} [${c.tag}] is saved as the ${c.division ? `${p.name} ${c.division}` : p.name} champion (Hall of Champions).`)
   lines.push(`${p.name} is marked complete. Results, standings, stats and team pages stay as history.`)
   if (p.unplayedMatches) lines.push(`${plural(p.unplayedMatches, 'unplayed match', 'unplayed matches')} will be canceled.`)
   if (p.disputedMatches) lines.push(`${plural(p.disputedMatches, 'disputed match', 'disputed matches')} stay as they are.`)

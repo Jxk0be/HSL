@@ -2,6 +2,8 @@ import { ephemeral, type Registry } from '../_shared/interactions.ts'
 import { halEmbed } from '../_shared/embeds.ts'
 import { checkinHandler } from './checkin.ts'
 import { lfgButton, lfgCommand, lfgModalHandler } from './lfg.ts'
+import { availabilityComponent } from './availability.ts'
+import { vetoButton } from './veto.ts'
 import { recruitButton } from './recruit.ts'
 import { rescheduleAutocomplete, rescheduleButton, rescheduleCommand } from './reschedule.ts'
 import { reportAutocomplete, reportCommand, reportModal } from './report.ts'
@@ -14,6 +16,7 @@ import { eightsButton, eightsCommand } from './eights.ts'
 import { preseasonAutocomplete, preseasonButton, preseasonCommand } from './preseason.ts'
 import { scheduleAutocomplete, scheduleButton, scheduleCommand } from './schedule.ts'
 import { standingsCommand, statsCommand } from './stats.ts'
+import { bracketCommand, compareCommand, nextCommand, teamAutocomplete, teamCommand } from './league.ts'
 
 /**
  * Command, component, modal and autocomplete handlers. Later steps register more here:
@@ -59,6 +62,10 @@ export const registry: Registry = {
     schedule: scheduleCommand,
     stats: statsCommand,
     standings: standingsCommand,
+    team: teamCommand,
+    next: nextCommand,
+    bracket: bracketCommand,
+    compare: compareCommand,
   },
   components: {
     checkin: checkinHandler,
@@ -71,6 +78,8 @@ export const registry: Registry = {
     preseason: preseasonButton,
     mtime: scheduleButton,
     recruit: recruitButton,
+    veto: vetoButton,
+    avail: availabilityComponent,
   },
   modals: {
     lfg: lfgModalHandler,
@@ -83,5 +92,7 @@ export const registry: Registry = {
     dispute: disputeAutocomplete,
     preseason: preseasonAutocomplete,
     schedule: scheduleAutocomplete,
+    team: teamAutocomplete,
+    next: teamAutocomplete,
   },
 }

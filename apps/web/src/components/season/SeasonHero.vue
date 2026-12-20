@@ -21,7 +21,8 @@ defineProps<{
   steps: SeasonStep[]
   stepNotes: Record<string, string>
   next: { label: string; at: Date } | null
-  champion: MatchTeam | null
+  /** One per division (`division` is null in a season without them). */
+  champions: { team: MatchTeam; division: string | null }[]
   stats: { label: string; value: string; hint?: string }[]
 }>()
 </script>
@@ -44,13 +45,15 @@ defineProps<{
           </div>
           <h1 id="season-name" class="title-xl mt-2 text-balance break-words">{{ name }}</h1>
 
-          <RouterLink v-if="champion" :to="`/teams/${champion.id}`" class="link-hover mt-4 inline-flex items-center gap-3">
-            <TeamLogo :tag="champion.tag" :name="champion.name" :logo-url="champion.logoUrl" size="lg" decorative />
-            <span>
-              <span class="eyebrow block text-accent">Champions</span>
-              <span class="block font-heading text-2xl leading-tight">{{ champion.name }}</span>
-            </span>
-          </RouterLink>
+          <div v-if="champions.length" class="mt-4 flex flex-wrap gap-x-8 gap-y-4">
+            <RouterLink v-for="c in champions" :key="c.team.id" :to="`/teams/${c.team.id}`" class="link-hover inline-flex items-center gap-3">
+              <TeamLogo :tag="c.team.tag" :name="c.team.name" :logo-url="c.team.logoUrl" size="lg" decorative />
+              <span>
+                <span class="eyebrow block text-accent">{{ c.division ? `${c.division} champions` : 'Champions' }}</span>
+                <span class="block font-heading text-2xl leading-tight">{{ c.team.name }}</span>
+              </span>
+            </RouterLink>
+          </div>
           <div v-else-if="next" class="mt-4">
             <p class="text-sm text-muted"><span class="font-semibold text-text">{{ next.label }}</span> · <LeagueTime :iso="next.at.toISOString()" /></p>
             <p class="mt-1 text-3xl"><UiCountdown :to="next.at.toISOString()" /></p>

@@ -1,6 +1,7 @@
 import { computed, ref, watch, type MaybeRefOrGetter, toValue } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { useAuthStore } from '@/stores/auth'
+import { firstActiveSeason } from './useActiveSeason'
 import { useRealtime } from './useRealtime'
 import { playerName } from '@/lib/players'
 import type { Database } from '@/types/database'
@@ -125,14 +126,13 @@ export function currentWeek(matches: MatchCardData[], now = Date.now()): number 
   return Math.max(1, ...matches.filter((m) => m.stage === 'regular').map((m) => m.week))
 }
 
-/** Every match of the active season, live-updated. Small enough (≈130 rows) to filter client-side. */
 /** Every match of a season (the active one by default), live-updated. */
 export function useSeasonSchedule(seasonId?: MaybeRefOrGetter<string | null | undefined>) {
   const season = ref<{ id: string; name: string; status: string; regular_weeks: number; starts_on: string | null; timezone: string } | null>(null)
   const matches = ref<MatchCardData[]>([])
   const loading = ref(true)
 
-  async function load() {
+  async function load(initial = false) {
     const wanted = seasonId === undefined ? undefined : toValue(seasonId)
     if (seasonId !== undefined && !wanted) {
       season.value = null
@@ -143,7 +143,9 @@ export function useSeasonSchedule(seasonId?: MaybeRefOrGetter<string | null | un
     const base = supabase.from('seasons').select('id, name, status, regular_weeks, starts_on, timezone')
     const { data: s } = wanted
       ? await base.eq('id', wanted).maybeSingle()
-      : await base.in('status', ['signups', 'regular', 'playoffs']).maybeSingle()
+      : initial
+        ? await firstActiveSeason()
+        : await base.in('status', ['signups', 'regular', 'playoffs']).maybeSingle()
     season.value = s
     if (s) {
       const { data } = await supabase.from('matches').select(MATCH_SELECT).eq('season_id', s.id).order('scheduled_at')
@@ -154,13 +156,13 @@ export function useSeasonSchedule(seasonId?: MaybeRefOrGetter<string | null | un
     loading.value = false
   }
 
-  useRealtime('schedule', [{ table: 'matches' }], load)
-  if (seasonId === undefined) void load()
+  useRealtime('schedule', [{ table: 'matches' }], () => void load())
+  if (seasonId === undefined) void load(true)
   else watch(() => toValue(seasonId), () => {
     loading.value = true
     void load()
   }, { immediate: true })
-  return { season, matches, loading, reload: load }
+  return { season, matches, loading, reload: () => load() }
 }
 
 // ---- Match detail ---------------------------------------------------------------

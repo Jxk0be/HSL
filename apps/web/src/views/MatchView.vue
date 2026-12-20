@@ -19,6 +19,7 @@ import { useTeamBans } from '@/composables/useTeamBans'
 import ReportStatusPanel from '@/components/report/ReportStatusPanel.vue'
 import DisputePanel from '@/components/match/DisputePanel.vue'
 import RescheduleCard from '@/components/match/RescheduleCard.vue'
+import AvailabilityCard from '@/components/match/AvailabilityCard.vue'
 import MatchTimeCard from '@/components/match/MatchTimeCard.vue'
 import CheckInCard from '@/components/match/CheckInCard.vue'
 import EmergencySubCard from '@/components/match/EmergencySubCard.vue'
@@ -27,11 +28,15 @@ import MatchPreview from '@/components/match/MatchPreview.vue'
 import ReplayCard from '@/components/match/ReplayCard.vue'
 import MapScoreboard from '@/components/match/MapScoreboard.vue'
 import ResultEditorModal from '@/components/admin/ResultEditorModal.vue'
+import VetoBoard from '@/components/match/veto/VetoBoard.vue'
+import VetoStaffCard from '@/components/match/veto/VetoStaffCard.vue'
 import MatchComments from '@/components/match/comments/MatchComments.vue'
 import { forfeitScore } from '@/lib/reporting'
 import { mapArt } from '@/lib/mapArt'
 import { useMatchDetail } from '@/composables/useMatches'
 import { useReportStatus } from '@/composables/useReport'
+import { useMatchVeto } from '@/composables/useVeto'
+import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { site } from '@/config/site'
 import { streamPlatform } from '@/lib/broadcast'
@@ -120,6 +125,25 @@ const series = (side: 'home' | 'away') => {
 }
 const teamName = (teamId: string) =>
   match.value ? (match.value.home.id === teamId ? match.value.home.name : match.value.away.name) : ''
+
+// ---- Map veto ---------------------------------------------------------------------------------
+const toast = useToast()
+const vetoSource = useMatchVeto(id, () => match.value?.seasonId)
+const { veto } = vetoSource
+const toPlay = computed(() => Boolean(match.value && !['confirmed', 'forfeit', 'cancelled'].includes(match.value.status)))
+/** The board leads the page until map scores are in; then each scoreboard names its picker and sides. */
+const showVeto = computed(() => Boolean(veto.value && (veto.value.status === 'running' || !played.value) && match.value?.status !== 'forfeit' && match.value?.status !== 'cancelled'))
+const vetoSoon = computed(() => Boolean(match.value && vetoSource.enabled.value && !vetoSource.loading.value && !veto.value && toPlay.value && !played.value && !match.value.timeTbd && mySide.value))
+const vetoStaff = computed(() => Boolean(neutralStaff.value && match.value && toPlay.value && !match.value.timeTbd && !vetoSource.loading.value && (veto.value || (vetoSource.enabled.value && !played.value))))
+const vetoOn = (n: number) => veto.value?.lineup.find((l) => l.number === n) ?? null
+async function actVeto(position: number, choice: string) {
+  const r = await vetoSource.act(position, choice)
+  if (!r.ok) toast.error(r.message)
+}
+async function vetoExpired() {
+  await vetoSource.touch()
+  await vetoSource.reload()
+}
 
 watch(match, (m) => {
   if (m) document.title = `${m.home.tag} vs ${m.away.tag} · ${site.shortName}`
@@ -239,6 +263,25 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
         </div>
       </section>
 
+      <div v-if="showVeto || vetoSoon" class="mx-auto max-w-7xl px-4 pt-5 sm:px-6">
+        <VetoBoard
+          v-if="veto && showVeto"
+          :veto="veto"
+          :home="match.home"
+          :away="match.away"
+          :captain-of="captainOf"
+          :skew="vetoSource.skew.value"
+          :busy="vetoSource.busy.value"
+          :art="vetoSource.art.value"
+          @act="actVeto"
+          @expired="vetoExpired"
+        />
+        <p v-else class="chamfer relative border border-line bg-surface px-4 py-3 text-sm text-muted">
+          <strong class="text-text">Map veto:</strong> it starts here and in Discord as soon as both teams have checked in. Each turn is short, so
+          have a captain, co-captain or manager ready. <RouterLink to="/maps" class="link">See the order</RouterLink>
+        </p>
+      </div>
+
       <!--
         Played: scoreboards on the left, everything about the match (time, check-in, reports, staff) in a
         side column. Not played yet: those cards come first, side by side, since they're what's needed.
@@ -259,7 +302,7 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
               }}
             </p>
             <div v-else class="flex flex-col gap-4">
-              <MapScoreboard v-for="m in maps" :key="m.id" :map="m" :home="match.home" :away="match.away" />
+              <MapScoreboard v-for="m in maps" :key="m.id" :map="m" :home="match.home" :away="match.away" :veto="vetoOn(m.number)" />
             </div>
           </section>
 
@@ -313,6 +356,8 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
             <ResultEditorModal v-model="overrideOpen" :match="match" @saved="reload()" />
           </UiCard>
 
+          <VetoStaffCard v-if="vetoStaff" :source="vetoSource" :home="match.home" :away="match.away" />
+
           <DisputePanel v-if="auth.isSignedIn" :match="match" :captain-of="captainOf" :staff="neutralStaff" @changed="reload()" />
           <UiCard v-else-if="dispute" eyebrow="Dispute" :title="dispute.status === 'open' ? 'Under review' : 'Resolved'">
             <p class="text-sm text-muted">{{ dispute.reason }}</p>
@@ -331,6 +376,11 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
               <code>/preseason</code> in your shared preseason channel. The other captain accepts.
             </p>
           </UiCard>
+
+          <AvailabilityCard
+            v-if="match.stage === 'regular' && match.playBy && match.timeTbd && match.status === 'scheduled' && (mySide || auth.isAdmin)"
+            :class="{ '-order-1': schedulingFirst }"
+            :match="match" :my-side="mySide" :captain-of="captainOf" @changed="reload()" />
 
           <CheckInCard v-if="!match.timeTbd" :accent="needsCheckin ? 'red' : 'neutral'" :match="match" :checkins="checkins" :captain-of="captainOf" @changed="reload()" />
 

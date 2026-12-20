@@ -5,7 +5,7 @@ import { shortGamertag } from '@/lib/players'
 import type { Champion } from '@/composables/useStats'
 
 /** A season's champion in the Hall of Champions. `featured` is the newest one, across the page. */
-defineProps<{ champion: Champion; featured?: boolean }>()
+defineProps<{ champion: Champion; featured?: boolean; /** Name the division: the season has several champions. */ division?: boolean }>()
 </script>
 
 <template>
@@ -21,7 +21,7 @@ defineProps<{ champion: Champion; featured?: boolean }>()
     <span v-else class="grid shrink-0 place-items-center font-heading text-muted" :class="featured ? 'size-40 text-7xl sm:size-56' : 'size-24 text-4xl'" aria-hidden="true">{{ champion.team_tag }}</span>
     <div class="min-w-0">
       <p class="flex items-center gap-2 text-sm font-semibold text-muted" :class="featured ? 'justify-center sm:justify-start' : ''">
-        <Trophy class="size-4 shrink-0" aria-hidden="true" />{{ champion.season_name }} champions
+        <Trophy class="size-4 shrink-0" aria-hidden="true" />{{ champion.season_name }}{{ division ? ` ${champion.division_name}` : '' }} champions
       </p>
       <h3 class="mt-2 font-heading leading-none text-balance" :class="featured ? 'text-5xl sm:text-7xl' : 'text-3xl'">
         <RouterLink

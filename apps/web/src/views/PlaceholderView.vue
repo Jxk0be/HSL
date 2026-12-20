@@ -19,7 +19,7 @@ const route = useRoute()
         title="Coming soon"
         :description="
           route.meta.buildStep
-            ? `This page is part of build step ${route.meta.buildStep}. Season 1 starts in early January.`
+            ? `This page is part of build step ${route.meta.buildStep}.`
             : 'This page is on the way.'
         "
       >

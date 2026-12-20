@@ -21,13 +21,16 @@ export async function runPickemPosts(db: SupabaseClient, channelId: string | nul
     .maybeSingle()
   if (error) throw error
   if (!season) return 0
-  const [matchRows, bracketRow] = await Promise.all([
-    db.from('matches').select('stage, week, status, scheduled_at, bracket_slot, winner_team_id, counted').eq('season_id', season.id).in('stage', ['regular', 'playoff']),
-    db.from('playoff_brackets').select('created_at, deadlines').eq('season_id', season.id).maybeSingle(),
+  const [matchRows, bracketRows, divisionRows] = await Promise.all([
+    db.from('matches').select('stage, week, status, scheduled_at, division_id, bracket_slot, winner_team_id, counted').eq('season_id', season.id).in('stage', ['regular', 'playoff']),
+    db.from('playoff_brackets').select('division_id, seeds, created_at, deadlines').eq('season_id', season.id),
+    db.from('divisions').select('id, name').eq('season_id', season.id).order('tier'),
   ])
   if (matchRows.error) throw matchRows.error
-  if (bracketRow.error) throw bracketRow.error
-  const matches: PickemMatch[] = (matchRows.data ?? []).map((m) => ({
+  if (bracketRows.error) throw bracketRows.error
+  if (divisionRows.error) throw divisionRows.error
+  const matches: (PickemMatch & { divisionId: string | null })[] = (matchRows.data ?? []).map((m) => ({
+    divisionId: m.division_id,
     stage: m.stage,
     week: m.week,
     status: m.status,
@@ -37,8 +40,8 @@ export async function runPickemPosts(db: SupabaseClient, channelId: string | nul
     counted: m.counted,
   }))
 
-  const board = async (stage: 'playoff' | 'regular', week: number | null = null): Promise<PickemLine[]> => {
-    const { data, error: e } = await db.rpc('pickem_leaderboard', { p_season_id: season.id, p_stage: stage, p_week: week })
+  const board = async (stage: 'playoff' | 'regular', week: number | null = null, divisionId: string | null = null): Promise<PickemLine[]> => {
+    const { data, error: e } = await db.rpc('pickem_leaderboard', { p_season_id: season.id, p_stage: stage, p_week: week, ...(divisionId ? { p_division_id: divisionId } : {}) })
     if (e) throw e
     return (data ?? []) as PickemLine[]
   }
@@ -63,14 +66,18 @@ export async function runPickemPosts(db: SupabaseClient, channelId: string | nul
   }
 
   let posted = 0
-  const b = bracketRow.data
-  const night = (b?.deadlines as { start?: string } | null)?.start
-  const startAt = night && roundOneStart(matches, night)
-  const kind = b && startAt ? playoffPost(startAt, matches, now) : null
-  if (kind) {
+  const divisions = divisionRows.data ?? []
+  for (const b of bracketRows.data ?? []) {
+    // With 2+ divisions each has its own bracket, board and posts.
+    const division = divisions.length > 1 ? (divisions.find((d) => d.id === b.division_id) ?? null) : null
+    const own = matches.filter((m) => m.slot && (!division || m.divisionId === division.id))
+    const night = (b.deadlines as { start?: string } | null)?.start
+    const startAt = night && roundOneStart(own, night)
+    const kind = startAt ? playoffPost(startAt, own, now, (b.seeds as string[]).length) : null
+    if (!kind || !startAt) continue
     // created_at: changed seeds make a new bracket, and everyone has to pick again.
-    posted += await once(`${kind}:${b!.created_at}`, async () =>
-      playoffMessage(kind, { season: season.name, startAt: startAt!, lines: await board('playoff'), siteUrl }, now))
+    posted += await once([kind, b.created_at, division?.id].filter(Boolean).join(':'), async () =>
+      playoffMessage(kind, { season: season.name, division: division?.name, startAt, lines: await board('playoff', null, division?.id), siteUrl }, now))
   }
   const week = weekToPost(matches, now, season.timezone ?? LEAGUE_TZ)
   if (week !== null) {

@@ -6,9 +6,11 @@ import UiInput from '@/components/ui/UiInput.vue'
 import PublicLogNotice from './PublicLogNotice.vue'
 import { loadModeOrder, useGameData } from '@/composables/useGameData'
 import { adminResults, loadMatchOutcome, loadResultMaps, type MatchOutcomeFacts, type ResultMap } from '@/composables/useAdmin'
+import { loadVeto } from '@/composables/useVeto'
 import { outcomeLine } from '@/lib/matchOutcomeText'
 import { useToast } from '@/composables/useToast'
 import { parseStat, seriesState, slotModes, winsNeeded } from '@/lib/reporting'
+import type { LineupMap } from '@/lib/veto'
 
 /**
  * Override a match's result: set its maps and series directly. Player stats on kept maps stay.
@@ -50,7 +52,12 @@ watch(visible, (v) => {
 /** After saving: offer the stat sheet straight away (owner, Dec 8, 2026). */
 const saved = ref(false)
 
-const blank = (): ResultMap => ({ mode_id: '', map_id: '', home_score: null, away_score: null })
+/** New rows start with the map veto's maps when there was one. */
+const lineup = ref<LineupMap[]>([])
+const nextRow = (): ResultMap => {
+  const v = lineup.value.find((l) => l.number === rows.value.length + 1)
+  return { mode_id: v?.modeId ?? '', map_id: v?.mapId ?? '', home_score: null, away_score: null }
+}
 
 watch(open, async (v) => {
   if (!v || !props.match) {
@@ -60,12 +67,13 @@ watch(open, async (v) => {
   reason.value = ''
   saved.value = false
   replacingForfeit.value = false
-  const [maps, f, order] = await Promise.all([loadResultMaps(props.match.id), loadMatchOutcome(props.match.id), loadModeOrder(props.match.id), game.load()])
+  const [maps, f, order, veto] = await Promise.all([loadResultMaps(props.match.id), loadMatchOutcome(props.match.id), loadModeOrder(props.match.id), loadVeto(props.match.id), game.load()])
   modeOrder.value = order
   facts.value = f
   bestOf.value = f?.bestOf ?? 3
   rows.value = maps
-  while (rows.value.length < winsNeeded(bestOf.value)) rows.value.push(blank())
+  lineup.value = veto?.lineup ?? []
+  while (rows.value.length < winsNeeded(bestOf.value)) rows.value.push(nextRow())
   if (open.value) visible.value = true
 })
 
@@ -168,7 +176,7 @@ async function save() {
         </label>
       </div>
       <div class="flex flex-wrap items-center gap-2">
-        <UiButton size="sm" variant="secondary" :disabled="rows.length >= bestOf" @click="rows.push(blank())">Add map</UiButton>
+        <UiButton size="sm" variant="secondary" :disabled="rows.length >= bestOf" @click="rows.push(nextRow())">Add map</UiButton>
         <UiButton size="sm" variant="ghost" :disabled="rows.length <= winsNeeded(bestOf)" @click="rows.pop()">Remove last map</UiButton>
         <span class="tnum ml-auto text-sm">Series {{ match.home.tag }} {{ series.home }} – {{ series.away }} {{ match.away.tag }}</span>
       </div>

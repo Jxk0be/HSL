@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { activisionCompare, canClaim, currentClaim, groupByTeam, rosterLabel, type ClaimablePlayer, type MyClaim } from '../importedClaims'
+import { activisionCompare, asksAtSignup, canClaim, currentClaim, groupByTeam, rosterLabel, type ClaimablePlayer, type MyClaim } from '../importedClaims'
 
 const claim = (status: MyClaim['status'], id = status): MyClaim => ({
   id,
@@ -26,6 +26,11 @@ describe('currentClaim / canClaim', () => {
     expect(canClaim({ linked: null, claims: [claim('pending')] }, true)).toBe(false)
     expect(canClaim({ linked: { name: 'Alpha', team: null }, claims: [] }, true)).toBe(false)
     expect(canClaim({ linked: null, claims: [] }, false)).toBe(false)
+  })
+  it('stops asking at signup once that season is over, but still offers the claim', () => {
+    expect(asksAtSignup({ linked: null, claims: [], seasonOver: false }, true)).toBe(true)
+    expect(asksAtSignup({ linked: null, claims: [], seasonOver: true }, true)).toBe(false)
+    expect(canClaim({ linked: null, claims: [], seasonOver: true }, true)).toBe(true)
   })
 })
 

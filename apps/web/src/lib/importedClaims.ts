@@ -26,6 +26,8 @@ export interface MyClaimState {
   linked: { name: string; team: { name: string; tag: string } | null } | null
   /** Newest first. */
   claims: MyClaim[]
+  /** The imported season has ended: a claim moves stats only, and onboarding doesn't ask. */
+  seasonOver?: boolean
 }
 
 export interface ClaimablePlayer {
@@ -44,6 +46,9 @@ export function currentClaim(state: MyClaimState): MyClaim | null {
   const latest = state.claims[0]
   return latest && latest.status !== 'cancelled' ? latest : null
 }
+
+/** Onboarding asks by itself only while the imported season runs; My Profile keeps offering it. */
+export const asksAtSignup = (state: MyClaimState, isPlayer: boolean) => !state.seasonOver && canClaim(state, isPlayer)
 
 /** Ask "Already on one of the official teams for Season 1?" only to players with no link and nothing pending. */
 export function canClaim(state: MyClaimState, isPlayer: boolean): boolean {

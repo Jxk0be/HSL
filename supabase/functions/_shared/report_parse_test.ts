@@ -81,3 +81,12 @@ Deno.test('best-of-5: needs 3 map wins, maps 4 and 5 have no fixed mode', () => 
   assertEquals(r.ok, true)
   if (r.ok) assertEquals(seriesOf(r.maps), { home: 3, away: 2 })
 })
+
+Deno.test('after a map veto the score is enough, and another map is refused', () => {
+  const slots = [modes[0]!, modes[2]!, modes[1]!]
+  const fixedMaps = [maps[0]!, maps[2]!, maps[0]!]
+  const r = parseReportLines(['250-187', 'rio | 3-1'], { ...data, slots, fixedMaps })
+  assertEquals(r.ok && r.maps.map((m) => [m.mode_id, m.map_id]), [['hp', 'v'], ['ctl', 'r']])
+  const bad = parseReportLines(['Vault | 250-187', 'nope'], { ...data, slots, fixedMaps })
+  assertEquals(!bad.ok && [bad.errors[0]!.includes('says Vista'), bad.errors[1]!.includes('should look like')], [true, true])
+})

@@ -5,6 +5,7 @@ import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import MapCallingCard from '@/components/maps/MapCallingCard.vue'
+import VetoOrders from '@/components/maps/VetoOrders.vue'
 import { useReady } from '@/composables/useReady'
 import { useGameData } from '@/composables/useGameData'
 
@@ -26,6 +27,8 @@ const pool = computed(() =>
     }))
     .filter((map) => map.modes.length > 0),
 )
+
+const seriesModes = computed(() => new Map(activeModes.value.flatMap((m) => (m.seriesSlot ? [[m.seriesSlot, m.name] as const] : []))))
 
 const filter = ref('all')
 const tabs = computed(() => [
@@ -60,6 +63,7 @@ const shown = computed(() => (activeMode.value ? pool.value.filter((x) => x.mode
           </ul>
         </Transition>
       </UiTabs>
+      <VetoOrders :mode-names="seriesModes" />
     </UiLoadGate>
   </div>
 </template>

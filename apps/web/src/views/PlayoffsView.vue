@@ -7,11 +7,13 @@ import { useReady } from '@/composables/useReady'
 import UiButton from '@/components/ui/UiButton.vue'
 import BracketPanel from '@/components/season/BracketPanel.vue'
 import { usePlayoffSeason } from '@/composables/usePlayoffs'
+import { useDivisions } from '@/composables/useStats'
 
 const { season, loading } = usePlayoffSeason()
 // Latched: later reloads (after an action, realtime) keep the content instead of re-showing the loader.
 const ready = useReady(() => loading.value)
 const size = computed(() => season.value?.playoffTeams ?? 8)
+const { multi } = useDivisions(() => season.value?.id)
 </script>
 
 <template>
@@ -19,7 +21,7 @@ const size = computed(() => season.value?.playoffTeams ?? 8)
     <PageHeader
       eyebrow="Postseason"
       title="Playoffs"
-      :description="`Top ${size} by regular-season standings, single elimination in one night: lose once and you're out. The bracket fills in as each match is scored.`"
+      :description="`Top ${size} ${multi ? 'of each division' : 'by regular-season standings'}, single elimination in one night: lose once and you're out. The bracket fills in as each match is scored.`"
     >
       <template #actions>
         <UiButton to="/standings" variant="secondary">Standings</UiButton>

@@ -285,7 +285,7 @@ const changeClass = (n: number | null) => (n == null || n === 0 ? 'text-muted' :
                     {{ h.season.name }}<template v-if="h.roster && roleText(h.roster)"> · {{ roleText(h.roster) }}</template><template v-else-if="!h.roster"> · played, not on the roster now</template>
                   </span>
                 </span>
-                <UiBadge v-if="h.season.champion_team_id === h.team.id" variant="accent">Champion</UiBadge>
+                <UiBadge v-if="h.season.champion_team_ids.includes(h.team.id)" variant="accent">Champion</UiBadge>
                 <span class="tnum text-xs text-muted">{{ h.maps }} {{ h.maps === 1 ? 'map' : 'maps' }}</span>
               </li>
               <li v-if="!history.length" class="px-4 py-3 text-sm text-muted">No teams.</li>

@@ -26,11 +26,11 @@ type Field = NonNullable<Embed['fields']>[number]
 
 const ANYWHERE: Field = {
   name: 'Anywhere',
-  value: '`/help` what works here · `/stats` a player\'s stats · `/standings` the table · `/link` your HSL profile · `/ping` is the bot up?',
+  value: '`/help` what works here · `/stats` a player\'s stats · `/standings` the table · `/team` a team\'s record and roster · `/next` a team\'s next match · `/bracket` the playoffs · `/compare` two players side by side · `/link` your HSL profile · `/ping` is the bot up?',
 }
 
 const CAPTAIN_COMMANDS =
-  '`/report` after the match: pick it, enter each map and its score (best-of-3: Hardpoint, Hijack, then Search & Destroy). Screenshots are optional (one per map). Casters record player stats (9.6).\n' +
+  '`/report` after the match: pick it, enter each map and its score (best-of-3: Hardpoint, Hijack, then Search & Destroy). After a map veto, just enter the scores. Screenshots are optional (one per map). Casters record player stats (9.6).\n' +
   "`/schedule` set the time for this week's match: run it in the matchup channel (it opens Monday 12 AM ET) and pick a day and time; the other captain accepts. The match has to start by Sunday 7 PM ET or someone forfeits (6.1–6.6). Playoff rounds 1 and 2 can be moved the same way, up to 6 PM ET on the playoff day; with no agreement the set time stands (6.8).\n" +
   '`/dispute` within 24 hours of the match, with evidence. Opens a private thread with both captains and the admins (10.2–10.3).\n' +
   '`/preseason` propose a time for a preseason match (in your shared PRESEASON channel); the other captain accepts.'
@@ -51,7 +51,7 @@ function guideParts(kind: ChannelKind, siteUrl: string): { title: string; descri
             name: 'Match day',
             value:
               'Reminders 24h and 1h before each match (7.1).\n' +
-              'Check-in opens 15 minutes before: the captain or co-captain presses **Check in** and picks exactly 4 players (7.2).\n' +
+              'Check-in opens 15 minutes before: the captain or co-captain presses **Check in** and picks exactly 4 players (7.2). If the season has a map veto, it starts once both teams are in.\n' +
               '15 minutes late loses map 1; 30 minutes late loses the series (7.3).',
           },
           { name: 'Captains and co-captains', value: CAPTAIN_COMMANDS },

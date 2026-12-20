@@ -49,6 +49,7 @@ Deno.test('the decision DM: approved, denied with the reason, nothing for a canc
   const ok = claimDecisionDm({ ...base, status: 'approved' }, SITE)
   assertEquals(ok!.embeds![0]!.title, 'Your Season 1 claim was approved')
   assertEquals(desc(ok).includes('back on the Team Vectorize [tV] roster'), true)
+  assertEquals(desc(claimDecisionDm({ ...base, status: 'approved', seasonOver: true }, SITE)).includes('roster'), false)
   const no = claimDecisionDm({ ...base, status: 'denied', reviewNote: 'Bravo is someone else' }, SITE)
   assertEquals(no!.embeds![0]!.title, 'Your Season 1 claim was denied')
   assertEquals(desc(no).includes('> Bravo is someone else'), true)

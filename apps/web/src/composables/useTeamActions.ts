@@ -3,7 +3,8 @@ import { supabase } from '@/lib/supabase'
 import { compressImage } from '@/lib/image'
 import { useAuthStore } from '@/stores/auth'
 import { dbErrorMessage } from '@/lib/errors'
-import { removePublicFiles } from '@/lib/publicFiles'
+import { removePublicFiles, storagePath } from '@/lib/publicFiles'
+import type { BringBackResult, ReturningTeam } from '@/lib/returningTeam'
 import type { MemberRole } from '@/lib/teams'
 
 const TAKEN = 'That team name or tag is already taken this season.'
@@ -46,6 +47,50 @@ export function useTeamActions() {
     if (error) return { ok: false, message: dbErrorMessage(error, 'Could not create the team.', TAKEN) } as const
     await auth.refresh()
     return { ok: true, id: data.id } as const
+  }
+
+  /**
+   * Bring last season's team back (bring_back_team()), then copy its logo and banner into the new team's own
+   * folder: each season keeps its own files, since replacing an image deletes the old one.
+   */
+  async function bringBackTeam(
+    old: ReturningTeam,
+    input: { name: string; tag: string; divisionId: string | null; asManager: boolean; invites: string[] },
+  ) {
+    busy.value = true
+    const { data, error } = await supabase.rpc('bring_back_team', {
+      p_team_id: old.id,
+      p_name: input.name,
+      p_tag: input.tag,
+      p_division_id: input.divisionId ?? undefined,
+      p_as_manager: input.asManager,
+      p_invites: input.invites,
+    })
+    if (error) {
+      busy.value = false
+      return { ok: false, message: dbErrorMessage(error, 'Could not bring the team back.') } as const
+    }
+    const result = data as unknown as BringBackResult
+    const copied = await Promise.all([
+      copyImage(result.team_id, 'logo_url', old.logo_url),
+      copyImage(result.team_id, 'banner_url', old.banner_url),
+    ])
+    await auth.refresh()
+    busy.value = false
+    return { ok: true, result, imagesCopied: copied.every(Boolean) } as const
+  }
+
+  /** False when there was an image and it couldn't be copied. */
+  async function copyImage(teamId: string, column: 'logo_url' | 'banner_url', url: string | null): Promise<boolean> {
+    if (!url) return true
+    const from = storagePath('team-logos', url)
+    // Not one of our files: nothing to copy, the link works for both seasons.
+    if (!from) return (await setImage(teamId, column, url)).ok
+    const to = `${teamId}/${column === 'logo_url' ? 'logo' : 'banner'}-${Date.now()}.${from.split('.').pop()}`
+    const { error } = await supabase.storage.from('team-logos').copy(from, to)
+    if (error) return false
+    const { data } = supabase.storage.from('team-logos').getPublicUrl(to)
+    return (await setImage(teamId, column, data.publicUrl)).ok
   }
 
   const updateTeam = (
@@ -156,6 +201,7 @@ export function useTeamActions() {
   return {
     busy,
     createTeam,
+    bringBackTeam,
     updateTeam,
     uploadLogo,
     uploadBanner,

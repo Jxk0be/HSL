@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { MatchCardData } from '@/composables/useMatches'
-import { featuredMatches, playoffSeeds, seasonChampion, seasonTotals } from '../seasonHub'
+import { featuredMatches, playoffSeeds, seasonChampions, seasonTotals } from '../seasonHub'
 
 const team = (id: string) => ({ id, name: id, tag: id, logoUrl: null })
 const match = (id: string, over: Partial<MatchCardData> = {}): MatchCardData => ({
@@ -66,14 +66,23 @@ describe('featuredMatches', () => {
     expect(featuredMatches([...done, slot('SF1'), slot('SF2', { status: 'cancelled' })])).toMatchObject({ title: 'Semifinals', matches: [{ id: 'SF1' }] })
     const end = [...done, slot('SF1', won(3, 2, 'SF1')), slot('SF2', won(3, 0, 'SF2')), slot('F', won(1, 4, 'F'))]
     expect(ids(end)).toEqual(['F', 'SF1', 'SF2'])
-    expect(seasonChampion(end)?.id).toBe('Fa')
-    expect(seasonChampion(done)).toBeNull()
+    expect(seasonChampions(end).map((c) => c.team.id)).toEqual(['Fa'])
+    expect(seasonChampions(done)).toEqual([])
+    // A second division still playing: nobody is crowned yet, then both are.
+    const other = (s: string, over = {}) => slot(s, { id: `b${s}`, divisionId: 'b', ...over })
+    expect(seasonChampions([...end, other('SF1')])).toEqual([])
+    expect(seasonChampions([...end, other('F', won(4, 0, 'F'))])).toHaveLength(2)
   })
 })
 
 describe('playoffSeeds', () => {
   it('reads them from the quarterfinals', () => {
-    expect([...playoffSeeds([slot('QF2'), slot('SF1'), match('r')])]).toEqual([['QF2h', 4], ['QF2a', 5]])
+    const all = [...['QF1', 'QF2', 'QF3', 'QF4'].map((s) => slot(s)), slot('SF1'), match('r')]
+    expect([...playoffSeeds(all)].slice(0, 4)).toEqual([['QF1h', 1], ['QF1a', 8], ['QF2h', 4], ['QF2a', 5]])
+    expect(playoffSeeds(all).size).toBe(8)
+  })
+  it('knows a semifinal side without a quarterfinal had a bye', () => {
+    expect([...playoffSeeds([slot('QF2'), slot('SF1')])]).toEqual([['QF2h', 4], ['QF2a', 5], ['SF1h', 1]])
   })
 })
 

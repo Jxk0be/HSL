@@ -1,6 +1,6 @@
 # Season 2: two divisions (plan)
 
-Status (Dec 15, 2026): step 1 (ranks + prompt) is built and live; steps 2 (divisions as data), 3 (teams and approvals), 4 (free agents, including Staff placements, default 4) and 5 (divisions shown on the site) are built (see CLAUDE.md, Season format); step 8 is drafted in `docs/season2-rulebook-draft.md` (not published); steps 6–7 are not built yet. Season 1 must not change before its playoffs (Dec 19, 2026):
+Status (Dec 15, 2026): step 1 (ranks + prompt) is built and live; steps 2 (divisions as data), 3 (teams and approvals), 4 (free agents, including Staff placements, default 4) and 5 (divisions shown on the site) are built (see CLAUDE.md, Season format); step 8 is drafted in `docs/season2-rulebook-draft.md` (not published); steps 6 (playoffs per division, Dec 20) and 7 (Discord roles, Dec 19) are built. Season 1 must not change before its playoffs (Dec 19, 2026):
 every step below is either invisible to Season 1 or only takes effect for the next season.
 
 ## Decisions (owner, Dec 10, 2026)
@@ -86,7 +86,7 @@ table at a time); Scheduling desk and Standings/bracket already had it; Player A
   Hall of Champions (already per division).
 - Season capacity: 16 per division (`DIVISION_CAPACITY` × divisions, already the formula).
 
-### 6. Playoffs and champions (biggest change)
+### 6. Playoffs and champions (biggest change): BUILT Dec 20, 2026 (CLAUDE.md, "Playoffs per division")
 - `playoff_brackets` is keyed by season today: change the key to (season, division). Auto-build per division
   (`playoff_auto_generate`), `bracket_slot` unique per season **and division**, playoff night per division,
   #playoff-general per division, playoff channels named with the division.

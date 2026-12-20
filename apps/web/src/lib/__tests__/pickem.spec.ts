@@ -31,7 +31,13 @@ describe('scoring', () => {
     expect(verdict('F', 't1', played)).toBe('wrong')
     expect(verdict('SF2', 't2', played)).toBe('pending')
     // Lost QF1, SF1 and the final with t1: 12 − 1 − 2 − 4.
-    expect(bracketScore(favorites, played)).toEqual({ points: 1, possible: 5 })
+    expect(bracketScore(favorites, played, seeds)).toEqual({ points: 1, possible: 5 })
+  })
+  it('fills byes in by itself and scores nothing for them', () => {
+    const six = seeds.slice(0, 6)
+    expect(cleanPicks({}, six)).toEqual({ QF1: 't1', QF3: 't2' })
+    expect(withPick({}, 'QF1', 't4', six).QF1).toBe('t1')
+    expect(bracketScore(cleanPicks(favorites, six), [], six)).toEqual({ points: 0, possible: 10 })
   })
 })
 

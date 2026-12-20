@@ -9,6 +9,7 @@ import {
   Repeat2,
   House,
   Map,
+  Medal,
   Radio,
   ScrollText,
   Shield,
@@ -40,6 +41,7 @@ export const navIcons: Record<NavIcon, Component> = {
   pickem: Target,
   compare: ArrowLeftRight,
   records: Award,
+  awards: Medal,
   transactions: Repeat2,
 }
 

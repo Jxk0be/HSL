@@ -1,5 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
+import { tabFromHash } from '@/components/ui/tabsHash'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiInput from '@/components/ui/UiInput.vue'
@@ -9,6 +11,9 @@ import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import { useReady } from '@/composables/useReady'
 import type { TableSort } from '@/components/ui/types'
 import { useActiveSeason } from '@/composables/useActiveSeason'
+import { useAwardWinners } from '@/composables/useAwards'
+import { winnersByAward } from '@/lib/awards'
+import { shortGamertag } from '@/lib/players'
 import { useDivisions, useHallOfChampions, useLeaderboardSeasons, useSeasonLeaderboard, useStandings } from '@/composables/useStats'
 import { useTeamList } from '@/composables/useTeams'
 import UiTabs from '@/components/ui/UiTabs.vue'
@@ -33,9 +38,9 @@ const { seasons, loading: seasonsLoading } = useLeaderboardSeasons()
 
 // Default to the running season, else the newest one.
 const seasonId = ref<string>('')
-// Wait for both lists so the newest season can't win the race against the running one.
+// Without a running season it takes the season list too, so wait until both are known.
 watch([active, seasons, activeLoading, seasonsLoading], () => {
-  if (seasonId.value || activeLoading.value || seasonsLoading.value) return
+  if (seasonId.value || activeLoading.value || (!active.value && seasonsLoading.value)) return
   seasonId.value = active.value?.id ?? seasons.value[0]?.id ?? ''
 }, { immediate: true })
 const seasonName = computed(() => seasons.value.find((s) => s.id === seasonId.value)?.name)
@@ -147,12 +152,13 @@ const me = computed(() => auth.user?.id ?? null)
 const listed = computed(() => (showAll.value || filtering.value ? shown.value : firstRows(shown.value, FIRST, me.value)))
 
 type Tab = 'players' | 'teams' | 'champions'
-const tab = ref<Tab>('players')
 const tabs = [
   { value: 'players', label: 'Players' },
   { value: 'teams', label: 'Teams' },
   { value: 'champions', label: 'Hall of Champions' },
 ] as const
+// UiTabs keeps the hash in step later; reading it here means the page loads for the tab that opens.
+const tab = ref<Tab>(tabFromHash(useRoute().hash, tabs.map((t) => t.value)) ?? 'players')
 
 // ---- Teams --------------------------------------------------------------------------
 // Team rankings are per division once there are two (a league-wide order would mix them).
@@ -166,17 +172,17 @@ const playoffTeams = computed(() => (active.value?.id === seasonId.value ? activ
 
 // ---- Hall of Champions -------------------------------------------------------------
 const { champions, loading: championsLoading } = useHallOfChampions()
+const several = (seasonId: string) => champions.value.filter((c) => c.season_id === seasonId).length > 1
+const { winners: awardWinners } = useAwardWinners()
+const awardsOf = (season: string) => winnersByAward(awardWinners.value.filter((w) => w.season_id === season))
 
-const ready = useReady(
-  () =>
-    activeLoading.value ||
-    seasonsLoading.value ||
-    loading.value ||
-    standingsLoading.value ||
-    championsLoading.value ||
-    divisionsLoading.value ||
-    seasonTeamsLoading.value,
-)
+// Only what the open tab shows: the other tabs have their own loaders.
+const tabLoading = computed(() => {
+  if (tab.value === 'champions') return championsLoading.value
+  if (tab.value === 'teams') return divisionsLoading.value || standingsLoading.value
+  return loading.value || divisionsLoading.value || (multi.value && seasonTeamsLoading.value)
+})
+const ready = useReady(() => activeLoading.value || seasonsLoading.value || tabLoading.value)
 </script>
 
 <template>
@@ -307,10 +313,16 @@ const ready = useReady(
         >
           <UiButton to="/playoffs" variant="secondary">Playoffs</UiButton>
         </UiEmptyState>
-        <!-- Newest champion across the page, earlier ones below. -->
+        <!-- Newest champion across the page, earlier ones below; a season's division champions side by side. -->
         <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
-          <li v-for="(c, i) in champions" :key="`${c.season_id}-${c.team_id}`" class="min-w-0" :class="i === 0 ? 'md:col-span-2' : ''">
-            <ChampionCard :champion="c" :featured="i === 0" />
+          <li v-for="(c, i) in champions" :key="`${c.season_id}-${c.team_id}`" class="min-w-0" :class="i === 0 && !several(c.season_id) ? 'md:col-span-2' : ''">
+            <ChampionCard :champion="c" :featured="i === 0 && !several(c.season_id)" :division="several(c.season_id)" />
+            <dl v-if="awardsOf(c.season_id).length && c.season_id !== champions[i - 1]?.season_id" class="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-sm">
+              <div v-for="a in awardsOf(c.season_id)" :key="a.key" class="min-w-0">
+                <dt class="text-xs text-muted">{{ a.label }}</dt>
+                <dd class="font-semibold">{{ a.winners.map((w) => shortGamertag(w.name)).join(', ') }}</dd>
+              </div>
+            </dl>
           </li>
         </ul>
       </div>

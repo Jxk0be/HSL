@@ -73,7 +73,7 @@ bot makes those in step 8.
 | ------------------- | -------------------------------- | ---------------------------------------------------------------------------------- | --------------------- |
 | **INFO**            | #start-here 🔒                   | ✍️                                                                                 | —                     |
 |                     | #rules 🔒                        | ✍️                                                                                 | —                     |
-|                     | #announcements 🔒                | staff + 🤖 season posts, "Now live"                                                | #announcements        |
+|                     | #announcements 🔒                | staff + 🤖 season posts, "Now live", Monday recap                                  | #announcements        |
 | **LEAGUE**          | #team-rosters 🔒                 | 🤖 one post per approved team                                                      | #team-rosters         |
 |                     | #standings 🔒                    | 🤖 the league table                                                                | #standings            |
 |                     | #match-schedule 🔒               | 🤖 one post per week                                                               | #match-schedule       |
@@ -135,7 +135,7 @@ and labels, so they need very little:
 - **HSL Staff** (every Admin has it too)**:** Manage Messages, Manage Threads, Timeout Members, Kick Members, Mute Members, Move
   Members, Manage Nicknames, View Audit Log. Not Administrator: admins don't need to edit roles or
   channels, the bot does that.
-- **HSL Admin, HSL Caster, Captain, Player, Free Agent, team roles:** nothing beyond @everyone.
+- **HSL Admin, HSL Caster, Captain, Player, Free Agent, team and division roles:** nothing beyond @everyone.
 - **@everyone:** keep Discord's defaults (View Channels, Send Messages, Use Application Commands,
   Connect, Speak...). Turn **off** Mention @everyone.
 

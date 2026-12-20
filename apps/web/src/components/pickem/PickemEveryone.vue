@@ -10,14 +10,14 @@ import type { BracketMatchIn, BracketTeam } from '@/lib/bracket'
 import { crowdOf } from '@/lib/pickem'
 
 /** Admins only (the database checks): every playoff bracket, also while picks are still open. */
-const props = defineProps<{ seasonId: string; people: PickemRow[]; seeds: BracketTeam[]; matches: BracketMatchIn[] }>()
+const props = defineProps<{ seasonId: string; divisionId: string | null; people: PickemRow[]; seeds: BracketTeam[]; matches: BracketMatchIn[] }>()
 /** null while loading or after a failed load. */
 const brackets = ref<PlayerBracket[] | null>(null)
 const failed = ref(false)
 watch(
   () => props.people,
   async () => {
-    const rows = await loadAllBrackets(props.seasonId)
+    const rows = await loadAllBrackets(props.seasonId, props.divisionId)
     failed.value = !rows
     if (rows) brackets.value = rows
   },

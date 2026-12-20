@@ -29,7 +29,11 @@ import UiCheckbox from '@/components/ui/UiCheckbox.vue'
 import UiPagination from '@/components/ui/UiPagination.vue'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
 import type { TableSort } from '@/components/ui/types'
+import AvailabilityGrid from '@/components/match/AvailabilityGrid.vue'
 import MatchCard from '@/components/match/MatchCard.vue'
+import { withAnswer, type Poll } from '@/lib/availability'
+import VetoBoard from '@/components/match/veto/VetoBoard.vue'
+import { toVeto } from '@/lib/veto'
 import BanNotice from '@/components/team/BanNotice.vue'
 import BannedTag from '@/components/team/BannedTag.vue'
 import type { TeamBan } from '@/lib/teamBans'
@@ -226,6 +230,41 @@ function sgMatch(id: string, over: Partial<MatchCardData>): MatchCardData {
     ...over,
   }
 }
+// Availability poll: you and your team answered, the other team is one player short of a third time.
+const sgPollSlots = ['2027-01-12', '2027-01-13', '2027-01-14'].flatMap((day, d) =>
+  Array.from({ length: 12 }, (_, h) => ({ day, at: new Date(Date.UTC(2027, 0, 12 + d, 17 + h)).toISOString(), home: h > 6 && h < 10 ? 5 : 1, away: h > 7 && h < 10 ? 4 : 0 })),
+)
+const sgPoll = ref<Poll>({
+  open: true,
+  slots: sgPollSlots,
+  best: [sgPollSlots[8]!, sgPollSlots[9]!],
+  players: { home: 6, away: 5 },
+  answered: { home: 5, away: 4 },
+  people: [
+    { id: 'me', teamId: 'h', name: 'cowboy27', answered: true, slots: sgPollSlots.slice(7, 10).map((s) => s.at) },
+    { id: 'p2', teamId: 'a', name: 'Rook', answered: true, slots: sgPollSlots.slice(8, 10).map((s) => s.at) },
+    { id: 'p3', teamId: 'a', name: 'Vandal', answered: false, slots: [] },
+  ],
+})
+
+// Map veto: your turn to ban, then the finished lineup.
+const sgVetoTeams = { home: { id: 'h', tag: 'ALP', name: 'Alpha Squad' }, away: { id: 'a', tag: 'BRV', name: 'Bravo Nation' } }
+const sgVetoPool = ['Sentry', 'Lotus', 'Munition', 'Lithium', 'Rooftops', 'Reactor'].map((map, i) => ({ mode_id: 'hp', map_id: String(i), map }))
+const sgVetoRow = {
+  match_id: 'm', home_team_id: 'h', away_team_id: 'a', seconds: 60, chooser_team_id: 'a', coin_flip: true, team_a_id: 'a', status: 'running', position: 2,
+  step_ends_at: new Date(Date.now() + 600_000).toISOString(), paused_at: null, pool: sgVetoPool, lineup: [],
+  steps: ['A', 'B', 'A'].map((team, i) => ({ team, action: i === 2 ? 'pick' : 'ban', mode_id: 'hp', mode: 'Hardpoint', map: i === 2 ? 1 : null })),
+}
+const sgVetoSteps = [
+  { position: 0, team_id: 'a', action: 'choose', mode_id: null, map_number: null, map_id: null, value: 'A', auto: false, by_staff: false },
+  { position: 1, team_id: 'a', action: 'ban', mode_id: 'hp', map_number: null, map_id: '0', value: 'Sentry', auto: true, by_staff: false },
+]
+const sgVeto = toVeto(sgVetoRow, sgVetoSteps)
+const sgVetoDone = toVeto(
+  { ...sgVetoRow, status: 'done', step_ends_at: null, lineup: ['Lotus', 'Lithium', 'Coal'].map((map, i) => ({ number: i + 1, mode_id: 'x', mode: ['Hardpoint', 'Hijack', 'Search & Destroy'][i], map_id: 'x' + i, map, picked_by: i ? 'h' : 'a', team1_id: i ? 'a' : 'h' })) },
+  sgVetoSteps,
+)
+
 const sgMatches: MatchCardData[] = [
   sgMatch('m1', { status: 'confirmed', scheduledAt: sgPast, homeSeries: 2, awaySeries: 1, winnerTeamId: 't1', vodUrl: 'https://twitch.tv/videos/1' }),
   sgMatch('m2', { home: { ...sgTeams[2] }, away: { ...sgTeams[3] }, broadcastLive: true, broadcastUrl: 'https://twitch.tv/hsl', status: 'live' }),
@@ -577,6 +616,15 @@ const sgBan: TeamBan = {
         <ul class="mt-4 flex flex-col gap-2">
           <li v-for="m in sgMatches" :key="m.id"><MatchCard :match="m" layout="row" /></li>
         </ul>
+        <h3 class="eyebrow mt-8 mb-3 text-muted">Availability poll</h3>
+        <UiCard class="max-w-sm" title="When can you play?">
+          <AvailabilityGrid :poll="sgPoll" v-bind="sgVetoTeams" :mine="sgPoll.people[0]!" can-propose @pick="(s) => (sgPoll = withAnswer(sgPoll, 'me', 'home', s))" />
+        </UiCard>
+        <h3 class="eyebrow mt-8 mb-3 text-muted">Map veto</h3>
+        <div class="flex flex-col gap-4">
+          <VetoBoard :veto="sgVeto" v-bind="sgVetoTeams" captain-of="h" />
+          <VetoBoard :veto="sgVetoDone" v-bind="sgVetoTeams" />
+        </div>
         <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">
           <MapCallingCard name="Reactor" :modes="['Hardpoint', 'Search & Destroy']" active-mode="Hardpoint" :index="0" />
           <MapCallingCard name="Unknown Ground" :modes="['Control']" :index="1" />

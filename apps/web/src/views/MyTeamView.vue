@@ -22,6 +22,9 @@ import PreseasonCard from '@/components/team/PreseasonCard.vue'
 import RecruitPostCard from '@/components/team/RecruitPostCard.vue'
 import TeamDiscordAlert from '@/components/team/TeamDiscordAlert.vue'
 import DivisionPicker from '@/components/team/DivisionPicker.vue'
+import BringBackCard from '@/components/team/BringBackCard.vue'
+import { useReturningTeam } from '@/composables/useReturningTeam'
+import { bringBackMessage, failedInvites } from '@/lib/returningTeam'
 import { useDivisions } from '@/composables/useStats'
 import { divisionForRank } from '@/lib/divisionRanks'
 import { useAuthStore } from '@/stores/auth'
@@ -56,7 +59,11 @@ const { team, loading: teamLoading, reload } = useTeam(() => auth.team?.id)
 // Latched: reloading the team after an edit keeps the page instead of flashing the loader.
 const { status: discordStatus, loading: discordLoading } = useTeamDiscordPresence(() => auth.team?.id)
 const { divisions, loading: divisionsLoading } = useDivisions(() => season.value?.id)
-const ready = useReady(() => seasonLoading.value || teamLoading.value || discordLoading.value || divisionsLoading.value)
+// Signups: last season's captain can bring their team back.
+const { returning, loading: returningLoading } = useReturningTeam(() => season.value?.status === 'signups' && auth.isPlayer && !auth.team)
+const ready = useReady(
+  () => seasonLoading.value || teamLoading.value || discordLoading.value || divisionsLoading.value || returningLoading.value,
+)
 
 const TABS = [
   { value: 'team', label: 'Team' },
@@ -122,6 +129,25 @@ async function create(v: TeamIdentity) {
   }
   toast.success(`${v.name} is registered. An admin will approve it soon.`)
   await reload()
+}
+
+// Bring last season's team back
+const bringBackError = ref<string | null>(null)
+async function bringBack(v: { name: string; tag: string; divisionId: string | null; asManager: boolean; invites: string[] }) {
+  if (!returning.value) return
+  bringBackError.value = null
+  const r = await actions.bringBackTeam(returning.value, v)
+  if (!r.ok) {
+    bringBackError.value = r.message
+    return
+  }
+  toast.success(bringBackMessage(v.name, r.result))
+  const failed = failedInvites(r.result)
+  if (failed) toast.error(failed)
+  if (!r.imagesCopied) toast.error('The logo or banner could not be copied. Upload it again under Settings.')
+  await reload()
+  // The form was long and the team page takes its place: start at its top.
+  window.scrollTo({ top: 0 })
 }
 
 // Edit identity
@@ -216,7 +242,7 @@ const lockDate = computed(() =>
         <UiEmptyState
           v-else-if="!season"
           title="Team registration isn't open yet"
-          description="Signups open before Season 1. Join the Discord to hear first."
+          description="Signups open before each season. Join the Discord to hear first."
         >
           <UiButton :href="site.discordInviteUrl">Join the Discord</UiButton>
         </UiEmptyState>
@@ -229,8 +255,18 @@ const lockDate = computed(() =>
           <UiButton to="/teams-recruiting" variant="secondary">Teams recruiting</UiButton>
           <UiButton to="/profile" variant="secondary">See my invites</UiButton>
         </UiEmptyState>
-        <div v-else class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_22rem]">
-          <UiCard eyebrow="Signups open" title="Create a team">
+        <div v-else class="grid grid-cols-1 items-start gap-6 lg:grid-cols-[1fr_22rem]">
+          <div class="flex min-w-0 flex-col gap-6">
+          <BringBackCard
+            v-if="returning"
+            :team="returning"
+            :divisions="divisions"
+            :rank="auth.profile?.cod_rank"
+            :busy="actions.busy.value"
+            :server-error="bringBackError"
+            @submit="bringBack"
+          />
+          <UiCard :eyebrow="returning ? 'Or start fresh' : 'Signups open'" title="Create a team">
             <p class="mb-6 text-sm text-muted">
               You'll be the captain and first starter. Invite up to 3 more starters and 3 subs from
               the free agent list. An admin approves new teams before the season.
@@ -244,6 +280,7 @@ const lockDate = computed(() =>
             <DivisionPicker v-if="pickDivision" v-model="divisionChoice" :divisions="divisions" :rank="auth.profile?.cod_rank" class="mb-6" />
             <TeamIdentityForm submit-label="Create team" :busy="actions.busy.value" :server-error="createError" @submit="create" />
           </UiCard>
+          </div>
           <UiCard eyebrow="Or" title="Join a team">
             <p class="text-sm text-muted">
               You're on the free agent list, so captains can find you and send an invite. Invites

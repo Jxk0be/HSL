@@ -20,7 +20,7 @@ export async function loadClaim(db: SupabaseClient, claimId: string): Promise<Cl
       'id, status, note, review_note, ' +
         'player:profiles!imported_player_claims_user_id_fkey(discord_id, discord_username, activision_id), ' +
         'reviewer:profiles!imported_player_claims_reviewed_by_fkey(discord_username, activision_id), ' +
-        'imported:imported_players(name, activision_id, discord_id, team:teams(name, tag))',
+        'imported:imported_players(name, activision_id, discord_id, team:teams(name, tag, season:seasons(status)))',
     )
     .eq('id', claimId)
     .maybeSingle()
@@ -40,6 +40,7 @@ export async function loadClaim(db: SupabaseClient, claimId: string): Promise<Cl
       activisionId: c.imported.activision_id ?? null,
       team: c.imported.team ? `${c.imported.team.name} [${c.imported.team.tag}]` : null,
     },
+    seasonOver: c.imported.team?.season?.status === 'complete',
     discordCheck: !oldDiscord ? 'none' : oldDiscord === c.player.discord_id ? 'match' : 'mismatch',
   }
 }

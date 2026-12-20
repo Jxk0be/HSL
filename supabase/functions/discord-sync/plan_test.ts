@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { desiredRoles, FIXED_ROLE_SPECS, oldestRoleNamed, roleDiff, teamChannelName, teamChannelOverwrites, teamRolePlacement, teamVoiceChannelName, teamVoiceOverwrites, type FixedRoles } from './plan.ts'
+import { desiredRoles, divisionRolePlan, FIXED_ROLE_SPECS, oldestRoleNamed, roleDiff, teamChannelName, teamChannelOverwrites, teamRolePlacement, teamVoiceChannelName, teamVoiceOverwrites, type FixedRoles } from './plan.ts'
 
 // Matches the real server: bot 7, admin 6, caster 5, captain 4, player 3, free agent 2, new team role 1.
 const guildRoles = [
@@ -111,4 +111,18 @@ Deno.test('oldestRoleNamed picks the oldest same-name role, ignoring case', () =
   ]
   assertEquals(oldestRoleNamed(roles, 'Integrity Director')?.id, '1579936604821127209')
   assertEquals(oldestRoleNamed(roles, 'HSL Admin'), undefined)
+})
+
+Deno.test('a rostered player gets the division role with the team role, never without one', () => {
+  assertEquals([...desiredRoles({ ...base, teamRoleId: 't1', divisionRoleId: 'd1' }, fixed)].sort(), ['d1', 'ply', 't1'])
+  assertEquals([...desiredRoles({ ...base, isFreeAgent: true, divisionRoleId: 'd1' }, fixed)], ['fa'])
+})
+
+Deno.test('division roles only in a running season with 2+ divisions', () => {
+  const d = (id: string, season_id: string, role: string | null = null) => ({ id, season_id, name: id, tier: 1, discord_role_id: role })
+  const ids = (p: ReturnType<typeof divisionRolePlan>) => [p.keep.map((x) => x.id), p.drop.map((x) => x.id)]
+  assertEquals(ids(divisionRolePlan([d('a', 's1')], new Set(['s1']))), [[], []]) // Season 1
+  assertEquals(ids(divisionRolePlan([d('a', 's2'), d('b', 's2', 'r')], new Set(['s2']))), [['a', 'b'], []])
+  assertEquals(ids(divisionRolePlan([d('a', 's2', 'r1'), d('b', 's2')], new Set())), [[], ['a']]) // ended, or a draft
+  assertEquals(ids(divisionRolePlan([d('a', 's2', 'r1')], new Set(['s2']))), [[], ['a']]) // the other one was deleted
 })

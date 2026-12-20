@@ -20,6 +20,7 @@ import { useSeasonSchedule } from '@/composables/useMatches'
 import { usePickem } from '@/composables/usePickem'
 import { usePlayoffBracket, usePlayoffSeason } from '@/composables/usePlayoffs'
 import { useReady } from '@/composables/useReady'
+import { useDivisionChoice } from '@/composables/useStats'
 import { useToast } from '@/composables/useToast'
 import { pickemPrizes } from '@/config/pickem'
 import { roundOneStart } from '@/lib/bracket'
@@ -32,11 +33,13 @@ const toast = useToast()
 const router = useRouter()
 const { season, loading: seasonLoading } = usePlayoffSeason()
 const seasonId = computed(() => season.value?.id)
-const { bracket, matches: bracketMatches, loading: bracketLoading } = usePlayoffBracket(seasonId)
+// With 2+ divisions there's a bracket to pick in each.
+const { division, divisionId, tabs: divisionTabs, loading: divisionsLoading } = useDivisionChoice(seasonId)
+const { bracket, matches: bracketMatches, loading: bracketLoading } = usePlayoffBracket(seasonId, divisionId)
 const { matches, loading: scheduleLoading } = useSeasonSchedule(seasonId)
 const week = ref<number | null>(null)
-const { bracketOpen, myBracket, myPicks, playoffBoard, seasonBoard, weekBoard, crowd, loading, failed, saving, saveBracket, pickMatch, reload } = usePickem(seasonId, week)
-const ready = useReady(() => seasonLoading.value || (!!seasonId.value && (bracketLoading.value || scheduleLoading.value || loading.value)))
+const { bracketOpen, myBracket, myPicks, playoffBoard, seasonBoard, weekBoard, crowd, loading, failed, saving, saveBracket, pickMatch, reload } = usePickem(seasonId, week, divisionId)
+const ready = useReady(() => seasonLoading.value || (!!seasonId.value && (divisionsLoading.value || bracketLoading.value || scheduleLoading.value || loading.value)))
 
 const now = ref(Date.now())
 useIntervalFn(() => (now.value = Date.now()), 5_000)
@@ -56,7 +59,7 @@ const dirty = computed(() => {
 })
 
 // A draft survives signing in (people arrive from Discord signed out) and closing the tab.
-const draftKey = () => `hal:pickem-draft:${seasonId.value}`
+const draftKey = () => `hal:pickem-draft:${[seasonId.value, divisionId.value].filter(Boolean).join(':')}`
 function readDraft(): { picks: Picks; finalMaps: number | null } | null {
   try {
     return JSON.parse(localStorage.getItem(draftKey()) ?? 'null')
@@ -75,9 +78,9 @@ function storeDraft() {
 }
 let filledFor = ''
 watch(
-  [ready, seeds, () => myBracket.value?.savedAt, open],
+  [ready, seeds, () => myBracket.value?.savedAt, open, loading],
   () => {
-    if (!ready.value || !seeds.value.length) return
+    if (!ready.value || loading.value || !seeds.value.length) return
     // Once per saved version, so a realtime reload never wipes picks in progress.
     const key = `${auth.user?.id}:${myBracket.value?.savedAt}:${open.value}:${seeds.value.map((t) => t.id).join()}`
     if (key === filledFor) return
@@ -88,7 +91,10 @@ watch(
   },
   { immediate: true },
 )
-watch([picks, finalMaps], storeDraft)
+watch([picks, finalMaps], () => {
+  // Only for the bracket the picks belong to: not while another division's is still loading.
+  if (!loading.value) storeDraft()
+})
 
 const signIn = () => router.push({ path: '/login', query: { redirect: router.currentRoute.value.fullPath } })
 async function save() {
@@ -100,7 +106,7 @@ async function save() {
   storeDraft()
   toast.success(first ? "You're in. You can change your bracket until round 1 starts." : 'Bracket updated.')
 }
-const score = computed(() => (myBracket.value ? bracketScore(myBracket.value.picks, bracketMatches.value) : null))
+const score = computed(() => (myBracket.value ? bracketScore(myBracket.value.picks, bracketMatches.value, seeds.value) : null))
 const championVotes = computed(() =>
   seeds.value
     .map((team) => ({ team, share: crowdShare(crowd.value, 'F', team.id) ?? 0 }))
@@ -157,6 +163,7 @@ watch(tabs, (list) => {
       <UiTabs v-else v-model="tab" :tabs="tabs" label="Pick'em" hash-sync hide-single>
         <!-- Playoffs -->
         <template v-if="tab === 'playoffs'">
+          <UiTabs v-if="divisionTabs.length" v-model="division" :tabs="divisionTabs" label="Division" variant="pill" class="mb-6" />
           <UiEmptyState
             v-if="!seeds.length"
             title="Bracket picks aren't open yet"
@@ -224,7 +231,7 @@ watch(tabs, (list) => {
                 </UiButton>
               </div>
 
-              <PickemEveryone v-if="auth.isOwner && seasonId" class="mt-6" :season-id="seasonId" :people="playoffBoard" :seeds="seeds" :matches="bracketMatches" />
+              <PickemEveryone v-if="auth.isOwner && seasonId" class="mt-6" :season-id="seasonId" :division-id="divisionId" :people="playoffBoard" :seeds="seeds" :matches="bracketMatches" />
             </section>
 
             <aside class="flex min-w-0 flex-col gap-8">

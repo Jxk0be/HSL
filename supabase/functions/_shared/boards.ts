@@ -119,7 +119,6 @@ export interface ScheduleMatch {
   away: { name: string; tag: string }
   homeSeries: number | null
   awaySeries: number | null
-  division: string | null
 }
 
 function matchLine(m: ScheduleMatch, siteUrl: string): string {
@@ -143,25 +142,28 @@ function matchLine(m: ScheduleMatch, siteUrl: string): string {
   }
 }
 
-/** One message per league week. Matches are listed by time, grouped by division when there are several. */
-export function scheduleBoard(d: { seasonName: string; week: number; matches: ScheduleMatch[] }, siteUrl: string): MessagePayload {
+/** Room for the matches in the embed's description (Discord allows 4096 characters). */
+const SCHEDULE_MAX = 3900
+
+/** One message per league week (and per division when the season has several). Matches are listed by time. */
+export function scheduleBoard(d: { seasonName: string; week: number; division?: string | null; matches: ScheduleMatch[] }, siteUrl: string): MessagePayload {
   const sorted = [...d.matches].sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
-  const divisions = [...new Set(sorted.map((m) => m.division ?? ''))]
-  const fields =
-    divisions.length > 1
-      ? divisions.map((div) => ({
-          name: div || 'Matches',
-          value: sorted.filter((m) => (m.division ?? '') === div).map((m) => matchLine(m, siteUrl)).join('\n').slice(0, 1024),
-        }))
-      : undefined
+  const lines: string[] = []
+  let length = 0
+  for (const m of sorted) {
+    const line = matchLine(m, siteUrl)
+    length += line.length + 1
+    if (length > SCHEDULE_MAX) break
+    lines.push(line)
+  }
+  if (lines.length < sorted.length) lines.push(`…and ${sorted.length - lines.length} more on the site.`)
   return {
     allowed_mentions: NO_PINGS,
     embeds: [
       halEmbed({
-        title: `${d.seasonName} · Week ${d.week} schedule`,
+        title: `${d.seasonName} · Week ${d.week} schedule${d.division ? ` · ${d.division}` : ''}`,
         url: `${siteUrl}/matches`,
-        description: fields ? 'Times show in your own time zone.' : `${sorted.map((m) => matchLine(m, siteUrl)).join('\n').slice(0, 3900)}\n\nTimes show in your own time zone.`,
-        fields,
+        description: `${lines.join('\n')}\n\nTimes show in your own time zone.`,
       }),
     ],
   }

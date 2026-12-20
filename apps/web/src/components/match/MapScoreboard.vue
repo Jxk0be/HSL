@@ -5,6 +5,7 @@ import UiSortHeader from '@/components/ui/UiSortHeader.vue'
 import type { MatchMapDetail, MatchTeam } from '@/composables/useMatches'
 import { mapArt } from '@/lib/mapArt'
 import { shortGamertag } from '@/lib/players'
+import type { LineupMap } from '@/lib/veto'
 import { kdValue, sortRows, type SortState } from '@/lib/tableSort'
 
 /**
@@ -12,7 +13,14 @@ import { kdValue, sortRows, type SortState } from '@/lib/tableSort'
  * stat lines, one table per team (home first) under a row with that team's totals: side by side when
  * there's room, stacked on phones.
  */
-const props = defineProps<{ map: MatchMapDetail; home: MatchTeam; away: MatchTeam }>()
+const props = defineProps<{
+  map: MatchMapDetail
+  home: MatchTeam
+  away: MatchTeam
+  /** From the map veto: who picked the map and who was Team 1 in the lobby. */
+  veto?: LineupMap | null
+}>()
+const tagOf = (id: string | null) => (id === props.home.id ? props.home.tag : props.away.tag)
 
 const art = computed(() => mapArt({ name: props.map.map, imageUrl: props.map.mapImageUrl }))
 const scored = computed(() => props.map.homeScore !== null && props.map.awayScore !== null)
@@ -59,6 +67,9 @@ const titleId = computed(() => `map-${props.map.number}`)
         <h3 :id="titleId" class="mt-1 font-heading text-3xl leading-none uppercase [text-shadow:0_2px_12px_rgb(0_0_0/0.85)] sm:text-4xl">
           {{ map.map }}
         </h3>
+        <p v-if="veto && veto.map === map.map" class="mt-1 text-xs text-text/80 [text-shadow:0_1px_6px_rgb(0_0_0/0.8)]">
+          Picked by {{ tagOf(veto.pickedBy) }}<template v-if="veto.team1Id"> · Team 1: {{ tagOf(veto.team1Id) }}</template>
+        </p>
       </div>
       <p v-if="scored" class="flex items-end gap-3 [text-shadow:0_2px_12px_rgb(0_0_0/0.85)]" :aria-label="`${home.tag} ${map.homeScore}, ${away.tag} ${map.awayScore}`">
         <span class="flex flex-col items-end" aria-hidden="true">

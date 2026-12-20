@@ -40,6 +40,7 @@ export type NavIcon =
   | 'pickem'
   | 'compare'
   | 'records'
+  | 'awards'
   | 'transactions'
 
 export interface NavLink {
@@ -84,6 +85,7 @@ export const navGroups: readonly NavGroup[] = [
       { label: 'Standings', hint: 'Who is in front, by series win %', to: '/standings', icon: 'standings' },
       { label: 'Leaderboard', hint: 'Top players and teams', to: '/leaderboard', icon: 'leaderboard' },
       { label: 'Records', hint: 'The best games and runs in league history', to: '/records', icon: 'records' },
+      { label: 'Awards', hint: 'The season awards, voted by the players', to: '/awards', icon: 'awards' },
       { label: 'Maps', hint: 'The map pool for each mode', to: '/maps', icon: 'maps' },
       { label: 'Rules', hint: 'The full rulebook', to: '/rules', icon: 'rules' },
       { label: 'Audit Log', hint: 'Every staff action, in public', to: '/audit-log', icon: 'audit' },

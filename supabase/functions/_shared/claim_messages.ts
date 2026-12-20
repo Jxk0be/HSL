@@ -21,6 +21,8 @@ export interface ClaimInfo {
   player: { name: string; activisionId: string | null; discordId: string | null }
   /** The imported (old site) row they picked. */
   imported: { name: string; activisionId: string | null; team: string | null }
+  /** That season has ended: approving moved the stats only, not a roster spot. */
+  seasonOver?: boolean
   /** 'match' / 'mismatch' when the old site had a Discord id, 'none' otherwise. */
   discordCheck: 'match' | 'mismatch' | 'none'
 }
@@ -83,7 +85,7 @@ export function claimDecisionDm(c: ClaimInfo, siteUrl: string): MessagePayload |
           title: 'Your Season 1 claim was approved',
           description:
             `Your account is now linked to ${importedLabel(c)}. Your Season 1 stats are on your profile` +
-            `${c.imported.team ? ` and you're back on the ${c.imported.team} roster` : ''}.` +
+            `${c.imported.team && !c.seasonOver ? ` and you're back on the ${c.imported.team} roster` : ''}.` +
             `${c.reviewNote ? `\n\nStaff note:\n${quote(c.reviewNote)}` : ''}\n\n[Your profile](${siteUrl}/profile)`,
           url: `${siteUrl}/profile`,
           color: HAL_WIN,

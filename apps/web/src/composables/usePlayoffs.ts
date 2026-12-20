@@ -43,10 +43,19 @@ export interface PlayoffBracketData {
 type TeamRow = { id: string; tag: string; name: string; logo_url: string | null }
 const team = (t: TeamRow): BracketTeam => ({ id: t.id, tag: t.tag, name: t.name, logoUrl: t.logo_url })
 
-/** A season's single-elimination bracket: its seeds and start times (null until an Admin sets it up) and its matches. */
-export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | undefined>) {
-  const bracket = ref<PlayoffBracketData | null>(null)
-  const matches = ref<BracketMatchIn[]>([])
+/**
+ * A season's single-elimination bracket: its seeds and start times (null until it exists) and its
+ * matches. With 2+ divisions each has its own: pass the division (null = a season without them).
+ */
+export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | undefined>, divisionId: MaybeRefOrGetter<string | null> = null) {
+  const brackets = ref<(PlayoffBracketData & { divisionId: string | null })[]>([])
+  const allMatches = ref<(BracketMatchIn & { divisionId: string | null })[]>([])
+  const inDivision = <T extends { divisionId: string | null }>(rows: T[]) => {
+    const d = toValue(divisionId)
+    return d ? rows.filter((r) => r.divisionId === d) : rows
+  }
+  const bracket = computed<PlayoffBracketData | null>(() => inDivision(brackets.value)[0] ?? null)
+  const matches = computed<BracketMatchIn[]>(() => inDivision(allMatches.value))
   /** Regular-season matches still without a result: the bracket builds itself when this hits 0. */
   const regularLeft = ref<number | null>(null)
   const loading = ref(true)
@@ -55,28 +64,31 @@ export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | und
   async function load() {
     const s = toValue(seasonId)
     if (!s) {
-      bracket.value = null
-      matches.value = []
+      brackets.value = []
+      allMatches.value = []
       loading.value = false
       return
     }
+    const d = toValue(divisionId)
     const [b, m, left] = await Promise.all([
-      supabase.from('playoff_brackets').select('seeds, deadlines, created_at').eq('season_id', s).maybeSingle(),
+      supabase.from('playoff_brackets').select('division_id, seeds, deadlines, created_at').eq('season_id', s),
       supabase
         .from('matches')
         .select(
-          'id, bracket_slot, scheduled_at, time_tbd, play_by, status, best_of, home_series, away_series, winner_team_id, forfeit_team_id, ' +
+          'id, division_id, bracket_slot, scheduled_at, time_tbd, play_by, status, best_of, home_series, away_series, winner_team_id, forfeit_team_id, ' +
             'home:teams!matches_home_team_id_fkey(id, tag, name, logo_url), away:teams!matches_away_team_id_fkey(id, tag, name, logo_url)',
         )
         .eq('season_id', s)
         .eq('stage', 'playoff')
         .not('bracket_slot', 'is', null),
-      supabase.rpc('regular_matches_left', { p_season_id: s }),
+      supabase.rpc('regular_matches_left', d ? { p_season_id: s, p_division_id: d } : { p_season_id: s }),
     ])
+    if (s !== toValue(seasonId) || d !== toValue(divisionId)) return
     regularLeft.value = left.data ?? null
     error.value = b.error?.message ?? m.error?.message ?? null
     type Row = {
       id: string
+      division_id: string | null
       bracket_slot: string | null
       play_by: string | null
       scheduled_at: string
@@ -90,8 +102,9 @@ export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | und
       home: TeamRow
       away: TeamRow
     }
-    matches.value = ((m.data ?? []) as unknown as Row[]).map((r) => ({
+    allMatches.value = ((m.data ?? []) as unknown as Row[]).map((r) => ({
       id: r.id,
+      divisionId: r.division_id,
       slot: r.bracket_slot,
       playBy: r.play_by,
       scheduledAt: r.scheduled_at,
@@ -105,17 +118,18 @@ export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | und
       winnerTeamId: r.winner_team_id,
       forfeitTeamId: r.forfeit_team_id,
     }))
-    if (b.data) {
-      const ids = b.data.seeds
-      const { data: teams } = await supabase.from('teams').select('id, tag, name, logo_url').in('id', ids)
+    const rows = b.data ?? []
+    if (rows.length) {
+      const { data: teams } = await supabase.from('teams').select('id, tag, name, logo_url').in('id', rows.flatMap((r) => r.seeds))
       const byId = new Map((teams ?? []).map((t) => [t.id, team(t)]))
-      bracket.value = {
-        seeds: ids.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])),
-        times: (b.data.deadlines ?? {}) as PlayoffTimes,
-        createdAt: b.data.created_at,
-      }
+      brackets.value = rows.map((r) => ({
+        divisionId: r.division_id,
+        seeds: r.seeds.flatMap((id) => (byId.has(id) ? [byId.get(id)!] : [])),
+        times: (r.deadlines ?? {}) as PlayoffTimes,
+        createdAt: r.created_at,
+      }))
     } else {
-      bracket.value = null
+      brackets.value = []
     }
     loading.value = false
   }
@@ -129,6 +143,8 @@ export function usePlayoffBracket(seasonId: MaybeRefOrGetter<string | null | und
     },
     { immediate: true },
   )
+  // Every division is already here; only its matches left to play are read again.
+  watch(() => toValue(divisionId), () => void load())
   return { bracket, matches, regularLeft, loading, error, reload: load }
 }
 
@@ -168,21 +184,20 @@ async function loadNav() {
     .from('playoff_brackets')
     .select('season_id, deadlines, season:seasons!playoff_brackets_season_id_fkey!inner(status)')
     .in('season.status', ['regular', 'playoffs'])
-    .limit(1)
-    .maybeSingle()
   if (error) return // keep what's shown
-  if (!data) {
+  // One per division, all on the same night.
+  const first = data[0]
+  if (!first) {
     navPlayoffs.value = null
     return
   }
   const { data: final } = await supabase
     .from('matches')
     .select('id')
-    .eq('season_id', data.season_id)
+    .eq('season_id', first.season_id)
     .eq('bracket_slot', 'F')
     .in('status', ['confirmed', 'forfeit'])
-    .limit(1)
-  navPlayoffs.value = { start: ((data.deadlines ?? {}) as PlayoffTimes).start ?? null, decided: Boolean(final?.length) }
+  navPlayoffs.value = { start: ((first.deadlines ?? {}) as PlayoffTimes).start ?? null, decided: (final?.length ?? 0) >= data.length }
 }
 
 /** Whether the running season has a bracket (the nav shows Playoffs only then) and its short status. */

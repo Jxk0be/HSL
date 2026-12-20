@@ -1,7 +1,11 @@
 # Map veto (plan)
 
-Status (Dec 11, 2026): planned, nothing built. Target: Season 2. Season 1 (playoffs Dec 19, 2026) keeps rule 5.3 as
-written ("the higher seed picks the first map, and picks alternate after that"); nothing here may change Season 1.
+**BUILT Dec 19, 2026** (how it works: "Map veto" in `CLAUDE.md`). Off for Season 1 and every older season, on for new ones.
+Only the rulebook text at the end is still waiting: it goes in with the rest of `season2-rulebook-draft.md`.
+
+Two things settled while building:
+- A playoff match after round 1 has no fixed start, so its veto waits until both teams have checked in or Staff start it.
+- Staff can start a veto by hand for any match that hasn't got one.
 
 ## Decisions (owner, Dec 11, 2026)
 
@@ -129,7 +133,7 @@ With a veto:
 - Unchanged: screenshots, double entry, the 24-hour single-report rule, disputes.
 - Matches with no veto (Season 1, anything before launch) keep today's form.
 
-## Building blocks (when we build it)
+## Building blocks (as planned)
 
 1. Data: veto templates and steps (admin-editable), `map_modes.in_veto_pool`;
    per match a veto row (status, coin flip, team A, template snapshot, current step, step deadline, paused) and one row

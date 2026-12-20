@@ -14,7 +14,7 @@ export const HANDOVER_MS = 60
 /** How long a new page has to show its first loader before it counts as arrived. */
 export const ARRIVE_MS = 500
 /** Once it covers, it stays at least this long, so a fast load doesn't flash the cartoon. */
-export const MIN_COVER_MS = 1000
+export const MIN_COVER_MS = 400
 /** Never trap anyone behind the overlay: after this the site shows, with the loader in the page. */
 export const MAX_COVER_MS = 8000
 

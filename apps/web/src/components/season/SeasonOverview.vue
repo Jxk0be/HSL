@@ -1,14 +1,18 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
+import AwardWinnerCard from '@/components/awards/AwardWinnerCard.vue'
+import UiButton from '@/components/ui/UiButton.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import LeaderCard from './LeaderCard.vue'
 import MatchCard from '@/components/match/MatchCard.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import type { MatchCardData } from '@/composables/useMatches'
+import { useAwardSeasons, useAwardWinners } from '@/composables/useAwards'
 import { useReady } from '@/composables/useReady'
 import { useDivisions, useLeaderboards, useStandings } from '@/composables/useStats'
 import { formatKd, formatWinPct } from '@/lib/leaderboard'
+import { winnersByAward } from '@/lib/awards'
 import { featuredMatches, playoffSeeds } from '@/lib/seasonHub'
 import { useAuthStore } from '@/stores/auth'
 
@@ -30,7 +34,12 @@ watch(
 const divisionTabs = computed(() => divisions.value.map((d) => ({ value: d.id, label: d.name })))
 const { rows, loading } = useStandings(() => props.seasonId, () => (multi.value ? division.value || null : null))
 const { boards, loading: boardsLoading } = useLeaderboards(() => props.seasonId, 3)
-const ready = useReady(() => loading.value || boardsLoading.value || divisionsLoading.value)
+// Season awards: a call to vote while it's open, then the winners.
+const { seasons: awardSeasons, loading: awardSeasonsLoading } = useAwardSeasons()
+const voting = computed(() => awardSeasons.value.some((s) => s.season_id === props.seasonId && s.status === 'open'))
+const { winners, loading: winnersLoading } = useAwardWinners({ seasonId: () => props.seasonId })
+const awards = computed(() => winnersByAward(winners.value.filter((w) => w.category !== 'all_hsl')))
+const ready = useReady(() => loading.value || boardsLoading.value || divisionsLoading.value || awardSeasonsLoading.value || winnersLoading.value)
 
 const featured = computed(() => featuredMatches(props.matches))
 const seeds = computed(() => playoffSeeds(props.matches))
@@ -46,6 +55,23 @@ const cutoff = computed(() => (rows.value.length > props.playoffTeams ? props.pl
 <template>
   <UiLoadGate :ready="ready" label="Loading the season…" class="grid grid-cols-1 items-start gap-8 lg:grid-cols-[1fr_22rem] lg:gap-6">
     <div class="flex min-w-0 flex-col gap-8">
+      <section v-if="voting" class="chamfer card-accent texture-crack relative flex flex-wrap items-center justify-between gap-4 border border-line bg-surface p-5" aria-labelledby="awards-vote">
+        <div>
+          <h2 id="awards-vote" class="font-heading text-2xl">Vote for the season awards</h2>
+          <p class="text-sm text-muted">Everyone who played a map this season gets a ballot.</p>
+        </div>
+        <UiButton to="/awards" variant="accent">Vote</UiButton>
+      </section>
+      <section v-else-if="awards.length" aria-labelledby="awards-title">
+        <div class="mb-3 flex items-center justify-between gap-3">
+          <h2 id="awards-title" class="eyebrow-line text-muted">Season awards</h2>
+          <RouterLink :to="`/awards?season=${seasonId}`" class="link text-sm">All awards</RouterLink>
+        </div>
+        <ul class="grid grid-cols-2 gap-3 sm:grid-cols-3">
+          <li v-for="a in awards" :key="a.key" class="min-w-0"><AwardWinnerCard :winner="a.winners[0]!" :label="a.label" /></li>
+        </ul>
+      </section>
+
       <section v-if="featured" aria-labelledby="featured-title">
         <div class="mb-3 flex items-center justify-between gap-3">
           <h2 id="featured-title" class="eyebrow-line text-muted">{{ featured.title }}</h2>

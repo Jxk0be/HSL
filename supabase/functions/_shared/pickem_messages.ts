@@ -33,21 +33,25 @@ export interface PickemLine {
 }
 
 /**
- * When round 1 really starts: the earliest quarterfinal (its teams can agree on their own time), else
+ * When the bracket really starts: its earliest match (its teams can agree on their own time), else
  * the night's start. Picks close then (pickem_bracket_open; roundOneStart on the site).
  */
 export function roundOneStart(matches: readonly PickemMatch[], start: string): string {
-  const times = matches.filter((m) => m.slot?.startsWith('QF') && m.status !== 'cancelled').map((m) => Date.parse(m.scheduledAt))
+  const times = matches.filter((m) => m.slot && m.status !== 'cancelled').map((m) => Date.parse(m.scheduledAt))
   return times.length ? new Date(Math.min(...times)).toISOString() : start
 }
 
-/** The one playoff post that fits this moment; null between round 1 starting and its last result. */
-export function playoffPost(startAt: string, matches: readonly PickemMatch[], now: Date): PlayoffPost | null {
+/** Quarterfinal slot → its lower seed: with fewer teams than that there's no match (a bye). */
+const QUARTERFINALS: [string, number][] = [['QF1', 8], ['QF2', 5], ['QF3', 7], ['QF4', 6]]
+
+/** The one playoff post that fits this moment; null between round 1 starting and its last result. `teams` = seeds. */
+export function playoffPost(startAt: string, matches: readonly PickemMatch[], now: Date, teams = 8): PlayoffPost | null {
   const decided = (slots: string[]) =>
     slots.every((s) => matches.some((m) => m.slot === s && (m.status === 'confirmed' || m.status === 'forfeit') && m.winnerTeamId))
   if (decided(['F'])) return 'final'
   if (decided(['SF1', 'SF2'])) return 'sf'
-  if (decided(['QF1', 'QF2', 'QF3', 'QF4'])) return 'qf'
+  const quarterfinals = QUARTERFINALS.filter(([, seed]) => seed <= teams).map(([slot]) => slot)
+  if (quarterfinals.length && decided(quarterfinals)) return 'qf'
   const left = Date.parse(startAt) - now.getTime()
   if (left <= 0 || matches.some((m) => m.slot && !['scheduled', 'checkin_open', 'cancelled'].includes(m.status))) return null
   return left <= LAST_CALL_MS ? 'last_call' : 'open'
@@ -84,17 +88,17 @@ function post(title: string, parts: (string | null)[], button: string, siteUrl: 
 /** Null when there's nothing worth saying (nobody played). */
 export function playoffMessage(
   kind: PlayoffPost,
-  d: { season: string; startAt: string; lines: readonly PickemLine[]; siteUrl: string },
+  d: { season: string; /** Only with 2+ divisions. */ division?: string | null; startAt: string; lines: readonly PickemLine[]; siteUrl: string },
   now = new Date(),
 ): MessagePayload | null {
-  const send = (title: string, parts: (string | null)[], button: string) => post(title, parts, button, d.siteUrl, 'playoffs', now)
+  const send = (title: string, parts: (string | null)[], button: string) => post(d.division ? `${title} · ${d.division}` : title, parts, button, d.siteUrl, 'playoffs', now)
   const closes = `Picks close <t:${unix(d.startAt)}:R>, when round 1 starts (<t:${unix(d.startAt)}:F>).`
   const card = PRIZE_CARDS[d.season]
   const prize = card ? `The winner gets **${card}**, a calling card nobody else can have.` : null
   if (kind === 'open') {
     return send(
       "Playoff pick'em is open",
-      ["Call all 7 playoff matches, quarterfinals to final. You don't need a team, just your Discord account.", prize, closes],
+      ["Call every playoff match, quarterfinals to final. You don't need a team, just your Discord account.", prize, closes],
       'Make your picks',
     )
   }

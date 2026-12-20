@@ -2,7 +2,8 @@
  * The 8-team single-elimination playoff bracket, played in one night. SLOTS mirrors
  * public.playoff_slots(): the database creates each match once both its teams are known
  * (playoff_advance), so a slot with no match yet shows where its teams come from
- * ("Winner of QF 1", a seed's team).
+ * ("Winner of QF 1", a seed's team). With 2+ divisions each division has its own bracket; one with
+ * 4 to 7 teams uses the same slots, and a seed without an opponent has a bye.
  */
 import { toZoned } from './time'
 
@@ -111,11 +112,15 @@ export interface BracketColumn {
 
 function sourceLabel(src: string, seeds: BracketTeam[]): string {
   const [kind, ref] = src.split(':') as [string, string]
-  if (kind === 'seed') return seeds[Number(ref) - 1]?.name ?? `Seed ${ref}`
+  if (kind === 'seed') return seeds[Number(ref) - 1]?.name ?? (seeds.length ? 'Bye' : `Seed ${ref}`)
   return `Winner of ${slotDef(ref)?.short ?? ref}`
 }
 
 const settled = (m: BracketMatchIn | undefined) => Boolean(m && (m.status === 'confirmed' || m.status === 'forfeit') && m.winnerTeamId)
+
+/** A quarterfinal whose lower seed doesn't exist (fewer than 8 teams): the higher seed goes through. */
+export const isBye = (def: SlotDef, seeds: readonly unknown[]) =>
+  def.round === 1 && seeds.length > 0 && Number(def.away.slice('seed:'.length)) > seeds.length
 
 /** The live match in each slot (a canceled one is replaced when the slot is filled again). */
 function bySlot(matches: BracketMatchIn[]): Map<string, BracketMatchIn> {
@@ -131,6 +136,8 @@ function bySlot(matches: BracketMatchIn[]): Map<string, BracketMatchIn> {
 function sourceTeam(src: string, seeds: BracketTeam[], live: Map<string, BracketMatchIn>): BracketTeam | null {
   const [kind, ref] = src.split(':') as [string, string]
   if (kind === 'seed') return seeds[Number(ref) - 1] ?? null
+  const feeder = slotDef(ref)
+  if (feeder && isBye(feeder, seeds)) return sourceTeam(feeder.home, seeds, live)
   const m = live.get(ref)
   if (!m || !settled(m)) return null
   return m.winnerTeamId === m.home.id ? m.home : m.away
@@ -161,11 +168,11 @@ export function champion(matches: BracketMatchIn[]): BracketTeam | null {
 }
 
 /**
- * When round 1 really starts: the earliest quarterfinal (its two teams can agree on their own time),
+ * When the bracket really starts: its earliest match (the two teams can agree on their own time),
  * else the night's start. Pick'em closes then (pickem_bracket_open).
  */
 export function roundOneStart(matches: Pick<BracketMatchIn, 'slot' | 'status' | 'scheduledAt'>[], start?: string): string {
-  const times = matches.filter((m) => m.slot?.startsWith('QF') && m.status !== 'cancelled').map((m) => Date.parse(m.scheduledAt))
+  const times = matches.filter((m) => m.slot && m.status !== 'cancelled').map((m) => Date.parse(m.scheduledAt))
   return times.length ? new Date(Math.min(...times)).toISOString() : (start ?? '')
 }
 

@@ -9,6 +9,7 @@ export interface RecapSeason {
   id: string
   name: string
   status: string
+  /** The top division's, once the season has ended. */
   championTeamId: string | null
 }
 
@@ -19,11 +20,10 @@ async function loadSeason(id: string): Promise<RecapSeason | null> {
 }
 const isRunning = (s: RecapSeason) => ['signups', 'regular', 'playoffs'].includes(s.status)
 
-async function loadChampion(s: RecapSeason): Promise<string | null> {
-  if (s.championTeamId) return s.championTeamId
-  // A running season's champion is known once the final is settled (before Admins end the season).
-  const { data } = await supabase.from('matches').select('winner_team_id').eq('season_id', s.id).eq('bracket_slot', 'F').eq('status', 'confirmed').maybeSingle()
-  return data?.winner_team_id ?? null
+/** Every final's winner (one per division), also before Admins end the season. */
+async function loadChampions(s: RecapSeason): Promise<string[]> {
+  const { data } = await supabase.from('matches').select('winner_team_id').eq('season_id', s.id).eq('bracket_slot', 'F').in('status', ['confirmed', 'forfeit'])
+  return [s.championTeamId, ...(data ?? []).map((m) => m.winner_team_id)].filter((id): id is string => !!id)
 }
 
 async function standings(seasonId: string) {
@@ -59,13 +59,13 @@ export function usePlayerRecap(seasonId: MaybeRefOrGetter<string | null>, userId
     try {
       const season = await loadSeason(sid)
       if (!season) return
-      const [regular, playoff, bd, board, table, championId] = await Promise.all([
+      const [regular, playoff, bd, board, table, champions] = await Promise.all([
         supabase.rpc('player_seasons', { p_user_id: uid }),
         supabase.rpc('player_seasons', { p_user_id: uid, p_stage: 'playoff' }),
         supabase.rpc('player_breakdown', { p_user_id: uid, p_season_id: sid }),
         supabase.rpc('season_leaderboard', { p_season_id: sid }),
         standings(sid),
-        loadChampion(season),
+        loadChampions(season),
       ])
       const error = regular.error ?? playoff.error ?? bd.error ?? board.error
       if (error) throw error
@@ -74,7 +74,7 @@ export function usePlayerRecap(seasonId: MaybeRefOrGetter<string | null>, userId
       const breakdown = (bd.data as unknown as Breakdown | null) ?? EMPTY_BREAKDOWN
       const rows = (board.data ?? []) as unknown as LeaderboardRow[]
       const standing = (table.find((r) => r.team_id === line.team_id) as StandingLine | undefined) ?? null
-      const champion = Boolean(championId && championId === line.team_id)
+      const champion = Boolean(line.team_id && champions.includes(line.team_id))
       const running = isRunning(season)
       recap.value = {
         season,
@@ -138,10 +138,10 @@ export function useTeamRecap(
       if (!t) return
       const season = await loadSeason(t.season_id)
       if (!season) return
-      const [table, stats, championId] = await Promise.all([
+      const [table, stats, champions] = await Promise.all([
         standings(season.id),
         supabase.rpc('team_player_stats', { p_team_id: tid }),
-        loadChampion(season),
+        loadChampions(season),
       ])
       if (stats.error) throw stats.error
       const row = table.find((r) => r.team_id === tid) ?? null
@@ -155,7 +155,7 @@ export function useTeamRecap(
         kills: p.kills,
         deaths: p.deaths,
       }))
-      const champion = championId === tid
+      const champion = champions.includes(tid)
       const running = isRunning(season)
       recap.value = {
         season,

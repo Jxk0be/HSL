@@ -50,7 +50,6 @@ Deno.test('schedule: result, upcoming and canceled lines', () => {
     away: { name: 'Beta', tag: 'BBB' },
     homeSeries: 3,
     awaySeries: 1,
-    division: null,
   })
   const d = scheduleBoard({ seasonName: 'Season 1', week: 2, matches: [m('b', 'scheduled', '2027-01-07T02:00:00Z'), m('a', 'confirmed', '2027-01-05T02:00:00Z'), m('c', 'cancelled', '2027-01-08T02:00:00Z')] }, SITE)
   const lines = d.embeds![0]!.description!.split('\n')
@@ -59,6 +58,12 @@ Deno.test('schedule: result, upcoming and canceled lines', () => {
   assert(lines[2]!.startsWith('~~'))
   const tbd = scheduleBoard({ seasonName: 'Season 1', week: 2, matches: [{ ...m('d', 'scheduled', '2027-01-11T00:00:00Z'), timeTbd: true }] }, SITE)
   assert(tbd.embeds![0]!.description!.startsWith('🕓') && tbd.embeds![0]!.description!.includes('time TBD'))
+  // A full division week: whole lines only, and it says what's missing.
+  const full = scheduleBoard({ seasonName: 'Season 2', week: 2, division: 'HSL Genesis', matches: Array.from({ length: 60 }, (_, i) => m(`m${i}`, 'scheduled', '2027-01-07T02:00:00Z')) }, SITE).embeds![0]!
+  assertEquals(full.title, 'Season 2 · Week 2 schedule · HSL Genesis')
+  assert(full.description!.length <= 4096)
+  const shown = full.description!.split('\n').filter((l) => l.endsWith(')')).length
+  assert(shown >= 8 && full.description!.includes(`…and ${60 - shown} more on the site.`))
 })
 
 Deno.test('sub board: buttons carry match and team, volunteers listed', () => {

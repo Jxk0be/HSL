@@ -177,10 +177,12 @@ async function scheduleBoards(db: SupabaseClient, channelId: string, siteUrl: st
   const monday = mondayOf(zonedDate(now))
   const from = zonedToUtc(monday, '00:00').toISOString()
   const to = zonedToUtc(addDays(monday, 7), '00:00').toISOString()
+  const divisions = await db.from('divisions').select('id, season_id, name').in('season_id', seasons.map((s) => s.id)).order('tier').order('name')
+  if (divisions.error) throw divisions.error
   const { data, error } = await db
     .from('matches')
     .select(
-      'id, season_id, week, scheduled_at, time_tbd, status, home_series, away_series, division:divisions(name), ' +
+      'id, season_id, division_id, week, scheduled_at, time_tbd, status, home_series, away_series, ' +
         'home:teams!matches_home_team_id_fkey(name, tag), away:teams!matches_away_team_id_fkey(name, tag)',
     )
     .in('season_id', seasons.map((s) => s.id))
@@ -188,11 +190,20 @@ async function scheduleBoards(db: SupabaseClient, channelId: string, siteUrl: st
     .gte('scheduled_at', from)
     .lt('scheduled_at', to)
   if (error) throw error
-  const groups = new Map<string, { season: string; week: number; matches: ScheduleMatch[] }>()
+  const groups = new Map<string, { season: string; week: number; division: string | null; order: number; matches: ScheduleMatch[] }>()
   // deno-lint-ignore no-explicit-any
   for (const m of (data ?? []) as any[]) {
-    const key = `schedule:${m.season_id}:${m.week}`
-    const g = groups.get(key) ?? { season: seasons.find((s) => s.id === m.season_id)?.name ?? 'Season', week: m.week as number, matches: [] as ScheduleMatch[] }
+    // With 2+ divisions each has its own message, so a full week always fits.
+    const own = divisions.data.filter((d) => d.season_id === m.season_id)
+    const order = own.length > 1 ? own.findIndex((d) => d.id === m.division_id) : -1
+    const key = `schedule:${m.season_id}:${m.week}${order >= 0 ? `:${m.division_id}` : ''}`
+    const g = groups.get(key) ?? {
+      season: seasons.find((s) => s.id === m.season_id)?.name ?? 'Season',
+      week: m.week as number,
+      division: order >= 0 ? own[order]!.name : null,
+      order,
+      matches: [] as ScheduleMatch[],
+    }
     g.matches.push({
       id: m.id,
       scheduledAt: m.scheduled_at,
@@ -202,16 +213,16 @@ async function scheduleBoards(db: SupabaseClient, channelId: string, siteUrl: st
       away: m.away,
       homeSeries: m.home_series,
       awaySeries: m.away_series,
-      division: m.division?.name ?? null,
     })
     groups.set(key, g)
   }
   // keep: once the week is over its message stays as a record instead of being deleted.
-  return [...groups].map(([key, g]) => ({
+  // The top division is posted last, so it's the newest message.
+  return [...groups].sort(([, a], [, b]) => a.week - b.week || b.order - a.order).map(([key, g]) => ({
     key,
     channelId,
     keep: true,
-    payload: scheduleBoard({ seasonName: g.season, week: g.week, matches: g.matches }, siteUrl),
+    payload: scheduleBoard({ seasonName: g.season, week: g.week, division: g.division, matches: g.matches }, siteUrl),
   }))
 }
 

@@ -64,8 +64,12 @@ import { handleClaimEvent } from '../_shared/claim_flow.ts'
 import { runAuditFeed } from '../_shared/audit_feed.ts'
 import { runTransactionsFeed } from '../_shared/transactions_feed.ts'
 import { runIntegrityFeed } from '../_shared/integrity_feed.ts'
+import { runAwardPosts } from '../_shared/award_flow.ts'
 import { runPickemPosts } from '../_shared/pickem_flow.ts'
+import { runRecapPost } from '../_shared/recap_flow.ts'
 import { runNoticeDms } from '../_shared/notice_dm_flow.ts'
+import { runPolls } from '../_shared/availability_flow.ts'
+import { runVetoPosts } from '../_shared/veto_flow.ts'
 import { runUnlockPosts } from '../_shared/unlock_flow.ts'
 import { disputeAlert, mismatchAlert, rankExceptionAlert, teamPendingAlert, unreportedAlert, withAdminPing } from '../_shared/admin_alerts.ts'
 
@@ -222,6 +226,10 @@ async function postResult(ctx: Ctx, matchId: string) {
   if (!ctx.channels.results) throw new Error('No #results channel set (Admin → Discord)')
   const m = await loadMatch(ctx.db, matchId)
   if (!m || (m.status !== 'confirmed' && m.status !== 'forfeit')) return // changed since; nothing to post
+  // Named only in a season with 2+ divisions. A failed read just leaves it out.
+  const { data: placed } = await ctx.db.from('matches').select('division:divisions(name), season:seasons(divisions(id))').eq('id', matchId).maybeSingle()
+  // deno-lint-ignore no-explicit-any
+  const { division, season } = (placed ?? {}) as any
   const { data: maps } = await ctx.db
     .from('match_maps')
     .select('id, map_number, home_score, away_score, mode:game_modes(name), map:maps(name)')
@@ -244,7 +252,7 @@ async function postResult(ctx: Ctx, matchId: string) {
     })),
   )
   const payload = resultMessage(
-    { ...m, status: m.status },
+    { ...m, status: m.status, division: season?.divisions?.length > 1 ? division?.name : null },
     rows.map((x) => ({ number: x.map_number, mode: x.mode?.name ?? 'Mode', map: x.map?.name ?? 'Map', homeScore: x.home_score, awayScore: x.away_score })),
     top,
     ctx.siteUrl,
@@ -530,9 +538,10 @@ Deno.serve(async (req) => {
     await logError(ctx, 'matchday', {}, err)
   }
   try {
-    // #playoff-general for the 8 playoff teams, once the bracket exists (matchday_flow.ts).
+    // #playoff-general for each bracket's teams, once it exists (matchday_flow.ts).
     const pg = await syncPlayoffGeneral(ctx.db, ctx.siteUrl)
-    if (pg) ctx.stats[`playoff_general_${pg}`] = 1
+    if (pg.opened) ctx.stats.playoff_general_opened = pg.opened
+    if (pg.updated) ctx.stats.playoff_general_updated = pg.updated
   } catch (err) {
     await logError(ctx, 'playoff_general', {}, err)
   }
@@ -609,6 +618,34 @@ Deno.serve(async (req) => {
     if (n) ctx.stats.pickem = n
   } catch (err) {
     await logError(ctx, 'pickem', {}, err)
+  }
+  try {
+    // Availability polls: post them in new matchup channels, close them once a time is agreed.
+    const n = await runPolls(ctx.db, ctx.siteUrl, Date.now(), (matchId, err) => logError(ctx, 'availability', { match_id: matchId }, err))
+    if (n) ctx.stats.polls = n
+  } catch (err) {
+    await logError(ctx, 'availability', {}, err)
+  }
+  try {
+    // Map vetoes: every change already redraws the post; this catches one that failed.
+    const n = await runVetoPosts(ctx.db, ctx.siteUrl, (matchId, err) => logError(ctx, 'veto', { match_id: matchId }, err))
+    if (n) ctx.stats.vetoes = n
+  } catch (err) {
+    await logError(ctx, 'veto', {}, err)
+  }
+  try {
+    // Season awards: voting open, last day, winners (award_messages.ts decides what's due).
+    const n = await runAwardPosts(ctx.db, ctx.channels.announcements, ctx.siteUrl)
+    if (n) ctx.stats.awards = n
+  } catch (err) {
+    await logError(ctx, 'awards', {}, err)
+  }
+  try {
+    // Mondays from noon ET: last week's recap (recap_messages.ts).
+    const n = await runRecapPost(ctx.db, ctx.channels.announcements, ctx.siteUrl)
+    if (n) ctx.stats.recap = n
+  } catch (err) {
+    await logError(ctx, 'recap', {}, err)
   }
   try {
     // #audit-log: manual staff actions since the last pass (audit_feed.ts).

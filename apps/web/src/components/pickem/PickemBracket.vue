@@ -2,7 +2,7 @@
 import { computed } from 'vue'
 import { Check, X } from 'lucide-vue-next'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
-import { SLOTS, type BracketMatchIn, type BracketTeam } from '@/lib/bracket'
+import { SLOTS, isBye, type BracketMatchIn, type BracketTeam } from '@/lib/bracket'
 import { crowdShare, sides, slotPoints, sourceName, verdict, withPick, type Picks } from '@/lib/pickem'
 import type { PickemCrowd } from '@/composables/usePickem'
 
@@ -20,11 +20,12 @@ const rounds = computed(() =>
     points: 2 ** i,
     slots: SLOTS.filter((d) => d.round === i + 1).map((def) => ({
       def,
-      result: props.open ? 'pending' : verdict(def.slot, picks.value[def.slot], props.matches),
+      bye: isBye(def, props.seeds),
+      result: props.open || isBye(def, props.seeds) ? 'pending' : verdict(def.slot, picks.value[def.slot], props.matches),
       teams: sides(def, props.seeds, picks.value).map((team, side) => ({
         key: team?.id ?? `${def.slot}-${side}`,
         team,
-        label: team?.name ?? sourceName(side ? def.away : def.home),
+        label: team?.name ?? (isBye(def, props.seeds) ? 'Bye' : sourceName(side ? def.away : def.home)),
         picked: !!team && picks.value[def.slot] === team.id,
         share: team ? crowdShare(props.crowd, def.slot, team.id) : null,
       })),
@@ -49,12 +50,12 @@ function choose(slot: string, team: BracketTeam | null) {
           v-for="s in r.slots"
           :key="s.def.slot"
           role="group"
-          :aria-label="`${s.def.name}, best of ${s.def.bestOf}`"
+          :aria-label="s.bye ? `${s.def.name}, a bye` : `${s.def.name}, best of ${s.def.bestOf}`"
           class="chamfer chamfer-sm relative border bg-surface"
           :class="s.result === 'right' ? 'border-win/50 [--chamfer-line:var(--color-win)]' : 'border-line'"
         >
           <p class="flex items-center justify-between gap-2 border-b border-line py-1 pr-4 pl-3 text-xs text-muted">
-            <span>{{ s.def.short }} · Best of {{ s.def.bestOf }}</span>
+            <span>{{ s.def.short }} · {{ s.bye ? 'No match to pick' : `Best of ${s.def.bestOf}` }}</span>
             <span v-if="s.result === 'right'" class="tnum flex items-center gap-1 font-semibold text-win">
               <Check class="size-3.5" aria-hidden="true" />+{{ slotPoints(s.def) }}<span class="sr-only"> points</span>
             </span>
@@ -64,7 +65,7 @@ function choose(slot: string, team: BracketTeam | null) {
             :is="open ? 'button' : 'div'"
             v-for="(t, i) in s.teams"
             :key="t.key"
-            v-bind="open ? { type: 'button', disabled: !t.team, 'aria-pressed': t.picked } : {}"
+            v-bind="open ? { type: 'button', disabled: !t.team || s.bye, 'aria-pressed': t.picked } : {}"
             class="flex min-h-12 w-full items-center gap-2.5 px-3 py-1.5 text-left text-sm"
             :class="[
               i ? 'border-t border-line' : '',

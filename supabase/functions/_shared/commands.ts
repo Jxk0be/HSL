@@ -30,6 +30,31 @@ export const COMMANDS: CommandDefinition[] = [
   },
   { name: 'standings', description: 'The league standings, by series win %', type: 1, dm_permission: false },
   {
+    name: 'team',
+    description: "A team's record, rank, roster and next match",
+    type: 1,
+    dm_permission: false,
+    options: [{ type: 3, name: 'team', description: 'Which team (leave empty for your own)', required: false, autocomplete: true }],
+  },
+  {
+    name: 'next',
+    description: "A team's next match: opponent, time and stream",
+    type: 1,
+    dm_permission: false,
+    options: [{ type: 3, name: 'team', description: 'Which team (leave empty for your own)', required: false, autocomplete: true }],
+  },
+  { name: 'bracket', description: 'The playoff bracket, or who would be in if the playoffs started today', type: 1, dm_permission: false },
+  {
+    name: 'compare',
+    description: 'Two players side by side: K/D, kills, maps, win % and head to head',
+    type: 1,
+    dm_permission: false,
+    options: [
+      { type: 6, name: 'player1', description: 'A player', required: true },
+      { type: 6, name: 'player2', description: 'Another player (leave empty to compare with yourself)', required: false },
+    ],
+  },
+  {
     name: 'lfg',
     description: 'Free agent posts in #free-agents',
     type: 1,

@@ -145,11 +145,12 @@ async function seasonInfo(env: Env, seasonId: string) {
   const [season, table, final] = await Promise.all([
     rest<Array<{ name: string; champion_team_id: string | null }>>(env, `seasons?id=eq.${seasonId}&select=name,champion_team_id`),
     rpc<StandingRow[]>(env, 'division_standings', { p_season_id: seasonId }),
-    rest<Array<{ winner_team_id: string | null }>>(env, `matches?season_id=eq.${seasonId}&bracket_slot=eq.F&status=eq.confirmed&select=winner_team_id`),
+    rest<Array<{ winner_team_id: string | null }>>(env, `matches?season_id=eq.${seasonId}&bracket_slot=eq.F&status=in.(confirmed,forfeit)&select=winner_team_id`),
   ])
   return {
     name: season?.[0]?.name ?? null,
-    championId: season?.[0]?.champion_team_id ?? final?.[0]?.winner_team_id ?? null,
+    // One per division.
+    championIds: [season?.[0]?.champion_team_id, ...(final ?? []).map((m) => m.winner_team_id)],
     table: table ?? [],
   }
 }
@@ -164,7 +165,7 @@ export async function loadTeam(env: Env, id: string): Promise<OgTeamCard | null>
     team: { ...team(t), bannerUrl: t.banner_url },
     seasonName: s.name,
     standing: row && row.wins + row.losses > 0 ? { rank: row.rank, wins: row.wins, losses: row.losses, mapDiff: row.map_diff, teams: s.table.length } : null,
-    champion: s.championId === id,
+    champion: s.championIds.includes(id),
   }
 }
 

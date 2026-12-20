@@ -278,7 +278,8 @@ export interface CareerSeason {
   name: string
   status: string
   starts_on: string | null
-  champion_team_id: string | null
+  /** One per division. */
+  champion_team_ids: string[]
   champion: boolean
   rank: number | null
   ranked_of: number | null

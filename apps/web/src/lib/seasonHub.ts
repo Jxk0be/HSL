@@ -11,11 +11,18 @@ const slotOrder = (m: MatchCardData) => SLOTS.findIndex((d) => d.slot === m.brac
 const bracketMatches = (matches: readonly MatchCardData[]) =>
   matches.filter((m) => m.status !== 'cancelled' && slotOrder(m) >= 0).sort((a, b) => slotOrder(a) - slotOrder(b))
 
-/** The final's winner; null while undecided. */
-export function seasonChampion(matches: readonly MatchCardData[]): MatchTeam | null {
-  const final = bracketMatches(matches).find((m) => m.bracketSlot === 'F' && isSettled(m))
-  if (!final?.winnerTeamId) return null
-  return final.winnerTeamId === final.home.id ? final.home : final.away
+export interface SeasonChampion {
+  team: MatchTeam
+  divisionId: string | null
+}
+
+/** Each final's winner (one per division); empty until every bracket is decided. */
+export function seasonChampions(matches: readonly MatchCardData[]): SeasonChampion[] {
+  const bracket = bracketMatches(matches)
+  const won = bracket.flatMap((m) =>
+    m.bracketSlot === 'F' && isSettled(m) && m.winnerTeamId ? [{ team: m.winnerTeamId === m.home.id ? m.home : m.away, divisionId: m.divisionId }] : [],
+  )
+  return won.length === new Set(bracket.map((m) => m.divisionId)).size ? won : []
 }
 
 /** Playoff seeds by team id, read from the quarterfinals. */
@@ -26,6 +33,16 @@ export function playoffSeeds(matches: readonly MatchCardData[]): Map<string, num
     if (def?.round !== 1) continue
     seeds.set(m.home.id, Number(def.home.slice(5)))
     seeds.set(m.away.id, Number(def.away.slice(5)))
+  }
+  // Fewer than 8 teams: a semifinal side with no quarterfinal had a bye, so it's that slot's top seed.
+  const bracket = bracketMatches(matches)
+  for (const m of bracket) {
+    const def = slotDef(m.bracketSlot)
+    if (def?.round !== 2) continue
+    for (const [team, src] of [[m.home, def.home], [m.away, def.away]] as const) {
+      const feeder = src.slice('W:'.length)
+      if (!bracket.some((x) => x.bracketSlot === feeder && x.divisionId === m.divisionId)) seeds.set(team.id, Number(slotDef(feeder)!.home.slice(5)))
+    }
   }
   return seeds
 }
@@ -45,7 +62,7 @@ export interface FeaturedMatches {
 export function featuredMatches(matches: readonly MatchCardData[], limit = 4): FeaturedMatches | null {
   const bracket = bracketMatches(matches)
   if (bracket.length) {
-    if (seasonChampion(matches)) {
+    if (seasonChampions(matches).length) {
       return { title: 'How it was won', tab: 'bracket', matches: bracket.filter((m) => slotDef(m.bracketSlot)!.round > 1).sort((a, b) => slotDef(b.bracketSlot)!.round - slotDef(a.bracketSlot)!.round) }
     }
     const inRound = (r: number) => bracket.filter((m) => slotDef(m.bracketSlot)?.round === r)

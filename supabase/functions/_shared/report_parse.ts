@@ -58,7 +58,7 @@ export function matchName(input: string, items: NamedItem[]): { item?: NamedItem
 
 export function parseReportLines(
   lines: string[],
-  data: { modes: NamedItem[]; maps: NamedItem[]; legal: Set<string>; slots?: (NamedItem | null)[]; bestOf?: number },
+  data: { modes: NamedItem[]; maps: NamedItem[]; legal: Set<string>; slots?: (NamedItem | null)[]; bestOf?: number; fixedMaps?: (NamedItem | null)[] },
 ): ParseResult {
   const maxMaps = data.bestOf ?? SERIES_MAX_MAPS
   const need = winsNeeded(maxMaps)
@@ -81,9 +81,14 @@ export function parseReportLines(
     }
     const slot = data.slots?.[i] ?? null
     const parts = line.split(/\s*[|/,]\s*/).filter((p) => p !== '')
+    // The map veto already settled the mode and map: only the score is left to write.
+    const fixed = slot ? (data.fixedMaps?.[i] ?? null) : null
+    if (fixed && parts.length === 1) parts.unshift(fixed.name)
     if (parts.length !== 3 && !(slot && parts.length === 2)) {
       errors.push(
-        slot
+        fixed
+          ? `Map ${n}: write just the score, e.g. "250-187" (${fixed.name}, from the map veto).`
+          : slot
           ? `Map ${n}: write it as "Map | home-away", e.g. "Vista | 250-187" (map ${n} is always ${slot.name}).`
           : `Map ${n}: write it as "Mode | Map | home-away", e.g. "Hardpoint | Vista | 250-187".`,
       )
@@ -96,7 +101,11 @@ export function parseReportLines(
       errors.push(`Map ${n}: map ${n} is always ${slot.name}, not ${mode.item.name}.`)
       return
     }
-    const map = matchName(mapIn, data.maps)
+    const map = fixed ? matchName(mapIn, [fixed]) : matchName(mapIn, data.maps)
+    if (fixed && !map.item) {
+      errors.push(`Map ${n}: the map veto says ${fixed.name}. If you played a different map, ask League Staff to change it first.`)
+      return
+    }
     if (mode.error) errors.push(`Map ${n}: mode ${mode.error}.`)
     if (map.error) errors.push(`Map ${n}: map ${map.error}.`)
     if (!score) errors.push(`Map ${n}: score "${scoreIn}" should look like 250-187 (home first).`)

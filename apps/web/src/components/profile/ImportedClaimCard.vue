@@ -62,12 +62,16 @@ function sent() {
       </div>
 
       <template v-if="offer">
-        <p v-if="!claim" class="mb-4 text-sm text-muted">
+        <p v-if="!claim && state.seasonOver" class="mb-4 text-sm text-muted">
+          Did you play in Season 1 on the old site? Claim your old player and League Staff link it to this account, so
+          your stats from that season count on your profile.
+        </p>
+        <p v-else-if="!claim" class="mb-4 text-sm text-muted">
           Already on one of the official teams for Season 1? Claim your old player and League Staff link it to this
           account: your roster spot and stats move over.
         </p>
         <UiButton size="sm" :variant="claim ? 'secondary' : 'primary'" @click="modal = true">
-          {{ claim ? 'Send a new claim' : 'Claim my Season 1 spot' }}
+          {{ claim ? 'Send a new claim' : state.seasonOver ? 'Claim my Season 1 stats' : 'Claim my Season 1 spot' }}
         </UiButton>
       </template>
     </template>

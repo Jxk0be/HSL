@@ -3,7 +3,7 @@
  * come from the two teams that reach that match in your own bracket, so changing an early pick drops
  * the later ones that needed it. The database (pickem_save_bracket) checks all of it again.
  */
-import { SLOTS, slotDef, type BracketMatchIn, type BracketTeam, type SlotDef } from './bracket'
+import { SLOTS, isBye, slotDef, type BracketMatchIn, type BracketTeam, type SlotDef } from './bracket'
 
 /** Slot → team id. */
 export type Picks = Record<string, string>
@@ -31,7 +31,8 @@ export const sourceName = (src: string) => `Winner of ${slotDef(src.split(':')[1
 export function cleanPicks(picks: Picks, seeds: readonly BracketTeam[]): Picks {
   const out: Picks = {}
   for (const def of SLOTS) {
-    const id = picks[def.slot]
+    // A bye needs no pick: the only team there goes through.
+    const id = isBye(def, seeds) ? sides(def, seeds, out)[0]?.id : picks[def.slot]
     if (id && sides(def, seeds, out).some((t) => t?.id === id)) out[def.slot] = id
   }
   return out
@@ -56,11 +57,11 @@ export function verdict(slot: string, teamId: string | undefined, matches: reado
   return out ? 'wrong' : 'pending'
 }
 
-/** Points so far and the most a bracket can still reach. */
-export function bracketScore(picks: Picks, matches: readonly BracketMatchIn[]) {
+/** Points so far and the most a bracket can still reach. A bye is worth nothing. */
+export function bracketScore(picks: Picks, matches: readonly BracketMatchIn[], seeds: readonly BracketTeam[]) {
   let points = 0
   let possible = 0
-  for (const d of SLOTS) {
+  for (const d of SLOTS.filter((x) => !isBye(x, seeds))) {
     const v = verdict(d.slot, picks[d.slot], matches)
     if (v === 'right') points += slotPoints(d)
     if (v !== 'wrong') possible += slotPoints(d)

@@ -1088,8 +1088,7 @@ export type Database = {
           id: string
           match_id: string
           match_status_before:
-            | Database["public"]["Enums"]["match_status"]
-            | null
+            Database["public"]["Enums"]["match_status"] | null
           opened_by: string
           reason: string
           resolution: string | null
@@ -1107,8 +1106,7 @@ export type Database = {
           id?: string
           match_id: string
           match_status_before?:
-            | Database["public"]["Enums"]["match_status"]
-            | null
+            Database["public"]["Enums"]["match_status"] | null
           opened_by: string
           reason: string
           resolution?: string | null
@@ -1125,8 +1123,7 @@ export type Database = {
           id?: string
           match_id?: string
           match_status_before?:
-            | Database["public"]["Enums"]["match_status"]
-            | null
+            Database["public"]["Enums"]["match_status"] | null
           opened_by?: string
           reason?: string
           resolution?: string | null
@@ -1204,7 +1201,9 @@ export type Database = {
       }
       divisions: {
         Row: {
+          champion_team_id: string | null
           created_at: string
+          discord_role_id: string | null
           id: string
           max_rank: Database["public"]["Enums"]["cod_rank"] | null
           min_rank: Database["public"]["Enums"]["cod_rank"] | null
@@ -1215,7 +1214,9 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          champion_team_id?: string | null
           created_at?: string
+          discord_role_id?: string | null
           id?: string
           max_rank?: Database["public"]["Enums"]["cod_rank"] | null
           min_rank?: Database["public"]["Enums"]["cod_rank"] | null
@@ -1225,7 +1226,9 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          champion_team_id?: string | null
           created_at?: string
+          discord_role_id?: string | null
           id?: string
           max_rank?: Database["public"]["Enums"]["cod_rank"] | null
           min_rank?: Database["public"]["Enums"]["cod_rank"] | null
@@ -2435,15 +2438,18 @@ export type Database = {
       }
       map_modes: {
         Row: {
+          in_veto_pool: boolean
           map_id: string
           mode_id: string
         }
         ComputedFields: never
         Insert: {
+          in_veto_pool?: boolean
           map_id: string
           mode_id: string
         }
         Update: {
+          in_veto_pool?: boolean
           map_id?: string
           mode_id?: string
         }
@@ -2460,6 +2466,149 @@ export type Database = {
             columns: ["mode_id"]
             isOneToOne: false
             referencedRelation: "game_modes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      map_veto_steps: {
+        Row: {
+          acted_at: string
+          acted_by: string | null
+          action: string
+          auto: boolean
+          by_staff: boolean
+          map_id: string | null
+          map_number: number | null
+          match_id: string
+          mode_id: string | null
+          position: number
+          team_id: string
+          value: string
+        }
+        ComputedFields: never
+        Insert: {
+          acted_at?: string
+          acted_by?: string | null
+          action: string
+          auto?: boolean
+          by_staff?: boolean
+          map_id?: string | null
+          map_number?: number | null
+          match_id: string
+          mode_id?: string | null
+          position: number
+          team_id: string
+          value: string
+        }
+        Update: {
+          acted_at?: string
+          acted_by?: string | null
+          action?: string
+          auto?: boolean
+          by_staff?: boolean
+          map_id?: string | null
+          map_number?: number | null
+          match_id?: string
+          mode_id?: string | null
+          position?: number
+          team_id?: string
+          value?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "map_veto_steps_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "map_vetoes"
+            referencedColumns: ["match_id"]
+          },
+        ]
+      }
+      map_vetoes: {
+        Row: {
+          away_team_id: string
+          chooser_team_id: string
+          coin_flip: boolean
+          completed_at: string | null
+          home_team_id: string
+          lineup: NonNullable<Json>
+          manual_start: boolean
+          match_id: string
+          paused_at: string | null
+          paused_seconds: number | null
+          pool: NonNullable<Json>
+          position: number
+          seconds: number
+          started_at: string
+          status: string
+          step_ends_at: string | null
+          steps: NonNullable<Json>
+          team_a_id: string | null
+          template: string
+          updated_at: string
+          version: number
+          veto_turn_team: string | null
+        }
+        ComputedFields: "veto_turn_team"
+        Insert: {
+          away_team_id: string
+          chooser_team_id: string
+          coin_flip: boolean
+          completed_at?: string | null
+          home_team_id: string
+          lineup?: NonNullable<Json>
+          manual_start?: boolean
+          match_id: string
+          paused_at?: string | null
+          paused_seconds?: number | null
+          pool: NonNullable<Json>
+          position?: number
+          seconds: number
+          started_at?: string
+          status?: string
+          step_ends_at?: string | null
+          steps: NonNullable<Json>
+          team_a_id?: string | null
+          template: string
+          updated_at?: string
+          version?: number
+        }
+        Update: {
+          away_team_id?: string
+          chooser_team_id?: string
+          coin_flip?: boolean
+          completed_at?: string | null
+          home_team_id?: string
+          lineup?: NonNullable<Json>
+          manual_start?: boolean
+          match_id?: string
+          paused_at?: string | null
+          paused_seconds?: number | null
+          pool?: NonNullable<Json>
+          position?: number
+          seconds?: number
+          started_at?: string
+          status?: string
+          step_ends_at?: string | null
+          steps?: NonNullable<Json>
+          team_a_id?: string | null
+          template?: string
+          updated_at?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "map_vetoes_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: true
+            referencedRelation: "match_results_v"
+            referencedColumns: ["match_id"]
+          },
+          {
+            foreignKeyName: "map_vetoes_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: true
+            referencedRelation: "matches"
             referencedColumns: ["id"]
           },
         ]
@@ -2580,6 +2729,64 @@ export type Database = {
           },
           {
             foreignKeyName: "match_absences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      match_availability: {
+        Row: {
+          match_id: string
+          slots: string[]
+          updated_at: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          match_id: string
+          slots?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          match_id?: string
+          slots?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "match_availability_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "match_results_v"
+            referencedColumns: ["match_id"]
+          },
+          {
+            foreignKeyName: "match_availability_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_availability_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_availability_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "match_availability_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles_public"
@@ -3079,8 +3286,10 @@ export type Database = {
           winner_team_id: string | null
           pickem_match_open: boolean | null
           undo_forfeit_counts: undefined | null
+          veto_template_for: string | null
         }
-        ComputedFields: "pickem_match_open" | "undo_forfeit_counts"
+        ComputedFields:
+          "pickem_match_open" | "undo_forfeit_counts" | "veto_template_for"
         Insert: {
           away_series?: number | null
           away_team_id: string
@@ -3491,6 +3700,7 @@ export type Database = {
       }
       pickem_brackets: {
         Row: {
+          bracket_id: string
           final_maps: number
           picks: NonNullable<Json>
           saved_at: string
@@ -3499,6 +3709,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          bracket_id: string
           final_maps: number
           picks: NonNullable<Json>
           saved_at?: string
@@ -3506,6 +3717,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          bracket_id?: string
           final_maps?: number
           picks?: NonNullable<Json>
           saved_at?: string
@@ -3514,11 +3726,11 @@ export type Database = {
         }
         Relationships: [
           {
-            foreignKeyName: "pickem_brackets_season_id_fkey"
-            columns: ["season_id"]
+            foreignKeyName: "pickem_brackets_bracket_id_fkey"
+            columns: ["bracket_id"]
             isOneToOne: false
             referencedRelation: "playoff_brackets"
-            referencedColumns: ["season_id"]
+            referencedColumns: ["id"]
           },
         ]
       }
@@ -3867,6 +4079,7 @@ export type Database = {
           deadlines: NonNullable<Json>
           division_id: string | null
           format: string
+          id: string
           season_id: string
           seeds: string[]
           updated_at: string
@@ -3878,6 +4091,7 @@ export type Database = {
           deadlines: NonNullable<Json>
           division_id?: string | null
           format?: string
+          id?: string
           season_id: string
           seeds: string[]
           updated_at?: string
@@ -3888,6 +4102,7 @@ export type Database = {
           deadlines?: NonNullable<Json>
           division_id?: string | null
           format?: string
+          id?: string
           season_id?: string
           seeds?: string[]
           updated_at?: string
@@ -3903,7 +4118,7 @@ export type Database = {
           {
             foreignKeyName: "playoff_brackets_season_id_fkey"
             columns: ["season_id"]
-            isOneToOne: true
+            isOneToOne: false
             referencedRelation: "seasons"
             referencedColumns: ["id"]
           },
@@ -4772,6 +4987,161 @@ export type Database = {
           },
         ]
       }
+      season_award_ballots: {
+        Row: {
+          saved_at: string
+          season_id: string
+          voter_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          saved_at?: string
+          season_id: string
+          voter_id: string
+        }
+        Update: {
+          saved_at?: string
+          season_id?: string
+          voter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_award_ballots_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "season_awards"
+            referencedColumns: ["season_id"]
+          },
+        ]
+      }
+      season_award_nominees: {
+        Row: {
+          added_reason: string | null
+          category: string
+          discord_id: string | null
+          division_id: string | null
+          facts: NonNullable<Json>
+          id: string
+          imported_player_id: string | null
+          name: string
+          player_key: string
+          removed_at: string | null
+          removed_reason: string | null
+          season_id: string
+          sort: number
+          team_id: string | null
+          tie_won: boolean
+          user_id: string | null
+          award_person: string | null
+        }
+        ComputedFields: "award_person"
+        Insert: {
+          added_reason?: string | null
+          category: string
+          discord_id?: string | null
+          division_id?: string | null
+          facts?: NonNullable<Json>
+          id?: string
+          imported_player_id?: string | null
+          name: string
+          player_key: string
+          removed_at?: string | null
+          removed_reason?: string | null
+          season_id: string
+          sort?: number
+          team_id?: string | null
+          tie_won?: boolean
+          user_id?: string | null
+        }
+        Update: {
+          added_reason?: string | null
+          category?: string
+          discord_id?: string | null
+          division_id?: string | null
+          facts?: NonNullable<Json>
+          id?: string
+          imported_player_id?: string | null
+          name?: string
+          player_key?: string
+          removed_at?: string | null
+          removed_reason?: string | null
+          season_id?: string
+          sort?: number
+          team_id?: string | null
+          tie_won?: boolean
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_award_nominees_imported_player_id_fkey"
+            columns: ["imported_player_id"]
+            isOneToOne: false
+            referencedRelation: "imported_players"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "season_award_nominees_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "season_awards"
+            referencedColumns: ["season_id"]
+          },
+        ]
+      }
+      season_award_votes: {
+        Row: {
+          nominee_id: string
+          voter_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          nominee_id: string
+          voter_id: string
+        }
+        Update: {
+          nominee_id?: string
+          voter_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_award_votes_nominee_id_fkey"
+            columns: ["nominee_id"]
+            isOneToOne: false
+            referencedRelation: "season_award_nominees"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      season_awards: {
+        Row: {
+          closes_at: string | null
+          opened_at: string | null
+          prepared_at: string
+          season_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          closes_at?: string | null
+          opened_at?: string | null
+          prepared_at?: string
+          season_id: string
+        }
+        Update: {
+          closes_at?: string | null
+          opened_at?: string | null
+          prepared_at?: string
+          season_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "season_awards_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: true
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       season_discord_cleanup: {
         Row: {
           attempts: number
@@ -4955,6 +5325,7 @@ export type Database = {
       }
       seasons: {
         Row: {
+          availability_poll_enabled: boolean
           banner_url: string | null
           champion_team_id: string | null
           created_at: string
@@ -4964,6 +5335,7 @@ export type Database = {
           id: string
           integrity_enabled: boolean
           iridescent_exception_required: boolean
+          map_veto_enabled: boolean
           match_nights: string[]
           match_time: string
           matches_per_week: number
@@ -4982,6 +5354,7 @@ export type Database = {
           regular_weeks: number
           roster_lock_at: string | null
           signups_open_at: string | null
+          signups_started_at: string | null
           starts_on: string | null
           status: Database["public"]["Enums"]["season_status"]
           team_scheduling: boolean
@@ -4990,6 +5363,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          availability_poll_enabled?: boolean
           banner_url?: string | null
           champion_team_id?: string | null
           created_at?: string
@@ -4999,6 +5373,7 @@ export type Database = {
           id?: string
           integrity_enabled?: boolean
           iridescent_exception_required?: boolean
+          map_veto_enabled?: boolean
           match_nights?: string[]
           match_time?: string
           matches_per_week?: number
@@ -5017,6 +5392,7 @@ export type Database = {
           regular_weeks?: number
           roster_lock_at?: string | null
           signups_open_at?: string | null
+          signups_started_at?: string | null
           starts_on?: string | null
           status?: Database["public"]["Enums"]["season_status"]
           team_scheduling?: boolean
@@ -5024,6 +5400,7 @@ export type Database = {
           updated_at?: string
         }
         Update: {
+          availability_poll_enabled?: boolean
           banner_url?: string | null
           champion_team_id?: string | null
           created_at?: string
@@ -5033,6 +5410,7 @@ export type Database = {
           id?: string
           integrity_enabled?: boolean
           iridescent_exception_required?: boolean
+          map_veto_enabled?: boolean
           match_nights?: string[]
           match_time?: string
           matches_per_week?: number
@@ -5051,6 +5429,7 @@ export type Database = {
           regular_weeks?: number
           roster_lock_at?: string | null
           signups_open_at?: string | null
+          signups_started_at?: string | null
           starts_on?: string | null
           status?: Database["public"]["Enums"]["season_status"]
           team_scheduling?: boolean
@@ -5801,6 +6180,7 @@ export type Database = {
           imported_at: string | null
           logo_url: string | null
           name: string
+          previous_team_id: string | null
           requested_division_id: string | null
           review_note: string | null
           roster_changes_used: number
@@ -5828,6 +6208,7 @@ export type Database = {
           imported_at?: string | null
           logo_url?: string | null
           name: string
+          previous_team_id?: string | null
           requested_division_id?: string | null
           review_note?: string | null
           roster_changes_used?: number
@@ -5854,6 +6235,7 @@ export type Database = {
           imported_at?: string | null
           logo_url?: string | null
           name?: string
+          previous_team_id?: string | null
           requested_division_id?: string | null
           review_note?: string | null
           roster_changes_used?: number
@@ -5921,6 +6303,28 @@ export type Database = {
           },
         ]
       }
+      veto_templates: {
+        Row: {
+          key: string
+          seconds: number
+          steps: NonNullable<Json>
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          key: string
+          seconds?: number
+          steps: NonNullable<Json>
+          updated_at?: string
+        }
+        Update: {
+          key?: string
+          seconds?: number
+          steps?: NonNullable<Json>
+          updated_at?: string
+        }
+        Relationships: []
+      }
       xp_rules: {
         Row: {
           key: string
@@ -5964,17 +6368,17 @@ export type Database = {
       }
       disputes_public: {
         Row: {
-          category: Database["public"]["Enums"]["dispute_category"] | null
-          created_at: string | null
-          id: string | null
-          match_id: string | null
-          opened_by: string | null
-          reason: string | null
+          category: Database["public"]["Enums"]["dispute_category"]
+          created_at: string
+          id: string
+          match_id: string
+          opened_by: string
+          reason: string
           resolution: string | null
           resolved_at: string | null
           resolved_by: string | null
-          status: Database["public"]["Enums"]["dispute_status"] | null
-          team_id: string | null
+          status: Database["public"]["Enums"]["dispute_status"]
+          team_id: string
         }
         ComputedFields: never
         Insert: {
@@ -6074,8 +6478,8 @@ export type Database = {
           activision_id: string | null
           availability: string | null
           avatar_url: string | null
-          created_at: string | null
-          id: string | null
+          created_at: string
+          id: string
           note: string | null
           platform: Database["public"]["Enums"]["platform"] | null
           preferred_role: string | null
@@ -6086,20 +6490,20 @@ export type Database = {
       }
       match_results_v: {
         Row: {
-          deciding_diff: number | null
+          deciding_diff: number
           division_id: string | null
           is_home: boolean | null
           maps_lost: number | null
           maps_won: number | null
-          match_id: string | null
+          match_id: string
           opponent_id: string | null
           playoff_round: number | null
-          scheduled_at: string | null
-          season_id: string | null
-          stage: Database["public"]["Enums"]["match_stage"] | null
-          status: Database["public"]["Enums"]["match_status"] | null
+          scheduled_at: string
+          season_id: string
+          stage: Database["public"]["Enums"]["match_stage"]
+          status: Database["public"]["Enums"]["match_status"]
           team_id: string | null
-          week: number | null
+          week: number
           won: boolean | null
         }
         ComputedFields: never
@@ -6125,9 +6529,9 @@ export type Database = {
           activision_id: string | null
           avatar_url: string | null
           banned_until: string | null
-          created_at: string | null
-          id: string | null
-          is_free_agent: boolean | null
+          created_at: string
+          id: string
+          is_free_agent: boolean
           platform: Database["public"]["Enums"]["platform"] | null
         }
         ComputedFields: never
@@ -6151,10 +6555,19 @@ export type Database = {
         }
         Relationships: []
       }
+      season_champions_v: {
+        Row: {
+          division_id: string | null
+          season_id: string | null
+          team_id: string | null
+        }
+        ComputedFields: never
+        Relationships: []
+      }
       team_maps_played_v: {
         Row: {
-          maps_played: number | null
-          season_id: string | null
+          maps_played: number
+          season_id: string
           team_id: string | null
         }
         ComputedFields: never
@@ -6170,12 +6583,12 @@ export type Database = {
       }
       team_mode_records_v: {
         Row: {
-          losses: number | null
-          mode_id: string | null
-          mode_name: string | null
-          season_id: string | null
+          losses: number
+          mode_id: string
+          mode_name: string
+          season_id: string
           team_id: string | null
-          wins: number | null
+          wins: number
         }
         ComputedFields: never
         Relationships: [
@@ -6255,6 +6668,34 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["member_role"]
       }
+      admin_award_add: {
+        Args: {
+          p_category: string
+          p_player_key: string
+          p_reason: string
+          p_season_id: string
+        }
+        Returns: undefined
+      }
+      admin_award_break_tie: {
+        Args: { p_nominee_ids: string[]; p_reason: string }
+        Returns: undefined
+      }
+      admin_award_options: {
+        Args: { p_category: string; p_season_id: string }
+        Returns: {
+          division_name: string
+          name: string
+          player_key: string
+          team_tag: string
+        }[]
+      }
+      admin_award_remove: {
+        Args: { p_nominee_id: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_awards_open: { Args: { p_season_id: string }; Returns: string }
+      admin_awards_prepare: { Args: { p_season_id: string }; Returns: number }
       admin_ban_team: {
         Args: { p_confirm: string; p_reason: string; p_team_id: string }
         Returns: Json
@@ -6476,6 +6917,10 @@ export type Database = {
         Args: { p_achievement_id: string; p_reason: string; p_user_id: string }
         Returns: undefined
       }
+      admin_save_veto_template: {
+        Args: { p_key: string; p_seconds: number; p_steps: Json }
+        Returns: undefined
+      }
       admin_set_match_counted: {
         Args: { p_counted: boolean; p_match_id: string; p_reason: string }
         Returns: undefined
@@ -6503,6 +6948,15 @@ export type Database = {
       admin_team_ban_preview: { Args: { p_team_id: string }; Returns: Json }
       admin_unhide_from_leaderboard: {
         Args: { p_player_key: string }
+        Returns: undefined
+      }
+      admin_veto: {
+        Args: {
+          p_action: string
+          p_match_id: string
+          p_payload?: Json
+          p_reason: string
+        }
         Returns: undefined
       }
       analysis_aliases: {
@@ -6581,9 +7035,123 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: number
       }
+      availability_open: { Args: { p_match_id: string }; Returns: boolean }
+      availability_players: {
+        Args: { p_match_id: string }
+        Returns: {
+          team_id: string
+          user_id: string
+        }[]
+      }
+      availability_slots: {
+        Args: { p_match_id: string }
+        Returns: {
+          at: string
+          day: string
+        }[]
+      }
+      availability_state: { Args: { p_match_id: string }; Returns: Json }
       available_players: {
         Args: { p_match_id: string; p_team_id: string }
         Returns: number
+      }
+      award_add: {
+        Args: {
+          p_category: string
+          p_player_key: string
+          p_reason: string
+          p_season_id: string
+        }
+        Returns: undefined
+      }
+      award_audit: {
+        Args: { p_action: string; p_data: Json; p_season_id: string }
+        Returns: undefined
+      }
+      award_block: {
+        Args: {
+          n: Omit<
+            Database["public"]["Tables"]["season_award_nominees"]["Row"],
+            Database["public"]["Tables"]["season_award_nominees"]["ComputedFields"]
+          >
+          p_division: string
+          p_teams: string[]
+          p_user: string
+        }
+        Returns: string
+      }
+      award_editable: { Args: { p_season_id: string }; Returns: undefined }
+      award_label: { Args: { p_category: string }; Returns: string }
+      award_person: {
+        Args: {
+          n: Omit<
+            Database["public"]["Tables"]["season_award_nominees"]["Row"],
+            Database["public"]["Tables"]["season_award_nominees"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      award_pool: {
+        Args: { p_season_id: string }
+        Returns: {
+          category: string
+          division_id: string
+          facts: Json
+          name: string
+          player_key: string
+          qualifies: boolean
+          sort: number
+          team_id: string
+          user_id: string
+        }[]
+      }
+      award_reason: { Args: { p_reason: string }; Returns: string }
+      award_recused: {
+        Args: { p_person: string; p_season_id: string; p_team: string }
+        Returns: boolean
+      }
+      award_seasons: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          closes_at: string
+          season_id: string
+          season_name: string
+          status: string
+        }[]
+      }
+      award_spots: { Args: { p_category: string }; Returns: number }
+      award_tally: {
+        Args: { p_season_id: string }
+        Returns: {
+          nominee_id: string
+          result: string
+          votes: number
+        }[]
+      }
+      award_teams: {
+        Args: { p_season_id: string; p_user: string }
+        Returns: string[]
+      }
+      award_vote_problem: {
+        Args: { p_season_id: string; p_user: string }
+        Returns: string
+      }
+      award_winners: {
+        Args: { p_season_id?: string; p_user?: string }
+        Returns: {
+          avatar_url: string
+          calling_card: string
+          category: string
+          division_name: string
+          name: string
+          season_id: string
+          season_name: string
+          team_id: string
+          team_logo_url: string
+          team_name: string
+          team_tag: string
+          user_id: string
+        }[]
       }
       ban_player: {
         Args: { p_reason: string; p_until: string; p_user_id: string }
@@ -6600,6 +7168,17 @@ export type Database = {
           team_id: string
           user_ids: string[]
         }[]
+      }
+      bring_back_team: {
+        Args: {
+          p_as_manager?: boolean
+          p_division_id?: string
+          p_invites?: string[]
+          p_name?: string
+          p_tag?: string
+          p_team_id: string
+        }
+        Returns: Json
       }
       broadcast_casters: {
         Args: { p_match_ids: string[] }
@@ -7400,6 +7979,7 @@ export type Database = {
         Returns: boolean
       }
       mark_notifications_read: { Args: { p_ids?: string[] }; Returns: number }
+      match_availability_poll: { Args: { p_match_id: string }; Returns: Json }
       match_cancel_time: { Args: { p_proposal_id: string }; Returns: undefined }
       match_cancel_time_as: {
         Args: { p_actor: string; p_proposal_id: string }
@@ -7529,6 +8109,7 @@ export type Database = {
           home_tried: boolean
         }[]
       }
+      my_award_ballot: { Args: { p_season_id: string }; Returns: Json }
       my_discord_presence: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -7538,6 +8119,7 @@ export type Database = {
       }
       my_imported_claims: { Args: Record<PropertyKey, never>; Returns: Json }
       my_match_report_status: { Args: { p_match_id: string }; Returns: Json }
+      my_returning_team: { Args: Record<PropertyKey, never>; Returns: Json }
       my_team_ids: { Args: { p_season_id: string }; Returns: string[] }
       notice_dm_claim: {
         Args: { p_min_age?: string; p_people?: number }
@@ -7586,9 +8168,12 @@ export type Database = {
         }
         Returns: string
       }
-      pickem_bracket_open: { Args: { p_season_id: string }; Returns: boolean }
+      pickem_bracket_open: {
+        Args: { p_division_id?: string; p_season_id: string }
+        Returns: boolean
+      }
       pickem_crowd: {
-        Args: { p_season_id: string }
+        Args: { p_division_id?: string; p_season_id: string }
         Returns: {
           pick: string
           picks: number
@@ -7596,7 +8181,12 @@ export type Database = {
         }[]
       }
       pickem_leaderboard: {
-        Args: { p_season_id: string; p_stage: string; p_week?: number }
+        Args: {
+          p_division_id?: string
+          p_season_id: string
+          p_stage: string
+          p_week?: number
+        }
         Returns: {
           avatar_url: string
           calling_card: string
@@ -7625,7 +8215,12 @@ export type Database = {
       }
       pickem_player: { Args: Record<PropertyKey, never>; Returns: string }
       pickem_save_bracket: {
-        Args: { p_final_maps: number; p_picks: Json; p_season_id: string }
+        Args: {
+          p_division_id?: string
+          p_final_maps: number
+          p_picks: Json
+          p_season_id: string
+        }
         Returns: undefined
       }
       placed_in: {
@@ -7714,7 +8309,15 @@ export type Database = {
         }[]
       }
       playoff_advance: { Args: { p_season_id: string }; Returns: number }
+      playoff_advance_bracket: {
+        Args: { p_bracket_id: string }
+        Returns: number
+      }
       playoff_auto_generate: { Args: { p_season_id: string }; Returns: boolean }
+      playoff_bracket_id: {
+        Args: { p_division_id?: string; p_season_id: string }
+        Returns: string
+      }
       playoff_generate: {
         Args: {
           p_deadlines: Json
@@ -7723,6 +8326,15 @@ export type Database = {
           p_seeds: string[]
         }
         Returns: number
+      }
+      playoff_groups: {
+        Args: { p_season_id: string }
+        Returns: {
+          division_id: string
+          division_name: string
+          teams: number
+          tier: number
+        }[]
       }
       playoff_night: { Args: { p_season_id: string }; Returns: Json }
       playoff_slots: {
@@ -7740,7 +8352,12 @@ export type Database = {
         }[]
       }
       playoff_source_team: {
-        Args: { p_season_id: string; p_seeds: string[]; p_src: string }
+        Args: {
+          p_division_id: string
+          p_season_id: string
+          p_seeds: string[]
+          p_src: string
+        }
         Returns: string
       }
       playoff_time_limit: {
@@ -7867,7 +8484,10 @@ export type Database = {
         }
         Returns: string
       }
-      regular_matches_left: { Args: { p_season_id: string }; Returns: number }
+      regular_matches_left: {
+        Args: { p_division_id?: string; p_season_id: string }
+        Returns: number
+      }
       regular_stat_lines: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -7976,7 +8596,61 @@ export type Database = {
         Returns: string
       }
       result_maps_text: { Args: { p_match_id: string }; Returns: string }
+      returning_hold_until: { Args: { p_season_id: string }; Returns: string }
+      returning_teams: {
+        Args: { p_season_id: string }
+        Returns: {
+          banned_at: string | null
+          banned_by: string | null
+          banned_reason: string | null
+          banner_url: string | null
+          captain_id: string | null
+          co_captain_id: string | null
+          created_at: string
+          description: string | null
+          discord_channel_id: string | null
+          discord_role_id: string | null
+          discord_voice_channel_id: string | null
+          division_id: string | null
+          forfeit_count: number
+          id: string
+          imported_at: string | null
+          logo_url: string | null
+          name: string
+          previous_team_id: string | null
+          requested_division_id: string | null
+          review_note: string | null
+          roster_changes_used: number
+          season_id: string
+          status: Database["public"]["Enums"]["team_status"]
+          tag: string
+          updated_at: string
+        }[]
+        SetofOptions: {
+          from: "*"
+          to: "teams"
+          isOneToOne: false
+          isSetofReturn: true
+        }
+      }
       role_label: { Args: { p_role: string }; Returns: string }
+      save_availability: {
+        Args: { p_match_id: string; p_slots: string[] }
+        Returns: undefined
+      }
+      save_availability_as: {
+        Args: {
+          p_actor: string
+          p_day?: string
+          p_match_id: string
+          p_slots: string[]
+        }
+        Returns: undefined
+      }
+      save_award_ballot: {
+        Args: { p_nominee_ids: string[]; p_season_id: string }
+        Returns: undefined
+      }
       schedulable_matches_for: {
         Args: { p_actor: string }
         Returns: {
@@ -8031,10 +8705,22 @@ export type Database = {
           winner_team_id: string
         }[]
       }
+      season_awards_page: { Args: { p_season_id: string }; Returns: Json }
       season_champion: { Args: { p_season_id: string }; Returns: string }
+      season_champion_old_format: {
+        Args: { p_season_id: string }
+        Returns: string
+      }
       season_champion_problem: {
         Args: { p_season_id: string }
         Returns: string
+      }
+      season_champions: {
+        Args: { p_season_id: string }
+        Returns: {
+          division_id: string
+          team_id: string
+        }[]
       }
       season_cleanup_claim: { Args: { p_season_id: string }; Returns: boolean }
       season_cleanup_due: {
@@ -8344,6 +9030,66 @@ export type Database = {
         }
         Returns: undefined
       }
+      veto_act: {
+        Args: { p_choice: string; p_match_id: string; p_position: number }
+        Returns: undefined
+      }
+      veto_act_as: {
+        Args: {
+          p_actor: string
+          p_choice: string
+          p_match_id: string
+          p_position: number
+        }
+        Returns: undefined
+      }
+      veto_apply: {
+        Args: {
+          p_actor: string
+          p_choice: string
+          p_match_id: string
+          p_staff: boolean
+        }
+        Returns: undefined
+      }
+      veto_build_lineup: { Args: { p_match_id: string }; Returns: Json }
+      veto_changed: { Args: { p_match_id: string }; Returns: undefined }
+      veto_expire: { Args: { p_match_id: string }; Returns: boolean }
+      veto_mode_order: { Args: { p_key: string }; Returns: number[] }
+      veto_play_absent: { Args: { p_match_id: string }; Returns: undefined }
+      veto_problem: { Args: { p_match_id: string }; Returns: string }
+      veto_report_problem: {
+        Args: { p_maps: Json; p_match_id: string }
+        Returns: string
+      }
+      veto_start: {
+        Args: { p_manual?: boolean; p_match_id: string }
+        Returns: boolean
+      }
+      veto_template_for: {
+        Args: {
+          p_match: Omit<
+            Database["public"]["Tables"]["matches"]["Row"],
+            Database["public"]["Tables"]["matches"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
+      veto_template_problem: {
+        Args: { p_key: string; p_steps: Json }
+        Returns: string
+      }
+      veto_tick: { Args: Record<PropertyKey, never>; Returns: number }
+      veto_touch: { Args: { p_match_id: string }; Returns: string }
+      veto_turn_team: {
+        Args: {
+          v: Omit<
+            Database["public"]["Tables"]["map_vetoes"]["Row"],
+            Database["public"]["Tables"]["map_vetoes"]["ComputedFields"]
+          >
+        }
+        Returns: string
+      }
       volunteer_for_sub_as: {
         Args: {
           p_actor: string
@@ -8392,19 +9138,10 @@ export type Database = {
         | "iridescent"
         | "top250"
       dispute_category:
-        | "score"
-        | "stats"
-        | "conduct"
-        | "cheating"
-        | "eligibility"
-        | "other"
+        "score" | "stats" | "conduct" | "cheating" | "eligibility" | "other"
       dispute_status: "open" | "resolved"
       invite_status:
-        | "pending"
-        | "accepted"
-        | "declined"
-        | "cancelled"
-        | "expired"
+        "pending" | "accepted" | "declined" | "cancelled" | "expired"
       match_stage: "regular" | "playoff" | "preseason"
       match_status:
         | "scheduled"
@@ -8428,11 +9165,7 @@ export type Database = {
       platform: "playstation" | "xbox" | "pc"
       request_status: "pending" | "approved" | "denied"
       reschedule_status:
-        | "pending"
-        | "accepted"
-        | "declined"
-        | "expired"
-        | "cancelled"
+        "pending" | "accepted" | "declined" | "expired" | "cancelled"
       result_source: "double_entry" | "single_report" | "admin" | "forfeit"
       roster_request_type: "add" | "drop" | "emergency_sub"
       season_status: "draft" | "signups" | "regular" | "playoffs" | "complete"
@@ -8482,8 +9215,7 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -8507,8 +9239,7 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -8532,8 +9263,7 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }

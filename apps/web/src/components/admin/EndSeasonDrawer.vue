@@ -29,7 +29,7 @@ watch(open, (v) => {
 })
 
 const lines = computed(() => (props.preview ? endSeasonLines(props.preview) : []))
-const blocked = computed(() => !props.preview?.champion)
+const blocked = computed(() => !props.preview?.champions.length)
 const matches = computed(() => (props.preview ? confirmMatches(typed.value, props.preview.name) : false))
 
 async function onConfirm() {
@@ -53,11 +53,13 @@ async function onConfirm() {
   <UiModal v-model="open" variant="drawer" title="End the season" :description="preview?.name">
     <p v-if="loading && !preview" role="status" class="text-sm text-muted">Checking the season…</p>
     <form v-else-if="preview" class="flex flex-col gap-5" @submit.prevent="onConfirm">
-      <div v-if="preview.champion" class="chamfer texture-crack relative flex items-center gap-3 border border-line bg-surface-2 p-4">
-        <TeamLogo :name="preview.champion.name" :tag="preview.champion.tag" :logo-url="preview.champion.logoUrl" size="md" />
-        <div class="min-w-0">
-          <p class="eyebrow-line text-muted">Champion</p>
-          <p class="truncate font-heading text-xl uppercase">{{ preview.champion.name }}</p>
+      <div v-if="preview.champions.length" class="chamfer texture-crack relative flex flex-col gap-4 border border-line bg-surface-2 p-4">
+        <div v-for="c in preview.champions" :key="c.id" class="flex items-center gap-3">
+          <TeamLogo :name="c.name" :tag="c.tag" :logo-url="c.logoUrl" size="md" />
+          <div class="min-w-0">
+            <p class="eyebrow-line text-muted">{{ c.division ? `${c.division} champion` : 'Champion' }}</p>
+            <p class="truncate font-heading text-xl uppercase">{{ c.name }}</p>
+          </div>
         </div>
       </div>
       <div v-else role="alert" class="card-accent border border-line bg-surface-2 px-4 py-3">

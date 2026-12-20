@@ -13,6 +13,7 @@ import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import { loadModeOrder, useGameData } from '@/composables/useGameData'
 import { useReport } from '@/composables/useReport'
 import { useToast } from '@/composables/useToast'
+import { useMatchVeto } from '@/composables/useVeto'
 import { emptyMap, mapsNeeded, seriesState, seriesWinner, slotModes, validateReport, winsNeeded } from '@/lib/reporting'
 
 const route = useRoute()
@@ -63,6 +64,34 @@ watch(
     })
   },
   { immediate: true },
+)
+
+// With a map veto the maps are already known: captains only add the scores.
+const { veto, loading: vetoLoading } = useMatchVeto(matchId, null)
+const vetoRunning = computed(() => veto.value?.status === 'running')
+const vetoMap = (i: number) => (veto.value?.status === 'done' ? (veto.value.lineup.find((l) => l.number === i + 1) ?? null) : null)
+watch(
+  [veto, fixedModes, () => maps.value.length, loading],
+  () => {
+    maps.value.forEach((m, i) => {
+      const v = vetoMap(i)
+      if (v && (m.modeId !== v.modeId || m.mapId !== v.mapId)) maps.value[i] = { ...m, modeId: v.modeId, mapId: v.mapId }
+    })
+  },
+  { immediate: true },
+)
+// Nobody chose the maps after the decider by hand, so untouched ones go away by themselves
+// (the watcher above brings one back if a score changes).
+watch(
+  () => [veto.value?.status, ...maps.value.map((m) => `${m.homeScore}-${m.awayScore}`)].join(),
+  () => {
+    if (veto.value?.status !== 'done') return
+    const untouched = () => {
+      const m = maps.value.at(-1)
+      return m && m.homeScore == null && m.awayScore == null && !m.screenshots.length
+    }
+    while (seriesState(maps.value, bestOf.value).finished && maps.value.length > mapsNeeded(maps.value, bestOf.value) && untouched()) maps.value.pop()
+  },
 )
 
 const series = computed(() => seriesState(maps.value, bestOf.value))
@@ -138,7 +167,7 @@ function discard() {
 
 <template>
   <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
-    <UiLoader v-if="loading" label="Loading the report form…" />
+    <UiLoader v-if="loading || vetoLoading" label="Loading the report form…" />
 
     <UiEmptyState v-else-if="!match" title="Match not found" description="This match doesn’t exist or was removed.">
       <UiButton to="/matches" variant="secondary">All matches</UiButton>
@@ -185,6 +214,15 @@ function discard() {
       />
 
       <UiEmptyState
+        v-else-if="vetoRunning"
+        class="mt-6"
+        title="The map veto is still running"
+        description="Finish it on the match page first. Reporting opens as soon as the maps are set."
+      >
+        <UiButton :to="`/matches/${match.id}`" variant="secondary">Go to the veto</UiButton>
+      </UiEmptyState>
+
+      <UiEmptyState
         v-else-if="settled"
         class="mt-6"
         title="This match is settled"
@@ -195,7 +233,7 @@ function discard() {
 
       <form v-else class="mt-6 flex flex-col gap-6" novalidate @submit.prevent="submit">
         <p class="text-sm text-muted">
-          Report each map’s mode, map and final score. Screenshots are optional but help if there’s a dispute.
+          {{ veto ? 'The maps come from the veto, so just enter the final scores. If you played a different map, ask League Staff to change it first.' : 'Report each map’s mode, map and final score.' }} Screenshots are optional but help if there’s a dispute.
           Player stats are entered by the league’s casters, not captains.
         </p>
         <div v-if="restoredDraft" class="flex flex-wrap items-center justify-between gap-3 border border-l-2 border-line border-l-text bg-surface-2 px-4 py-3 text-sm">
@@ -221,6 +259,7 @@ function discard() {
           :issues="issuesFor(i)"
           :removable="removable(i)"
           :fixed-mode="fixedModes[i] ?? null"
+          :fixed-map="vetoMap(i)?.map ?? null"
           @upload="upload(i, $event)"
           @remove="removeMap(i)"
         />

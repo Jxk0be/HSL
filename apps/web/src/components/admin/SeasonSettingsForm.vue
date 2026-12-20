@@ -31,6 +31,8 @@ const form = reactive({
   matchTime: '21:00',
   teamScheduling: true,
   integrityEnabled: true,
+  mapVeto: true,
+  availabilityPoll: true,
   playByTime: '19:00',
   rosterLock: '',
   playoffTeams: '8',
@@ -52,6 +54,8 @@ watch(
     form.matchTime = s.match_time.slice(0, 5)
     form.teamScheduling = s.team_scheduling
     form.integrityEnabled = s.integrity_enabled
+    form.mapVeto = s.map_veto_enabled
+    form.availabilityPoll = s.availability_poll_enabled
     form.playByTime = s.play_by_time.slice(0, 5)
     form.rosterLock = s.roster_lock_at ? toZoned(s.roster_lock_at, s.timezone).date : ''
     form.playoffTeams = String(s.playoff_teams)
@@ -90,6 +94,8 @@ function submit() {
     match_time: `${form.matchTime}:00`,
     team_scheduling: form.teamScheduling,
     integrity_enabled: form.integrityEnabled,
+    map_veto_enabled: form.mapVeto,
+    availability_poll_enabled: form.availabilityPoll,
     play_by_time: `${form.playByTime}:00`,
     roster_lock_at: form.rosterLock ? zonedToUtc(form.rosterLock, '23:59', tz()).toISOString() : null,
     playoff_teams: Number(form.playoffTeams),
@@ -144,6 +150,18 @@ function submit() {
         v-model="form.integrityEnabled"
         label="Player Integrity reviews"
         description="Flag players far above or below their division for the Integrity Director (hourly, #integrity). Off for Season 1: the tab shows Coming soon."
+        :disabled="readonly"
+      />
+      <UiCheckbox
+        v-model="form.mapVeto"
+        label="Map veto"
+        description="Once both teams check in, their captains ban and pick maps and choose sides before the match. Set the order, timer and maps under Modes & maps. Off for Season 1."
+        :disabled="readonly"
+      />
+      <UiCheckbox
+        v-model="form.availabilityPoll"
+        label="Availability poll"
+        description="When a match's week starts, both teams can tick the hours they can play, in the matchup channel or on the match page. It only suggests times and never counts as proposing one."
         :disabled="readonly"
       />
       <UiCheckbox

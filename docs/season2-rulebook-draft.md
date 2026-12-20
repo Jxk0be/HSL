@@ -40,6 +40,12 @@ Add to the team-creation rule (the rule that covers creating a team during signu
 
 > When creating a team, the captain picks the division it will play in. League Staff check every roster when they approve a team and may place it in the right division (2.9). A team's division is fixed once the regular season starts.
 
+Also add to that rule (bringing a team back, built Dec 19, 2026):
+
+> Last season's captain can bring their team back with the same name, tag and logo. For the first 7 days of signups the name
+> and tag of every approved team from last season are held for its captain. After that, the co-captain can bring the team back
+> too, and the name is open to anyone. Players rejoin by accepting a new invite.
+
 3.11 needs no change ("in the same division" already reads right with two divisions).
 
 ## Section 5: Season Format
@@ -58,11 +64,16 @@ Add to the team-creation rule (the rule that covers creating a team during signu
 
 11.6 needs no change: "the division they play in" and "places them in the right division" already fit two divisions.
 
+## Map veto (built Dec 19, 2026): 5.3, 5.8, 7.2, 7.7 to 7.12, 9.1
+
+The exact text is at the end of `docs/map-veto-plan.md` ("Rulebook text"). Its 5.8 change applies on top of the 5.8 above.
+
 ## Recent changes (add at the top when this goes live, newest first)
 
 - **<date>** Season 2 has two divisions, HSL Ascension and HSL Genesis, set by rank; Crimson is split into Crimson 1, 2 and 3; League Staff may place a player in another division (2.8–2.10, 5.1).
 - **<date>** Iridescent players can play in HSL Ascension without an exception (2.8, 2.9).
 - **<date>** Each division has its own standings and its own playoff bracket on the same night (5.1, 5.2, 5.4, 5.8).
+- **<date>** Added the map veto: teams ban and pick maps and choose starting sides after check-in, then report only the scores (5.3, 5.8, 7.2, 7.7–7.12, 9.1).
 
 ## #rules summary (`docs/discord-server-text.md`)
 
@@ -77,5 +88,6 @@ Replace these lines when the rulebook changes:
 - The rulebook parser test expects 14 sections and rule 4.2: this draft adds no section.
 - Add the Recent changes entries with the real date.
 - Make sure the code matches: the "Choose your Crimson tier" prompt, division ranges on Control center → Season →
-  Divisions, Staff placements (built Dec 15, 2026), and per-division playoffs (plan step 6, not built yet; don't publish
-  the new 5.8 before it is).
+  Divisions, Staff placements (built Dec 15, 2026), and per-division playoffs (plan step 6, built Dec 20, 2026).
+- Check-in line: add "Once both teams are in, the map veto starts in the match channel and on the match page: ban, pick and choose sides, 60 seconds a turn, random if you run out (7.7–7.12)."
+- Reporting line: "• Both captains report each map's final score (the maps come from the veto), on the site or with `/report`. …" (rest unchanged).

@@ -4,7 +4,6 @@ import PageHeader from '@/components/layout/PageHeader.vue'
 import UiTabs from '@/components/ui/UiTabs.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import TeamGrid from '@/components/season/TeamGrid.vue'
-import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import { useReady } from '@/composables/useReady'
 import { useTeamList } from '@/composables/useTeams'
 import { useActiveSeason } from '@/composables/useActiveSeason'
@@ -21,9 +20,10 @@ const ready = useReady(() => seasonLoading.value || loading.value || postsLoadin
 const filter = ref<string>('all')
 const recruiting = computed(() => new Set(posts.value.map((p) => p.teamId)))
 
+// The filter only shows while a team is recruiting.
 const tabs = computed(() => [
   { value: 'all', label: 'All', count: teams.value.length },
-  { value: 'recruiting', label: 'Recruiting', count: recruiting.value.size },
+  ...(recruiting.value.size ? [{ value: 'recruiting', label: 'Recruiting', count: recruiting.value.size }] : []),
 ])
 const shown = computed(() =>
   filter.value === 'recruiting' && recruiting.value.size ? teams.value.filter((t) => recruiting.value.has(t.id)) : teams.value,
@@ -38,13 +38,10 @@ const shown = computed(() =>
       </template>
     </PageHeader>
     <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
-      <UiLoadGate :ready="ready" label="Loading teams…">
-        <!-- The filter only shows while a team is recruiting. -->
-        <UiTabs v-if="recruiting.size" v-model="filter" :tabs="tabs" label="Filter teams" variant="pill">
-          <TeamGrid :teams="shown" :loading="loading" :error="error" :season-id="season?.id" />
-        </UiTabs>
-        <TeamGrid v-else :teams="shown" :loading="loading" :error="error" :season-id="season?.id" />
-      </UiLoadGate>
+      <!-- The grid shows the loader. It mounts right away so its records load alongside the teams. -->
+      <UiTabs v-model="filter" :tabs="ready ? tabs : tabs.slice(0, 1)" label="Filter teams" variant="pill" hide-single :class="{ '-mt-4': !ready || !recruiting.size }">
+        <TeamGrid :teams="shown" :loading="!ready" :error="error" :season-id="season?.id" />
+      </UiTabs>
     </div>
   </div>
 </template>

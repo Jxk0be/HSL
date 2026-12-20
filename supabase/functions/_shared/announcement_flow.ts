@@ -24,8 +24,12 @@ export async function loadAnnouncementSeason(db: SupabaseClient): Promise<Announ
     .in('status', ['signups', 'regular', 'playoffs'])
     .maybeSingle()
   if (!s) return null
-  const { data: b } = await db.from('playoff_brackets').select('deadlines').eq('season_id', s.id).maybeSingle()
-  const playoffsAt = (b?.deadlines as { start?: string } | null)?.start ?? s.playoffs_start_at ?? null
+  // Every division's bracket is on the same night.
+  const [{ data: brackets }, { data: divisions }] = await Promise.all([
+    db.from('playoff_brackets').select('deadlines').eq('season_id', s.id).limit(1),
+    db.from('divisions').select('id').eq('season_id', s.id),
+  ])
+  const playoffsAt = (brackets?.[0]?.deadlines as { start?: string } | null)?.start ?? s.playoffs_start_at ?? null
   return {
     id: s.id,
     name: s.name,
@@ -34,6 +38,7 @@ export async function loadAnnouncementSeason(db: SupabaseClient): Promise<Announ
     startsOn: s.starts_on,
     regularWeeks: s.regular_weeks,
     playoffTeams: s.playoff_teams,
+    divisions: (divisions ?? []).length > 1,
     matchNights: s.match_nights ?? [],
     matchTime: s.match_time ?? '21:00:00',
     teamScheduling: s.team_scheduling ?? false,

@@ -170,8 +170,8 @@ const career: Career = {
   ],
   roster: [{ season_id: 's2', team_id: 't3', role: 'starter', joined_at: null, left_at: null, is_emergency: false, is_captain: true, is_co_captain: false, source: 'roster' }],
   seasons: [
-    { id: 's1', name: 'Season 1', status: 'complete', starts_on: '2026-11-16', champion_team_id: 't1', champion: true, rank: 3, ranked_of: 20, min_maps: 5 },
-    { id: 's2', name: 'Season 2', status: 'regular', starts_on: '2027-01-11', champion_team_id: null, champion: false, rank: null, ranked_of: 10, min_maps: 2 },
+    { id: 's1', name: 'Season 1', status: 'complete', starts_on: '2026-11-16', champion_team_ids: ['t1'], champion: true, rank: 3, ranked_of: 20, min_maps: 5 },
+    { id: 's2', name: 'Season 2', status: 'regular', starts_on: '2027-01-11', champion_team_ids: [], champion: false, rank: null, ranked_of: 10, min_maps: 2 },
   ],
 }
 
