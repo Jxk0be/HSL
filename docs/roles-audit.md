@@ -31,6 +31,7 @@ Audited on the live HSL database (`scyhqkkyuvtdojxyffzj`): every function body a
 | Disputes: resolve/delete, evidence, comments | `can_staff_match` RLS, `add_dispute_comment` | Admin + Staff | Admin + Staff |
 | Mismatches: queue, resolve | `admin_mismatch_queue`, `resolve_mismatch`, `stat_mismatches` RLS | Admin + Staff | Admin + Staff |
 | Roster approvals: teams (approve/deny), team_members, roster_requests, emergency subs | `can_staff_team` / `can_staff_match` RLS, `teams_guard` | Admin + Staff | Admin + Staff |
+| Team applications (Dec 20, 2026): `admin_team_applications` (read, recused teams flagged without answers), `admin_return_application`; private tables with no grants. `admin_approve_without_application` is Admins only, with a public reason | `is_admin` + `can_staff_team`; `is_owner` to approve without one | Admin + Staff; Admin | Admin + Staff; Admin |
 | Rank exceptions | `set_rank_exception` | Admin + Staff | Admin + Staff |
 | Hide players from the leaderboards | `admin_hide_from_leaderboard`, `admin_unhide_from_leaderboard`, `leaderboard_hidden_list` (recusal: `can_staff_team`) | Admin + Staff | Admin + Staff |
 | Content: matches (insert/update/delete), match_maps, player_map_stats, report_submissions, checkins, penalties, free agent posts, recruit posts (`recruit_remove`), team logos | RLS + functions | Admin + Staff | Admin + Staff |

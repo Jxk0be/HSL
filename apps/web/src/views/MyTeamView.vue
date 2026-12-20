@@ -22,7 +22,9 @@ import PreseasonCard from '@/components/team/PreseasonCard.vue'
 import RecruitPostCard from '@/components/team/RecruitPostCard.vue'
 import TeamDiscordAlert from '@/components/team/TeamDiscordAlert.vue'
 import DivisionPicker from '@/components/team/DivisionPicker.vue'
+import TeamApplicationCard from '@/components/team/TeamApplicationCard.vue'
 import BringBackCard from '@/components/team/BringBackCard.vue'
+import { useTeamApplication } from '@/composables/useTeamApplication'
 import { useReturningTeam } from '@/composables/useReturningTeam'
 import { bringBackMessage, failedInvites } from '@/lib/returningTeam'
 import { useDivisions } from '@/composables/useStats'
@@ -61,8 +63,12 @@ const { status: discordStatus, loading: discordLoading } = useTeamDiscordPresenc
 const { divisions, loading: divisionsLoading } = useDivisions(() => season.value?.id)
 // Signups: last season's captain can bring their team back.
 const { returning, loading: returningLoading } = useReturningTeam(() => season.value?.status === 'signups' && auth.isPlayer && !auth.team)
+// A pending team's captain or manager: the application Staff need before approving (Season 2 on).
+const { application, loading: applicationLoading, reload: reloadApplication } = useTeamApplication()
 const ready = useReady(
-  () => seasonLoading.value || teamLoading.value || discordLoading.value || divisionsLoading.value || returningLoading.value,
+  () =>
+    applicationLoading.value ||
+    seasonLoading.value || teamLoading.value || discordLoading.value || divisionsLoading.value || returningLoading.value,
 )
 
 const TABS = [
@@ -98,7 +104,7 @@ const createAsManager = ref(false)
 const pickDivision = computed(() => divisions.value.length >= 2)
 const pickedDivision = ref<string | null>(null)
 const divisionChoice = computed({
-  get: () => pickedDivision.value ?? divisionForRank(divisions.value, auth.profile?.cod_rank)?.id ?? null,
+  get: () => pickedDivision.value ?? (createAsManager.value ? null : (divisionForRank(divisions.value, auth.profile?.cod_rank)?.id ?? null)),
   set: (v: string | null) => (pickedDivision.value = v),
 })
 async function create(v: TeamIdentity) {
@@ -114,20 +120,17 @@ async function create(v: TeamIdentity) {
     tag: v.tag,
     description: v.description,
     divisionId: pickDivision.value ? divisionChoice.value : null,
+    asManager: createAsManager.value,
   })
   if (!result.ok) {
     createError.value = result.message
     return
   }
-  if (createAsManager.value) {
-    const m = await actions.becomeManager(result.id)
-    if (!m.ok) toast.error(m.message ?? 'The team was created, but you are still its first starter. Try again from Manage.')
-  }
   if (v.logo) {
     const up = await actions.uploadLogo(result.id, v.logo)
     if (!up.ok) toast.error(up.message)
   }
-  toast.success(`${v.name} is registered. An admin will approve it soon.`)
+  toast.success(`${v.name} is registered. Next: get 4 players on the roster.`)
   await reload()
 }
 
@@ -182,7 +185,7 @@ function manage(p: RosterPlayer) {
   manageOpen.value = true
 }
 async function afterChange() {
-  await Promise.all([reload(), auth.refresh()])
+  await Promise.all([reload(), auth.refresh(), reloadApplication()])
 }
 
 // Leave
@@ -269,7 +272,7 @@ const lockDate = computed(() =>
           <UiCard :eyebrow="returning ? 'Or start fresh' : 'Signups open'" title="Create a team">
             <p class="mb-6 text-sm text-muted">
               You'll be the captain and first starter. Invite up to 3 more starters and 3 subs from
-              the free agent list. An admin approves new teams before the season.
+              the free agent list. Once you have 4 players, the team goes to League Staff for approval.
             </p>
             <UiCheckbox
               v-model="createAsManager"
@@ -277,7 +280,7 @@ const lockDate = computed(() =>
               label="Manage this team instead of playing"
               description="You'll be the captain and the team's manager, not a player: you don't use a roster spot and play only as your own team's emergency sub. The team still needs 4 players to be approved."
             />
-            <DivisionPicker v-if="pickDivision" v-model="divisionChoice" :divisions="divisions" :rank="auth.profile?.cod_rank" class="mb-6" />
+            <DivisionPicker v-if="pickDivision" v-model="divisionChoice" :divisions="divisions" :rank="auth.profile?.cod_rank" :managing="createAsManager" class="mb-6" />
             <TeamIdentityForm submit-label="Create team" :busy="actions.busy.value" :server-error="createError" @submit="create" />
           </UiCard>
           </div>
@@ -312,6 +315,8 @@ const lockDate = computed(() =>
           >
             <strong class="text-loss">Note from league staff:</strong> {{ team.reviewNote }}
           </p>
+
+          <TeamApplicationCard v-if="application && team.status === 'pending'" :application="application" />
 
           <TeamDiscordAlert :status="discordStatus" :roster="team.roster" :can-manage="canManage" />
 

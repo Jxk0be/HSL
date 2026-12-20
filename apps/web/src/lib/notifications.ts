@@ -9,6 +9,7 @@ export type NoticeKind =
   | 'playoff_seeded'
   | 'playoff_match'
   | 'champion'
+  | 'team_application'
 
 export interface Notice {
   id: string

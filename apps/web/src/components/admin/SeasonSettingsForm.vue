@@ -33,6 +33,7 @@ const form = reactive({
   integrityEnabled: true,
   mapVeto: true,
   availabilityPoll: true,
+  applications: true,
   playByTime: '19:00',
   rosterLock: '',
   playoffTeams: '8',
@@ -56,6 +57,7 @@ watch(
     form.integrityEnabled = s.integrity_enabled
     form.mapVeto = s.map_veto_enabled
     form.availabilityPoll = s.availability_poll_enabled
+    form.applications = s.team_applications_required
     form.playByTime = s.play_by_time.slice(0, 5)
     form.rosterLock = s.roster_lock_at ? toZoned(s.roster_lock_at, s.timezone).date : ''
     form.playoffTeams = String(s.playoff_teams)
@@ -96,6 +98,7 @@ function submit() {
     integrity_enabled: form.integrityEnabled,
     map_veto_enabled: form.mapVeto,
     availability_poll_enabled: form.availabilityPoll,
+    team_applications_required: form.applications,
     play_by_time: `${form.playByTime}:00`,
     roster_lock_at: form.rosterLock ? zonedToUtc(form.rosterLock, '23:59', tz()).toISOString() : null,
     playoff_teams: Number(form.playoffTeams),
@@ -156,6 +159,12 @@ function submit() {
         v-model="form.mapVeto"
         label="Map veto"
         description="Once both teams check in, their captains ban and pick maps and choose sides before the match. Set the order, timer and maps under Modes & maps. Off for Season 1."
+        :disabled="readonly"
+      />
+      <UiCheckbox
+        v-model="form.applications"
+        label="Team applications"
+        description="At 4 players, the captain or the manager fills out a written application, and Staff can't approve the team without it. Off: teams are approved from their roster alone."
         :disabled="readonly"
       />
       <UiCheckbox

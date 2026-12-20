@@ -1088,7 +1088,8 @@ export type Database = {
           id: string
           match_id: string
           match_status_before:
-            Database["public"]["Enums"]["match_status"] | null
+            | Database["public"]["Enums"]["match_status"]
+            | null
           opened_by: string
           reason: string
           resolution: string | null
@@ -1106,7 +1107,8 @@ export type Database = {
           id?: string
           match_id: string
           match_status_before?:
-            Database["public"]["Enums"]["match_status"] | null
+            | Database["public"]["Enums"]["match_status"]
+            | null
           opened_by: string
           reason: string
           resolution?: string | null
@@ -1123,7 +1125,8 @@ export type Database = {
           id?: string
           match_id?: string
           match_status_before?:
-            Database["public"]["Enums"]["match_status"] | null
+            | Database["public"]["Enums"]["match_status"]
+            | null
           opened_by?: string
           reason?: string
           resolution?: string | null
@@ -3289,7 +3292,9 @@ export type Database = {
           veto_template_for: string | null
         }
         ComputedFields:
-          "pickem_match_open" | "undo_forfeit_counts" | "veto_template_for"
+          | "pickem_match_open"
+          | "undo_forfeit_counts"
+          | "veto_template_for"
         Insert: {
           away_series?: number | null
           away_team_id: string
@@ -5357,6 +5362,7 @@ export type Database = {
           signups_started_at: string | null
           starts_on: string | null
           status: Database["public"]["Enums"]["season_status"]
+          team_applications_required: boolean
           team_scheduling: boolean
           timezone: string
           updated_at: string
@@ -5395,6 +5401,7 @@ export type Database = {
           signups_started_at?: string | null
           starts_on?: string | null
           status?: Database["public"]["Enums"]["season_status"]
+          team_applications_required?: boolean
           team_scheduling?: boolean
           timezone?: string
           updated_at?: string
@@ -5432,6 +5439,7 @@ export type Database = {
           signups_started_at?: string | null
           starts_on?: string | null
           status?: Database["public"]["Enums"]["season_status"]
+          team_applications_required?: boolean
           team_scheduling?: boolean
           timezone?: string
           updated_at?: string
@@ -5742,6 +5750,99 @@ export type Database = {
           },
         ]
       }
+      team_applications: {
+        Row: {
+          answers: NonNullable<Json>
+          confirmed_ranks: NonNullable<Json>
+          discord_answers_message_id: string | null
+          discord_channel_id: string | null
+          discord_message_id: string | null
+          nudges: number
+          quiz: NonNullable<Json>
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          signals: NonNullable<Json>
+          started_at: string
+          status: string
+          submitted_at: string | null
+          team_id: string
+          updated_at: string
+          writer_id: string | null
+          writer_role: string
+        }
+        ComputedFields: never
+        Insert: {
+          answers?: NonNullable<Json>
+          confirmed_ranks?: NonNullable<Json>
+          discord_answers_message_id?: string | null
+          discord_channel_id?: string | null
+          discord_message_id?: string | null
+          nudges?: number
+          quiz?: NonNullable<Json>
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          signals?: NonNullable<Json>
+          started_at?: string
+          status?: string
+          submitted_at?: string | null
+          team_id: string
+          updated_at?: string
+          writer_id?: string | null
+          writer_role: string
+        }
+        Update: {
+          answers?: NonNullable<Json>
+          confirmed_ranks?: NonNullable<Json>
+          discord_answers_message_id?: string | null
+          discord_channel_id?: string | null
+          discord_message_id?: string | null
+          nudges?: number
+          quiz?: NonNullable<Json>
+          review_note?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          signals?: NonNullable<Json>
+          started_at?: string
+          status?: string
+          submitted_at?: string | null
+          team_id?: string
+          updated_at?: string
+          writer_id?: string | null
+          writer_role?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_applications_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: true
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_applications_writer_id_fkey"
+            columns: ["writer_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_applications_writer_id_fkey"
+            columns: ["writer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_applications_writer_id_fkey"
+            columns: ["writer_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       team_invites: {
         Row: {
           created_at: string
@@ -5918,6 +6019,63 @@ export type Database = {
           },
           {
             foreignKeyName: "team_members_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      team_rank_proofs: {
+        Row: {
+          added_at: string
+          kind: string
+          path: string
+          team_id: string
+          url: string | null
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          added_at?: string
+          kind: string
+          path: string
+          team_id: string
+          url?: string | null
+          user_id: string
+        }
+        Update: {
+          added_at?: string
+          kind?: string
+          path?: string
+          team_id?: string
+          url?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_rank_proofs_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_rank_proofs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_rank_proofs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "team_rank_proofs_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles_public"
@@ -6169,6 +6327,7 @@ export type Database = {
           banner_url: string | null
           captain_id: string | null
           co_captain_id: string | null
+          created_as_manager: boolean
           created_at: string
           description: string | null
           discord_channel_id: string | null
@@ -6197,6 +6356,7 @@ export type Database = {
           banner_url?: string | null
           captain_id?: string | null
           co_captain_id?: string | null
+          created_as_manager?: boolean
           created_at?: string
           description?: string | null
           discord_channel_id?: string | null
@@ -6224,6 +6384,7 @@ export type Database = {
           banner_url?: string | null
           captain_id?: string | null
           co_captain_id?: string | null
+          created_as_manager?: boolean
           created_at?: string
           description?: string | null
           discord_channel_id?: string | null
@@ -6490,7 +6651,7 @@ export type Database = {
       }
       match_results_v: {
         Row: {
-          deciding_diff: number
+          deciding_diff: number | null
           division_id: string | null
           is_home: boolean | null
           maps_lost: number | null
@@ -6566,7 +6727,7 @@ export type Database = {
       }
       team_maps_played_v: {
         Row: {
-          maps_played: number
+          maps_played: number | null
           season_id: string
           team_id: string | null
         }
@@ -6583,12 +6744,12 @@ export type Database = {
       }
       team_mode_records_v: {
         Row: {
-          losses: number
+          losses: number | null
           mode_id: string
           mode_name: string
           season_id: string
           team_id: string | null
-          wins: number
+          wins: number | null
         }
         ComputedFields: never
         Relationships: [
@@ -6667,6 +6828,10 @@ export type Database = {
           p_user_id: string
         }
         Returns: Database["public"]["Enums"]["member_role"]
+      }
+      admin_approve_without_application: {
+        Args: { p_division_id: string; p_reason: string; p_team_id: string }
+        Returns: undefined
       }
       admin_award_add: {
         Args: {
@@ -6909,6 +7074,10 @@ export type Database = {
         Args: { p_id: string }
         Returns: undefined
       }
+      admin_return_application: {
+        Args: { p_note: string; p_team_id: string }
+        Returns: undefined
+      }
       admin_review_imported_claim: {
         Args: { p_approve: boolean; p_claim_id: string; p_note?: string }
         Returns: Json
@@ -6945,6 +7114,7 @@ export type Database = {
         Args: { p_key: string; p_points: number }
         Returns: undefined
       }
+      admin_team_applications: { Args: { p_season_id: string }; Returns: Json }
       admin_team_ban_preview: { Args: { p_team_id: string }; Returns: Json }
       admin_unhide_from_leaderboard: {
         Args: { p_player_key: string }
@@ -6965,6 +7135,44 @@ export type Database = {
       }
       analysis_hidden_reason: {
         Args: { p_key: string; p_user: string }
+        Returns: string
+      }
+      application_for_update: {
+        Args: { p_team: string }
+        Returns: {
+          answers: NonNullable<Json>
+          confirmed_ranks: NonNullable<Json>
+          discord_answers_message_id: string | null
+          discord_channel_id: string | null
+          discord_message_id: string | null
+          nudges: number
+          quiz: NonNullable<Json>
+          review_note: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          signals: NonNullable<Json>
+          started_at: string
+          status: string
+          submitted_at: string | null
+          team_id: string
+          updated_at: string
+          writer_id: string | null
+          writer_role: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "team_applications"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      application_open_notify: { Args: { p_team: string }; Returns: undefined }
+      application_players: { Args: { p_team: string }; Returns: Json }
+      application_questions: { Args: { p_team: string }; Returns: string[] }
+      application_quiz_score: { Args: { p_quiz: Json }; Returns: number }
+      application_ready: { Args: { p_team: string }; Returns: boolean }
+      application_role: {
+        Args: { p_team: string; p_user: string }
         Returns: string
       }
       apply_map_resolutions: {
@@ -7187,6 +7395,7 @@ export type Database = {
           match_id: string
         }[]
       }
+      can_edit_application: { Args: { p_team: string }; Returns: boolean }
       can_emergency_sub: { Args: { p_user_id: string }; Returns: boolean }
       can_enter_stats: { Args: { p_match_id: string }; Returns: boolean }
       can_enter_stats_for: {
@@ -8120,6 +8329,7 @@ export type Database = {
       my_imported_claims: { Args: Record<PropertyKey, never>; Returns: Json }
       my_match_report_status: { Args: { p_match_id: string }; Returns: Json }
       my_returning_team: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_team_application: { Args: Record<PropertyKey, never>; Returns: Json }
       my_team_ids: { Args: { p_season_id: string }; Returns: string[] }
       notice_dm_claim: {
         Args: { p_min_age?: string; p_people?: number }
@@ -8606,6 +8816,7 @@ export type Database = {
           banner_url: string | null
           captain_id: string | null
           co_captain_id: string | null
+          created_as_manager: boolean
           created_at: string
           description: string | null
           discord_channel_id: string | null
@@ -8649,6 +8860,25 @@ export type Database = {
       }
       save_award_ballot: {
         Args: { p_nominee_ids: string[]; p_season_id: string }
+        Returns: undefined
+      }
+      save_rank_proof: {
+        Args: {
+          p_kind: string
+          p_path: string
+          p_team_id: string
+          p_url?: string
+          p_user_id: string
+        }
+        Returns: string
+      }
+      save_team_application: {
+        Args: {
+          p_answers: Json
+          p_quiz?: Json
+          p_signals?: Json
+          p_team_id: string
+        }
         Returns: undefined
       }
       schedulable_matches_for: {
@@ -8803,6 +9033,10 @@ export type Database = {
           teams: number
         }[]
       }
+      start_team_application: {
+        Args: { p_take_over?: boolean; p_team_id: string }
+        Returns: undefined
+      }
       stat_lines: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -8876,7 +9110,21 @@ export type Database = {
         }
         Returns: Database["public"]["Enums"]["match_status"]
       }
+      submit_team_application: {
+        Args: { p_ranks_confirmed: boolean; p_team_id: string }
+        Returns: undefined
+      }
       take_unlock_news: { Args: Record<PropertyKey, never>; Returns: Json }
+      team_application_nudges: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          hours: number
+          name: string
+          tag: string
+          team_id: string
+        }[]
+      }
+      team_application_post: { Args: { p_team_id: string }; Returns: Json }
       team_ban_discord: { Args: { p_team_id: string }; Returns: Json }
       team_ban_open_matches: {
         Args: { p_team_id: string }
@@ -8946,6 +9194,7 @@ export type Database = {
           subs_open: number
         }[]
       }
+      team_player_count: { Args: { p_team: string }; Returns: number }
       team_player_stats: {
         Args: { p_stage?: string; p_team_id: string }
         Returns: {
@@ -9138,10 +9387,19 @@ export type Database = {
         | "iridescent"
         | "top250"
       dispute_category:
-        "score" | "stats" | "conduct" | "cheating" | "eligibility" | "other"
+        | "score"
+        | "stats"
+        | "conduct"
+        | "cheating"
+        | "eligibility"
+        | "other"
       dispute_status: "open" | "resolved"
       invite_status:
-        "pending" | "accepted" | "declined" | "cancelled" | "expired"
+        | "pending"
+        | "accepted"
+        | "declined"
+        | "cancelled"
+        | "expired"
       match_stage: "regular" | "playoff" | "preseason"
       match_status:
         | "scheduled"
@@ -9165,7 +9423,11 @@ export type Database = {
       platform: "playstation" | "xbox" | "pc"
       request_status: "pending" | "approved" | "denied"
       reschedule_status:
-        "pending" | "accepted" | "declined" | "expired" | "cancelled"
+        | "pending"
+        | "accepted"
+        | "declined"
+        | "expired"
+        | "cancelled"
       result_source: "double_entry" | "single_report" | "admin" | "forfeit"
       roster_request_type: "add" | "drop" | "emergency_sub"
       season_status: "draft" | "signups" | "regular" | "playoffs" | "complete"
@@ -9215,7 +9477,8 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -9239,7 +9502,8 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -9263,7 +9527,8 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }

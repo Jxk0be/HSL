@@ -1,5 +1,5 @@
 /**
- * The DM that bundles a person's new site notifications (replies, mentions of them, playoff news).
+ * The DM that bundles a person's new site notifications (replies, mentions of them, team application and playoff news).
  * Pure: notice_dm_flow.ts does the I/O.
  */
 import type { MessagePayload } from './discord.ts'
@@ -27,10 +27,12 @@ const oneLine = (s: string) => s.replace(/\s+/g, ' ').trim()
 export function dmSummary(notices: readonly Pick<DmNotice, 'kind'>[]): string {
   const replies = notices.filter((n) => n.kind === 'comment_reply').length
   const mentions = notices.filter((n) => n.kind === 'comment_mention').length
-  const playoffs = notices.length - replies - mentions
+  const applications = notices.filter((n) => n.kind === 'team_application').length
+  const playoffs = notices.length - replies - mentions - applications
   const parts: string[] = []
   if (replies) parts.push(replies === 1 ? 'a reply' : `${replies} replies`)
   if (mentions) parts.push(mentions === 1 ? 'a mention' : `${mentions} mentions`)
+  if (applications) parts.push('news on your team application')
   if (playoffs) parts.push('playoff news')
   if (parts.length <= 1) return parts[0] ?? 'news'
   return parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1]

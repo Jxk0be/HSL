@@ -288,6 +288,9 @@ const roleWord = (p: { isCaptain: boolean; isCoCaptain: boolean; role: string })
                 <li v-for="m in d.disputed.value" :key="m.id" class="py-3">
                   <RouterLink :to="`/matches/${m.id}`" class="link-hover">Dispute open: {{ m.home.tag }} vs {{ m.away.tag }}</RouterLink>
                 </li>
+                <li v-if="d.applicationTodo.value" class="py-3">
+                  <RouterLink to="/team-application" class="link-hover">{{ d.applicationTodo.value }}</RouterLink>
+                </li>
                 <li v-if="d.awardsVote.value" class="py-3">
                   <RouterLink to="/awards" class="link-hover">Vote for the season awards</RouterLink>
                 </li>

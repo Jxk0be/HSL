@@ -45,11 +45,14 @@ still uses, or only makes sense once Season 1 is over. Full background: `docs/se
 - Then check the screens nobody has seen live yet, now that there are two divisions: the division picker on My Team →
   Create a team, the approval queue's advice and division select, the Divisions tab ranks and "Players placed by hand",
   division pills on /free-agents, Rosters sections, Matches and Leaderboard filters.
+- **Team applications** (Dec 20, 2026): make a private **#team-applications** channel only HSL Admin, HSL Staff and the bot can
+  see, and paste its id on Control center → Discord → Channels. Without it they post in #admin-only. They're on for new
+  seasons (Season settings → Team applications). Fill one out with a test team before opening signups.
 - Open signups, and post the announcement.
 
 ## 5. Rulebook (plan step 8)
 - Copy `docs/season2-rulebook-draft.md` into `rules/rulebook.md` (header, 2.8–2.10, the team-creation rule, 5.1, 5.2,
-  5.4, 5.8) with dated Recent changes entries, and update the #rules summary in `docs/discord-server-text.md`.
+  5.4, 5.8, and the team application and manager lines in 3.5 and 3.14) with dated Recent changes entries, and update the #rules summary in `docs/discord-server-text.md`.
 - Don't publish the new 5.8 before step 2 above is live. The rulebook goes live with the next Netlify deploy.
 
 ## 6. Season 1 leftovers: BUILT Dec 20, 2026

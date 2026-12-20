@@ -21,7 +21,7 @@ begin
   if v_season is null then
     insert into public.seasons (name, status) values ('TX ' || gen_random_uuid(), 'signups') returning id into v_season;
   end if;
-  update public.seasons set status = 'signups', roster_lock_at = null, max_roster = 7, max_starters = 4, max_subs = 3 where id = v_season;
+  update public.seasons set status = 'signups', team_applications_required = false, roster_lock_at = null, max_roster = 7, max_starters = 4, max_subs = 3 where id = v_season;
   select coalesce(max(id), 0) into v_max from public.team_transactions;
   insert into public.teams (season_id, name, tag, captain_id, status) values (v_season, 'TX A ' || left(gen_random_uuid()::text, 4), 'TXA', a[1], 'pending') returning id into v_ta;
   perform set_config('hal.internal', 'on', true);

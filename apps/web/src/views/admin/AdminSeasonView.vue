@@ -168,10 +168,19 @@ const review = (teamId: string, approve: boolean, note: string | null, divisionI
       </section>
       <EndSeasonDrawer v-model="endOpen" :preview="ending.preview.value" :loading="ending.loading.value" :submit="endSeason" />
 
-      <UiTabs v-if="ready && season" v-model="tab" label="Season admin sections" :tabs="tabs">
+      <UiTabs v-if="ready && season" v-model="tab" label="Season admin sections" :tabs="tabs" hash-sync>
         <template #default="{ active }">
           <SeasonSettingsForm v-if="active === 'season'" :season="season" :readonly="!auth.isOwner" :busy="busy" @save="saveSeason" @banner="uploadBanner" />
-          <TeamApprovalQueue v-else-if="active === 'teams'" :pending="pending" :divisions="divisions" :busy="busy" @review="review" />
+          <TeamApprovalQueue
+            v-else-if="active === 'teams'"
+            :pending="pending"
+            :divisions="divisions"
+            :busy="busy"
+            :season-id="season.id"
+            :applications-required="season.team_applications_required"
+            @review="review"
+            @changed="admin.reload()"
+          />
           <div v-else-if="active === 'divisions'" class="flex flex-col gap-10">
             <DivisionsPanel
               :divisions="divisions"

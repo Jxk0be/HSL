@@ -17,6 +17,7 @@ Deno.test('summary words', () => {
   assertEquals(dmSummary([{ kind: 'comment_reply' }]), 'a reply')
   assertEquals(dmSummary([{ kind: 'comment_reply' }, { kind: 'comment_reply' }, { kind: 'comment_mention' }]), '2 replies and a mention')
   assertEquals(dmSummary([{ kind: 'comment_reply' }, { kind: 'comment_mention' }, { kind: 'champion' }]), 'a reply, a mention and playoff news')
+  assertEquals(dmSummary([{ kind: 'team_application' }, { kind: 'comment_reply' }]), 'a reply and news on your team application')
 })
 
 Deno.test('one notice: its title, snippet, link, the opt-out, no pings', () => {

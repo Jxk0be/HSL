@@ -18,6 +18,7 @@
  *
  * Every post is claimed in bot_events first, so overlapping runs never double-post.
  */
+import { finishApplication, postApplication, runApplicationNudges } from '../_shared/application_flow.ts'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { adminClient } from '../_shared/supabase.ts'
 import { describeDiscordError, editMessage, sendMessage, type MessagePayload } from '../_shared/discord.ts'
@@ -96,6 +97,8 @@ const HANDLED = [
   'emergency_sub_declined',
   'emergency_sub_reviewed',
   'team_pending',
+  'team_application_submitted',
+  'team_application_reviewed',
   'rank_exception_needed',
   'mismatch_opened',
   'team_invite_sent',
@@ -370,12 +373,12 @@ async function handleOutbox(ctx: Ctx, row: { id: number; type: string; payload: 
       if (!ctx.channels.admin) return
       const { data: t } = await ctx.db
         .from('teams')
-        .select('name, tag, status, captain:profiles!teams_captain_id_fkey(discord_username, activision_id), members:team_members(left_at, is_emergency)')
+        .select('name, tag, status, captain:profiles!teams_captain_id_fkey(discord_username, activision_id), members:team_members(left_at, is_emergency, role)')
         .eq('id', String(p.team_id))
         .maybeSingle()
       if (!t || t.status !== 'pending') return // approved or removed since
       // deno-lint-ignore no-explicit-any
-      const players = ((t as any).members ?? []).filter((x: { left_at: string | null; is_emergency: boolean }) => !x.left_at && !x.is_emergency).length
+      const players = ((t as any).members ?? []).filter((x: { left_at: string | null; is_emergency: boolean; role: string }) => !x.left_at && !x.is_emergency && x.role !== 'manager').length
       if (players < 4) return // dropped below 4 before the alert went out
       // deno-lint-ignore no-explicit-any
       const cap = (t as any).captain
@@ -386,6 +389,12 @@ async function handleOutbox(ctx: Ctx, row: { id: number; type: string; payload: 
       bump(ctx, 'admin_alert')
       return
     }
+    case 'team_application_submitted':
+      if (await postApplication(ctx.db, String(p.team_id), ctx.channels, ctx.staffRole, ctx.siteUrl)) bump(ctx, 'application')
+      return
+    case 'team_application_reviewed':
+      if (await finishApplication(ctx.db, String(p.team_id), ctx.siteUrl)) bump(ctx, 'application')
+      return
     case 'rank_exception_needed': {
       if (!ctx.channels.admin) return
       const { data: pr } = await ctx.db
@@ -646,6 +655,13 @@ Deno.serve(async (req) => {
     if (n) ctx.stats.recap = n
   } catch (err) {
     await logError(ctx, 'recap', {}, err)
+  }
+  try {
+    // Team applications Staff haven't answered after 24 and 48 hours (application_flow.ts).
+    const n = await runApplicationNudges(ctx.db, ctx.channels, ctx.staffRole, ctx.siteUrl)
+    if (n) ctx.stats.application_nudges = n
+  } catch (err) {
+    await logError(ctx, 'application_nudge', {}, err)
   }
   try {
     // #audit-log: manual staff actions since the last pass (audit_feed.ts).

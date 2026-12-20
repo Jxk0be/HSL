@@ -49,7 +49,7 @@ function pick(id: string, on: boolean) {
 const needsDivision = computed(() => props.divisions.length >= 2)
 const pickedDivision = ref<string | null>(null)
 const division = computed({
-  get: () => pickedDivision.value ?? divisionForRank(props.divisions, props.rank)?.id ?? null,
+  get: () => pickedDivision.value ?? (asManager.value ? null : (divisionForRank(props.divisions, props.rank)?.id ?? null)),
   set: (v: string | null) => (pickedDivision.value = v),
 })
 
@@ -97,7 +97,7 @@ const invitable = computed(() => props.team.players.filter((p) => !p.problem).le
         <UiInput v-model="tag" label="Tag" required :error="touched ? (errors.tag ?? undefined) : undefined" />
       </div>
 
-      <DivisionPicker v-if="needsDivision" v-model="division" :divisions="divisions" :rank="rank" />
+      <DivisionPicker v-if="needsDivision" v-model="division" :divisions="divisions" :rank="rank" :managing="asManager" />
 
       <fieldset v-if="team.players.length">
         <legend class="text-sm font-semibold text-text">Invite back</legend>

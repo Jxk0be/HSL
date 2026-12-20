@@ -88,7 +88,7 @@ describe('teamPlacement', () => {
   })
 
   it('is quiet for a roster that fits, and flags missing or unusable ranks', () => {
-    expect(teamPlacement([asc, gen], 'a', [{ name: 'Ace', rank: 'gold' }]).warnings).toEqual([])
+    expect(teamPlacement([asc, gen], 'g', [{ name: 'Ace', rank: 'gold' }]).warnings).toEqual([])
     expect(
       teamPlacement([asc, gen], 'g', [
         { name: 'Old', rank: 'crimson' },
@@ -96,6 +96,25 @@ describe('teamPlacement', () => {
       ]).warnings,
     ).toEqual(["Old hasn't chosen a Crimson tier yet.", 'None has no rank on their profile.'])
     expect(teamPlacement([asc, gen], null, []).warnings).toEqual(['No division picked yet.'])
+  })
+})
+
+describe('teamPlacement: playing up and managers', () => {
+  it('warns when nobody on the roster reaches the division', () => {
+    const gold = { name: 'Ace', rank: 'gold' } as const
+    expect(teamPlacement([asc, gen], 'a', [gold, { name: 'Dee', rank: 'diamond' }]).warnings).toEqual([
+      'Playing up: the highest rank here is Diamond, and Ascension starts at Crimson 2.',
+    ])
+    expect(teamPlacement([asc, gen], 'a', [gold, { name: 'Zed', rank: 'crimson_2' }]).warnings).toEqual([])
+    expect(teamPlacement([asc, gen], 'a', [{ ...gold, placedDivisionId: 'a' }, { name: 'Dee', rank: 'diamond' }]).warnings).toEqual([])
+  })
+  it("doesn't count the manager's rank", () => {
+    const p = teamPlacement([asc, gen], 'g', [
+      { name: 'Ace', rank: 'gold' },
+      { name: 'Boss', rank: 'iridescent', isManager: true },
+    ])
+    expect(p.suggested?.id).toBe('g')
+    expect(p.warnings).toEqual([])
   })
 })
 

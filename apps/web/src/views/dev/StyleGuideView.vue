@@ -41,6 +41,9 @@ import MapCallingCard from '@/components/maps/MapCallingCard.vue'
 import StandingsTable from '@/components/stats/StandingsTable.vue'
 import PlayoffBracket from '@/components/stats/PlayoffBracket.vue'
 import TeamCard from '@/components/team/TeamCard.vue'
+import TeamApplicationCard from '@/components/team/TeamApplicationCard.vue'
+import TeamApplicationPanel from '@/components/admin/TeamApplicationPanel.vue'
+import type { ApplicationReview, MyApplication } from '@/lib/teamApplication'
 import CallingCard from '@/components/cards/CallingCard.vue'
 import CardBackdrop from '@/components/cards/CardBackdrop.vue'
 import PlayerRankStrip from '@/components/players/PlayerRankStrip.vue'
@@ -167,6 +170,24 @@ const sgStatLines = ref<StatLine[]>([
   { key: '', name: '', kills: null, deaths: null },
   { key: '', name: '', kills: null, deaths: null },
 ])
+// Team application: My Team's card in three states, and what Staff read on Team approvals.
+const sgApplication = (p: Partial<MyApplication>): MyApplication => ({
+  team_id: 't1', team_name: 'Night Owls', tag: 'OWL', season: 'Season 2', players_needed: 0, status: 'none', writer: null, mine: false,
+  questions: [], division: null, submitted_at: null, review_note: null, answers: {}, quiz: {}, signals: {}, players: [], ...p,
+})
+const sgApplications = [sgApplication({}), sgApplication({ status: 'draft', writer: 'Kairo' }), sgApplication({ status: 'submitted', mine: true })]
+const sgReview: ApplicationReview = {
+  team_id: 't1', status: 'submitted', recused: false, writer: 'Kairo', writer_role: 'manager', submitted_at: new Date().toISOString(), quiz_score: 2,
+  signals: { seconds: 1260, pastes: 2, bursts: 1, burst_chars: 310 },
+  answers: {
+    why: 'We have scrimmed together since last year and want real matches with a schedule. I do the planning so the other four can play.',
+    no_reply: 'Message their co-captain, propose a time with /schedule so it is on record, then ask Staff on Sunday morning.',
+  },
+  players: [
+    { user_id: 'a', name: 'Vex#7654321', avatar_url: null, role: 'starter', is_captain: true, rank: 'diamond', confirmed_rank: 'platinum', needs_proof: true, proof: { kind: 'cmg', url: 'https://example.com/profile/vex', path: 'sample' } },
+    { user_id: 'b', name: 'Moth#1112223', avatar_url: null, role: 'sub', is_captain: false, rank: 'gold', confirmed_rank: null, needs_proof: true, proof: null },
+  ],
+}
 // Uploaded calling card sample (bundled map art stands in for a 1920×512 + 960×256 upload).
 const sgCardImage = { src: sgCardLarge, small: sgCardSmall }
 const sgBackdropShapes = [
@@ -616,6 +637,11 @@ const sgBan: TeamBan = {
         <ul class="mt-4 flex flex-col gap-2">
           <li v-for="m in sgMatches" :key="m.id"><MatchCard :match="m" layout="row" /></li>
         </ul>
+        <h3 class="eyebrow mt-8 mb-3 text-muted">Team application</h3>
+        <div class="flex flex-col gap-3">
+          <TeamApplicationCard v-for="a in sgApplications" :key="a.status" :application="a" />
+          <UiCard title="As Staff read it"><TeamApplicationPanel :review="sgReview" :proof-urls="{ sample: sgCardLarge }" /></UiCard>
+        </div>
         <h3 class="eyebrow mt-8 mb-3 text-muted">Availability poll</h3>
         <UiCard class="max-w-sm" title="When can you play?">
           <AvailabilityGrid :poll="sgPoll" v-bind="sgVetoTeams" :mine="sgPoll.people[0]!" can-propose @pick="(s) => (sgPoll = withAnswer(sgPoll, 'me', 'home', s))" />

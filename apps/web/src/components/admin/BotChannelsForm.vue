@@ -24,6 +24,7 @@ const GROUPS: { title: string; fields: { key: keyof BotChannels; label: string; 
       { key: 'pickem', label: '#pickem', hint: "Optional: when pick'em opens, the last call and the results. Without a channel here they go to #announcements. No pings." },
       { key: 'disputes', label: '#disputes', hint: 'A private thread per dispute with both captains and the non-recused admins.' },
       { key: 'admin', label: '#admin-only', hint: 'Everything waiting on an admin, with a HSL Staff ping.' },
+      { key: 'applications', label: '#team-applications', hint: 'Private to Admin and Staff: every team application with its answers, pinging HSL Staff. Without a channel here they go to #admin-only.' },
       { key: 'audit', label: '#audit-log', hint: 'Every manual action by an Admin, Staff member or caster (the public audit log’s wording), posted within 5 minutes. No pings.' },
       { key: 'integrity', label: '#integrity', hint: 'Player Integrity flags, pinging the Integrity Director role. The bot creates it (private, next to #admin-only) once someone has that role; set another channel here to move it.' },
     ],

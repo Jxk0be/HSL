@@ -1,18 +1,23 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed, useId, watch } from 'vue'
 import { divisionChoices, rangeLabel, type RankedDivision } from '@/lib/divisionRanks'
 import { RANK_LABELS, type CodRank } from '@/lib/validation/profile'
 
 /**
  * Create a team: which division it wants to play in (only shown when the season has 2+ divisions).
  * The captain's own rank marks where they belong; divisions below them can't be picked (the database refuses too).
+ * `managing`: they don't play, so their rank doesn't count and every division is open.
  */
-const props = defineProps<{ divisions: RankedDivision[]; rank: CodRank | null | undefined }>()
+const props = defineProps<{ divisions: RankedDivision[]; rank: CodRank | null | undefined; managing?: boolean }>()
 const model = defineModel<string | null>({ required: true })
 
 // My Team can show two of these (bring a team back, create a team): each needs its own radio group.
 const group = useId()
-const choices = computed(() => divisionChoices(props.divisions, props.rank))
+const choices = computed(() => divisionChoices(props.divisions, props.managing ? null : props.rank))
+// Unticking "Manage this team" can leave a division picked that they're too high for.
+watch(choices, (list) => {
+  if (list.some((c) => c.blocked && c.division.id === model.value)) model.value = null
+})
 </script>
 
 <template>
@@ -43,6 +48,6 @@ const choices = computed(() => divisionChoices(props.divisions, props.rank))
         <span v-else-if="c.blocked" class="block text-xs text-muted">You're above this division's ranks.</span>
       </span>
     </label>
-    <p class="text-xs text-muted">League Staff check every roster when they approve teams and can move a team to the right division.</p>
+    <p class="text-xs text-muted">League Staff check every roster when they approve teams and can move a team to the right division.<template v-if="managing"> A manager's rank doesn't count.</template></p>
   </fieldset>
 </template>

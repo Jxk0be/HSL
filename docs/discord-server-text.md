@@ -89,6 +89,7 @@ bot makes those in step 8.
 |                     | #suggestions                     | everyone                                                                           | —                     |
 | **SUPPORT**         | #disputes 🔒                     | 🤖 private threads from `/dispute`                                                 | #disputes             |
 | **STAFF** (private) | #admin-only                      | 🤖 alerts that ping HSL Staff                                                       | #admin-only           |
+|                     | #team-applications (optional)    | 🤖 team applications to read before approving a team; pings HSL Staff               | #team-applications    |
 |                     | #audit-log                       | 🤖 every manual staff action (the full log is public on the site)                  | #audit-log            |
 | **VOICE**           | 🔊 Lobby                         | everyone                                                                           | —                     |
 |                     | 🔊 Waiting Room                  | players waiting on staff (check-in or dispute help)                                | —                     |
@@ -104,7 +105,7 @@ bot makes those in step 8.
 
 1. Log in on the site → **Admin → Discord** → **Channels** card.
 2. For each field, right-click the matching channel in Discord → **Copy Channel ID** → paste.
-   Fourteen fields: #announcements, #results, #free-agents, #disputes, #admin-only, #team-rosters,
+   The main fields: #announcements, #results, #free-agents, #disputes, #admin-only, #team-applications (optional), #team-rosters,
    #standings, #match-schedule, #sub-board, #player-of-the-week, #achievements (optional), #pickem (optional), and for 8s #lf-8s, 🔊 8s Team A and
    🔊 8s Team B (right-click the voice channels the same way). Press **Save channels**.
 

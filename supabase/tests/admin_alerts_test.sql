@@ -15,7 +15,7 @@ begin
   insert into public.staff_roles (user_id, role) values (v_admin, 'admin');
   select id into v_season from public.seasons where status in ('signups', 'regular', 'playoffs');
   if v_season is null then insert into public.seasons (name, status) values ('AA ' || gen_random_uuid(), 'signups') returning id into v_season; end if;
-  update public.seasons set status = 'signups' where id = v_season;
+  update public.seasons set status = 'signups', team_applications_required = false where id = v_season;
 
   -- A new team (just the captain) doesn't alert; it does when the 4th player joins, once.
   insert into public.teams (season_id, name, tag, captain_id) values (v_season, 'AA A ' || left(gen_random_uuid()::text, 4), 'AAA', u[1]) returning id into v_ta;

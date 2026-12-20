@@ -236,6 +236,13 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'My Team', eyebrow: 'Captain', description: 'Create or manage your team: roster, invites, logo and co-captain.', buildStep: 6, requiresAuth: true, player: true, tabHash: true },
   },
   {
+    // Pending teams with 4 players: one application per team, by the captain or the manager.
+    path: '/team-application',
+    name: 'team-application',
+    component: () => import('@/views/TeamApplicationView.vue'),
+    meta: { title: 'Team Application', requiresAuth: true, player: true },
+  },
+  {
     // Captains report map scores here; Discord's /report submits directly (step 7) and links to the match.
     path: '/report/:matchId',
     name: 'report-match',
@@ -262,7 +269,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'integrity', name: 'admin-integrity', component: () => import('@/views/admin/AdminIntegrityView.vue'), meta: { title: 'Player Integrity', staff: 'integrity' } },
       { path: 'disputes', name: 'admin-disputes', component: () => import('@/views/admin/AdminDisputesView.vue'), meta: { title: 'Disputes', staff: 'admin' } },
       { path: 'rosters', name: 'admin-rosters', component: () => import('@/views/admin/AdminRostersView.vue'), meta: { title: 'Roster Approvals', staff: 'admin' } },
-      { path: 'season', name: 'admin-season', component: () => import('@/views/admin/AdminSeasonView.vue'), meta: { title: 'Season & Schedule', staff: 'admin' } },
+      { path: 'season', name: 'admin-season', component: () => import('@/views/admin/AdminSeasonView.vue'), meta: { title: 'Season & Schedule', staff: 'admin', tabHash: true } },
       { path: 'preseason', name: 'admin-preseason', component: () => import('@/views/admin/AdminPreseasonView.vue'), meta: { title: 'Preseason', staff: 'admin' } },
       { path: 'maps', name: 'admin-maps', component: () => import('@/views/admin/AdminMapsView.vue'), meta: { title: 'Modes & maps', staff: 'admin', tabHash: true } },
       { path: 'calling-cards', name: 'admin-calling-cards', component: () => import('@/views/admin/AdminCallingCardsView.vue'), meta: { title: 'Calling cards', staff: 'admin' } },

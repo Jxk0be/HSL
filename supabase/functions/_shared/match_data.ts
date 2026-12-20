@@ -80,6 +80,7 @@ export const CHANNEL_KEYS = [
   'admin',
   'audit',
   'integrity',
+  'applications',
   'rosters',
   'standings',
   'schedule',
@@ -98,6 +99,7 @@ export type ChannelKey = (typeof CHANNEL_KEYS)[number]
  * are the live boards (#team-rosters, #standings, #match-schedule, #sub-board, #player-of-the-week).
  * audit is #audit-log (every manual staff action, audit_feed.ts).
  * integrity is #integrity (Player Integrity flags, integrity_feed.ts; created by the bot under #admin-only's category).
+ * applications is the private #team-applications channel (application_flow.ts); without it those posts go to #admin-only.
  * achievements is the optional #achievements channel (Epic and Legendary unlocks, every 10th level; unlock_flow.ts).
  * transactions is the optional #transactions channel (roster moves on approved teams, transactions_feed.ts).
  * pickem is the optional #pickem channel (pickem_flow.ts); without it those posts go to #announcements.

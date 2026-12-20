@@ -23,6 +23,7 @@ export type SeasonPatch = Partial<
     | 'integrity_enabled'
     | 'map_veto_enabled'
     | 'availability_poll_enabled'
+    | 'team_applications_required'
     | 'play_by_time'
     | 'timezone'
     | 'roster_lock_at'
@@ -40,6 +41,7 @@ export interface AdminTeam {
   divisionId: string | null
   /** The division the captain asked for at creation (Season 2 on). */
   requestedDivisionId: string | null
+  /** Players only: a manager doesn't count toward the 4 a team needs. */
   rosterSize: number
   captainName: string
   reviewNote: string | null
@@ -53,6 +55,7 @@ export interface AdminTeam {
     name: string
     role: string
     isCaptain: boolean
+    isManager: boolean
     rank: CodRank | null
     /** Staff placed this player in a division by hand (Season 2 on); it wins over the rank. */
     placedDivisionId: string | null
@@ -117,7 +120,7 @@ export function useSeasonAdmin() {
       status: t.status,
       divisionId: t.division_id,
       requestedDivisionId: t.requested_division_id,
-      rosterSize: t.members.filter((m) => !m.left_at && !m.is_emergency).length,
+      rosterSize: t.members.filter((m) => !m.left_at && !m.is_emergency && m.role !== 'manager').length,
       captainName: t.captain?.discord_username ?? t.captain?.activision_id ?? 'Unknown',
       reviewNote: t.review_note,
       createdAt: t.created_at,
@@ -130,6 +133,7 @@ export function useSeasonAdmin() {
           name: m.profile?.activision_id ?? m.profile?.discord_username ?? 'Player',
           role: m.role,
           isCaptain: m.user_id === t.captain_id,
+          isManager: m.role === 'manager',
           rank: seasonRank.get(m.user_id) ?? m.profile?.cod_rank ?? null,
           placedDivisionId: placedIn.get(m.user_id) ?? null,
         }))

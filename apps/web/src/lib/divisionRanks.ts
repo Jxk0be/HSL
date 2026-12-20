@@ -98,6 +98,8 @@ export interface PlacementMember {
   rank: CodRank | null
   /** A division Staff placed this player in by hand; it wins over the rank. */
   placedDivisionId?: string | null
+  /** The team's manager doesn't play, so their rank doesn't count. */
+  isManager?: boolean
 }
 
 export interface Placement<D extends RankedDivision> {
@@ -111,8 +113,9 @@ export interface Placement<D extends RankedDivision> {
 export function teamPlacement<D extends RankedDivision>(
   divisions: readonly D[],
   divisionId: string | null,
-  members: readonly PlacementMember[],
+  roster: readonly PlacementMember[],
 ): Placement<D> {
+  const members = roster.filter((m) => !m.isManager)
   const current = divisions.find((d) => d.id === divisionId) ?? null
   const placedIn = (m: PlacementMember) => divisions.find((d) => d.id === m.placedDivisionId) ?? null
   const byRank = members.filter((m) => !placedIn(m))
@@ -138,6 +141,10 @@ export function teamPlacement<D extends RankedDivision>(
           : `${m.name} is ${RANK_LABELS[m.rank]}, above ${current.name}.`,
       )
     }
+  }
+  // Playing up is allowed, but when everyone ranks below the division it's worth a look.
+  if (current?.minRank && top && pos(top) < pos(current.minRank) && !members.some((m) => placedIn(m)?.id === current.id)) {
+    warnings.push(`Playing up: the highest rank here is ${RANK_LABELS[top]}, and ${current.name} starts at ${RANK_LABELS[current.minRank]}.`)
   }
   if (!current && divisions.length >= 2) warnings.unshift('No division picked yet.')
   return { suggested, warnings }

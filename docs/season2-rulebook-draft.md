@@ -46,6 +46,12 @@ Also add to that rule (bringing a team back, built Dec 19, 2026):
 > and tag of every approved team from last season are held for its captain. After that, the co-captain can bring the team back
 > too, and the name is open to anyone. Players rejoin by accepting a new invite.
 
+**3.5** New teams are listed as pending until League Staff approve them. Once a team has 4 players on its roster (a manager doesn't count), its captain or manager fills out one team application on the website, in their own words. Every player with no HSL stats needs proof of rank in it: a screenshot of their rank in the current Call of Duty, or in their most recent one, or else a screenshot of and link to their CMG record or Console Kings page. Staff usually answer within 24 to 48 hours, and may ask for more or deny a team. Applications and screenshots are private to League Staff. Only approved teams are scheduled.
+
+Add to 3.14 (team managers):
+
+> A manager's rank doesn't count toward the team's division (2.9). A manager ranked above the division can't play in it, not even as an emergency sub.
+
 3.11 needs no change ("in the same division" already reads right with two divisions).
 
 ## Section 5: Season Format
@@ -72,6 +78,7 @@ The exact text is at the end of `docs/map-veto-plan.md` ("Rulebook text"). Its 5
 
 - **<date>** Season 2 has two divisions, HSL Ascension and HSL Genesis, set by rank; Crimson is split into Crimson 1, 2 and 3; League Staff may place a player in another division (2.8–2.10, 5.1).
 - **<date>** Iridescent players can play in HSL Ascension without an exception (2.8, 2.9).
+- **<date>** Added team applications: the captain or manager fills out one before Staff approve a team, with proof of rank for players new to HSL (3.5). A manager's rank doesn't count toward the team's division (3.14).
 - **<date>** Each division has its own standings and its own playoff bracket on the same night (5.1, 5.2, 5.4, 5.8).
 - **<date>** Added the map veto: teams ban and pick maps and choose starting sides after check-in, then report only the scores (5.3, 5.8, 7.2, 7.7–7.12, 9.1).
 

@@ -30,7 +30,7 @@ Season 1 scoring and its bracket work as before. Most of this waits for Season 2
 5. Publish the new rules. The draft is `docs/season2-rulebook-draft.md`; ask Claude to move it into the live rulebook.
    If a division might have fewer than 8 teams, add a line about byes to rule 5.8.
 6. Change the status to **Signups open**, then post it from Control center → Announcements.
-7. Approve teams as they come in. Check that the first few get the right division role in Discord.
+7. Read each team's application on Control center → Season → Team approvals, then approve it, ask for more or deny it. Teams can't be approved without one. Check that the first few get the right division role in Discord.
 8. Play one preseason match through the map veto before week 1.
 
 ## What was built

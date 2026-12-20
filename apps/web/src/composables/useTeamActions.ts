@@ -27,7 +27,7 @@ export function useTeamActions() {
     return { ok: true }
   }
 
-  async function createTeam(input: { seasonId: string; name: string; tag: string; description?: string | null; divisionId?: string | null }) {
+  async function createTeam(input: { seasonId: string; name: string; tag: string; description?: string | null; divisionId?: string | null; asManager?: boolean }) {
     const uid = auth.user?.id
     if (!uid) return { ok: false, message: 'Log in first.' } as const
     busy.value = true
@@ -40,6 +40,7 @@ export function useTeamActions() {
         description: input.description ?? null,
         captain_id: uid,
         requested_division_id: input.divisionId ?? null,
+        created_as_manager: input.asManager ?? false,
       })
       .select('id')
       .single()
@@ -156,21 +157,6 @@ export function useTeamActions() {
   const setRole = (memberId: string, role: MemberRole) =>
     run(() => supabase.from('team_members').update({ role }).eq('id', memberId))
 
-  /** The captain takes the team's manager spot instead of a player spot (right after creating it). */
-  async function becomeManager(teamId: string) {
-    const uid = auth.user?.id
-    if (!uid) return { ok: false, message: 'Log in first.' } as const
-    return run(() =>
-      supabase
-        .from('team_members')
-        .update({ role: 'manager' as MemberRole })
-        .eq('team_id', teamId)
-        .eq('user_id', uid)
-        .eq('is_emergency', false)
-        .is('left_at', null),
-    )
-  }
-
   const setCoCaptain = (teamId: string, userId: string | null) =>
     run(() => supabase.from('teams').update({ co_captain_id: userId }).eq('id', teamId))
 
@@ -207,7 +193,6 @@ export function useTeamActions() {
     uploadBanner,
     removeBanner,
     setRole,
-    becomeManager,
     setCoCaptain,
     transferCaptaincy,
     removePlayer,

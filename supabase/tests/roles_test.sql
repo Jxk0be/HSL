@@ -35,7 +35,7 @@ begin
   if v_season is null then
     insert into public.seasons (name, status) values ('Roles ' || gen_random_uuid(), 'signups') returning id into v_season;
   end if;
-  update public.seasons set status = 'signups' where id = v_season;
+  update public.seasons set team_applications_required = false, status = 'signups' where id = v_season;
   insert into public.divisions (season_id, name) values (v_season, 'Roles div ' || left(gen_random_uuid()::text, 6)) returning id into v_div;
   insert into public.teams (season_id, name, tag, captain_id, status) values (v_season, 'RA ' || left(gen_random_uuid()::text, 5), 'RA', v_cap_a, 'pending') returning id into v_a;
   insert into public.team_members (team_id, user_id) select v_a, x from unnest(v_mates) x;
