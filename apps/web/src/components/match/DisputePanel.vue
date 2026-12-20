@@ -131,9 +131,9 @@ const images = computed(() =>
       </div>
     </UiCard>
 
-    <div v-if="canOpen" class="flex flex-wrap items-center gap-3">
-      <UiButton variant="danger" @click="showForm = true">Open a dispute</UiButton>
-      <span class="text-xs text-muted">Open until <LeagueTime :iso="openWindow.closes.toISOString()" />.</span>
+    <div v-if="canOpen" class="chamfer relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3 border border-line bg-surface px-4 py-3 sm:px-5">
+      <p class="text-sm text-muted">Something wrong with this match? You can open a dispute until <LeagueTime :iso="openWindow.closes.toISOString()" />.</p>
+      <UiButton size="sm" variant="danger" @click="showForm = true">Open a dispute</UiButton>
     </div>
 
     <UiModal v-model="showForm" title="Open a dispute" description="Admins review it with both teams. The reason and decision are public; evidence stays private." size="lg">

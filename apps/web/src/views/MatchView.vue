@@ -284,7 +284,8 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
 
       <!--
         Played: scoreboards on the left, everything about the match (time, check-in, reports, staff) in a
-        side column. Not played yet: those cards come first, side by side, since they're what's needed.
+        side column. Not played yet: those cards come first, since they're what's needed, side by side at one
+        height; a row with fewer cards stretches to fill the width.
         On phones it's one column in the same order.
       -->
       <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 py-5 sm:px-6" :class="played ? 'lg:flex-row lg:items-start' : ''">
@@ -327,7 +328,7 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
         <aside
           aria-label="Match details"
           class="gap-4 empty:hidden"
-          :class="played ? 'flex flex-col lg:w-[22rem] lg:shrink-0' : 'grid grid-cols-[repeat(auto-fit,minmax(min(100%,24rem),1fr))] items-start'"
+          :class="played ? 'flex flex-col lg:w-[22rem] lg:shrink-0' : 'flex flex-wrap *:min-w-0 *:grow *:basis-[24rem]'"
         >
           <UiCard
             v-if="reportStatus && !['forfeit', 'cancelled'].includes(match.status)"
@@ -358,7 +359,7 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
 
           <VetoStaffCard v-if="vetoStaff" :source="vetoSource" :home="match.home" :away="match.away" />
 
-          <DisputePanel v-if="auth.isSignedIn" :match="match" :captain-of="captainOf" :staff="neutralStaff" @changed="reload()" />
+          <DisputePanel v-if="auth.isSignedIn" :class="{ 'order-last basis-full!': !dispute && !played }" :match="match" :captain-of="captainOf" :staff="neutralStaff" @changed="reload()" />
           <UiCard v-else-if="dispute" eyebrow="Dispute" :title="dispute.status === 'open' ? 'Under review' : 'Resolved'">
             <p class="text-sm text-muted">{{ dispute.reason }}</p>
             <p v-if="dispute.resolution" class="mt-3 text-sm"><strong class="text-text">Decision:</strong> {{ dispute.resolution }}</p>
@@ -382,7 +383,7 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
             :class="{ '-order-1': schedulingFirst }"
             :match="match" :my-side="mySide" :captain-of="captainOf" @changed="reload()" />
 
-          <CheckInCard v-if="!match.timeTbd" :accent="needsCheckin ? 'red' : 'neutral'" :match="match" :checkins="checkins" :captain-of="captainOf" @changed="reload()" />
+          <CheckInCard v-if="!match.timeTbd" :class="{ '-order-1': needsCheckin }" :accent="needsCheckin ? 'red' : 'neutral'" :match="match" :checkins="checkins" :captain-of="captainOf" @changed="reload()" />
 
           <EmergencySubCard accent="neutral" :match="match" :captain-of="captainOf" />
         </aside>
