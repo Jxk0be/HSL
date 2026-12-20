@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { listPlayers, type DirectoryFilter, type DirectorySort, type PlayerFacts } from '../playerDirectory'
+import { listPlayers, rankChoices, type DirectoryFilter, type DirectorySort, type PlayerFacts } from '../playerDirectory'
 
 const player = (id: string, over: { team?: string; isFreeAgent?: boolean } = {}) => ({
   id,
@@ -37,5 +37,24 @@ describe('listPlayers', () => {
     expect(ids('bob')).toEqual(['Bob'])
     expect(ids('saints')).toEqual(['zed'])
     expect(ids('saints', 'free')).toEqual([])
+  })
+})
+
+describe('rank filter', () => {
+  const ranked = new Map([
+    ['zed', { ...facts(3), rank: 'gold' as const }],
+    ['amy', { ...facts(9), rank: 'crimson_2' as const }],
+    ['Bob', { ...facts(3), rank: 'gold' as const }],
+  ])
+  const pick = (rank: Parameters<typeof listPlayers>[2]['rank'], search = '') =>
+    listPlayers(players, ranked, { search, filter: 'all', rank, sort: 'name', minMaps: 5 }).map((p) => p.id)
+  it('keeps one rank, also in a search', () => {
+    expect(pick('gold')).toEqual(['Bob', 'zed'])
+    expect(pick('gold', 'amy')).toEqual([])
+    expect(pick('none')).toEqual(['kit'])
+    expect(pick('')).toHaveLength(4)
+  })
+  it('lists only the ranks people have, lowest first, with counts', () => {
+    expect(rankChoices(players, ranked).map((r) => r.label)).toEqual(['Any rank', 'Gold (2)', 'Crimson 2 (1)', 'No rank set (1)'])
   })
 })

@@ -1,5 +1,5 @@
 /**
- * Standings from confirmed regular-season results, with the rulebook's tiebreaks (rule 5.5):
+ * Standings from a season's confirmed results, with the rulebook's tiebreaks (rule 5.5):
  *   1. series win %  2. map differential  3. head-to-head among the tied teams
  *   4. round differential on deciding maps  5. admin decision (flagged, then by name)
  * "Deciding map" = the last map of each series (the map that settled it).

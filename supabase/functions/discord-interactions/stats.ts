@@ -7,6 +7,7 @@ import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import type { Handler } from '../_shared/interactions.ts'
 import { adminClient } from '../_shared/supabase.ts'
 import type { StandingRow } from '../_shared/boards.ts'
+import { playoffsStarted } from '../_shared/match_data.ts'
 import { kdRank, minMapsToRank, standingsMessage, statsMessage, type Career, type StatLine } from '../_shared/stats_messages.ts'
 
 interface SeasonPick {
@@ -84,32 +85,26 @@ export const statsCommand: Handler = {
       async work() {
         const db = adminClient()
         const season = await statsSeason(db)
-        if (!season) return statsMessage({ name: target?.global_name ?? target?.username ?? 'That player', profileId: null, seasonName: 'this season', regular: null, regularRank: null, minMaps: 0, playoff: null, career: null }, deps.siteUrl)
+        if (!season) return statsMessage({ name: target?.global_name ?? target?.username ?? 'That player', profileId: null, seasonName: 'this season', season: null, rank: null, minMaps: 0, career: null }, deps.siteUrl)
 
         const { profile, key } = await playerKey(db, targetId)
 
-        const [reg, po] = await Promise.all([
-          db.rpc('season_leaderboard', { p_season_id: season.id, p_stage: 'regular' }),
-          db.rpc('season_leaderboard', { p_season_id: season.id, p_stage: 'playoff' }),
-        ])
-        if (reg.error) throw reg.error
-        const regular = ((reg.data ?? []) as unknown[]).map(toLine)
-        const playoffs = ((po.data ?? []) as unknown[]).map(toLine)
-        const mine = key ? regular.find((r) => r.player_key === key) ?? null : null
-        const minePo = key ? playoffs.find((r) => r.player_key === key) ?? null : null
+        const { data: board, error } = await db.rpc('season_leaderboard', { p_season_id: season.id })
+        if (error) throw error
+        const rows = ((board ?? []) as unknown[]).map(toLine)
+        const mine = key ? rows.find((r) => r.player_key === key) ?? null : null
 
         const career = profile ? await careerOf(db, profile.id) : null
 
-        const name = mine?.name ?? minePo?.name ?? profile?.activision_id ?? target?.global_name ?? target?.username ?? profile?.discord_username ?? 'That player'
+        const name = mine?.name ?? profile?.activision_id ?? target?.global_name ?? target?.username ?? profile?.discord_username ?? 'That player'
         return statsMessage(
           {
             name,
             profileId: profile?.id ?? null,
             seasonName: season.name,
-            regular: mine,
-            regularRank: mine ? kdRank(regular, mine.player_key) : null,
-            minMaps: minMapsToRank(regular),
-            playoff: minePo,
+            season: mine,
+            rank: mine ? kdRank(rows, mine.player_key) : null,
+            minMaps: minMapsToRank(rows),
             career,
           },
           deps.siteUrl,
@@ -136,7 +131,7 @@ export const standingsCommand: Handler = {
           // deno-lint-ignore no-explicit-any
           out.push({ name: d.name, rows: ((rows ?? []) as any[]).map((r) => ({ rank: r.rank, tag: r.tag, name: r.name, wins: r.wins, losses: r.losses, mapsWon: r.maps_won, mapsLost: r.maps_lost })) })
         }
-        return standingsMessage({ seasonName: season.name, playoffTeams: season.playoff_teams, divisions: out }, deps.siteUrl)
+        return standingsMessage({ seasonName: season.name, playoffTeams: (await playoffsStarted(db, season.id)) ? null : season.playoff_teams, divisions: out }, deps.siteUrl)
       },
     }
   },

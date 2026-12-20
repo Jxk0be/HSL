@@ -65,7 +65,7 @@ watch(title, (t) => (document.title = `${t} · ${site.shortName}`), { immediate:
           <h2 id="recap-trend" class="font-heading text-lg leading-tight">K/D by week</h2>
           <KdTrendChart class="mt-2" :weeks="recap.weeks" />
         </section>
-        <p class="text-xs text-muted">Regular season numbers from caster stats; playoff numbers are listed on their own.</p>
+        <p class="text-xs text-muted">The whole season, from caster stats. Preseason doesn't count.</p>
       </div>
     </template>
   </div>

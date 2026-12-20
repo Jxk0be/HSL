@@ -42,7 +42,7 @@ export interface PlayerRecap {
   weeks: WeekLine[]
 }
 
-/** One player's season (regular season stats; playoffs as their own highlight). Null = didn't play. */
+/** One player's season (playoffs included). Null = didn't play. */
 export function usePlayerRecap(seasonId: MaybeRefOrGetter<string | null>, userId: MaybeRefOrGetter<string | null>) {
   const recap = ref<PlayerRecap | null>(null)
   const loading = ref(true)
@@ -59,17 +59,16 @@ export function usePlayerRecap(seasonId: MaybeRefOrGetter<string | null>, userId
     try {
       const season = await loadSeason(sid)
       if (!season) return
-      const [regular, playoff, bd, board, table, champions] = await Promise.all([
+      const [seasons, bd, board, table, champions] = await Promise.all([
         supabase.rpc('player_seasons', { p_user_id: uid }),
-        supabase.rpc('player_seasons', { p_user_id: uid, p_stage: 'playoff' }),
         supabase.rpc('player_breakdown', { p_user_id: uid, p_season_id: sid }),
         supabase.rpc('season_leaderboard', { p_season_id: sid }),
         standings(sid),
         loadChampions(season),
       ])
-      const error = regular.error ?? playoff.error ?? bd.error ?? board.error
+      const error = seasons.error ?? bd.error ?? board.error
       if (error) throw error
-      const line = (regular.data ?? []).find((r) => r.season_id === sid) as PlayerSeasonLine | undefined
+      const line = (seasons.data ?? []).find((r) => r.season_id === sid) as PlayerSeasonLine | undefined
       if (!line || line.maps_played === 0) return
       const breakdown = (bd.data as unknown as Breakdown | null) ?? EMPTY_BREAKDOWN
       const rows = (board.data ?? []) as unknown as LeaderboardRow[]
@@ -89,7 +88,6 @@ export function usePlayerRecap(seasonId: MaybeRefOrGetter<string | null>, userId
           standing,
           champion,
           running,
-          playoff: ((playoff.data ?? []).find((r) => r.season_id === sid) as PlayerSeasonLine | undefined) ?? null,
         }),
       }
     } catch {

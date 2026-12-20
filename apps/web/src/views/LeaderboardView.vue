@@ -29,7 +29,7 @@ import { ALWAYS_RANKED_MAPS, boardTeams, filterRows, firstRows, formatKd, minMap
 import UiButton from '@/components/ui/UiButton.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
-import { useLeaderboardHiding, type StatStage } from '@/composables/useStats'
+import { useLeaderboardHiding } from '@/composables/useStats'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 
@@ -45,19 +45,8 @@ watch([active, seasons, activeLoading, seasonsLoading], () => {
 }, { immediate: true })
 const seasonName = computed(() => seasons.value.find((s) => s.id === seasonId.value)?.name)
 
-// Regular season and playoffs are separate boards: playoff stats never count toward the regular season.
-const regular = useSeasonLeaderboard(seasonId)
-const playoff = useSeasonLeaderboard(seasonId, 'playoff')
-const stage = ref<StatStage>('regular')
-const stageTabs = computed(() =>
-  playoff.rows.value.length
-    ? [{ value: 'regular' as const, label: 'Regular season' }, { value: 'playoff' as const, label: 'Playoffs' }]
-    : [{ value: 'regular' as const, label: 'Regular season' }],
-)
-watch(() => playoff.rows.value.length, (n) => {
-  if (!n) stage.value = 'regular'
-})
-const stageRows = computed(() => (stage.value === 'playoff' ? playoff.rows.value : regular.rows.value))
+// The whole season, playoffs included.
+const { rows: seasonRows, loading, error, reload } = useSeasonLeaderboard(seasonId)
 
 // Season 2 on: each division is its own board (ranks, podium and the maps bar are worked out within it).
 // With one division nothing changes. A player's division is their team's.
@@ -69,16 +58,9 @@ const teamDivision = computed(() => new Map(seasonTeams.value.map((t) => [t.id, 
 const divisionTabs = computed(() => [{ value: '', label: 'All divisions' }, ...divisions.value.map((d) => ({ value: d.id, label: d.name }))])
 const rows = computed(() =>
   multi.value && division.value
-    ? stageRows.value.filter((r) => r.team_id && teamDivision.value.get(r.team_id) === division.value)
-    : stageRows.value,
+    ? seasonRows.value.filter((r) => r.team_id && teamDivision.value.get(r.team_id) === division.value)
+    : seasonRows.value,
 )
-const loading = computed(() => regular.loading.value || playoff.loading.value)
-const error = computed(() => regular.error.value ?? playoff.error.value)
-const hasAnyRows = computed(() => regular.rows.value.length > 0 || playoff.rows.value.length > 0)
-const stageWord = computed(() => (stage.value === 'playoff' ? 'the playoffs' : 'this season'))
-async function reload() {
-  await Promise.all([regular.reload(), playoff.reload()])
-}
 
 // ---- Admin and Staff: hide a player from the leaderboards (every season, player of the week) ----
 const auth = useAuthStore()
@@ -117,7 +99,7 @@ async function doUnhide(key: string, name: string) {
 
 const team = ref<string>('all')
 const search = ref('')
-watch([seasonId, stage], () => (team.value = 'all'))
+watch(seasonId, () => (team.value = 'all'))
 const teamOptions = computed(() => [
   { value: 'all', label: 'All players' },
   { value: 'free', label: 'No team' },
@@ -164,11 +146,11 @@ const tab = ref<Tab>(tabFromHash(useRoute().hash, tabs.map((t) => t.value)) ?? '
 // Team rankings are per division once there are two (a league-wide order would mix them).
 const teamTabs = computed(() => divisions.value.map((d) => ({ value: d.id, label: d.name })))
 const teamDivisionId = computed(() => (multi.value ? division.value || divisions.value[0]?.id || null : null))
-const { rows: standings, loading: standingsLoading } = useStandings(seasonId, teamDivisionId)
-// The standings order (series win %, then the rule 5.5 tiebreaks): the same order that seeds the playoffs.
+const { rows: standings, playoffsStarted, loading: standingsLoading } = useStandings(seasonId, teamDivisionId)
+// The standings order (series win %, then the rule 5.5 tiebreaks).
 const teamRows = computed(() => [...standings.value].sort((a, b) => a.rank - b.rank))
 const teamPodium = computed(() => teamRows.value.filter((t) => t.played > 0).slice(0, 3).map((row) => ({ key: row.team_id, row })))
-const playoffTeams = computed(() => (active.value?.id === seasonId.value ? active.value.playoff_teams : 0))
+const playoffTeams = computed(() => (active.value?.id === seasonId.value && !playoffsStarted.value ? active.value.playoff_teams : 0))
 
 // ---- Hall of Champions -------------------------------------------------------------
 const { champions, loading: championsLoading } = useHallOfChampions()
@@ -201,9 +183,7 @@ const ready = useReady(() => activeLoading.value || seasonsLoading.value || tabL
       <UiLoader v-if="seasonsLoading || loading" size="panel" />
       <UiEmptyState v-else-if="!seasonId" title="No season yet" description="The leaderboard fills in once matches are confirmed." />
       <p v-else-if="error" class="text-sm text-loss" role="alert">{{ error }}</p>
-      <UiEmptyState v-else-if="!hasAnyRows" title="No stats yet" description="Players appear here once a caster has entered stats for a confirmed match." />
-      <UiTabs v-else v-model="stage" :tabs="stageTabs" label="Regular season or playoffs" variant="pill" hide-single>
-      <p v-if="!rows.length" class="chamfer relative border border-line bg-surface px-4 py-6 text-sm text-muted">No regular-season stats yet.</p>
+      <UiEmptyState v-else-if="!seasonRows.length" title="No stats yet" description="Players appear here once a caster has entered stats for a confirmed match." />
       <div v-else class="flex flex-col gap-6">
         <UiTabs v-if="multi" v-model="division" :tabs="divisionTabs" label="Division" variant="pill" />
         <UiPodium v-if="podium.length" :entries="podium" :label="`Top 3 by ${statLabel}`">
@@ -227,7 +207,7 @@ const ready = useReady(() => activeLoading.value || seasonsLoading.value || tabL
                 :rows="listed"
                 :ranks="ranks"
                 :stat="stat"
-                :caption="`${seasonName ?? 'Season'} ${stage === 'playoff' ? 'playoff' : 'regular-season'} player leaderboard`"
+                :caption="`${seasonName ?? 'Season'} player leaderboard`"
                 :me="me"
                 :can-hide="canHide"
                 @hide="askHide"
@@ -242,7 +222,7 @@ const ready = useReady(() => activeLoading.value || seasonsLoading.value || tabL
           <summary class="flex cursor-pointer list-none items-center justify-between gap-3 px-4 py-3">
             <span>
               <span class="font-heading text-lg">Not ranked yet ({{ notRanked.length }})</span>
-              <span class="mt-1 block text-xs text-muted">Fewer than {{ minMaps }} {{ minMaps === 1 ? 'map' : 'maps' }} played in {{ stageWord }}.</span>
+              <span class="mt-1 block text-xs text-muted">Fewer than {{ minMaps }} {{ minMaps === 1 ? 'map' : 'maps' }} played this season.</span>
             </span>
             <span aria-hidden="true" class="text-muted transition-transform group-open:rotate-180">▾</span>
           </summary>
@@ -258,14 +238,11 @@ const ready = useReady(() => activeLoading.value || seasonsLoading.value || tabL
           </ul>
         </details>
         <p class="text-sm text-muted">
-          You're ranked once you've played {{ minMaps }} {{ minMaps === 1 ? 'map' : 'maps' }} (half the most anyone has played in {{ stageWord }}, never more than {{ ALWAYS_RANKED_MAPS }}).
+          You're ranked once you've played {{ minMaps }} {{ minMaps === 1 ? 'map' : 'maps' }} (half the most anyone has played this season, never more than {{ ALWAYS_RANKED_MAPS }}).
           Win % is maps won out of maps played. Stats come from the league's casters and count once a result is confirmed.
-          <template v-if="stage === 'playoff'">Playoff stats are kept apart and never count toward the regular season.</template>
-          <template v-else-if="stageTabs.length > 1">Regular season only: playoff stats have their own board.</template>
           <template v-if="incompleteCount"><span class="font-semibold text-text">Incomplete data</span> means some of a player's maps are missing or being checked.</template>
         </p>
       </div>
-      </UiTabs>
 
       <section v-if="canHide && hidden.length" aria-labelledby="lb-hidden-title" class="flex flex-col gap-3">
         <h2 id="lb-hidden-title" class="eyebrow-line text-muted">Hidden from leaderboards ({{ hidden.length }})</h2>
@@ -299,7 +276,7 @@ const ready = useReady(() => activeLoading.value || seasonsLoading.value || tabL
             <template #default="{ entry, rank }"><PodiumTeam :row="entry.row" :rank="rank" /></template>
           </UiPodium>
           <StandingsTable :rows="teamRows" :cutoff="playoffTeams < teamRows.length ? playoffTeams : 0" :caption="`${seasonName ?? 'Season'} team rankings`" />
-          <p class="text-sm text-muted">Regular season only, in the same order as the standings: series win %, then map differential. A forfeit counts as a 2–0 loss.</p>
+          <p class="text-sm text-muted">The whole season, in the same order as the standings: series win %, then map differential. A forfeit counts as a loss.</p>
         </template>
       </div>
 

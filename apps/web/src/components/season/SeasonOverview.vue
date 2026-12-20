@@ -32,7 +32,7 @@ watch(
   { immediate: true },
 )
 const divisionTabs = computed(() => divisions.value.map((d) => ({ value: d.id, label: d.name })))
-const { rows, loading } = useStandings(() => props.seasonId, () => (multi.value ? division.value || null : null))
+const { rows, playoffsStarted, loading } = useStandings(() => props.seasonId, () => (multi.value ? division.value || null : null))
 const { boards, loading: boardsLoading } = useLeaderboards(() => props.seasonId, 3)
 // Season awards: a call to vote while it's open, then the winners.
 const { seasons: awardSeasons, loading: awardSeasonsLoading } = useAwardSeasons()
@@ -48,8 +48,8 @@ const leaders = computed(() => [
   { title: 'Kills', rows: boards.value.kills, value: (r: { kills: number | null }) => String(r.kills ?? 0) },
   { title: 'Map wins', rows: boards.value.win_pct, value: (r: { win_pct: number | null }) => formatWinPct(r.win_pct) },
 ])
-/** The playoff line only means something when some teams miss out. */
-const cutoff = computed(() => (rows.value.length > props.playoffTeams ? props.playoffTeams : 0))
+/** The playoff line only means something when some teams miss out, and until playoff results count too. */
+const cutoff = computed(() => (!playoffsStarted.value && rows.value.length > props.playoffTeams ? props.playoffTeams : 0))
 </script>
 
 <template>

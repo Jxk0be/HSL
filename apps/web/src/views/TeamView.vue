@@ -42,8 +42,6 @@ const { matches, loading: matchesLoading } = useSeasonSchedule(() => team.value?
 const { record, loading: recordLoading } = useTeamRecord(id)
 const { modes, loading: modesLoading } = useTeamMapRecords(id)
 const { players: playerStats, loading: playerStatsLoading } = useTeamPlayerStats(id)
-// Playoff stats are kept apart; they never count toward the regular-season numbers above.
-const { players: playoffPlayerStats, loading: playoffStatsLoading } = useTeamPlayerStats(id, 'playoff')
 // Season 2 on: the team's place within its own division (with one division, the whole league as before).
 const { multi: multiDivision, loading: divisionsLoading } = useDivisions(() => team.value?.seasonId)
 const { rows: standings, loading: standingsLoading } = useStandings(
@@ -59,7 +57,6 @@ const ready = useReady(
     matchesLoading.value ||
     recordLoading.value ||
     playerStatsLoading.value ||
-    playoffStatsLoading.value ||
     modesLoading.value ||
     standingsLoading.value ||
     divisionsLoading.value ||
@@ -201,7 +198,7 @@ watch(team, (t) => {
               </section>
             </div>
 
-            <TeamStatsPanel v-else :modes="modes" :players="playerStats" :playoff-players="playoffPlayerStats" />
+            <TeamStatsPanel v-else :modes="modes" :players="playerStats" />
           </template>
         </UiTabs>
       </div>

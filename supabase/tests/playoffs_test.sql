@@ -44,7 +44,7 @@ begin
   end loop;
   -- Nothing else in this season's playoffs may get in the way.
   delete from public.playoff_brackets where season_id = v_season;
-  update public.matches set status = 'cancelled' where season_id = v_season and stage = 'playoff';
+  update public.matches set status = 'cancelled', bracket_slot = null where season_id = v_season and stage = 'playoff';
   v_dl := jsonb_build_object('start', now() + interval '3 days', 'start_by', now() + interval '3 days 90 minutes');
 
   -- 1. A captain can't set up the playoffs; an Admin can. The quarterfinals are 1v8, 4v5, 2v7, 3v6,
@@ -210,6 +210,8 @@ begin
   v_checks := v_checks + 2;
 
   -- 10. Standings rank by series win %: 1-0 (100%) is above 2-1 (66.7%) despite fewer wins.
+  -- (Playoff results count in the standings too, so this script's own are left out of the example.)
+  update public.matches set counted = false where season_id = v_season and stage = 'playoff';
   insert into public.matches (season_id, week, stage, home_team_id, away_team_id, default_at, scheduled_at, status, home_series, away_series, winner_team_id)
   values (v_season, 1, 'regular', t[7], t[8], now(), now(), 'confirmed', 2, 0, t[7]),
          (v_season, 1, 'regular', t[6], t[5], now(), now(), 'confirmed', 2, 0, t[6]),

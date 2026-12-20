@@ -67,7 +67,6 @@ export function playerRecap(input: {
   standing: StandingLine | null
   champion: boolean
   running: boolean
-  playoff: PlayerSeasonLine | null
 }): { tiles: RecapTile[]; highlights: RecapHighlight[] } {
   const { line, breakdown: b, ranks, standing } = input
   const rankHint = (r: number | null) => (r ? `${ordinal(r)} of ${ranks.of}` : undefined)
@@ -106,13 +105,9 @@ export function playerRecap(input: {
     highlights.push({
       title: input.champion ? 'Season champion' : 'Team',
       value: finish,
-      detail: `${line.team_name ?? 'Their team'}${standing ? `, ${standing.wins}–${standing.losses} in the regular season` : ''}`,
+      detail: `${line.team_name ?? 'Their team'}${standing ? `, ${standing.wins}–${standing.losses}` : ''}`,
       to: `/teams/${line.team_id}`,
     })
-  }
-  if (input.playoff && input.playoff.maps_played > 0) {
-    const p = input.playoff
-    highlights.push({ title: 'Playoffs', value: `${fmtKd(p.kills, p.deaths)} K/D`, detail: `${p.kills}–${p.deaths} over ${p.maps_played} playoff maps`, to: null })
   }
   return { tiles, highlights }
 }

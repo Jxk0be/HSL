@@ -13,7 +13,7 @@ import UiTabs from '@/components/ui/UiTabs.vue'
 import { usePlayerDirectory, type DirectoryPlayer } from '@/composables/useDirectory'
 import { usePlayerFacts } from '@/composables/usePlayerFacts'
 import { useReady } from '@/composables/useReady'
-import { inFilter, listPlayers, type DirectoryFilter, type DirectorySort } from '@/lib/playerDirectory'
+import { inFilter, listPlayers, rankChoices, type DirectoryFilter, type DirectoryRank, type DirectorySort } from '@/lib/playerDirectory'
 import { PAGE_SIZE } from '@/lib/players'
 import { rankLabel } from '@/lib/validation/profile'
 import { useAuthStore } from '@/stores/auth'
@@ -32,18 +32,25 @@ const ready = useReady(() => loading.value || factsLoading.value)
 const search = ref('')
 const filter = ref<DirectoryFilter>('all')
 const sort = ref<DirectorySort>('level')
+const rank = ref<DirectoryRank>('')
 const page = ref(0)
-const list = computed(() => listPlayers(players.value, facts.value, { search: search.value, filter: filter.value, sort: sort.value, minMaps: minMaps.value }))
+const list = computed(() => listPlayers(players.value, facts.value, { search: search.value, filter: filter.value, rank: rank.value, sort: sort.value, minMaps: minMaps.value }))
 const shown = computed(() => list.value.slice(page.value * PAGE_SIZE, (page.value + 1) * PAGE_SIZE))
 const pages = computed(() => Math.max(1, Math.ceil(list.value.length / PAGE_SIZE)))
-watch([search, filter, sort], () => (page.value = 0))
+watch([search, filter, rank, sort], () => (page.value = 0))
 watch(page, () => scrollTo({ top: 0 }))
 
+// The pills and the rank filter narrow each other, so both counts match the list you get.
+const ranks = computed(() => {
+  const list = rankChoices(players.value.filter((p) => inFilter(p, filter.value)), facts.value)
+  // Keep the picked rank listed even when nobody in this pill has it.
+  return list.some((r) => r.value === rank.value) ? list : [...list, ...rankChoices(players.value, facts.value).filter((r) => r.value === rank.value).map((r) => ({ ...r, label: r.label.replace(/\(\d+\)$/, '(0)') }))]
+})
 const tabs = computed(() =>
   ([['all', 'All'], ['team', 'On a team'], ['free', 'Free agents']] as const).map(([value, label]) => ({
     value,
     label,
-    count: players.value.filter((p) => inFilter(p, value)).length,
+    count: listPlayers(players.value, facts.value, { search: '', filter: value, rank: rank.value, sort: 'name', minMaps: 0 }).length,
   })),
 )
 const detail = (p: DirectoryPlayer) => {
@@ -59,10 +66,11 @@ const detail = (p: DirectoryPlayer) => {
       <UiLoadGate :ready="ready" label="Loading players…">
         <p v-if="error" role="alert" class="text-loss">{{ error }}</p>
         <template v-else>
-          <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_15rem]" role="search">
+          <div class="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_12rem_14rem]" role="search">
             <UiInput v-model="search" label="Search players" :placeholder="auth.isSignedIn ? 'Discord name, Activision ID or team' : 'Activision ID or team'" hide-label>
               <template #prefix><Search class="size-4" aria-hidden="true" /></template>
             </UiInput>
+            <UiSelect v-model="rank" label="Rank" hide-label :options="ranks" />
             <UiSelect v-model="sort" label="Sort by" hide-label :options="SORTS" :disabled="!!search.trim()" />
           </div>
           <UiTabs v-model="filter" :tabs="tabs" label="Filter players" variant="pill">

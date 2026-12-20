@@ -31,7 +31,7 @@ Deno.test('K/D rank skips players under the bar and breaks ties by kills', () =>
 
 Deno.test('a stats reply shows season, rank and career, and never pings', () => {
   const me = line('a', 10, 20, 10)
-  const p = statsMessage({ name: 'Ace#1', profileId: 'u1', seasonName: 'Season 1', regular: me, regularRank: { rank: 2, of: 9, minMaps: 5 }, minMaps: 5, playoff: null, career: { maps: 30, kills: 60, deaths: 40, wins: 7, losses: 3, mvps: 2, seasons: 1 } }, SITE)
+  const p = statsMessage({ name: 'Ace#1', profileId: 'u1', seasonName: 'Season 1', season: me, rank: { rank: 2, of: 9, minMaps: 5 }, minMaps: 5, career: { maps: 30, kills: 60, deaths: 40, wins: 7, losses: 3, mvps: 2, seasons: 1 } }, SITE)
   const e = p.embeds![0]!
   assertEquals(p.allowed_mentions, { parse: [] })
   assertEquals(e.url, `${SITE}/players/u1`)
@@ -41,9 +41,9 @@ Deno.test('a stats reply shows season, rank and career, and never pings', () => 
 })
 
 Deno.test('no stats says so; unranked says how many maps are needed', () => {
-  const none = statsMessage({ name: 'New', profileId: null, seasonName: 'Season 1', regular: null, regularRank: null, minMaps: 5, playoff: null, career: null }, SITE)
+  const none = statsMessage({ name: 'New', profileId: null, seasonName: 'Season 1', season: null, rank: null, minMaps: 5, career: null }, SITE)
   assertStringIncludes(none.embeds![0]!.description!, 'No stats for **New** in Season 1 yet')
-  const few = statsMessage({ name: 'Few', profileId: null, seasonName: 'Season 1', regular: line('f', 1, 3, 2), regularRank: null, minMaps: 5, playoff: null, career: null }, SITE)
+  const few = statsMessage({ name: 'Few', profileId: null, seasonName: 'Season 1', season: line('f', 1, 3, 2), rank: null, minMaps: 5, career: null }, SITE)
   assertStringIncludes(few.embeds![0]!.fields![0]!.value, 'Not ranked yet (needs 5 maps)')
 })
 

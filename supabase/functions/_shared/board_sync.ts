@@ -21,7 +21,7 @@ import {
   type SubNeed,
   type WeekPlayer,
 } from './boards.ts'
-import type { ChannelSettings } from './match_data.ts'
+import { playoffsStarted, type ChannelSettings } from './match_data.ts'
 import { bumpQueueBoard } from './eights_flow.ts'
 import { addDays, dayLabel, mondayOf, zonedDate, zonedToUtc } from './time.ts'
 
@@ -147,6 +147,7 @@ async function standingsBoards(db: SupabaseClient, channelId: string, siteUrl: s
   const out: Desired[] = []
   for (const s of seasons) {
     const { data: divisions } = await db.from('divisions').select('id, name').eq('season_id', s.id).order('tier').order('name')
+    const playoffTeams = (await playoffsStarted(db, s.id)) ? null : s.playoff_teams
     for (const d of divisions ?? []) {
       const { data: rows, error } = await db.rpc('division_standings', { p_season_id: s.id, p_division_id: d.id })
       if (error) throw error
@@ -163,7 +164,7 @@ async function standingsBoards(db: SupabaseClient, channelId: string, siteUrl: s
       out.push({
         key: `standings:${d.id}`,
         channelId,
-        payload: standingsBoard({ divisionName: d.name, seasonName: s.name, rows: table, playoffTeams: s.playoff_teams }, siteUrl),
+        payload: standingsBoard({ divisionName: d.name, seasonName: s.name, rows: table, playoffTeams }, siteUrl),
       })
     }
   }

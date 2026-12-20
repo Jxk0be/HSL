@@ -160,3 +160,10 @@ export async function findEvent(db: SupabaseClient, matchId: string, teamId: str
   const { data } = await q.maybeSingle()
   return data as { id: number; discord_channel_id: string | null; discord_message_id: string | null } | null
 }
+
+/** A playoff match has a result: standings count it too, so the "Top 8" line no longer fits the order. */
+export async function playoffsStarted(db: SupabaseClient, seasonId: string): Promise<boolean> {
+  const { data, error } = await db.from('matches').select('id').eq('season_id', seasonId).eq('stage', 'playoff').in('status', ['confirmed', 'forfeit']).limit(1)
+  if (error) throw error
+  return (data ?? []).length > 0
+}

@@ -30,7 +30,6 @@ describe('playerRecap', () => {
       standing,
       champion: false,
       running: false,
-      playoff: null,
     })
     expect(r.tiles.map((t) => [t.label, t.value, t.hint])).toEqual([
       ['K/D', '1.50', '3rd of 20'],

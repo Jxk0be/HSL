@@ -1,5 +1,5 @@
 import { scorePlayer } from './siteSearch'
-import type { CodRank } from './validation/profile'
+import { RANK_LABELS, type CodRank } from './validation/profile'
 
 /** What the Players and Free Agents pages show next to a name. */
 export interface PlayerFacts {
@@ -19,10 +19,26 @@ export interface ListedPlayer {
 }
 
 export type DirectoryFilter = 'all' | 'team' | 'free'
+/** '' = any rank; 'none' = players who haven't set one. */
+export type DirectoryRank = '' | 'none' | CodRank
 export type DirectorySort = 'level' | 'kd' | 'name'
 
 export const inFilter = (p: ListedPlayer, filter: DirectoryFilter): boolean =>
   filter === 'all' || (filter === 'team' ? p.team !== null : p.team === null && p.isFreeAgent)
+
+const hasRank = (rank: CodRank | null | undefined, wanted: DirectoryRank) => !wanted || (rank ?? 'none') === wanted
+
+/** The rank filter's choices: the ranks these players have, lowest first, each with its count. */
+export function rankChoices(players: readonly { id: string }[], facts: ReadonlyMap<string, PlayerFacts>): { value: DirectoryRank; label: string }[] {
+  const ranks = [...(Object.keys(RANK_LABELS) as CodRank[]), 'none' as const]
+  return [
+    { value: '', label: 'Any rank' },
+    ...ranks.flatMap((value) => {
+      const n = players.filter((p) => hasRank(facts.get(p.id)?.rank, value)).length
+      return n ? [{ value, label: `${value === 'none' ? 'No rank set' : value === 'crimson' ? 'Crimson (no tier)' : RANK_LABELS[value]} (${n})` }] : []
+    }),
+  ]
+}
 
 /**
  * The Players list: filtered, then sorted. A search puts the best match first instead. Sorted by
@@ -32,10 +48,10 @@ export const inFilter = (p: ListedPlayer, filter: DirectoryFilter): boolean =>
 export function listPlayers<T extends ListedPlayer & { id: string }>(
   players: readonly T[],
   facts: ReadonlyMap<string, PlayerFacts>,
-  opts: { search: string; filter: DirectoryFilter; sort: DirectorySort; minMaps: number },
+  opts: { search: string; filter: DirectoryFilter; rank?: DirectoryRank; sort: DirectorySort; minMaps: number },
 ): T[] {
   const byName = (a: T, b: T) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' })
-  const shown = players.filter((p) => inFilter(p, opts.filter))
+  const shown = players.filter((p) => inFilter(p, opts.filter) && hasRank(facts.get(p.id)?.rank, opts.rank ?? ''))
   if (opts.search.trim()) {
     return shown
       .map((p) => ({ p, score: scorePlayer(opts.search, p) }))

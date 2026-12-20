@@ -49,7 +49,7 @@ const swap = () => set({ a: idB.value, b: idA.value })
 const openSide = computed<Side>(() => (idA.value && A.player.value ? 'b' : 'a'))
 const pickFromList = (id: string) => set({ [openSide.value]: id })
 
-/** Seasons either player has played (regular season), newest first. */
+/** Seasons either player has played, newest first. */
 const seasonOptions = computed(() => {
   const seen = new Map<string, string>()
   for (const r of [...statsA.rows.value, ...statsB.rows.value]) seen.set(r.season_id, r.season_name)
@@ -142,7 +142,7 @@ const kdWinner = (a: { kills: number; deaths: number } | null, b: { kills: numbe
 
       <template v-else>
         <div class="flex flex-wrap items-end justify-between gap-3">
-          <h2 class="eyebrow-line text-muted">{{ season ? seasonOptions.find((o) => o.value === season)?.label : 'Career' }}, regular season</h2>
+          <h2 class="eyebrow-line text-muted">{{ season ? seasonOptions.find((o) => o.value === season)?.label : 'Career' }}</h2>
           <div class="w-56"><UiSelect v-model="seasonModel" label="Season" hide-label :options="seasonOptions" /></div>
         </div>
 
@@ -268,7 +268,7 @@ const kdWinner = (a: { kills: number; deaths: number } | null, b: { kills: numbe
             </table>
           </section>
         </div>
-        <p class="text-xs text-muted">From caster stats: confirmed, counted regular-season matches. The better K/D in each row is bold.</p>
+        <p class="text-xs text-muted">From caster stats: confirmed, counted matches (preseason doesn't count). The better K/D in each row is bold.</p>
       </template>
     </div>
   </div>

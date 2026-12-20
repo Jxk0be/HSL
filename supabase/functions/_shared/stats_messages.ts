@@ -1,6 +1,6 @@
 /**
  * /stats and /standings replies. Pure (tested in stats_messages_test.ts); the reads are in
- * discord-interactions/stats.ts. Stats are caster stats, regular season apart from playoffs, ranked
+ * discord-interactions/stats.ts. Stats are caster stats for the whole season, playoffs included, ranked
  * like the site's leaderboard (minMapsToRank in apps/web/src/lib/leaderboard.ts).
  */
 import type { Embed, MessagePayload } from './discord.ts'
@@ -49,7 +49,7 @@ export function kdRank(rows: readonly StatLine[], key: string): { rank: number; 
 
 const kd = (k: number, d: number) => (d === 0 ? k : k / d).toFixed(2)
 
-function seasonValue(line: StatLine, rank: { rank: number; of: number } | null, minMaps: number | null): string {
+function seasonValue(line: StatLine, rank: { rank: number; of: number } | null, minMaps: number): string {
   const parts = [
     `**${kd(line.kills, line.deaths)} K/D** · ${line.kills} kills · ${line.deaths} deaths`,
     `${line.maps_played} ${line.maps_played === 1 ? 'map' : 'maps'} · ${line.map_wins} won (${line.win_pct.toFixed(1)}%)`,
@@ -64,19 +64,17 @@ export function statsMessage(
     name: string
     profileId: string | null
     seasonName: string
-    regular: StatLine | null
-    regularRank: { rank: number; of: number; minMaps: number } | null
+    season: StatLine | null
+    rank: { rank: number; of: number; minMaps: number } | null
     minMaps: number
-    playoff: StatLine | null
     career: Career | null
   },
   siteUrl: string,
 ): MessagePayload {
   const name = escapeMarkdown(d.name)
-  const line = d.regular ?? d.playoff
+  const line = d.season
   const fields: Embed['fields'] = []
-  if (d.regular) fields.push({ name: `${d.seasonName} · regular season`, value: seasonValue(d.regular, d.regularRank, d.minMaps) })
-  if (d.playoff) fields.push({ name: `${d.seasonName} · playoffs`, value: seasonValue(d.playoff, null, null) })
+  if (line) fields.push({ name: d.seasonName, value: seasonValue(line, d.rank, d.minMaps) })
   if (d.career && d.career.maps > 0) {
     fields.push({
       name: 'Career',

@@ -83,7 +83,7 @@ watch(title, (t) => (document.title = `${t} · ${site.shortName}`), { immediate:
             </li>
           </ol>
         </section>
-        <p class="text-xs text-muted">Regular season numbers. Player names open their own recap.</p>
+        <p class="text-xs text-muted">The whole season; preseason doesn't count. Player names open their own recap.</p>
       </div>
     </template>
   </div>

@@ -99,7 +99,7 @@ const empty = (b: RecordBoard[]) => b.every((x) => !x.lines.length)
           </div>
         </section>
         <p class="text-xs text-muted">
-          Regular season only: playoff stats are kept apart. K/D needs {{ records.min_kd_maps }}+ maps; a match K/D needs 2+ maps.
+          Preseason doesn't count. K/D needs {{ records.min_kd_maps }}+ maps; a match K/D needs 2+ maps.
           Players hidden from the leaderboards aren't listed.
         </p>
       </template>

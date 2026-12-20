@@ -41,8 +41,7 @@ const bans = useTeamBans()
 const playerBan = computed(() => bans.playerBan(player.value?.id))
 // The role they set under Customize, else the one on their free agent post.
 const mainRole = computed(() => extras.value?.mainRole ?? freeAgentPost.value?.role ?? null)
-// Regular-season and playoff lines are kept apart: playoffs never count toward the regular season.
-const { rows: seasons, playoffRows: playoffSeasons, history, loading: statsLoading } = usePlayerStats(id)
+const { rows: seasons, history, loading: statsLoading } = usePlayerStats(id)
 const current = computed(() => seasons.value[0] ?? null)
 // Career totals, modes and maps across every season; the trend is this season's weeks.
 const { breakdown: career, loading: careerLoading } = usePlayerBreakdown(id)
@@ -97,12 +96,6 @@ const topMaps = computed(() =>
     .slice(0, 4),
 )
 
-const seasonTables = computed(() =>
-  [
-    { key: 'regular', title: 'Regular season, by season', rows: seasons.value },
-    { key: 'playoff', title: 'Playoffs, by season', rows: playoffSeasons.value },
-  ].filter((t) => t.rows.length),
-)
 const playoffLabel = (slot: string | null) => slotName(slot) ?? 'Playoffs'
 
 const groups = computed(() => [
@@ -313,7 +306,7 @@ watch(player, (p) => {
                     </template>
                   </div>
                   <p class="mt-2 text-xs text-muted">
-                    Regular season only: playoff stats are kept apart (Stats tab) and preseason doesn't count. Stats are entered by the league's casters.
+                    Preseason doesn't count. Stats are entered by the league's casters.
                     MVP means the best K/D in the match across both teams (2+ maps).
                   </p>
                 </section>
@@ -361,12 +354,12 @@ watch(player, (p) => {
 
             <!-- Stats: season by season, then modes and maps side by side. -->
             <div v-else class="flex flex-col gap-8">
-              <UiEmptyState v-if="!seasonTables.length && !career.modes.length" title="No stats yet" description="Stats fill in once matches are confirmed and a caster has entered them." />
-              <section v-for="t in seasonTables" :key="t.key" :aria-labelledby="`player-seasons-${t.key}`">
-                <h2 :id="`player-seasons-${t.key}`" class="eyebrow-line mb-3 text-muted">{{ t.title }}</h2>
+              <UiEmptyState v-if="!seasons.length && !career.modes.length" title="No stats yet" description="Stats fill in once matches are confirmed and a caster has entered them." />
+              <section v-if="seasons.length" aria-labelledby="player-seasons">
+                <h2 id="player-seasons" class="eyebrow-line mb-3 text-muted">By season</h2>
                 <div class="chamfer relative overflow-x-auto border border-line bg-surface">
                   <table class="w-full text-sm">
-                    <caption class="sr-only">{{ t.title }}: team, maps, kills, deaths, K/D and map win percentage</caption>
+                    <caption class="sr-only">By season: team, maps, kills, deaths, K/D and map win percentage</caption>
                     <thead>
                       <tr class="text-left text-xs text-muted">
                         <th scope="col" class="px-4 py-3 font-normal">Season</th>
@@ -379,7 +372,7 @@ watch(player, (p) => {
                       </tr>
                     </thead>
                     <tbody>
-                      <tr v-for="s in t.rows" :key="s.season_id" class="border-t border-line">
+                      <tr v-for="s in seasons" :key="s.season_id" class="border-t border-line">
                         <th scope="row" class="px-4 py-3 text-left font-semibold whitespace-nowrap">{{ s.season_name }}</th>
                         <td class="w-full max-w-0 px-2 py-3">
                           <RouterLink v-if="s.team_id" :to="`/teams/${s.team_id}`" class="link-hover block truncate">{{ s.team_name }}</RouterLink>
@@ -398,7 +391,7 @@ watch(player, (p) => {
 
               <div v-if="career.modes.length" class="grid grid-cols-1 gap-x-3 gap-y-8 lg:grid-cols-2">
                 <section v-for="group in groups" :key="group.title" :aria-labelledby="`player-${group.title}`">
-                  <h2 :id="`player-${group.title}`" class="eyebrow-line mb-3 text-muted">{{ group.title }} · regular season</h2>
+                  <h2 :id="`player-${group.title}`" class="eyebrow-line mb-3 text-muted">{{ group.title }} · career</h2>
                   <div class="chamfer relative border border-line bg-surface px-4">
                     <table class="w-full table-fixed text-sm">
                       <caption class="sr-only">{{ group.title }}: maps played, K/D, maps won and win percentage</caption>

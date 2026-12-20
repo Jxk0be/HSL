@@ -21,7 +21,7 @@ const tabs = computed(() =>
   divisions.value.length ? divisions.value.map((d) => ({ value: d.id, label: d.name })) : [{ value: 'league', label: 'League' }],
 )
 
-const { rows, loading } = useStandings(seasonId, divisionId)
+const { rows, playoffsStarted, loading } = useStandings(seasonId, divisionId)
 const { boards, loading: boardsLoading } = useLeaderboards(seasonId, 3)
 // First paint waits for divisions, the table and the leaderboards; later reloads stay in place.
 const ready = useReady(() => divisionsLoading.value || loading.value || boardsLoading.value)
@@ -44,7 +44,7 @@ const anyTies = computed(() => rows.value.some((r) => r.needs_admin_decision))
       <UiLoader v-if="loading" size="panel" />
       <UiEmptyState v-else-if="rows.length === 0" title="No teams yet" description="Approved teams appear here once signups close." />
       <template v-else>
-        <StandingsTable :rows="rows" :cutoff="playoffTeams < rows.length ? playoffTeams : 0" :caption="`${seasonName} standings`" />
+        <StandingsTable :rows="rows" :cutoff="!playoffsStarted && playoffTeams < rows.length ? playoffTeams : 0" :caption="`${seasonName} standings`" />
         <p class="mt-3 text-sm text-muted">
           Ranked by series win %, then map differential, head-to-head and deciding-map rounds
           (<RouterLink to="/rules#5.4" class="link">rules 5.4 and 5.5</RouterLink>).

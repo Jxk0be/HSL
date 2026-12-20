@@ -335,8 +335,8 @@ export function compareMessage(d: { seasonName: string; a: ComparePlayer; b: Com
   const url = a.profileId && b.profileId ? `${siteUrl}/compare?a=${a.profileId}&b=${b.profileId}` : undefined
 
   const fields: NonNullable<Embed['fields']> = []
-  if (a.season || b.season) fields.push({ name: `${d.seasonName} · regular season`, value: compareTable(names, line(a.season), line(b.season)) })
-  if (career(a) || career(b)) fields.push({ name: 'Career · regular season', value: compareTable(names, career(a), career(b)) })
+  if (a.season || b.season) fields.push({ name: d.seasonName, value: compareTable(names, line(a.season), line(b.season)) })
+  if (career(a) || career(b)) fields.push({ name: 'Career', value: compareTable(names, career(a), career(b)) })
   if (!fields.length) return reply({ title, url, description: 'No stats for either player yet. They show up once casters enter a confirmed match.' })
 
   const h = headToHead(a.history, b.history)

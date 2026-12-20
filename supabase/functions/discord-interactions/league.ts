@@ -291,10 +291,10 @@ export const compareCommand: Handler = {
         const db = adminClient()
         const season = await statsSeason(db)
         if (!season) return notice('No stats yet: the first season has not started.')
-        const { data, error } = await db.rpc('season_leaderboard', { p_season_id: season.id, p_stage: 'regular' })
+        const { data, error } = await db.rpc('season_leaderboard', { p_season_id: season.id })
         if (error) throw error
-        const regular = ((data ?? []) as unknown[]).map(toLine)
-        const [a, b] = await Promise.all([loadPlayer(db, idA, userOf(idA), regular), loadPlayer(db, idB, userOf(idB), regular)])
+        const rows = ((data ?? []) as unknown[]).map(toLine)
+        const [a, b] = await Promise.all([loadPlayer(db, idA, userOf(idA), rows), loadPlayer(db, idB, userOf(idB), rows)])
         return compareMessage({ seasonName: season.name, a, b }, ctx.deps.siteUrl)
       },
     }

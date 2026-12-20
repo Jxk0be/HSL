@@ -1,8 +1,7 @@
--- Playoff stats stay apart from regular-season stats (rolled back; expect: ERROR: ALL TESTS PASSED (n checks)).
--- Covers: season_leaderboard, team_player_stats and player_seasons read the regular season by
--- default and the playoffs with p_stage = 'playoff'; player_breakdown, week_top_players and
--- admin_player_analysis leave playoff maps out; player_match_history lists both with the stage;
--- XP still counts playoff maps; anon can't run regular_stat_lines.
+-- One set of stats per season (rolled back; expect: ERROR: ALL TESTS PASSED (n checks)).
+-- Covers: the leaderboard, team player stats, season lines, breakdown, standings, league records,
+-- award nominees and Player Analysis count playoff maps with the regular season by default;
+-- p_stage still narrows to one stage; player of the week stays regular season; XP counts every map.
 do $test$
 declare
   a uuid[] := array[gen_random_uuid(), gen_random_uuid()];
@@ -64,37 +63,36 @@ begin
     ) as l(m, uid, team, n, k, d)
     join public.profiles p on p.id = l.uid;
 
-  -- 1. Season leaderboard (as a visitor): regular by default, playoffs on their own.
+  -- 1. Season leaderboard (as a visitor): every stage by default, one stage on request.
   perform set_config('request.jwt.claims', '', true);
   set local role anon;
   select * into r from public.season_leaderboard(v_season) where user_id = a[1];
-  if r.maps_played <> 2 or r.kills <> 40 or r.deaths <> 20 or r.map_wins <> 2 then
-    raise exception 'FAIL: regular leaderboard counted playoff maps %', row_to_json(r);
+  if r.maps_played <> 5 or r.kills <> 55 or r.deaths <> 110 or r.map_wins <> 3 then
+    raise exception 'FAIL: the leaderboard should count playoff maps %', row_to_json(r);
   end if;
-  if exists (select 1 from public.season_leaderboard(v_season) where user_id = b[2]) then
-    raise exception 'FAIL: a playoff-only player is on the regular leaderboard';
+  if not exists (select 1 from public.season_leaderboard(v_season) where user_id = b[2] and maps_played = 2) then
+    raise exception 'FAIL: a playoff-only player is missing from the leaderboard';
   end if;
-  select * into r from public.season_leaderboard(v_season, 'playoff') where user_id = a[1];
-  if r.maps_played <> 3 or r.kills <> 15 or r.deaths <> 90 or r.map_wins <> 1 then
-    raise exception 'FAIL: playoff leaderboard wrong %', row_to_json(r);
+  if (select kills from public.season_leaderboard(v_season, 'regular') where user_id = a[1]) <> 40
+     or (select kills from public.season_leaderboard(v_season, 'playoff') where user_id = a[1]) <> 15 then
+    raise exception 'FAIL: p_stage should still narrow the leaderboard';
   end if;
-  if not exists (select 1 from public.season_leaderboard(v_season, 'playoff') where user_id = b[2] and maps_played = 2) then
-    raise exception 'FAIL: playoff-only player missing from the playoff leaderboard';
-  end if;
-  v_checks := v_checks + 4;
+  v_checks := v_checks + 3;
 
-  -- 2. Team player stats and season lines.
-  if (select kills from public.team_player_stats(v_tb) where user_id = b[1]) <> 20
-     or exists (select 1 from public.team_player_stats(v_tb) where user_id = b[2])
-     or (select kills from public.team_player_stats(v_tb, 'playoff') where user_id = b[1]) <> 120 then
-    raise exception 'FAIL: team_player_stats should keep the stages apart';
+  -- 2. Team player stats, season lines and the standings.
+  if (select kills from public.team_player_stats(v_tb) where user_id = b[1]) <> 140
+     or not exists (select 1 from public.team_player_stats(v_tb) where user_id = b[2]) then
+    raise exception 'FAIL: team_player_stats should count the playoffs';
   end if;
-  if (select kills from public.player_seasons(a[1]) where season_id = v_season) <> 40
-     or (select kills from public.player_seasons(a[1], 'playoff') where season_id = v_season) <> 15
-     or exists (select 1 from public.player_seasons(b[2])) then
-    raise exception 'FAIL: player_seasons should keep the stages apart';
+  if (select kills from public.player_seasons(a[1]) where season_id = v_season) <> 55
+     or (select count(*) from public.player_seasons(a[1]) where season_id = v_season) <> 1 then
+    raise exception 'FAIL: player_seasons should be one line per season with the playoffs in it';
   end if;
-  v_checks := v_checks + 2;
+  select * into r from public.division_standings(v_season) where team_id = v_ta;
+  if r.wins <> 1 or r.losses <> 1 or r.maps_won <> 3 or r.maps_lost <> 2 then
+    raise exception 'FAIL: standings should count playoff matches %', row_to_json(r);
+  end if;
+  v_checks := v_checks + 3;
 
   -- 3. Match history lists both, marked.
   if (select stage from public.player_match_history(a[1]) where match_id = v_reg) <> 'regular'
@@ -104,11 +102,14 @@ begin
   end if;
   v_checks := v_checks + 1;
 
-  -- 4. Breakdown: regular season only.
+  -- 4. Breakdown and records: the whole season.
   v_bd := public.player_breakdown(a[1], v_season);
-  if (v_bd -> 'career' ->> 'maps')::int <> 2 or (v_bd -> 'career' ->> 'kills')::int <> 40
-     or (v_bd -> 'career' ->> 'matches')::int <> 1 or (v_bd -> 'career' ->> 'losses')::int <> 0 then
-    raise exception 'FAIL: player_breakdown counted the playoffs %', v_bd;
+  if (v_bd -> 'career' ->> 'maps')::int <> 5 or (v_bd -> 'career' ->> 'kills')::int <> 55
+     or (v_bd -> 'career' ->> 'matches')::int <> 2 or (v_bd -> 'career' ->> 'losses')::int <> 1 then
+    raise exception 'FAIL: player_breakdown should count the playoffs %', v_bd;
+  end if;
+  if (public.league_records(v_season) -> 'kills_map' -> 0 ->> 'kills')::int < 40 then
+    raise exception 'FAIL: league_records should count playoff maps';
   end if;
   begin
     perform 1 from public.regular_stat_lines();
@@ -116,7 +117,14 @@ begin
   exception when insufficient_privilege then null;
   end;
   reset role;
-  v_checks := v_checks + 2;
+  v_checks := v_checks + 3;
+
+  -- Award nominees use the same numbers as the leaderboard.
+  if (select facts ->> 'kills' from public.award_pool(v_season) where category = 'mvp' and user_id = a[1]) <> '55'
+     or (select facts ->> 'losses' from public.award_pool(v_season) where category = 'best_captain' and team_id = v_ta) <> '1' then
+    raise exception 'FAIL: award_pool should count the playoffs';
+  end if;
+  v_checks := v_checks + 1;
 
   -- 5. Player of the week: the playoff match in the window doesn't count (b[1]'s 40-5 maps).
   -- b[1] played 2 regular maps (20 kills) and 3 playoff maps (120); b[2] only playoff maps.
@@ -126,15 +134,15 @@ begin
   end if;
   v_checks := v_checks + 1;
 
-  -- 6. Player Analysis (staff): regular season only.
+  -- 6. Player Analysis (staff): the whole season.
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
   set local role authenticated;
   select * into r from public.admin_player_analysis(v_season) where user_id = a[1];
-  if r.maps <> 2 or r.kills <> 40 or r.matches <> 1 then
-    raise exception 'FAIL: admin_player_analysis counted the playoffs %', row_to_json(r);
+  if r.maps <> 5 or r.kills <> 55 or r.matches <> 2 then
+    raise exception 'FAIL: admin_player_analysis should count the playoffs %', row_to_json(r);
   end if;
-  if exists (select 1 from public.admin_player_analysis(v_season) where user_id = b[2]) then
-    raise exception 'FAIL: playoff-only player in Player Analysis';
+  if not exists (select 1 from public.admin_player_analysis(v_season) where user_id = b[2]) then
+    raise exception 'FAIL: playoff-only player missing from Player Analysis';
   end if;
   reset role;
   v_checks := v_checks + 2;
