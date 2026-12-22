@@ -1,7 +1,7 @@
 import { computed, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { dbErrorMessage } from '@/lib/errors'
-import type { AwardCategory, AwardsPage, AwardWinner, MyBallot } from '@/lib/awards'
+import type { AwardBallots, AwardCategory, AwardsPage, AwardWinner, MyBallot } from '@/lib/awards'
 import { useAuthStore } from '@/stores/auth'
 import type { Database } from '@/types/database'
 
@@ -67,12 +67,23 @@ export function useSeasonAwards(seasonId: MaybeRefOrGetter<string | null | undef
     const id = toValue(seasonId)
     if (!id) return { ok: false, message: 'No season is running.' }
     saving.value = true
-    const { error } = await supabase.rpc('save_award_ballot', { p_season_id: id, p_nominee_ids: nomineeIds })
+    const { error } = await supabase.rpc('save_award_ballot', {
+      p_season_id: id,
+      p_nominee_ids: nomineeIds,
+      // The page tells voters so (AwardsView). Never send this from a page that doesn't.
+      p_admins_can_see: true,
+    })
     await load()
     saving.value = false
     return result(error)
   }
   return { page, ballot, loading, failed, saving, save, reload: load }
+}
+
+/** Admins only (the database checks): the running count and every ballot. Null when it failed. */
+export async function loadAwardBallots(seasonId: string): Promise<AwardBallots | null> {
+  const { data } = await supabase.rpc('admin_award_ballots', { p_season_id: seasonId })
+  return data as unknown as AwardBallots | null
 }
 
 /** Awards won: one season's, one player's, or every one. A failed read shows none. */

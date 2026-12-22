@@ -144,7 +144,8 @@ export const sendFollowup = (appId: string, token: string, payload: MessagePaylo
 // ---- Roles -----------------------------------------------------------------
 export const createRole = (
   guildId: string,
-  role: { name: string; color?: number; mentionable?: boolean; hoist?: boolean },
+  /** Without `permissions` a new role copies @everyone's; '0' grants nothing. */
+  role: { name: string; color?: number; mentionable?: boolean; hoist?: boolean; permissions?: string },
   reason?: string,
 ) => discordRequest<{ id: string }>('POST', `/guilds/${guildId}/roles`, { body: role, reason })
 
@@ -298,7 +299,15 @@ export const banGuildMember = (guildId: string, userId: string, reason?: string)
 export const getGuildMember = (guildId: string, userId: string) =>
   discordRequest<GuildMember>('GET', `/guilds/${guildId}/members/${userId}`)
 
-export const editRole = (guildId: string, roleId: string, patch: { name?: string; color?: number }, reason?: string) =>
+export interface RolePatch {
+  name?: string
+  color?: number
+  /** Gradient (needs the server's ENHANCED_ROLE_COLORS feature). */
+  colors?: { primary_color: number; secondary_color: number | null; tertiary_color: number | null }
+  /** Image data URI (needs ROLE_ICONS, boost level 2). */
+  icon?: string
+}
+export const editRole = (guildId: string, roleId: string, patch: RolePatch, reason?: string) =>
   discordRequest('PATCH', `/guilds/${guildId}/roles/${roleId}`, { body: patch, reason })
 
 /** Bulk-move roles. Only roles below the bot's highest role can be moved. */

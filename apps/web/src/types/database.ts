@@ -681,6 +681,36 @@ export type Database = {
           },
         ]
       }
+      champion_roles: {
+        Row: {
+          created_at: string
+          discord_role_id: string
+          season_id: string
+          team_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          discord_role_id: string
+          season_id: string
+          team_id: string
+        }
+        Update: {
+          created_at?: string
+          discord_role_id?: string
+          season_id?: string
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "champion_roles_season_id_fkey"
+            columns: ["season_id"]
+            isOneToOne: false
+            referencedRelation: "seasons"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checkins: {
         Row: {
           captain_id: string
@@ -6842,6 +6872,7 @@ export type Database = {
         }
         Returns: undefined
       }
+      admin_award_ballots: { Args: { p_season_id: string }; Returns: Json }
       admin_award_break_tie: {
         Args: { p_nominee_ids: string[]; p_reason: string }
         Returns: undefined
@@ -7457,6 +7488,23 @@ export type Database = {
           sheet_maps: number
           stage: string
           week: number
+        }[]
+      }
+      champion_role_holders: {
+        Args: { p_user_id?: string }
+        Returns: {
+          discord_role_id: string
+          user_id: string
+        }[]
+      }
+      champion_titles: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          discord_role_id: string
+          division_name: string
+          season_id: string
+          season_name: string
+          team_id: string
         }[]
       }
       check_in: {
@@ -8357,6 +8405,7 @@ export type Database = {
         }[]
       }
       notice_team_captains: { Args: { p_team: string }; Returns: string[] }
+      notice_team_invite: { Args: { p_invite_id: string }; Returns: undefined }
       notice_team_members: { Args: { p_team: string }; Returns: string[] }
       notifications_tick: { Args: Record<PropertyKey, never>; Returns: number }
       open_dispute: {
@@ -8859,7 +8908,7 @@ export type Database = {
         Returns: undefined
       }
       save_award_ballot: {
-        Args: { p_nominee_ids: string[]; p_season_id: string }
+        Args: { p_admins_can_see?: boolean; p_nominee_ids: string[]; p_season_id: string }
         Returns: undefined
       }
       save_rank_proof: {

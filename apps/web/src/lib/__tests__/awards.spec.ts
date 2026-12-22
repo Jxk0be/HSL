@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { awardGroups, factLine, samePicks, togglePick, validPicks, winnersByAward, type AwardCategory, type AwardNominee, type AwardWinner } from '../awards'
+import { awardGroups, awardStandings, factLine, samePicks, togglePick, validPicks, winnersByAward, type AwardCategory, type AwardNominee, type AwardWinner } from '../awards'
 
 const nominee = (id: string, category: AwardCategory, division_id: string | null = null, removed_reason: string | null = null): AwardNominee => ({
   id, category, division_id, user_id: id, name: id, avatar_url: null, team: null, facts: {}, votes: null, result: null, removed_reason,
@@ -30,6 +30,24 @@ describe('togglePick', () => {
     expect(togglePick(['1', '2', '3'], team!, '4')).toEqual(['1', '2', '3', '4'])
     expect(togglePick(['a', '1', '2', '3', '4'], team!, '5')).toEqual(['a', '1', '2', '3', '4'])
     expect(togglePick(['1', '2', '3', '4'], team!, '2')).toEqual(['1', '3', '4'])
+  })
+})
+
+describe('awardStandings', () => {
+  const rows = (cat: AwardCategory, ids: string[], votes: Record<string, number>, voted: number) =>
+    awardStandings(awardGroups({ divisions: [], nominees: ids.map((x) => nominee(x, cat)) })[0]!, { votes, voted: { [`${cat}:`]: voted } })
+      .map((r) => [r.nominee.id, r.votes, r.percent, r.leading])
+  it('sorts by votes with each share, and a tie leads together', () => {
+    expect(rows('mvp', ['a', 'b', 'c'], { b: 2, c: 1 }, 3)).toEqual([['b', 2, 67, true], ['c', 1, 33, false], ['a', 0, 0, false]])
+    expect(rows('mvp', ['a', 'b'], { a: 1, b: 1 }, 2).map((r) => r[3])).toEqual([true, true])
+  })
+  it('counts All-HSL shares per voter and leads with four', () => {
+    expect(rows('all_hsl', ['1', '2', '3', '4', '5'], { 1: 4, 2: 4, 3: 3, 4: 2, 5: 1 }, 4)).toEqual([
+      ['1', 4, 100, true], ['2', 4, 100, true], ['3', 3, 75, true], ['4', 2, 50, true], ['5', 1, 25, false],
+    ])
+  })
+  it('nobody leads without votes', () => {
+    expect(rows('mvp', ['a', 'b'], {}, 0)).toEqual([['a', 0, 0, false], ['b', 0, 0, false]])
   })
 })
 

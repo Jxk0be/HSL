@@ -5,6 +5,7 @@
  *  2. every match/matchup channel of the season, archived ones included, and preseason channels,
  *  3. match categories left empty (Match Archive N, Matchups, Match Day; recreated by name later),
  *  4. resyncs every player rostered that season (team, Captain and Player roles off, Free Agent on).
+ * It also adds one thing: the season's champion role(s), before step 4 hands them to the winning roster.
  *
  * Resumable: a run claims the season for 3 minutes (season_cleanup_claim), stops when its time
  * budget runs out and saves where it got to (the player cursor; teams and channels are found again
@@ -14,7 +15,7 @@
 import { deleteChannel, discordErrorCode, getGuildChannels, UNKNOWN_CHANNEL } from '../_shared/discord.ts'
 import { emptyMatchCategories } from '../_shared/matchday_messages.ts'
 import { generalKey } from '../_shared/playoff_channels.ts'
-import { emptyStats, ensureSettings, logError, syncDivisionRoles, syncTeam, syncUser, type SyncEnv } from './sync.ts'
+import { emptyStats, ensureSettings, logError, syncChampionRoles, syncDivisionRoles, syncTeam, syncUser, type SyncEnv } from './sync.ts'
 
 const REASON = 'HSL season ended'
 const BATCH = 50
@@ -107,6 +108,13 @@ export async function runSeasonCleanup(env: SyncEnv, seasonId: string, budgetMs 
       await syncDivisionRoles(env)
     } catch (err) {
       await fail('division_roles', {}, err)
+    }
+
+    // 1c. The champion role(s); the winning roster gets them with the other players below.
+    try {
+      await syncChampionRoles(env, settings)
+    } catch (err) {
+      await fail('champion_roles', {}, err)
     }
 
     // 2. Match and preseason channels.

@@ -114,6 +114,40 @@ export function factLine(n: Pick<AwardNominee, 'category' | 'facts'>): string {
 
 export const voteText = (n: number) => count(n, 'vote')
 
+/** Admins only (admin_award_ballots): the running count and everyone's ballot. */
+export interface AwardBallots {
+  /** Votes per nominee; nominees without any are left out. */
+  votes: Record<string, number>
+  /** People who picked anyone in an award, by AwardGroup key. */
+  voted: Record<string, number>
+  voters: AwardVoter[]
+}
+export interface AwardVoter {
+  user_id: string
+  name: string
+  avatar_url: string | null
+  team_tag: string | null
+  saved_at: string
+  /** Null: sent before voters were told Admins can see ballots. */
+  votes: string[] | null
+}
+
+export interface AwardStanding {
+  nominee: AwardNominee
+  votes: number
+  /** Share of the people who voted in this award who picked them (All-HSL adds up to more than 100). */
+  percent: number
+  /** In a winning spot right now; tied for the last one counts. */
+  leading: boolean
+}
+/** How one award stands, most votes first. */
+export function awardStandings(group: AwardGroup, data: Pick<AwardBallots, 'votes' | 'voted'>): AwardStanding[] {
+  const voted = data.voted[group.key] ?? 0
+  const rows = group.nominees.map((nominee) => ({ nominee, votes: data.votes[nominee.id] ?? 0 })).sort((a, b) => b.votes - a.votes)
+  const bar = Math.max(1, rows[group.spots - 1]?.votes ?? 1)
+  return rows.map((r) => ({ ...r, percent: voted ? Math.round((r.votes / voted) * 100) : 0, leading: r.votes >= bar }))
+}
+
 export interface AwardWinner {
   season_id: string
   season_name: string

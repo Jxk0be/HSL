@@ -17,7 +17,10 @@ Writes:
   apps/web/src/assets/brand/emblem-192.webp   192px square (header lockup, menus, emblem)
   apps/web/public/favicon-32.png, apple-touch-icon.png, icon-192.png, icon-512.png (art on ink)
   apps/web/public/og.png                      1200x630: emblem left, league name right, gold rule
+  supabase/functions/discord-sync/champion_icon.ts   the art in gold foil, the Discord champion role's icon
 """
+import base64
+import io
 import sys
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFont
@@ -103,6 +106,30 @@ def og_card(emblem: Image.Image) -> Image.Image:
     return card.convert('RGB')
 
 
+def gold_icon(art: Image.Image, size: int = 128) -> Image.Image:
+    """The art in gold, light at the top to deep at the bottom (Discord draws role icons at about 20px)."""
+    alpha = square(trim(art, 0)).getchannel('A').resize((size, size), Image.LANCZOS)
+    # Lift the thin strokes so the face still reads that small.
+    alpha = alpha.point(lambda v: min(255, round(v * 1.5)))
+    top, bottom = (255, 232, 158), (196, 138, 32)
+    foil = Image.new('RGBA', (1, size))
+    for y in range(size):
+        t = y / (size - 1)
+        foil.putpixel((0, y), tuple(round(a + (b - a) * t) for a, b in zip(top, bottom)) + (255,))
+    foil = foil.resize((size, size))
+    foil.putalpha(alpha)
+    return foil
+
+
+def write_role_icon(art: Image.Image):
+    buf = io.BytesIO()
+    gold_icon(art).save(buf, 'PNG', optimize=True)
+    data = base64.b64encode(buf.getvalue()).decode()
+    (ROOT / 'supabase/functions/discord-sync/champion_icon.ts').write_text(
+        '/** The gold HSL emblem for champion roles. Made by scripts/render-brand.py; do not edit. */\n'
+        f"export const CHAMPION_ICON = 'data:image/png;base64,{data}'\n", encoding='utf-8', newline='\n')
+
+
 def main():
     master_path = BRAND / 'logo.png'
     if len(sys.argv) > 1:
@@ -126,6 +153,7 @@ def main():
     ):
         on_ink(emblem, size, inset).save(PUBLIC / name, optimize=True)
 
+    write_role_icon(art)
     og_card(emblem).save(PUBLIC / 'og.png', optimize=True)
     print(f'brand files written (art {art.width}x{art.height})')
 

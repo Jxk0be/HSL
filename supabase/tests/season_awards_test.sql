@@ -165,7 +165,7 @@ begin
   end loop;
   perform set_config('request.jwt.claims', json_build_object('sub', a[3], 'role', 'authenticated')::text, true);
   set local role authenticated;
-  perform public.save_award_ballot(v_season, array[v_mvp_b1, v_cast] || v_hsl);
+  perform public.save_award_ballot(v_season, array[v_mvp_b1, v_cast] || v_hsl, true);
   if jsonb_array_length(public.my_award_ballot(v_season) -> 'votes') <> 6 then raise exception 'FAIL: the new ballot should replace the old one'; end if;
   reset role;
   foreach u in array b[1:2] loop
@@ -176,7 +176,7 @@ begin
   end loop;
   v_checks := v_checks + 1;
 
-  -- 8. Nobody sees a count or a winner before it closes, Admins included, and the tables are closed to everyone.
+  -- 8. The page shows no count or winner before it closes, and the tables are closed to everyone.
   perform set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
   set local role authenticated;
   v_page := public.season_awards_page(v_season);
@@ -194,6 +194,31 @@ begin
     raise exception 'FAIL: broke a tie while open';
   exception when raise_exception then if sqlerrm like 'FAIL%' then raise; end if; end;
   reset role;
+  v_checks := v_checks + 1;
+
+  -- 8b. Only Admins see the running count and the ballots, and by name only the ones sent knowing that (a3's).
+  foreach u in array array[v_staff, a[3]] loop
+    perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
+    set local role authenticated;
+    begin
+      perform public.admin_award_ballots(v_season);
+      raise exception 'FAIL: ballots shown to someone who isn''t an Admin';
+    exception when insufficient_privilege then null; end;
+    reset role;
+  end loop;
+  if has_function_privilege('anon', 'public.admin_award_ballots(uuid)', 'execute') then raise exception 'FAIL: ballots open to visitors'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  v_page := public.admin_award_ballots(v_season);
+  reset role;
+  if v_page -> 'votes' ->> v_mvp_b1::text <> '3' or v_page -> 'voted' ->> 'mvp:' <> '5' or v_page -> 'voted' ->> 'all_hsl:' <> '3' then
+    raise exception 'FAIL: running count %', v_page;
+  end if;
+  if jsonb_array_length(v_page -> 'voters') <> 5
+     or (select array_agg((x ->> 'user_id')::uuid) from jsonb_array_elements(v_page -> 'voters') x where jsonb_typeof(x -> 'votes') = 'array') is distinct from array[a[3]]
+     or (select jsonb_array_length(x -> 'votes') from jsonb_array_elements(v_page -> 'voters') x where x ->> 'user_id' = a[3]::text) <> 6 then
+    raise exception 'FAIL: ballots by name %', v_page -> 'voters';
+  end if;
   v_checks := v_checks + 1;
 
   -- 9. Staff change nominees with a reason, never for a teammate. A removal drops the votes; adding back starts from zero.

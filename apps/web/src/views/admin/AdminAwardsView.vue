@@ -131,7 +131,7 @@ async function submit() {
             </p>
             <p class="mt-1.5 text-muted">
               <template v-if="page.status === 'draft'">Only Admins and Staff see this list. Check it before voting opens.</template>
-              <template v-else-if="page.status === 'open'">Closes <LeagueTime :iso="page.closes_at!" />. Nobody can see the counts until then, Admins included.</template>
+              <template v-else-if="page.status === 'open'">Closes <LeagueTime :iso="page.closes_at!" />. <template v-if="auth.isOwner">Only Admins can see <RouterLink :to="`/awards?season=${page.season_id}#admin`" class="link">the votes so far</RouterLink>.</template><template v-else>Only Admins can see the counts until then.</template></template>
               <template v-else>Closed <LeagueTime :iso="page.closes_at!" />. <RouterLink :to="`/awards?season=${page.season_id}`" class="link">See the results page</RouterLink></template>
             </p>
           </div>

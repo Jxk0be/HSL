@@ -6,6 +6,8 @@
  *    actions: team_sync, team_removed, user_sync (team_approved/team_renamed/member_joined/
  *    member_left/staff_role_changed/free_agent_changed are accepted as aliases).
  *    divisions_sync {removed_role_id}: a division was added, renamed or deleted in a running season.
+ *    champions_sync: make the champion roles of ended seasons and give them out (season_cleanup and
+ *    full_resync do it too).
  *  - The owner's buttons on Admin → Discord (Supabase user JWT; owner only): full_resync, and
  *    post_guides (posts or refreshes the pinned channel guides).
  *  - season_cleanup {season_id}: queued by admin_end_season (secret), re-queued by itself and the
@@ -20,7 +22,7 @@ import { adminClient } from '../_shared/supabase.ts'
 import { postAllGuides, siteUrl } from './guides.ts'
 import { postAnnouncementNow, postCustomAnnouncement, previewAnnouncements } from '../_shared/announcement_flow.ts'
 import type { AnnouncementKey } from '../_shared/announcements.ts'
-import { banTeamFromDiscord, emptyStats, ensureSettings, fullResync, kickFromDiscord, logError, removeTeamDiscord, stripLeagueRoles, syncDivisions, syncTeam, syncUser, type SyncEnv } from './sync.ts'
+import { banTeamFromDiscord, emptyStats, ensureSettings, fullResync, kickFromDiscord, logError, removeTeamDiscord, stripLeagueRoles, syncChampions, syncDivisions, syncTeam, syncUser, type SyncEnv } from './sync.ts'
 import { advanceMatch, bumpQueueBoard, postMissingMatches } from '../_shared/eights_flow.ts'
 import { loadChannels } from '../_shared/match_data.ts'
 import { syncPoll } from '../_shared/availability_flow.ts'
@@ -248,6 +250,11 @@ Deno.serve(async (req) => {
         case 'divisions_sync': {
           const settings = await ensureSettings(env, undefined, { needCategory: false })
           await syncDivisions(env, settings, stats, (body.removed_role_id as string) ?? null)
+          break
+        }
+        case 'champions_sync': {
+          const settings = await ensureSettings(env, undefined, { needCategory: false })
+          await syncChampions(env, settings, stats)
           break
         }
         case 'team_banned': {

@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { desiredRoles, divisionRolePlan, FIXED_ROLE_SPECS, oldestRoleNamed, roleDiff, teamChannelName, teamChannelOverwrites, teamRolePlacement, teamVoiceChannelName, teamVoiceOverwrites, type FixedRoles } from './plan.ts'
+import { desiredRoles, divisionRolePlan, FIXED_ROLE_SPECS, oldestRoleNamed, roleDiff, teamChannelName, teamChannelOverwrites, teamRolePlacement, teamVoiceChannelName, teamVoiceOverwrites, type FixedRoles, championRoleName, championRolePlacement } from './plan.ts'
 
 // Matches the real server: bot 7, admin 6, caster 5, captain 4, player 3, free agent 2, new team role 1.
 const guildRoles = [
@@ -125,4 +125,35 @@ Deno.test('division roles only in a running season with 2+ divisions', () => {
   assertEquals(ids(divisionRolePlan([d('a', 's2'), d('b', 's2', 'r')], new Set(['s2']))), [['a', 'b'], []])
   assertEquals(ids(divisionRolePlan([d('a', 's2', 'r1'), d('b', 's2')], new Set())), [[], ['a']]) // ended, or a draft
   assertEquals(ids(divisionRolePlan([d('a', 's2', 'r1')], new Set(['s2']))), [[], ['a']]) // the other one was deleted
+})
+
+Deno.test('a champion keeps the role on any team, as a free agent, and with none', () => {
+  assertEquals([...desiredRoles({ ...base, championRoleIds: ['c1'] }, fixed)], ['c1'])
+  assertEquals([...desiredRoles({ ...base, teamRoleId: 't1', championRoleIds: ['c1', 'c2'] }, fixed)].sort(), ['c1', 'c2', 'ply', 't1'])
+  assertEquals([...desiredRoles({ ...base, banned: true, isFreeAgent: true, championRoleIds: ['c1'] }, fixed)], ['c1'])
+})
+
+Deno.test('champion role names leave the league name out', () => {
+  assertEquals(championRoleName('Season 1', null), 'Season 1 Champ')
+  assertEquals(championRoleName('HSL: Season 2', 'HSL Ascension'), 'Season 2 Ascension Champ')
+  assertEquals(championRoleName('HSL: Season 2', 'Genesis'), 'Season 2 Genesis Champ')
+})
+
+Deno.test('a champion role goes right above Captain and older champions, and stays once above', () => {
+  const list = (ids: string[]) => ids.map((id, i) => ({ id, position: i }))
+  const order = (ids: string[], role: string, champs: string[]) => {
+    const roles = list(ids)
+    const moves = championRolePlacement(roles, role, '3', new Set(champs))
+    return roles
+      .map((r) => moves.find((m) => m.id === r.id) ?? r)
+      .sort((a, b) => a.position - b.position)
+      .map((r) => r.id)
+  }
+  // everyone, new role, player, captain, staff
+  assertEquals(order(['0', '9', '2', '3', '5'], '9', ['9']), ['0', '2', '3', '9', '5'])
+  assertEquals(order(['0', '10', '2', '3', '9', '5'], '10', ['9', '10']), ['0', '2', '3', '9', '10', '5'])
+  assertEquals(championRolePlacement(list(['0', '2', '3', '5', '9']), '9', '3', new Set(['9'])), [])
+  assertEquals(championRolePlacement(list(['0', '9']), '9', '3', new Set()), [])
+  // Roles above the new spot (staff, the bot itself) never move.
+  assertEquals(championRolePlacement(list(['0', '9', '2', '3', '5']), '9', '3', new Set()).some((m) => m.id === '5'), false)
 })

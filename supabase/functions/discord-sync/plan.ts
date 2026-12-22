@@ -27,6 +27,8 @@ export interface UserState {
   teamRoleId: string | null
   /** That team's division role; null in a season with one division. */
   divisionRoleId?: string | null
+  /** Champion roles of ended seasons: kept whatever team they're on now. */
+  championRoleIds?: string[]
   isCaptain: boolean
   isFreeAgent: boolean
   profileComplete: boolean
@@ -36,7 +38,7 @@ export interface UserState {
 
 /** Roles a member should have, given the database. */
 export function desiredRoles(state: UserState, fixed: FixedRoles): Set<string> {
-  const want = new Set<string>()
+  const want = new Set<string>(state.championRoleIds)
   if (state.teamRoleId) {
     want.add(state.teamRoleId)
     want.add(fixed.player)
@@ -181,17 +183,47 @@ export function teamRolePlacement(roles: RolePosition[], roleId: string, playerI
   const captain = pos(captainId)
   if (role === undefined || player === undefined || captain === undefined) return []
   if (role > player && role < captain) return []
+  return placeAbove(roles, roleId, playerId)
+}
 
+/** The position changes that put `roleId` directly above `anchorId`. */
+function placeAbove(roles: RolePosition[], roleId: string, anchorId: string): RolePosition[] {
   // Discord orders by position, then by id for ties.
   const ordered = roles
     .filter((r) => r.position > 0 && r.id !== roleId)
     .sort((a, b) => a.position - b.position || (BigInt(a.id) < BigInt(b.id) ? -1 : 1))
-  const at = ordered.findIndex((r) => r.id === playerId)
-  ordered.splice(at + 1, 0, { id: roleId, position: role })
+  const at = ordered.findIndex((r) => r.id === anchorId)
+  ordered.splice(at + 1, 0, { id: roleId, position: 0 })
   return ordered
     .map((r, i) => ({ id: r.id, position: i + 1 }))
     .filter((r) => r.position !== roles.find((o) => o.id === r.id)?.position)
 }
+
+/**
+ * Champion roles sit right above Captain, the newest on top. Moves one that is still below Captain (new roles
+ * start at the bottom); one already above it stays where it is, so an Admin can drag it higher.
+ */
+export function championRolePlacement(roles: RolePosition[], roleId: string, captainId: string, championIds: ReadonlySet<string>): RolePosition[] {
+  const role = roles.find((r) => r.id === roleId)
+  const captain = roles.find((r) => r.id === captainId)
+  if (!role || !captain || role.position > captain.position) return []
+  let anchor = captain
+  for (const r of roles.filter((r) => r.position > captain.position).sort((a, b) => a.position - b.position)) {
+    if (!championIds.has(r.id)) break
+    anchor = r
+  }
+  return placeAbove(roles, roleId, anchor.id)
+}
+
+/** "Season 1 Champ", or "Season 2 Ascension Champ" when each division has one. The league's name is left out. */
+export function championRoleName(season: string, division: string | null): string {
+  const short = (s: string) => s.replace(/^\s*(HSL|Hell Sent League)\b[\s:–-]*/i, '').trim()
+  return `${[short(season), short(division ?? '')].filter(Boolean).join(' ')} Champ`.trim().slice(0, 100)
+}
+
+/** Flat gold, and the gradient used where the server has it. Only set when a role is made. */
+export const CHAMPION_COLOR = 0xe3b341
+export const CHAMPION_GRADIENT = { primary_color: 0xffe08a, secondary_color: 0xd08f1c, tertiary_color: null }
 
 /**
  * The role to use for a fixed role name when several exist: the oldest (smallest snowflake id).

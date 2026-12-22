@@ -29,7 +29,12 @@ import {
   getUser,
 } from '../_shared/discord.ts'
 import { saveDiscordProfile } from '../_shared/discord_profile.ts'
+import { CHAMPION_ICON } from './champion_icon.ts'
 import {
+  CHAMPION_COLOR,
+  CHAMPION_GRADIENT,
+  championRoleName,
+  championRolePlacement,
   desiredRoles,
   divisionRoleColor,
   divisionRolePlan,
@@ -151,13 +156,14 @@ export async function ensureSettings(
 }
 
 async function managedRoleIds(db: SupabaseClient, fixed: FixedRoles): Promise<Set<string>> {
-  const [teams, divisions] = await Promise.all([
+  const [teams, divisions, champions] = await Promise.all([
     db.from('teams').select('discord_role_id').not('discord_role_id', 'is', null),
     db.from('divisions').select('discord_role_id').not('discord_role_id', 'is', null),
+    db.from('champion_roles').select('discord_role_id'),
   ])
-  const error = teams.error ?? divisions.error
+  const error = teams.error ?? divisions.error ?? champions.error
   if (error) throw new Error(`managed roles read failed: ${error.message}`)
-  return new Set([...Object.values(fixed), ...[...teams.data!, ...divisions.data!].map((t) => t.discord_role_id as string)])
+  return new Set([...Object.values(fixed), ...[...teams.data!, ...divisions.data!, ...champions.data!].map((t) => t.discord_role_id as string)])
 }
 
 // ---- Division roles ------------------------------------------------------------
@@ -239,6 +245,100 @@ export async function syncDivisions(env: SyncEnv, settings: DiscordSettings, sta
   await syncDivisionPlayers(env, await syncDivisionRoles(env), settings, stats)
 }
 
+// ---- Champion roles ------------------------------------------------------------
+interface ChampionTitle {
+  season_id: string
+  season_name: string
+  division_name: string | null
+  team_id: string
+  discord_role_id: string | null
+}
+
+/**
+ * One gold, display-only role per title of an ended season (champion_titles): makes missing ones above
+ * Captain and deletes those of a team that is no longer the champion. Players get them in syncUser.
+ * Name, colors and icon are only set when a role is made, so changes made in Discord stay.
+ */
+export async function syncChampionRoles(env: SyncEnv, settings: DiscordSettings): Promise<void> {
+  const { db, guildId } = env
+  const [titlesRes, storedRes] = await Promise.all([
+    db.rpc('champion_titles'),
+    db.from('champion_roles').select('season_id, team_id, discord_role_id'),
+  ])
+  const readError = titlesRes.error ?? storedRes.error
+  if (readError) throw new Error(`champion roles read failed: ${readError.message}`)
+  const titles = (titlesRes.data ?? []) as ChampionTitle[]
+
+  for (const r of storedRes.data ?? []) {
+    if (titles.some((t) => t.season_id === r.season_id && t.team_id === r.team_id)) continue
+    await ignoreMissing(deleteRole(guildId, r.discord_role_id, REASON))
+    const { error } = await db.from('champion_roles').delete().eq('season_id', r.season_id).eq('team_id', r.team_id)
+    if (error) throw new Error(`champion role delete failed: ${error.message}`)
+  }
+  if (!titles.length) return
+
+  let roles = await getGuildRoles(guildId)
+  const champions = new Set(titles.map((t) => t.discord_role_id).filter((id): id is string => Boolean(id)))
+  for (const t of titles) {
+    let roleId = t.discord_role_id
+    if (!roleId || !roles.some((r) => r.id === roleId)) {
+      const name = championRoleName(t.season_name, t.division_name)
+      roleId = (await createRole(guildId, { name, color: CHAMPION_COLOR, hoist: true, mentionable: false, permissions: '0' }, REASON)).id
+      // Only saved over the value we read: if another sync got there first, ours is a duplicate.
+      const table = db.from('champion_roles')
+      const { data: saved, error } = await (t.discord_role_id
+        ? table
+            .update({ discord_role_id: roleId })
+            .eq('season_id', t.season_id)
+            .eq('team_id', t.team_id)
+            .eq('discord_role_id', t.discord_role_id)
+            .select('team_id')
+        : table
+            .upsert(
+              { season_id: t.season_id, team_id: t.team_id, discord_role_id: roleId },
+              { onConflict: 'season_id,team_id', ignoreDuplicates: true },
+            )
+            .select('team_id'))
+      if (error || !saved?.length) {
+        await ignoreMissing(deleteRole(guildId, roleId, `${REASON}: duplicate`))
+        if (error) throw new Error(`champion role save failed: ${error.message}`)
+        continue
+      }
+      champions.add(roleId)
+      // Extras that depend on the server's boosts: the role works without them.
+      for (const patch of [{ colors: CHAMPION_GRADIENT }, { icon: CHAMPION_ICON }]) {
+        await editRole(guildId, roleId, patch, REASON).catch((err) => logError(db, 'champion_role_style', { role_id: roleId }, err))
+      }
+      roles = await getGuildRoles(guildId)
+    }
+    try {
+      const moves = championRolePlacement(roles, roleId, settings.roles.captain, champions)
+      if (moves.length) {
+        await setRolePositions(guildId, moves, REASON)
+        roles = await getGuildRoles(guildId)
+      }
+    } catch (err) {
+      await logError(db, 'role_position', { role_id: roleId }, err)
+    }
+  }
+}
+
+/** Makes the champion roles and gives them to everyone who holds a title. */
+export async function syncChampions(env: SyncEnv, settings: DiscordSettings, stats: SyncStats) {
+  await syncChampionRoles(env, settings)
+  const { data, error } = await env.db.rpc('champion_role_holders')
+  if (error) throw new Error(`champions read failed: ${error.message}`)
+  const managed = await managedRoleIds(env.db, settings.roles)
+  for (const userId of new Set(((data ?? []) as { user_id: string }[]).map((h) => h.user_id))) {
+    try {
+      await syncUser(env, userId, settings, stats, managed)
+    } catch (err) {
+      stats.errors++
+      await logError(env.db, 'user_sync', { user_id: userId }, err)
+    }
+  }
+}
+
 // ---- Users -------------------------------------------------------------------
 /**
  * Remember whether the user is in the league server (discord_presence), so the site can warn
@@ -266,9 +366,10 @@ export async function syncUser(
     .maybeSingle()
   if (!profile?.discord_id) return
 
-  const [completeRes, staffRes, membershipsRes] = await Promise.all([
+  const [completeRes, staffRes, titlesRes, membershipsRes] = await Promise.all([
     db.rpc('is_profile_complete', { p_user_id: userId }),
     db.from('staff_roles').select('role').eq('user_id', userId),
+    db.rpc('champion_role_holders', { p_user_id: userId }),
     db
       .from('team_members')
       .select('role, team:teams!inner(id, status, banned_at, captain_id, co_captain_id, discord_role_id, division:divisions(discord_role_id), season:seasons!inner(status))')
@@ -279,7 +380,7 @@ export async function syncUser(
   // A failed read must never look like "no team" / "no staff role": that would strip the player's
   // roles and count as a success (Dec 7, 2026: a broken teams→seasons embed did exactly that).
   // Throw instead, so the caller logs it to discord_sync_errors and nothing is removed.
-  const readError = completeRes.error ?? staffRes.error ?? membershipsRes.error
+  const readError = completeRes.error ?? staffRes.error ?? titlesRes.error ?? membershipsRes.error
   if (readError) throw new Error(`user_sync read failed: ${readError.message}`)
   const complete = completeRes.data
   const staff = staffRes.data
@@ -296,10 +397,13 @@ export async function syncUser(
   const isManager = activeMembership?.role === 'manager'
   const divisionRoleId: string | null = active?.division?.discord_role_id ?? null
 
+  const championRoleIds = ((titlesRes.data ?? []) as { discord_role_id: string }[]).map((t) => t.discord_role_id)
+
   const want = desiredRoles(
     {
       teamRoleId: active?.discord_role_id ?? null,
       divisionRoleId,
+      championRoleIds,
       isCaptain: Boolean(active && (isManager || active.captain_id === userId || active.co_captain_id === userId)),
       isFreeAgent: profile.is_free_agent,
       profileComplete: complete === true,
@@ -334,9 +438,11 @@ export async function syncUser(
     try {
       await addMemberRole(guildId, profile.discord_id, role, REASON)
     } catch (err) {
-      // A division role deleted by hand in Discord must not hold up the rest (the next team sync makes it again).
-      if (role !== divisionRoleId || discordErrorCode(err) !== UNKNOWN_ROLE) throw err
-      await logError(db, 'division_role', { user_id: userId }, err)
+      // A division or champion role deleted by hand in Discord must not hold up the rest (the next team sync
+      // or full resync makes it again).
+      const champion = championRoleIds.includes(role)
+      if ((role !== divisionRoleId && !champion) || discordErrorCode(err) !== UNKNOWN_ROLE) throw err
+      await logError(db, champion ? 'champion_role' : 'division_role', { user_id: userId }, err)
     }
   }
   for (const role of remove) await removeMemberRole(guildId, profile.discord_id, role, REASON)
@@ -596,6 +702,12 @@ export async function fullResync(env: SyncEnv): Promise<SyncStats> {
   } catch (err) {
     stats.errors++
     await logError(db, 'division_roles', {}, err)
+  }
+  try {
+    await syncChampionRoles(env, settings)
+  } catch (err) {
+    stats.errors++
+    await logError(db, 'champion_roles', {}, err)
   }
 
   // Every team that is live, or that still has Discord ids to clean up.

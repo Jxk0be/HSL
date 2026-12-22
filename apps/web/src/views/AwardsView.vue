@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
 import { useRoute, useRouter } from 'vue-router'
+import AwardAdminVotes from '@/components/awards/AwardAdminVotes.vue'
 import AwardBallot from '@/components/awards/AwardBallot.vue'
 import AwardResults from '@/components/awards/AwardResults.vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
@@ -93,7 +94,7 @@ async function send() {
       <template v-else-if="open">
         <div class="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div class="max-w-2xl text-sm text-muted">
-            <p v-if="canVote">Tap your picks, then send your ballot. You can skip an award, and change your mind until voting closes. Nobody can see who you voted for.</p>
+            <p v-if="canVote">Tap your picks, then send your ballot. You can skip an award, and change your mind until voting closes. Other players never see who you voted for, but league Admins can.</p>
             <p v-else-if="!auth.isSignedIn">Played a map this season? Sign in to vote. These are the nominees.</p>
             <p v-else>{{ ballot?.problem }} These are the nominees.</p>
             <p class="mt-1">Voting closes <LeagueTime :iso="page.closes_at!" />. <span class="tnum text-text">{{ page.ballots }}</span> {{ page.ballots === 1 ? 'ballot is' : 'ballots are' }} in.</p>
@@ -125,6 +126,16 @@ async function send() {
       </UiEmptyState>
       <UiEmptyState v-else-if="!page.ballots" title="Nobody voted" description="No ballots came in, so there are no winners this season." />
       <AwardResults v-else :winners="winners" :groups="allGroups" />
+
+      <AwardAdminVotes
+        v-if="ready && !failed && page && page.status !== 'draft' && auth.isOwner"
+        :key="page.season_id"
+        :season-id="page.season_id"
+        :groups="allGroups"
+        :live="open"
+        :saved-at="ballot?.saved_at ?? null"
+        class="mt-12"
+      />
     </div>
   </div>
 </template>
