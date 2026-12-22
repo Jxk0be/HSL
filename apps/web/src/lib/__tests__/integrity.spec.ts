@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { filterHistory, historyOutcome, directionLabel, discordProfileUrl, kdOf, rankChangeKind, rankChangeText, rankLabel, rankStep, restrictConsequences, winPctOf } from '../integrity'
+import { filterHistory, historyOutcome, mergeHistory, directionLabel, discordProfileUrl, kdOf, rankChangeKind, rankChangeText, rankLabel, rankStep, restrictConsequences, winPctOf } from '../integrity'
 
 describe('integrity helpers', () => {
   it('labels the direction with the division', () => {
@@ -53,6 +53,22 @@ describe('integrity helpers', () => {
 })
 
 describe('rank changes', () => {
+  it('lists checked rank changes in the history: checked out = valid', () => {
+    const player = { discord_username: 'amy', activision_id: 'amy#1' }
+    const team = { name: 'Night Owls', tag: 'NO' }
+    const rows = mergeHistory(
+      [{ id: 'flag', status: 'valid' as const, lifted_at: null, season: 'Season 2', team, player, reviewed_at: '2026-12-10T00:00:00Z' }],
+      [
+        { id: 'ok', status: 'ok' as const, team_then: team, player, reviewed_at: '2026-12-22T00:00:00Z' },
+        { id: 'back', status: 'reverted' as const, team_then: null, player, reviewed_at: '2026-12-01T00:00:00Z' },
+      ],
+    )
+    expect(rows.map((r) => r.id)).toEqual(['ok', 'flag', 'back'])
+    expect(filterHistory(rows, 'valid', '').map((r) => r.id)).toEqual(['ok', 'flag'])
+    expect(filterHistory(rows, 'reverted', '').map((r) => r.id)).toEqual(['back'])
+    expect(filterHistory(rows, 'all', 'night owls').map((r) => r.id)).toEqual(['ok', 'flag'])
+  })
+
   it('flags drops and big jumps, ignores small rises, first ranks and choosing a Crimson tier', () => {
     expect(rankChangeKind('crimson_3', 'crimson_1')).toBe('drop')
     expect(rankChangeKind('diamond', 'platinum')).toBe('drop')

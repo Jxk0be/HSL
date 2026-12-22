@@ -16,7 +16,7 @@ import IntegrityContact from '@/components/admin/IntegrityContact.vue'
 import { useIntegrity, useIntegrityStatus, type IntegrityFlag, type IntegrityRestriction, type RankChange } from '@/composables/useIntegrity'
 import { useReady } from '@/composables/useReady'
 import { useToast } from '@/composables/useToast'
-import { filterHistory, historyOutcome, type HistoryFilter, directionLabel, kdOf, rankChangeText, rankLabel, restrictConsequences, winPctOf } from '@/lib/integrity'
+import { filterHistory, historyOutcome, mergeHistory, type HistoryFilter, directionLabel, kdOf, rankChangeText, rankLabel, restrictConsequences, winPctOf } from '@/lib/integrity'
 import { useAuthStore } from '@/stores/auth'
 
 /** Control center → Player Integrity (Integrity Director + Admins). */
@@ -36,18 +36,21 @@ const historyFilters: { value: HistoryFilter; label: string }[] = [
   { value: 'valid', label: 'Valid' },
   { value: 'restricted', label: 'Restricted' },
   { value: 'lifted', label: 'Lifted' },
+  { value: 'reverted', label: 'Rank put back' },
 ]
+/** Reviewed stat flags and checked rank changes together. */
+const reviews = computed(() => mergeHistory(history.value, rankChanges.value.reviewed))
+const reviewVerb = { valid: 'Cleared', restricted: 'Restricted', ok: 'Rank checked out', reverted: 'Old rank put back' } as const
 const historyCounts = computed(() => {
-  const c: Record<HistoryFilter, number> = { all: history.value.length, valid: 0, restricted: 0, lifted: 0 }
-  for (const h of history.value) c[historyOutcome(h)]++
+  const c: Record<HistoryFilter, number> = { all: reviews.value.length, valid: 0, restricted: 0, lifted: 0, reverted: 0 }
+  for (const h of reviews.value) c[historyOutcome(h)]++
   return c
 })
-const shownHistory = computed(() => filterHistory(history.value, historyFilter.value, historySearch.value))
+const shownHistory = computed(() => filterHistory(reviews.value, historyFilter.value, historySearch.value))
 const season = computed(() => queue.value?.season ?? null)
 
 const name = (p: { activision_id: string | null; discord_username: string | null }) => p.activision_id ?? p.discord_username ?? 'Player'
 const openRanks = computed(() => rankChanges.value.open)
-const reviewedRanks = computed(() => rankChanges.value.reviewed)
 
 async function onCheckNow() {
   const r = await checkNow()
@@ -191,23 +194,6 @@ async function submit() {
                 </div>
               </li>
             </ul>
-            <details v-if="reviewedRanks.length" class="chamfer relative border border-line bg-surface">
-              <summary class="cursor-pointer px-4 py-3 text-sm font-semibold">Checked rank changes ({{ reviewedRanks.length }})</summary>
-              <ul class="flex flex-col divide-y divide-line border-t border-line">
-                <li v-for="c in reviewedRanks" :key="c.id" class="flex flex-wrap items-start gap-3 px-4 py-3 text-sm">
-                  <UiAvatar :src="c.player.avatar_url" :name="name(c.player)" size="sm" decorative />
-                  <div class="min-w-48 flex-1">
-                    <p class="font-medium">{{ name(c.player) }}<span v-if="c.player.discord_username && c.player.activision_id" class="text-muted"> · {{ c.player.discord_username }}</span></p>
-                    <p class="text-xs text-muted">{{ rankChangeText(c) }} · changed <LeagueTime :iso="c.changed_at" /></p>
-                    <p class="mt-1 text-xs text-muted">
-                      {{ c.status === 'ok' ? 'Checked' : 'Old rank put back' }}<template v-if="c.reviewed_at"> <LeagueTime :iso="c.reviewed_at" /></template
-                      ><template v-if="c.reviewed_by"> by {{ c.reviewed_by }}</template><template v-if="c.review_note">: <span class="text-text">“{{ c.review_note }}”</span></template>
-                    </p>
-                  </div>
-                  <UiBadge :variant="c.status === 'ok' ? 'win' : 'loss'">{{ c.status === 'ok' ? 'Checks out' : 'Put back' }}</UiBadge>
-                </li>
-              </ul>
-            </details>
           </section>
 
           <UiEmptyState
@@ -288,10 +274,17 @@ async function submit() {
             </ul>
           </section>
 
-          <!-- History: every reviewed flag, all seasons -->
+          <aside class="text-xs text-muted">
+            How flags work: each rostered player with enough maps is compared with the other players of their team's division this season (65% K/D
+            percentile, 35% map win % percentile, from caster stats). A score of 90 or more is "far above" (95 in the top or only division, since the
+            league is for Gold to Crimson); 10 or less is "far below", only when a lower division exists. A player is flagged once per season.
+          </aside>
+          </template>
+
+          <!-- History: every reviewed stat flag and the checked rank changes -->
           <section :aria-labelledby="`${id}-history`" class="flex flex-col gap-3">
-            <h2 :id="`${id}-history`" class="eyebrow-line text-muted">History ({{ history.length }})</h2>
-            <p class="text-sm text-muted">Every player who was flagged and reviewed, in every season, with who decided and why.</p>
+            <h2 :id="`${id}-history`" class="eyebrow-line text-muted">History ({{ reviews.length }})</h2>
+            <p class="text-sm text-muted">Every stat flag that was reviewed, in every season, and the last 50 rank changes that were checked, with who decided and why.</p>
             <div class="flex flex-wrap items-end gap-3">
               <div class="flex flex-wrap gap-2" role="group" aria-label="Show">
                 <button
@@ -310,7 +303,7 @@ async function submit() {
                 <UiInput v-model="historySearch" label="Search" hide-label placeholder="Search name, Activision ID, team or season" autocomplete="off" />
               </div>
             </div>
-            <p v-if="!history.length" class="text-sm text-muted">Nobody has been reviewed yet.</p>
+            <p v-if="!reviews.length" class="text-sm text-muted">Nobody has been reviewed yet.</p>
             <p v-else-if="!shownHistory.length" class="text-sm text-muted">No reviews match.</p>
             <ul v-else class="chamfer relative flex flex-col divide-y divide-line border border-line bg-surface">
               <li v-for="h in shownHistory" :key="h.id" class="flex flex-wrap items-start gap-3 px-4 py-3 text-sm">
@@ -319,30 +312,26 @@ async function submit() {
                   <p class="font-medium">
                     {{ name(h.player) }}<span v-if="h.player.discord_username && h.player.activision_id" class="text-muted"> · {{ h.player.discord_username }}</span>
                   </p>
-                  <p class="text-xs text-muted">
+                  <p v-if="h.kind === 'rank'" class="text-xs text-muted">
+                    Rank change: {{ rankChangeText(h) }}<template v-if="h.team"> · {{ h.team.name }}</template> · changed <LeagueTime :iso="h.changed_at" />
+                  </p>
+                  <p v-else class="text-xs text-muted">
                     {{ h.season }} · {{ directionLabel(h.direction, h.division) }}<template v-if="h.team"> · {{ h.team.name }}</template> ·
                     flagged <LeagueTime :iso="h.flagged_at" /> with {{ h.maps }} maps, K/D {{ kdOf(h.kills, h.deaths) }}, map win {{ winPctOf(h.map_wins, h.maps) }}, score {{ Math.round(h.score) }}
                   </p>
                   <p class="mt-1 text-xs text-muted">
-                    {{ h.status === 'valid' ? 'Cleared' : 'Restricted' }}<template v-if="h.reviewed_at"> <LeagueTime :iso="h.reviewed_at" /></template><template v-if="h.reviewed_by"> by {{ h.reviewed_by }}</template><template v-if="h.review_note">: <span class="text-text">“{{ h.review_note }}”</span></template>
+                    {{ reviewVerb[h.status] }}<template v-if="h.reviewed_at"> <LeagueTime :iso="h.reviewed_at" /></template><template v-if="h.reviewed_by"> by {{ h.reviewed_by }}</template><template v-if="h.review_note">: <span class="text-text">“{{ h.review_note }}”</span></template>
                   </p>
-                  <p v-if="h.lifted_at" class="text-xs text-muted">
+                  <p v-if="h.kind === 'flag' && h.lifted_at" class="text-xs text-muted">
                     Lifted <LeagueTime :iso="h.lifted_at" /><template v-if="h.lifted_by"> by {{ h.lifted_by }}</template><template v-if="h.placed_division"> · placed in {{ h.placed_division }}</template><template v-if="h.lift_note">: “{{ h.lift_note }}”</template>
                   </p>
                 </div>
                 <UiBadge :variant="historyOutcome(h) === 'valid' ? 'win' : historyOutcome(h) === 'lifted' ? 'outline' : 'loss'">
-                  {{ historyOutcome(h) === 'valid' ? 'Valid' : historyOutcome(h) === 'lifted' ? 'Lifted' : 'Restricted' }}
+                  {{ historyFilters.find((o) => o.value === historyOutcome(h))?.label }}
                 </UiBadge>
               </li>
             </ul>
           </section>
-
-          <aside class="text-xs text-muted">
-            How flags work: each rostered player with enough maps is compared with the other players of their team's division this season (65% K/D
-            percentile, 35% map win % percentile, from caster stats). A score of 90 or more is "far above" (95 in the top or only division, since the
-            league is for Gold to Crimson); 10 or less is "far below", only when a lower division exists. A player is flagged once per season.
-          </aside>
-          </template>
         </div>
       </UiLoadGate>
     </div>

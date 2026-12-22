@@ -115,6 +115,8 @@ export interface RankChange {
   player: IntegrityPlayer
 }
 
+export type CheckedRankChange = RankChange & { status: 'ok' | 'reverted' }
+
 export interface IntegrityQueue {
   season: { id: string; name: string; status: string; divisions: number } | null
   min_maps: number
@@ -128,7 +130,7 @@ type Result = { ok: true } | { ok: false; message: string }
 export function useIntegrity() {
   const queue = ref<IntegrityQueue | null>(null)
   const history = ref<IntegrityHistoryEntry[]>([])
-  const rankChanges = ref<{ open: RankChange[]; reviewed: RankChange[] }>({ open: [], reviewed: [] })
+  const rankChanges = ref<{ open: RankChange[]; reviewed: CheckedRankChange[] }>({ open: [], reviewed: [] })
   const loading = ref(true)
   const error = ref<string | null>(null)
   const busy = ref(false)
@@ -142,7 +144,7 @@ export function useIntegrity() {
     queue.value = q.error ? null : (q.data as unknown as IntegrityQueue)
     history.value = h.error ? [] : ((h.data ?? []) as unknown as IntegrityHistoryEntry[])
     // jsonb from integrity_rank_changes() (migration rank_change_reviews).
-    rankChanges.value = r.error || !r.data ? { open: [], reviewed: [] } : (r.data as unknown as { open: RankChange[]; reviewed: RankChange[] })
+    rankChanges.value = r.error || !r.data ? { open: [], reviewed: [] } : (r.data as unknown as { open: RankChange[]; reviewed: CheckedRankChange[] })
     loading.value = false
   }
 

@@ -46,19 +46,37 @@ export function restrictConsequences(p: { team: { name: string; captain: boolean
   return lines
 }
 
-export type HistoryFilter = 'all' | 'valid' | 'restricted' | 'lifted'
+export type HistoryFilter = 'all' | 'valid' | 'restricted' | 'lifted' | 'reverted'
 
-/** Outcome of a reviewed flag: valid, still restricted, or restricted then lifted. */
-export function historyOutcome(e: { status: 'valid' | 'restricted'; lifted_at: string | null }): Exclude<HistoryFilter, 'all'> {
-  return e.status === 'valid' ? 'valid' : e.lifted_at ? 'lifted' : 'restricted'
+/** Stat flags end valid or restricted; rank changes end ok ("Rank checks out") or reverted. */
+type HistoryStatus = 'valid' | 'restricted' | 'ok' | 'reverted'
+
+/** Outcome of a review: valid (a rank that checked out too), restricted, lifted, or the old rank put back. */
+export function historyOutcome(e: { status: HistoryStatus; lifted_at?: string | null }): Exclude<HistoryFilter, 'all'> {
+  if (e.status === 'valid' || e.status === 'ok') return 'valid'
+  if (e.status === 'reverted') return 'reverted'
+  return e.lifted_at ? 'lifted' : 'restricted'
+}
+
+/** Reviewed stat flags and checked rank changes in one list, latest review first. */
+export function mergeHistory<
+  F extends { reviewed_at: string | null },
+  C extends { reviewed_at: string | null; team_then: { name: string; tag: string } | null },
+>(flags: readonly F[], changes: readonly C[]) {
+  const at = (r: { reviewed_at: string | null }) => (r.reviewed_at ? Date.parse(r.reviewed_at) : 0)
+  return [
+    ...flags.map((f) => ({ ...f, kind: 'flag' as const })),
+    // Rank changes belong to no season (they're checked all year).
+    ...changes.map((c) => ({ ...c, kind: 'rank' as const, season: null, team: c.team_then, lifted_at: null })),
+  ].sort((a, b) => at(b) - at(a))
 }
 
 /** History rows matching the outcome filter and a search over names, team and season. */
 export function filterHistory<
   T extends {
-    status: 'valid' | 'restricted'
+    status: HistoryStatus
     lifted_at: string | null
-    season: string
+    season: string | null
     team: { name: string; tag: string } | null
     player: { discord_username: string | null; activision_id: string | null }
   },
