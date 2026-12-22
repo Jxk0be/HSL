@@ -10,6 +10,7 @@ export type NoticeKind =
   | 'playoff_match'
   | 'champion'
   | 'team_application'
+  | 'team_invite'
 
 export interface Notice {
   id: string

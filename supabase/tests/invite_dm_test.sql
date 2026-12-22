@@ -28,6 +28,13 @@ begin
   end if;
   v_checks := v_checks + 1;
 
+  -- And it's in the player's bell right away, once, without a second DM from the notice.
+  if (select count(*) from public.notifications where user_id = u[2] and kind = 'team_invite' and ref_key = 'invite:' || v_inv and read_at is null and link = '/profile') <> 1
+     or public.notice_dm_kind('team_invite', 'invite:' || v_inv, u[2]) then
+    raise exception 'FAIL: bell notice for the invite';
+  end if;
+  v_checks := v_checks + 1;
+
   -- Someone else can't answer it through the bot.
   begin
     perform public.respond_to_invite_as(u[3], v_inv, true);
@@ -45,6 +52,9 @@ begin
      or not exists (select 1 from public.notifications_outbox where type = 'team_invite_closed' and payload->>'invite_id' = v_inv::text and payload->>'status' = 'accepted') then
     raise exception 'FAIL: accept from DM did not join the team or notify (%)', v_status;
   end if;
+  if exists (select 1 from public.notifications where ref_key = 'invite:' || v_inv and read_at is null) then
+    raise exception 'FAIL: notice still unread after accepting';
+  end if;
   -- The bot's call doesn't leave the player's identity behind.
   if coalesce(current_setting('request.jwt.claims', true), '') <> '' then
     raise exception 'FAIL: claims leaked';
@@ -56,6 +66,28 @@ begin
   if v_status <> 'declined' then
     raise exception 'FAIL: decline returned %', v_status;
   end if;
+  v_checks := v_checks + 1;
+
+  -- A withdrawn invite takes its notice with it.
+  perform set_config('request.jwt.claims', json_build_object('sub', u[1], 'role', 'authenticated')::text, true);
+  v_inv2 := public.invite_player(v_team, u[3]);
+  if not exists (select 1 from public.notifications where ref_key = 'invite:' || v_inv2) then
+    raise exception 'FAIL: no notice for the second invite';
+  end if;
+  perform public.cancel_invite(v_inv2);
+  perform set_config('request.jwt.claims', '', true);
+  if exists (select 1 from public.notifications where ref_key = 'invite:' || v_inv2) then
+    raise exception 'FAIL: notice left behind by a withdrawn invite';
+  end if;
+  v_checks := v_checks + 1;
+
+  -- The bot can claim each invite's DM once.
+  insert into public.bot_events (kind) values ('invite:' || v_inv2);
+  begin
+    insert into public.bot_events (kind) values ('invite:' || v_inv2);
+    raise exception 'FAIL: invite DM claimed twice';
+  exception when unique_violation then null;
+  end;
   v_checks := v_checks + 1;
 
   raise exception 'ALL TESTS PASSED (% checks)', v_checks;

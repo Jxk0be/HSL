@@ -24,6 +24,7 @@ import { banTeamFromDiscord, emptyStats, ensureSettings, fullResync, kickFromDis
 import { advanceMatch, bumpQueueBoard, postMissingMatches } from '../_shared/eights_flow.ts'
 import { loadChannels } from '../_shared/match_data.ts'
 import { syncPoll } from '../_shared/availability_flow.ts'
+import { handleInviteEvent } from '../_shared/invite_flow.ts'
 import { syncVeto } from '../_shared/veto_flow.ts'
 import { syncServerMembers } from '../_shared/members_sync.ts'
 import { runSeasonCleanup } from './season_cleanup.ts'
@@ -281,6 +282,10 @@ Deno.serve(async (req) => {
           }
           break
         }
+        case 'invite_sent':
+          // A team invited a player: DM them now (the scheduler retries if this fails).
+          await handleInviteEvent(env.db, 'team_invite_sent', String(body.invite_id), siteUrl())
+          break
         case 'availability_changed':
           // Someone answered a match's availability poll.
           await syncPoll(env.db, String(body.match_id), siteUrl())

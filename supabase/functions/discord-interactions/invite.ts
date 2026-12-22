@@ -22,7 +22,7 @@ export const inviteButton: Handler = {
       p_accept: action === 'accept',
     })
     if (error) return ephemeral(readable(error), 'error')
-    const inv = await loadInvite(db, id ?? '')
+    const inv = await loadInvite(db, id ?? '').catch(() => null)
     if (!inv) return ephemeral('Done.', 'success')
     return { kind: 'update', payload: inviteClosedDm(inv, (status as InviteStatus) ?? inv.status, deps.siteUrl) }
   },

@@ -1,5 +1,6 @@
 /**
- * Team invite notifications, shared by the scheduler (outbox) and the DM buttons.
+ * Team invite notifications, shared by discord-sync (the DM, as soon as an invite is saved), the
+ * scheduler (outbox: closed invites, and the DM again if the first try failed) and the DM buttons.
  * The DM's channel and message ids are kept in bot_events (kind "invite:<id>", no match), so the
  * invite row isn't touched and the audit log stays clean. "invite_done:<id>" marks the team notice.
  */
@@ -17,7 +18,7 @@ const nameOf = (p: { activision_id?: string | null; discord_username?: string | 
   p?.activision_id ?? p?.discord_username ?? fallback
 
 export async function loadInvite(db: SupabaseClient, inviteId: string): Promise<InviteRow | null> {
-  const { data } = await db
+  const { data, error } = await db
     .from('team_invites')
     .select(
       'id, role, status, expires_at, team:teams(id, name, tag, discord_channel_id), ' +
@@ -26,6 +27,7 @@ export async function loadInvite(db: SupabaseClient, inviteId: string): Promise<
     )
     .eq('id', inviteId)
     .maybeSingle()
+  if (error) throw new Error(`team_invites: ${error.message}`)
   // deno-lint-ignore no-explicit-any
   const r = data as any
   if (!r?.team) return null
@@ -55,13 +57,17 @@ async function findDm(db: SupabaseClient, inviteId: string) {
 /** DM the player once. Returns false when they don't accept DMs from server members. */
 async function sendInviteDm(db: SupabaseClient, inv: InviteRow, siteUrl: string): Promise<boolean> {
   if (!inv.playerDiscordId || inv.status !== 'pending') return false
-  if (await findDm(db, inv.id)) return true
+  // Claimed before sending (unique index), so discord-sync and the scheduler never both send it.
+  const { data: claim, error } = await db.from('bot_events').insert({ kind: `invite:${inv.id}` }).select('id').single()
+  if (error?.code === '23505') return true
+  if (error) throw new Error(`bot_events: ${error.message}`)
   try {
     const channel = await createDmChannel(inv.playerDiscordId)
     const msg = await sendMessage(channel.id, inviteDm(inv, siteUrl))
-    await db.from('bot_events').insert({ kind: `invite:${inv.id}`, discord_channel_id: channel.id, discord_message_id: msg.id })
+    await db.from('bot_events').update({ discord_channel_id: channel.id, discord_message_id: msg.id }).eq('id', claim.id)
     return true
   } catch (err) {
+    await db.from('bot_events').delete().eq('id', claim.id)
     if (cannotDm(err)) return false
     throw err
   }
