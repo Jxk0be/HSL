@@ -45,13 +45,15 @@ function guideParts(kind: ChannelKind, siteUrl: string): { title: string; descri
       return {
         title: 'Your team channel',
         description:
-          'Private to your roster, league admins and the bot. Match reminders, check-in and forfeit notices land here. Match times are set in each week\'s matchup channel.',
+          'Private to your roster, league admins and the bot. Match reminders and forfeit notices land here. Match times are set in each week\'s matchup channel.',
         fields: [
           {
             name: 'Match day',
             value:
               'Reminders 24h and 1h before each match (7.1).\n' +
-              'Check-in opens 15 minutes before: the captain or co-captain presses **Check in** and picks exactly 4 players (7.2). If the season has a map veto, it starts once both teams are in.\n' +
+              'Regular season: check-in opens in the matchup channel as soon as the match has a time. Every player presses **Check in** for themselves, at least 4 per team, and only they can play. It closes when the match starts.\n' +
+              'Preseason and playoffs: from 15 minutes before, the captain or co-captain presses **Check in** and picks exactly 4 players.\n' +
+              'If the season has a map veto, it starts once both teams are in, in the last 15 minutes before the match.\n' +
               '15 minutes late loses map 1; 30 minutes late loses the series (7.3).',
           },
           { name: 'Captains and co-captains', value: CAPTAIN_COMMANDS },
@@ -155,8 +157,8 @@ function guideParts(kind: ChannelKind, siteUrl: string): { title: string; descri
         title: 'Hell Sent League bot',
         description: 'Commands by channel:',
         fields: [
-          { name: 'Your team channel (captains)', value: '`/report` · `/dispute` · **Check in** button' },
-          { name: 'Matchup channels (captains)', value: '`/schedule` propose a time · **Accept** / **Decline** buttons' },
+          { name: 'Your team channel (captains)', value: '`/report` · `/dispute`' },
+          { name: 'Matchup channels', value: '**Check in** button (every player) · Captains: `/schedule` propose a time · **Accept** / **Decline** buttons' },
           { name: '#free-agents', value: '**Post as free agent** button or `/lfg post` · `/lfg remove` · **Invite to team** button (captains)' },
           ANYWHERE,
         ],
@@ -200,7 +202,7 @@ export function helpEmbeds(kind: ChannelKind, viewer: Viewer, siteUrl: string): 
     notes.push(
       viewer.captain
         ? `You're a captain${viewer.teamName ? ` of ${viewer.teamName}` : ''}, so the captain commands are yours.`
-        : 'Only your captain and co-captain can schedule, check in, report or dispute.',
+        : 'Only your captain and co-captain can schedule, report or dispute. Check in for your matches yourself.',
     )
   }
   const guide = guideEmbed(kind, siteUrl)

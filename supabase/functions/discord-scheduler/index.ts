@@ -70,6 +70,8 @@ import { runPickemPosts } from '../_shared/pickem_flow.ts'
 import { runRecapPost } from '../_shared/recap_flow.ts'
 import { runRuleUpdates } from '../_shared/rule_updates.ts'
 import { runNoticeDms } from '../_shared/notice_dm_flow.ts'
+import { discordIdsOf, loadCheckin, runCheckins, syncCheckin, syncUnchecked } from '../_shared/checkin_flow.ts'
+import { adminShortAtStart, checkedIn, checkinReminder, isReady, shortAtStart } from '../_shared/checkin_messages.ts'
 import { runPolls } from '../_shared/availability_flow.ts'
 import { runVetoPosts } from '../_shared/veto_flow.ts'
 import { runUnlockPosts } from '../_shared/unlock_flow.ts'
@@ -114,6 +116,7 @@ const HANDLED = [
   'match_staff_action',
   'imported_claim_opened',
   'imported_claim_reviewed',
+  'sheet_unchecked',
 ]
 const MAX_ATTEMPTS = 5
 
@@ -182,6 +185,10 @@ async function matchPosts(ctx: Ctx, now: number) {
   const checked = new Set((checkins ?? []).map((c) => `${c.match_id}:${c.team_id}`))
 
   for (const m of matches) {
+    if (m.scheduleBy) {
+      await playerCheckinPosts(ctx, m, now).catch((err) => logError(ctx, 'player_checkin', { match_id: m.id }, err))
+      continue
+    }
     const missing: BotTeam[] = []
     for (const team of [m.home, m.away]) {
       const kinds = dueKinds(m.scheduledAt, now, checked.has(`${m.id}:${team.id}`), { playoff: m.stage === 'playoff' })
@@ -202,6 +209,36 @@ async function matchPosts(ctx: Ctx, now: number) {
         await logError(ctx, 'checkin_missing_admin', { match_id: m.id }, err)
       }
     }
+  }
+}
+
+/** Every player checks in for themselves: the reminders say who's missing, and a team short at the start needs Staff. */
+async function playerCheckinPosts(ctx: Ctx, m: BotMatch, now: number) {
+  const s = await loadCheckin(ctx.db, m.id)
+  if (!s) return
+  const ids = await discordIdsOf(ctx.db, s.people.map((p) => p.id))
+  // The players were asked when the time was set: no 24h reminder right on top of that.
+  const { data: asked } = await ctx.db.from('bot_events').select('sent_at').eq('match_id', m.id).eq('kind', `ci:${s.key}`).maybeSingle()
+  const justAsked = Boolean(asked && now - Date.parse(asked.sent_at) < 2 * 3600_000)
+  const short: { team: BotTeam; count: number }[] = []
+  for (const team of [m.home, m.away]) {
+    const count = checkedIn(s, team.id).length
+    for (const kind of dueKinds(m.scheduledAt, now, isReady(s, team.id))) {
+      if (kind === 'checkin' || (kind === 'reminder_24h' && justAsked)) continue
+      if (kind === 'checkin_missing') short.push({ team, count })
+      if (!team.channelId) continue
+      const payload = kind === 'checkin_missing'
+        ? shortAtStart(m, team.id, count, team.captainDiscordIds, ctx.siteUrl)
+        : checkinReminder(m, team.id, s, ids, kind === 'reminder_24h' ? 24 : 1, ctx.siteUrl, now)
+      try {
+        await postOnce(ctx, m.id, team.id, kind, team.channelId, payload)
+      } catch (err) {
+        await logError(ctx, kind, { match_id: m.id, team_id: team.id }, err)
+      }
+    }
+  }
+  if (short.length && ctx.channels.admin) {
+    await postOnce(ctx, m.id, null, 'checkin_missing_admin', ctx.channels.admin, adminShortAtStart(m, short, ctx.siteUrl, ctx.staffRole))
   }
 }
 
@@ -334,6 +371,11 @@ async function handleOutbox(ctx: Ctx, row: { id: number; type: string; payload: 
     case 'emergency_sub_reviewed':
       await handleEsubEvent(ctx.db, row.type, String(p.request_id), ctx.siteUrl)
       bump(ctx, 'esub')
+      if (row.type === 'emergency_sub_reviewed') {
+        // An approved emergency sub counts as checked in. The hourly redraw catches a failure.
+        const { data: r } = await ctx.db.from('roster_requests').select('match_id').eq('id', String(p.request_id)).maybeSingle()
+        if (r?.match_id) await syncCheckin(ctx.db, r.match_id, ctx.siteUrl).catch((err) => logError(ctx, 'checkin', { match_id: r.match_id }, err))
+      }
       return
     case 'recruit_changed':
       // Team recruiting post saved, removed or closed (roster full, team removed, rosters locked).
@@ -442,6 +484,9 @@ async function handleOutbox(ctx: Ctx, row: { id: number; type: string; payload: 
     case 'match_staff_action':
       await announceStaffAction(ctx.db, row.id, p, ctx.siteUrl)
       bump(ctx, 'staff_action')
+      return
+    case 'sheet_unchecked':
+      await syncUnchecked(ctx.db, matchId, ctx.siteUrl, ctx.channels.admin, ctx.staffRole)
       return
     case 'imported_claim_opened':
     case 'imported_claim_reviewed':
@@ -642,6 +687,13 @@ Deno.serve(async (req) => {
     if (n) ctx.stats.polls = n
   } catch (err) {
     await logError(ctx, 'availability', {}, err)
+  }
+  try {
+    // Player check-in posts: new channels, matches that started, and a redraw once an hour.
+    const n = await runCheckins(ctx.db, ctx.siteUrl, Date.now(), (matchId, err) => logError(ctx, 'checkin', { match_id: matchId }, err))
+    if (n) ctx.stats.checkins = n
+  } catch (err) {
+    await logError(ctx, 'checkin', {}, err)
   }
   try {
     // Map vetoes: every change already redraws the post; this catches one that failed.

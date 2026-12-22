@@ -26,6 +26,7 @@ import { banTeamFromDiscord, emptyStats, ensureSettings, fullResync, kickFromDis
 import { advanceMatch, bumpQueueBoard, postMissingMatches } from '../_shared/eights_flow.ts'
 import { loadChannels } from '../_shared/match_data.ts'
 import { syncPoll } from '../_shared/availability_flow.ts'
+import { syncCheckin } from '../_shared/checkin_flow.ts'
 import { handleInviteEvent } from '../_shared/invite_flow.ts'
 import { syncVeto } from '../_shared/veto_flow.ts'
 import { syncServerMembers } from '../_shared/members_sync.ts'
@@ -296,6 +297,10 @@ Deno.serve(async (req) => {
         case 'availability_changed':
           // Someone answered a match's availability poll.
           await syncPoll(env.db, String(body.match_id), siteUrl())
+          break
+        case 'checkin_changed':
+          // A player checked in or took it back, or the match got a new time.
+          await syncCheckin(env.db, String(body.match_id), siteUrl())
           break
         case 'veto_changed':
           // A map veto started, moved on or was changed by staff: redraw its posts.

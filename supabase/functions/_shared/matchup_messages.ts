@@ -206,7 +206,8 @@ function agreeIntro(m: MuMatch, scheduleBy: string, siteUrl: string): MessagePay
           `• At least ${LEAGUE_GAP_HOURS} hours from every other league match, in both divisions. The first time that's accepted gets the slot, so don't wait.`,
           '• You can move an agreed time the same way until the deadline. After that, or once Staff set the time, only Staff can change it.',
           '',
-          '**Match day:** check in from your team channel 15 minutes before the start, then report with `/report`. Problems go through `/dispute`.',
+          '**Check-in** opens here as soon as there is a time. Every player checks in for themselves, and each team needs at least 4.',
+          '**After the match:** report with `/report`. Problems go through `/dispute`.',
         ].join('\n'),
       }),
     ],
@@ -331,7 +332,7 @@ export function timeConflictNotice(p: TimeProposalView & { conflict: TimeConflic
   }
 }
 
-export function timeSetNotice(d: { home: MuTeam; away: MuTeam; at: string; matchId: string; moved: boolean }, siteUrl: string): MessagePayload {
+export function timeSetNotice(d: { home: MuTeam; away: MuTeam; at: string; matchId: string; moved: boolean; scheduleBy?: string | null }, siteUrl: string): MessagePayload {
   return {
     allowed_mentions: NO_PINGS,
     embeds: [
@@ -341,7 +342,9 @@ export function timeSetNotice(d: { home: MuTeam; away: MuTeam; at: string; match
         color: HAL_WIN,
         description: [
           `**${d.home.name}** vs **${d.away.name}** · ${discordTime(d.at)} (${discordTime(d.at, 'R')})`,
-          'Reminders (24 hours and 1 hour before) and the check-in button land in your team channels. Check-in opens 15 minutes before the start.',
+          d.scheduleBy
+            ? `**Check-in is open${d.moved ? ' again, so everyone has to check in for the new time' : ''}.** Every player checks in for themselves in this channel or on the match page, before the match starts. Each team needs at least 4.`
+            : 'Reminders (24 hours and 1 hour before) and the check-in button land in your team channels. Check-in opens 15 minutes before the start.',
           `[Match page](${matchUrl(siteUrl, d.matchId)})`,
         ].join('\n'),
       }),
@@ -517,8 +520,12 @@ export function staffActionNotice(
       `${vs} starts ${discordTime(a.at)} (${discordTime(a.at, 'R')}).`,
       decision,
       '',
-      'Any time that was waiting for an answer is closed. Reminders and the check-in button land in your team channels; check-in opens 15 minutes before the start.',
-      ...(m.scheduleBy ? ['Only Staff can change a time that Staff set.'] : []),
+      ...(m.scheduleBy
+        ? [
+            `**Every player checks in for themselves${a.moved ? ', again for the new time' : ''}:** in the matchup channel or on the match page, before the match starts. Each team needs at least 4.`,
+            'Only Staff can change a time that Staff set.',
+          ]
+        : ['Any time that was waiting for an answer is closed. Reminders and the check-in button land in your team channels; check-in opens 15 minutes before the start.']),
     )
   } else if (a.action === 'deadline_extended') {
     title = 'Deadline extended'

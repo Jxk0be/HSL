@@ -92,7 +92,7 @@ const tiles = computed(() => {
             <li v-for="m in next24" :key="m.id" class="flex flex-wrap items-center justify-between gap-2 py-2.5">
               <RouterLink :to="`/matches/${m.id}`" class="font-heading text-base link-hover">{{ m.home.tag }} vs {{ m.away.tag }}</RouterLink>
               <span class="text-muted"><LeagueTime :iso="m.scheduledAt" /></span>
-              <span :class="m.status === 'checkin_open' || m.status === 'live' ? 'text-win' : 'text-muted'">{{ checkinLabel[m.status] ?? m.status }}</span>
+              <span :class="m.status === 'checkin_open' || m.status === 'live' ? 'text-win' : 'text-muted'">{{ m.scheduleBy && m.status === 'scheduled' ? (m.timeTbd ? 'No time yet' : 'Players checking in') : (checkinLabel[m.status] ?? m.status) }}</span>
             </li>
           </ul>
         </UiCard>

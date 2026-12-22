@@ -16,6 +16,8 @@ import { refreshServerMembers, searchStatPlayers, useCasterSheet, type StatPlaye
 import { useScoreboardRead } from '@/composables/useScoreboardRead'
 import { useReady } from '@/composables/useReady'
 import { useMatchVeto } from '@/composables/useVeto'
+import { useMatchCheckins } from '@/composables/useCheckins'
+import { uncheckedOnSheet } from '@/lib/checkin'
 import { useToast } from '@/composables/useToast'
 import { ACCEPTED_IMAGE_TYPES } from '@/lib/image'
 import { weekLabel } from '@/lib/preseason'
@@ -203,6 +205,13 @@ const showIssues = ref(false)
 const issues = computed(() => (form.value ? validateSheet(form.value, maxMaps.value) : []))
 const issuesFor = (n: number) => (showIssues.value ? issues.value.filter((i) => i.map === n).map((i) => i.message) : [])
 const warnings = computed(() => (form.value ? sheetWarnings(form.value, { home: match.value?.home.tag ?? 'Home', away: match.value?.away.tag ?? 'Away' }) : []))
+/** Only checked-in players may play. Saving tells Staff, so nobody has to report it. */
+const checkins = useMatchCheckins(match, true)
+const unchecked = computed(() => {
+  const m = match.value
+  const s = checkins.state.value
+  return m && s && form.value && roster.value.length ? uncheckedOnSheet(form.value, m, roster.value, s.mayPlay) : []
+})
 const saving = ref(false)
 /** People typed in by name since the last save. */
 const addedNames = computed(() => [
@@ -371,6 +380,10 @@ async function refreshMembers() {
             {{ addedNames.length === 1 ? 'them' : 'each of them' }} by name. Once they sign up, Staff link their account under Control center →
             Imported players, and these stats become theirs.
           </p>
+          <div v-if="unchecked.length" class="chamfer relative border border-loss/50 bg-loss-soft px-4 py-3 text-sm text-loss" role="alert">
+            <ul class="flex flex-col gap-1"><li v-for="u in unchecked" :key="u">{{ u }}</li></ul>
+            <p class="mt-1">Check it’s the right player. If it is, save anyway: Staff are told and decide.</p>
+          </div>
           <ul v-if="warnings.length" class="flex flex-col gap-1 text-sm text-muted">
             <li v-for="w in warnings" :key="w">{{ w }}</li>
           </ul>

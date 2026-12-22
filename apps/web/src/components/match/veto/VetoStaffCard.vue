@@ -15,6 +15,8 @@ const props = defineProps<{
   source: ReturnType<typeof useMatchVeto>
   home: { id: string; tag: string }
   away: { id: string; tag: string }
+  /** Every player checks in for themselves, days ahead. */
+  playerCheckin?: boolean
 }>()
 const toast = useToast()
 const game = useGameData()
@@ -96,7 +98,7 @@ async function submit() {
   <UiCard accent="neutral" eyebrow="Staff only" title="Map veto">
     <template v-if="!veto">
       <p class="text-sm text-muted">
-        {{ problem ? `No veto: ${problem}.` : 'It starts by itself once both teams check in, or at match time. Later playoff rounds wait for both check-ins or for you.' }}
+        {{ problem ? `No veto: ${problem}.` : playerCheckin ? 'It starts by itself in the last 15 minutes before the match once both teams have 4 players checked in, or at match time.' : 'It starts by itself once both teams check in, or at match time. Later playoff rounds wait for both check-ins or for you.' }}
       </p>
       <UiButton v-if="!problem" class="mt-4" size="sm" variant="secondary" @click="show('start')">Start the veto now</UiButton>
     </template>

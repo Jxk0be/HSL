@@ -206,7 +206,7 @@ export async function finishTimeProposal(db: SupabaseClient, proposalId: string,
   const [home, away] = await Promise.all([loadRosterDiscordIds(db, p.match.home.id), loadRosterDiscordIds(db, p.match.away.id)])
   await sendMessage(
     channel,
-    withMentions(timeSetNotice({ home: p.match.home, away: p.match.away, at: p.view.proposedAt, matchId: p.match.id, moved }, siteUrl), [
+    withMentions(timeSetNotice({ home: p.match.home, away: p.match.away, at: p.view.proposedAt, matchId: p.match.id, moved, scheduleBy: p.match.scheduleBy }, siteUrl), [
       ...home,
       ...away,
     ]),

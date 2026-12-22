@@ -21,7 +21,7 @@ export const homeContent = {
   features: [
     { icon: 'season', title: 'Season format', body: 'Preseason, a regular season of two best-of-5 series a week, then a one-night, top-8 single-elimination playoff.', to: '/season' },
     { icon: 'teams', title: 'Teams & free agents', body: 'Build a squad of four starters and three subs, or get scouted off the free agent board.', to: '/teams' },
-    { icon: 'matches', title: 'Your schedule', body: 'Each week you get a channel with your opponent and agree on a time by Wednesday. Play by Sunday night, check in 15 minutes out.', to: '/rules#6' },
+    { icon: 'matches', title: 'Your schedule', body: 'Each week you get a channel with your opponent and agree on a time by Wednesday. Play by Sunday night, and check in before the match.', to: '/rules#6' },
     { icon: 'leaderboard', title: 'Verified results', body: 'Both captains report every map. Results count when the two reports agree, and casters record the player stats.', to: '/leaderboard' },
     { icon: 'watch', title: 'Broadcasts', body: 'Casters stream the biggest matches live, with replays on the Watch page.', to: '/watch' },
     { icon: 'eights', title: '8s pick-ups', body: 'Queue for casual 4v4s between league matches. Eight players, a Bo1 or Bo3 vote, and a leaderboard.', to: '/8s' },

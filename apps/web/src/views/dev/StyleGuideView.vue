@@ -29,6 +29,8 @@ import UiCheckbox from '@/components/ui/UiCheckbox.vue'
 import UiPagination from '@/components/ui/UiPagination.vue'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
 import type { TableSort } from '@/components/ui/types'
+import PlayerCheckInCard from '@/components/match/PlayerCheckInCard.vue'
+import type { CheckinState } from '@/lib/checkin'
 import AvailabilityGrid from '@/components/match/AvailabilityGrid.vue'
 import MatchCard from '@/components/match/MatchCard.vue'
 import { withAnswer, type Poll } from '@/lib/availability'
@@ -274,6 +276,14 @@ const sgPoll = ref<Poll>({
     { id: 'p3', teamId: 'a', name: 'Vandal', answered: false, slots: [] },
   ],
 })
+
+// Player check-in: open and waiting for you, then closed as Staff see it.
+const sgCheckinPeople = [
+  ['p1', 'h', 'Rook'], ['p2', 'h', 'Vandal'], ['p3', 'h', 'xX_LongestNameInTheLeague_Xx'], ['me', 'h', 'cowboy27', false],
+  ['a1', 'a', 'Mako'], ['a2', 'a', 'Drift'], ['a3', 'a', 'Sable'], ['a4', 'a', 'Pike'], ['a5', 'a', 'Onyx', false],
+].map(([id, teamId, name, isIn = true]) => ({ id, teamId, name, emergency: id === 'a4', checkedIn: isIn, byStaff: id === 'a3' })) as CheckinState['people']
+const sgCheckin = ref<CheckinState>({ open: true, people: sgCheckinPeople, mayPlay: new Set() })
+const sgSetCheckin = (isIn: boolean) => (sgCheckin.value = { ...sgCheckin.value, people: sgCheckin.value.people.map((p) => (p.id === 'me' ? { ...p, checkedIn: isIn } : p)) })
 
 // Map veto: your turn to ban, then the finished lineup.
 const sgVetoTeams = { home: { id: 'h', tag: 'ALP', name: 'Alpha Squad' }, away: { id: 'a', tag: 'BRV', name: 'Bravo Nation' } }
@@ -655,6 +665,11 @@ const sgBan: TeamBan = {
         <UiCard class="max-w-sm" title="When can you play?">
           <AvailabilityGrid :poll="sgPoll" v-bind="sgVetoTeams" :mine="sgPoll.people[0]!" can-propose @pick="(s) => (sgPoll = withAnswer(sgPoll, 'me', 'home', s))" />
         </UiCard>
+        <h3 class="eyebrow mt-8 mb-3 text-muted">Player check-in</h3>
+        <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-2">
+          <PlayerCheckInCard :state="sgCheckin" :match="{ ...sgVetoTeams, scheduledAt: sgSoon }" me="me" on-team @set="sgSetCheckin" />
+          <PlayerCheckInCard :state="{ ...sgCheckin, open: false }" :match="{ ...sgVetoTeams, scheduledAt: sgPast }" :me="null" staff @staff-set="(c) => c.done()" />
+        </div>
         <h3 class="eyebrow mt-8 mb-3 text-muted">Map veto</h3>
         <div class="flex flex-col gap-4">
           <VetoBoard :veto="sgVeto" v-bind="sgVetoTeams" captain-of="h" />

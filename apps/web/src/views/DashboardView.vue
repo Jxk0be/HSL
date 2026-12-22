@@ -35,7 +35,7 @@ const ready = useReady(() => d.loading.value || achievementsLoading.value || (st
 
 const name = computed(() => auth.profile?.activision_id?.split('#')[0] || auth.displayName)
 const match = computed(() => d.nextMatch.value)
-const action = computed(() => (match.value ? nextMatchAction(match.value, d.isCaptain.value) : null))
+const action = computed(() => (match.value ? nextMatchAction(match.value, d.isCaptain.value, Date.now(), d.toCheckIn.value.some((m) => m.id === match.value?.id)) : null))
 const roster = computed(() => d.team.value?.roster ?? [])
 
 // ---- Hero -------------------------------------------------------------------------
@@ -77,7 +77,7 @@ const actionButton = computed(() => {
     case 'schedule':
       return { label: 'Pick a time', to: { path: `/matches/${m.id}`, hash: '#match-time' } }
     case 'checkin':
-      return { label: 'Check in', to: `/matches/${m.id}` }
+      return { label: 'Check in', to: { path: `/matches/${m.id}`, hash: '#check-in' } }
     case 'report':
       return { label: 'Report result', to: `/report/${m.id}` }
     case 'watch':
@@ -280,6 +280,12 @@ const roleWord = (p: { isCaptain: boolean; isCoCaptain: boolean; role: string })
                   <RouterLink :to="{ path: `/matches/${m.id}`, hash: '#match-time' }" class="link-hover">
                     Set a time for {{ m.home.tag }} vs {{ m.away.tag }}
                     <span class="block text-muted">{{ m.scheduleBy ? `Agree by ${formatLeagueTime(m.scheduleBy)}` : `Must start by ${formatLeagueTime(m.scheduledAt)}` }}</span>
+                  </RouterLink>
+                </li>
+                <li v-for="m in d.toCheckIn.value" :key="`c-${m.id}`" class="py-3">
+                  <RouterLink :to="{ path: `/matches/${m.id}`, hash: '#check-in' }" class="link-hover">
+                    Check in for {{ m.home.tag }} vs {{ m.away.tag }}
+                    <span class="block text-muted">Before {{ formatLeagueTime(m.scheduledAt) }}</span>
                   </RouterLink>
                 </li>
                 <li v-for="m in d.toReport.value" :key="m.id" class="py-3">

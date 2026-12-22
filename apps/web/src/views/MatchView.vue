@@ -22,6 +22,7 @@ import RescheduleCard from '@/components/match/RescheduleCard.vue'
 import AvailabilityCard from '@/components/match/AvailabilityCard.vue'
 import MatchTimeCard from '@/components/match/MatchTimeCard.vue'
 import CheckInCard from '@/components/match/CheckInCard.vue'
+import PlayerCheckInCard from '@/components/match/PlayerCheckInCard.vue'
 import EmergencySubCard from '@/components/match/EmergencySubCard.vue'
 import MatchVodReview from '@/components/match/MatchVodReview.vue'
 import MatchPreview from '@/components/match/MatchPreview.vue'
@@ -34,6 +35,7 @@ import MatchComments from '@/components/match/comments/MatchComments.vue'
 import { canPickTime } from '@/lib/matchTime'
 import { forfeitScore, winsNeeded } from '@/lib/reporting'
 import { mapArt } from '@/lib/mapArt'
+import { useMatchCheckins } from '@/composables/useCheckins'
 import { useMatchDetail } from '@/composables/useMatches'
 import { useReportStatus } from '@/composables/useReport'
 import { useMatchVeto } from '@/composables/useVeto'
@@ -43,6 +45,7 @@ import { site } from '@/config/site'
 import { streamPlatform } from '@/lib/broadcast'
 
 const route = useRoute()
+const toast = useToast()
 const auth = useAuthStore()
 const id = computed(() => (typeof route.params.id === 'string' ? route.params.id : null))
 const { match, maps, screenshots, checkins, dispute, loading, reload } = useMatchDetail(id)
@@ -112,11 +115,29 @@ const canEnterStats = computed(() => {
 /** Check-in is the one card that can need the viewer's action right now (gold accent). */
 const needsCheckin = computed(() => {
   const m = match.value
-  if (!m || !captainOf.value || m.timeTbd) return false
+  if (!m || !captainOf.value || m.timeTbd || m.scheduleBy) return false
   const start = new Date(m.scheduledAt).getTime()
   const now = Date.now()
   return now >= start - 15 * 60_000 && now <= start + 30 * 60_000 && !checkins.value.some((c) => c.teamId === captainOf.value)
 })
+// Season 2's regular season: every player checks in for themselves.
+const playerCheckins = useMatchCheckins(match, () => Boolean(mySide.value || auth.isAdmin || auth.isCaster))
+const needsMyCheckin = computed(() => {
+  const s = playerCheckins.state.value
+  return Boolean(s?.open && s.people.some((p) => p.id === auth.user?.id && !p.checkedIn))
+})
+async function setCheckin(isIn: boolean) {
+  if (!match.value) return
+  const r = await playerCheckins.checkIn(match.value.id, isIn)
+  if (!r.ok) toast.error(r.message)
+  else toast.success(isIn ? 'You’re checked in. If the match moves, check in again.' : 'You’re not checked in anymore.')
+}
+async function staffCheckin(c: { userId: string; isIn: boolean; reason: string; done: (error?: string) => void }) {
+  if (!match.value) return
+  const r = await playerCheckins.staffSet(match.value.id, c.userId, c.isIn, c.reason)
+  c.done(r.ok ? undefined : r.message)
+  if (r.ok) toast.success(c.isIn ? 'Player checked in' : 'Check-in taken back')
+}
 const upcoming = computed(() => Boolean(match.value && new Date(match.value.scheduledAt).getTime() > Date.now()))
 const series = (side: 'home' | 'away') => {
   const m = match.value
@@ -128,7 +149,6 @@ const teamName = (teamId: string) =>
   match.value ? (match.value.home.id === teamId ? match.value.home.name : match.value.away.name) : ''
 
 // ---- Map veto ---------------------------------------------------------------------------------
-const toast = useToast()
 const vetoSource = useMatchVeto(id, () => match.value?.seasonId)
 const { veto } = vetoSource
 const toPlay = computed(() => Boolean(match.value && !['confirmed', 'forfeit', 'cancelled'].includes(match.value.status)))
@@ -278,7 +298,7 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
           @expired="vetoExpired"
         />
         <p v-else class="chamfer relative border border-line bg-surface px-4 py-3 text-sm text-muted">
-          <strong class="text-text">Map veto:</strong> it starts here and in Discord as soon as both teams have checked in. Each turn is short, so
+          <strong class="text-text">Map veto:</strong> it starts here and in Discord {{ match.scheduleBy ? 'in the last 15 minutes before the match, once both teams have 4 players checked in' : 'as soon as both teams have checked in' }}. Each turn is short, so
           have a captain, co-captain or manager ready. <RouterLink to="/maps" class="link">See the order</RouterLink>
         </p>
       </div>
@@ -358,7 +378,7 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
             <ResultEditorModal v-model="overrideOpen" :match="match" @saved="reload()" />
           </UiCard>
 
-          <VetoStaffCard v-if="vetoStaff" :source="vetoSource" :home="match.home" :away="match.away" />
+          <VetoStaffCard v-if="vetoStaff" :player-checkin="!!match.scheduleBy" :source="vetoSource" :home="match.home" :away="match.away" />
 
           <DisputePanel v-if="auth.isSignedIn" :class="{ 'order-last basis-full!': !dispute && !played }" :match="match" :captain-of="captainOf" :staff="neutralStaff" @changed="reload()" />
           <UiCard v-else-if="dispute" eyebrow="Dispute" :title="dispute.status === 'open' ? 'Under review' : 'Resolved'">
@@ -384,7 +404,13 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
             :class="{ '-order-1': schedulingFirst }"
             :match="match" :my-side="mySide" :captain-of="captainOf" @changed="reload()" />
 
-          <CheckInCard v-if="!match.timeTbd" :class="{ '-order-1': needsCheckin }" :accent="needsCheckin ? 'red' : 'neutral'" :match="match" :checkins="checkins" :captain-of="captainOf" @changed="reload()" />
+          <PlayerCheckInCard
+            v-if="playerCheckins.state.value"
+            :class="{ '-order-1': needsMyCheckin }"
+            :state="playerCheckins.state.value" :match="match" :me="auth.user?.id ?? null" :on-team="!!mySide"
+            :staff="neutralStaff && !['forfeit', 'cancelled'].includes(match.status)" :busy="playerCheckins.busy.value"
+            @set="setCheckin" @staff-set="staffCheckin" />
+          <CheckInCard v-else-if="!match.timeTbd && !match.scheduleBy" :class="{ '-order-1': needsCheckin }" :accent="needsCheckin ? 'red' : 'neutral'" :match="match" :checkins="checkins" :captain-of="captainOf" @changed="reload()" />
 
           <EmergencySubCard accent="neutral" :match="match" :captain-of="captainOf" />
         </aside>

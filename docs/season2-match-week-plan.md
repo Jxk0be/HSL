@@ -27,7 +27,7 @@ within 2 hours, which is always refused. The rule text (section 6) isn't publish
 - Capacity: about 25 slots a week (weekdays 6, 8 and 10 PM, Saturday noon to 10 PM, Sunday noon to 6 PM). Two full divisions
   of 16 would need 32.
 
-## 2. Check-in
+## 2. Check-in: BUILT Dec 22, 2026
 
 - Opens as soon as the match has a time, in the matchup channel and on the match page.
 - **Every player checks in for themselves.** At least 4 per team; the whole roster can. Only checked-in players may play or
@@ -109,13 +109,14 @@ one release means one @everyone.
 - **12.2** Remove "Forfeits for not scheduling a match (6.6) count."; no-shows (7.3) count.
 - **14.2** Every change is announced in Discord to everyone, and the website shows the date of the latest change.
 
-Also update: #start-here and #rules in `docs/discord-server-text.md`, the bot guides (`_shared/help.ts`), the best-of-3 copy on the
+Also update: the check-in question in the team application quiz (`QUIZ` in `lib/teamApplication.ts`: "exactly 4" is only right
+under the old 7.2), #start-here and #rules in `docs/discord-server-text.md`, the bot guides (`_shared/help.ts`), the best-of-3 copy on the
 site, and `CLAUDE.md`.
 
 ## 7. Build order
 
 1. **Done:** best of 5, the overlap rule, 5 hours' notice, the Wednesday deadline, the Staff lock, the desk and the overview
-2. Player check-in
+2. **Done:** player check-in. Until step 3 the veto starts in the last 15 minutes, once both teams have 4 in
 3. Veto: early start, Hijack order, cutoff and turn time
 4. No-show reports
 5. The bot-run #rules summary (rule-change posts are built)

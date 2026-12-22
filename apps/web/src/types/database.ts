@@ -3906,6 +3906,37 @@ export type Database = {
           },
         ]
       }
+      player_checkins: {
+        Row: {
+          added_by: string | null
+          checked_in_at: string
+          match_id: string
+          source: Database["public"]["Enums"]["submission_source"]
+          team_id: string
+          user_id: string
+          withdrawn_at: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          added_by?: string | null
+          checked_in_at?: string
+          match_id: string
+          source?: Database["public"]["Enums"]["submission_source"]
+          team_id: string
+          user_id: string
+          withdrawn_at?: string | null
+        }
+        Update: {
+          added_by?: string | null
+          checked_in_at?: string
+          match_id?: string
+          source?: Database["public"]["Enums"]["submission_source"]
+          team_id?: string
+          user_id?: string
+          withdrawn_at?: string | null
+        }
+        Relationships: []
+      }
       player_map_stats: {
         Row: {
           created_at: string
@@ -7130,6 +7161,15 @@ export type Database = {
         Args: { p_key: string; p_seconds: number; p_steps: Json }
         Returns: undefined
       }
+      admin_set_checkin: {
+        Args: {
+          p_in: boolean
+          p_match_id: string
+          p_reason: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
       admin_set_match_counted: {
         Args: { p_counted: boolean; p_match_id: string; p_reason: string }
         Returns: undefined
@@ -8287,6 +8327,7 @@ export type Database = {
           isSetofReturn: false
         }
       }
+      match_checkin_state: { Args: { p_match_id: string }; Returns: Json }
       match_comment_thread: {
         Args: { p_match: string }
         Returns: {
@@ -8497,6 +8538,10 @@ export type Database = {
       }
       player_breakdown: {
         Args: { p_season_id?: string; p_user_id: string }
+        Returns: Json
+      }
+      player_check_in: {
+        Args: { p_in: boolean; p_match_id: string }
         Returns: Json
       }
       player_directory: {

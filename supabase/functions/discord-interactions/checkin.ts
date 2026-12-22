@@ -1,5 +1,8 @@
 /**
- * Check-in buttons (custom_id "checkin:open:<matchId>" and the select "checkin:pick:<matchId>").
+ * Players checking in for themselves (matches with schedule_by): "checkin:in:<matchId>" and
+ * "checkin:out:<matchId>". player_check_in_as holds the rules and redraws the post.
+ *
+ * Older matches: the captain's buttons (custom_id "checkin:open:<matchId>" and the select "checkin:pick:<matchId>").
  * Only that team's captain or co-captain can use them; the database (check_in_as) re-checks
  * captaincy, the window and eligibility, the same rules as the site.
  */
@@ -8,6 +11,7 @@ import { noticeEmbed } from '../_shared/embeds.ts'
 import { editMessage } from '../_shared/discord.ts'
 import { adminClient } from '../_shared/supabase.ts'
 import { findEvent, loadMatch } from '../_shared/match_data.ts'
+import { checkinReply } from '../_shared/checkin_messages.ts'
 import { checkedInMessage } from '../_shared/match_messages.ts'
 
 const ONLY_CAPTAIN = 'Only your captain or co-captain can check in.'
@@ -15,6 +19,23 @@ const ONLY_CAPTAIN = 'Only your captain or co-captain can check in.'
 export const checkinHandler: Handler = {
   async run({ interaction, user, profile, deps, action, id }) {
     const matchId = id ?? ''
+    if (action === 'in' || action === 'out') {
+      if (!profile) return ephemeral(`Link your account first: sign in with Discord on ${deps.siteUrl}/login`, 'error')
+      return {
+        kind: 'deferred',
+        ephemeral: true,
+        newMessage: true,
+        async work() {
+          const { data, error } = await adminClient().rpc('player_check_in_as', { p_actor: profile.id, p_match_id: matchId, p_in: action === 'in', p_source: 'discord' })
+          if (error) {
+            const readable = ['P0001', '42501', 'P0002'].includes(error.code ?? '')
+            return { embeds: [noticeEmbed(readable ? error.message : 'That didn’t go through. Try again, or use the match page.', 'error')] }
+          }
+          const r = data as { checked_in: boolean; count: number }
+          return { embeds: [noticeEmbed(checkinReply(r), r.checked_in ? 'success' : undefined)] }
+        },
+      }
+    }
     const db = adminClient()
     const m = await loadMatch(db, matchId)
     if (!m) return ephemeral('That match no longer exists.', 'error')

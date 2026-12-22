@@ -22,6 +22,8 @@ export interface BotMatch extends MsgMatch {
   doubleForfeit: boolean
   /** Team-scheduled and no time agreed yet: scheduledAt is only the deadline. */
   timeTbd: boolean
+  /** Set = the Season 2 match week: every player checks in for themselves (checkin_flow.ts). */
+  scheduleBy?: string | null
   broadcastUrl: string | null
   broadcastBy: string | null
   home: BotTeam
@@ -29,7 +31,7 @@ export interface BotMatch extends MsgMatch {
 }
 
 export const MATCH_COLUMNS =
-  'id, week, stage, status, scheduled_at, home_series, away_series, winner_team_id, forfeit_team_id, double_forfeit, time_tbd, broadcast_url, broadcast_by, ' +
+  'id, week, stage, status, scheduled_at, home_series, away_series, winner_team_id, forfeit_team_id, double_forfeit, time_tbd, schedule_by, broadcast_url, broadcast_by, ' +
   'home:teams!matches_home_team_id_fkey(id, name, tag, discord_channel_id, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id)), ' +
   'away:teams!matches_away_team_id_fkey(id, name, tag, discord_channel_id, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id))'
 
@@ -58,6 +60,7 @@ export function toBotMatch(m: any): BotMatch {
     forfeitTeamId: m.forfeit_team_id,
     doubleForfeit: Boolean(m.double_forfeit),
     timeTbd: Boolean(m.time_tbd),
+    scheduleBy: m.schedule_by ?? null,
     broadcastUrl: m.broadcast_url,
     broadcastBy: m.broadcast_by,
     home: toTeam(m.home),

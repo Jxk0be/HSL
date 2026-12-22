@@ -12,6 +12,8 @@ import { useTeam } from './useTeams'
 import { useTeamDiscordPresence } from './useDiscordPresence'
 import { usePlayerStats, useStandings } from './useStats'
 import { useMyFreeAgentPost } from './useFreeAgentPost'
+import { useMyCheckins } from './useCheckins'
+import { hasPlayerCheckin, needsMyCheckin } from '@/lib/checkin'
 import { canPickTime } from '@/lib/matchTime'
 import { getSeasonPhase, nextMilestone, seasonSteps } from '@/lib/seasonPhase'
 
@@ -22,12 +24,13 @@ const CHECKIN_CLOSE_MS = 30 * 60_000
 export type NextMatchAction = 'schedule' | 'checkin' | 'report' | 'watch' | 'view'
 
 /** What the signed-in player should do next on their own next match. */
-export function nextMatchAction(m: MatchCardData, isCaptain: boolean, now = Date.now()): NextMatchAction {
+export function nextMatchAction(m: MatchCardData, isCaptain: boolean, now = Date.now(), needsMe = false): NextMatchAction {
   // Team-scheduled with no agreed time: scheduledAt is only the deadline.
   if (m.timeTbd) return isCaptain && m.status === 'scheduled' ? 'schedule' : 'view'
   const start = new Date(m.scheduledAt).getTime()
   if (m.broadcastLive) return 'watch'
-  if (isCaptain && now >= start - CHECKIN_OPEN_MS && now <= start + CHECKIN_CLOSE_MS && m.status !== 'disputed') {
+  if (needsMe) return 'checkin'
+  if (isCaptain && !hasPlayerCheckin(m) && now >= start - CHECKIN_OPEN_MS && now <= start + CHECKIN_CLOSE_MS && m.status !== 'disputed') {
     return 'checkin'
   }
   if (isCaptain && now >= start && m.status !== 'disputed') return 'report'
@@ -91,6 +94,12 @@ export function useDashboard() {
         )
       : [],
   )
+  /** Matches the viewer has to check in for themselves. Managers don't play. */
+  const { done: checkedInFor } = useMyCheckins()
+  const toCheckIn = computed(() => {
+    const done = checkedInFor.value
+    return done && auth.team?.role !== 'manager' ? myMatches.value.filter((m) => needsMyCheckin(m, done, now)) : []
+  })
   const disputed = computed(() => myMatches.value.filter((m) => m.status === 'disputed'))
   /** Captains: this week's (and next week's) matches they still have to set a time for (rule 6). */
   const toSchedule = computed(() =>
@@ -129,6 +138,7 @@ export function useDashboard() {
       esubRequests.value.length +
       reschedulesForMe.value.length +
       toSchedule.value.length +
+      toCheckIn.value.length +
       toReport.value.length +
       disputed.value.length +
       (awardsVote.value ? 1 : 0) +
@@ -151,6 +161,7 @@ export function useDashboard() {
     esubRequests,
     reschedulesForMe,
     toSchedule,
+    toCheckIn,
     toReport,
     disputed,
     awardsVote,
