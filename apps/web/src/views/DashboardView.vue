@@ -279,7 +279,7 @@ const roleWord = (p: { isCaptain: boolean; isCoCaptain: boolean; role: string })
                 <li v-for="m in d.toSchedule.value" :key="`s-${m.id}`" class="py-3">
                   <RouterLink :to="{ path: `/matches/${m.id}`, hash: '#match-time' }" class="link-hover">
                     Set a time for {{ m.home.tag }} vs {{ m.away.tag }}
-                    <span class="block text-muted">Must start by {{ formatLeagueTime(m.scheduledAt) }}</span>
+                    <span class="block text-muted">{{ m.scheduleBy ? `Agree by ${formatLeagueTime(m.scheduleBy)}` : `Must start by ${formatLeagueTime(m.scheduledAt)}` }}</span>
                   </RouterLink>
                 </li>
                 <li v-for="m in d.toReport.value" :key="m.id" class="py-3">

@@ -20,11 +20,11 @@ const facts = computed(() => {
   const s = props.season
   return [
     ['Game', site.gameShort],
-    ['Format', `${site.teamSize} · ${site.seriesFormat}`],
+    ['Format', `${site.teamSize} · Best of ${s.regular_best_of}`],
     ['Roster', `${s.max_starters} starters + ${s.max_subs} subs`],
     ['Regular season', `${s.regular_weeks} weeks, ${s.matches_per_week} matches a week`],
     s.team_scheduling
-      ? ['Match times', `Set by the teams, start by Sun ${to12h(s.play_by_time)}`]
+      ? ['Match times', `Set by the teams${s.regular_best_of === 5 ? ' by Wed 5:00 PM ET' : ''}, start by Sun ${to12h(s.play_by_time)}`]
       : ['Match nights', `${s.match_nights.map((n) => nightNames[n] ?? n).join(' & ')} · ${to12h(s.match_time)}`],
     ['Playoffs', `Top ${s.playoff_teams}, one night`],
     ['Region', 'North America'],

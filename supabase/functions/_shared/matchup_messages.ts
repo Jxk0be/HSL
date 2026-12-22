@@ -20,8 +20,14 @@ export interface MuMatch {
   id: string
   week: number
   stage: string
-  /** The deadline: the match has to start by then. */
+  /** The latest start of the match's week. */
   playBy: string
+  /**
+   * When the teams have to agree on a time by (Wednesday 5 PM ET). Set = the Season 2 rules: 5 hours'
+   * notice, 2 hours between league matches, Staff set what's left. Null = the older rules.
+   */
+  scheduleBy?: string | null
+  bestOf?: number
   home: MuTeam
   away: MuTeam
 }
@@ -34,6 +40,9 @@ const HOUR = 60 * MIN
 export const PROPOSAL_CUTOFF_HOURS = 24
 /** Each team needs this long between its own matches (mirrors match_time_problem). */
 export const TEAM_GAP_HOURS = 1
+/** With scheduleBy: hours between any two league matches, and how far ahead a time has to be. */
+export const LEAGUE_GAP_HOURS = 2
+export const NOTICE_HOURS = 5
 
 const NO_PINGS = { parse: [] as ('roles' | 'users' | 'everyone')[] }
 const button = (style: 1 | 2 | 3 | 4, label: string, custom_id: string) => ({ type: 2, style, label, custom_id })
@@ -54,7 +63,14 @@ export function shouldOpenMatchup(playBy: string, now: number, tz: string = LEAG
   return now >= weekStartOf(playBy, tz).getTime()
 }
 
-export type ReminderSlot = '48h' | '24h'
+export type ReminderSlot = '48h' | '24h' | 'day_before' | 'day_of'
+
+/** With scheduleBy: from 10 AM ET the day before, and from 10 AM on the day, until an hour before. */
+export function dueAgreeReminder(scheduleBy: string, now: number, tz: string = LEAGUE_TZ): ReminderSlot | null {
+  const day = zonedDate(scheduleBy, tz)
+  if (now >= Date.parse(scheduleBy) - HOUR || now < zonedToUtc(addDays(day, -1), '10:00', tz).getTime()) return null
+  return now >= zonedToUtc(day, '10:00', tz).getTime() ? 'day_of' : 'day_before'
+}
 
 /** The reminder due now for a match with no agreed time (the latest one only, so a late run never posts two). */
 export function dueDeadlineReminder(playBy: string, now: number): ReminderSlot | null {
@@ -133,6 +149,7 @@ export function timeChoices(query: string, latest: string | null = null): { name
 
 /** First post in the weekly matchup channel (both rosters are pinged with it). */
 export function matchupIntro(m: MuMatch, siteUrl: string): MessagePayload {
+  if (m.scheduleBy) return agreeIntro(m, m.scheduleBy, siteUrl)
   const cutoff = new Date(new Date(m.playBy).getTime() - PROPOSAL_CUTOFF_HOURS * HOUR).toISOString()
   return {
     allowed_mentions: NO_PINGS,
@@ -167,6 +184,36 @@ export function matchupIntro(m: MuMatch, siteUrl: string): MessagePayload {
   }
 }
 
+function agreeIntro(m: MuMatch, scheduleBy: string, siteUrl: string): MessagePayload {
+  return {
+    allowed_mentions: NO_PINGS,
+    embeds: [
+      halEmbed({
+        title: `${roundLabel(m)}: ${m.home.name} vs ${m.away.name}`,
+        url: matchUrl(siteUrl, m.id),
+        description: [
+          `This is your shared channel for this week's match${m.bestOf ? `, a best of ${m.bestOf}` : ''}. Use it to agree on a time, set up the lobby and talk during the match. Staff and casters can read it.`,
+          '',
+          `**Agree on a time by ${discordTime(scheduleBy)}** (${discordTime(scheduleBy, 'R')}). After that, Staff pick the time and both teams have to play it.`,
+          '',
+          '**How to set the time**',
+          '1. Agree on a time with the other team here.',
+          '2. A captain or co-captain types **`/schedule`** in this channel and picks the day and time (Eastern). You can also do it on the match page.',
+          "3. The other team's captain or co-captain presses **Accept**.",
+          '',
+          '**Which times work**',
+          `• At least ${NOTICE_HOURS} hours away, and starting by ${discordTime(m.playBy)}.`,
+          `• At least ${LEAGUE_GAP_HOURS} hours from every other league match, in both divisions. The first time that's accepted gets the slot, so don't wait.`,
+          '• You can move an agreed time the same way until the deadline. After that, or once Staff set the time, only Staff can change it.',
+          '',
+          '**Match day:** check in from your team channel 15 minutes before the start, then report with `/report`. Problems go through `/dispute`.',
+        ].join('\n'),
+      }),
+    ],
+    components: [row(linkButton('Match page', matchUrl(siteUrl, m.id)), linkButton('Scheduling rules', `${siteUrl}/rules#6`))],
+  }
+}
+
 export interface TimeProposalView {
   id: string
   proposer: MuTeam
@@ -178,6 +225,10 @@ export interface TimeProposalView {
   currentAt: string | null
   /** Set when the proposal was closed because another match of one of these teams took the slot. */
   conflict?: TimeConflict | null
+  /** The match's scheduleBy: another league match, not only the teams' own, can take the slot. */
+  scheduleBy?: string | null
+  /** Closed because the teams' time to agree ran out. */
+  deadlinePassed?: boolean
 }
 
 /** The match whose agreed time made a pending proposal impossible (closed_reason 'time_conflict'). */
@@ -187,8 +238,13 @@ export interface TimeConflict {
   at: string
 }
 
-const conflictLine = (c: TimeConflict) =>
-  `**${c.home.tag} vs ${c.away.tag}** is now set for ${discordTime(c.at)}, and a team needs ${TEAM_GAP_HOURS} hour${TEAM_GAP_HOURS === 1 ? '' : 's'} between its matches.`
+const conflictLine = (c: TimeConflict, league: boolean) =>
+  `**${c.home.tag} vs ${c.away.tag}** is now set for ${discordTime(c.at)}, and ${
+    league ? `league matches start at least ${LEAGUE_GAP_HOURS} hours apart` : `a team needs ${TEAM_GAP_HOURS} hour${TEAM_GAP_HOURS === 1 ? '' : 's'} between its matches`
+  }.`
+/** What's left to do and by when, after a proposal fell through. */
+const limitLine = (playBy: string, scheduleBy?: string | null) =>
+  scheduleBy ? `You have until ${discordTime(scheduleBy)} to agree on a time. After that Staff set it.` : `The match has to start by ${discordTime(playBy)}.`
 
 export function timeProposalMessage(p: TimeProposalView, siteUrl: string, matchId: string): MessagePayload {
   const when = `**${discordTime(p.proposedAt)}** (${discordTime(p.proposedAt, 'R')})`
@@ -209,7 +265,13 @@ export function timeProposalMessage(p: TimeProposalView, siteUrl: string, matchI
       lines.push(`Withdrawn by ${p.proposer.name}.`)
       break
     case 'expired':
-      lines.push(p.conflict ? `No longer available: ${conflictLine(p.conflict)}` : 'Expired: that time came too close to accept.')
+      lines.push(
+        p.conflict
+          ? `No longer available: ${conflictLine(p.conflict, Boolean(p.scheduleBy))}`
+          : p.deadlinePassed
+            ? 'Closed: the time to agree ran out. Only Staff can set or move the time now.'
+            : 'Expired: that time came too close to accept.',
+      )
       break
   }
   return {
@@ -235,7 +297,7 @@ export function timeDeclinedNotice(p: TimeProposalView, playBy: string, currentA
   const limit =
     currentAt && Date.parse(currentAt) > Date.parse(playBy)
       ? `The latest time you can agree on is ${discordTime(playBy)}.`
-      : `The match has to start by ${discordTime(playBy)}.`
+      : limitLine(playBy, p.scheduleBy)
   const stands = currentAt ? `Until then it stays set for ${discordTime(currentAt)}. ` : ''
   return {
     allowed_mentions: NO_PINGS,
@@ -259,9 +321,9 @@ export function timeConflictNotice(p: TimeProposalView & { conflict: TimeConflic
         url: matchUrl(siteUrl, matchId),
         color: HAL_LOSS,
         description: [
-          `**${p.proposer.name}** proposed ${discordTime(p.proposedAt)}, but ${conflictLine(p.conflict)}`,
+          `**${p.proposer.name}** proposed ${discordTime(p.proposedAt)}, but ${conflictLine(p.conflict, Boolean(p.scheduleBy))}`,
           "That proposal can't be accepted any more, so it was closed. Agree on another time here and propose it with **/schedule** (or on the match page).",
-          `The match has to start by ${discordTime(playBy)}.`,
+          limitLine(playBy, p.scheduleBy),
         ].join('\n'),
       }),
     ],
@@ -287,8 +349,23 @@ export function timeSetNotice(d: { home: MuTeam; away: MuTeam; at: string; match
   }
 }
 
-/** In the matchup channel when no time is agreed yet, 48 and 24 hours before the deadline. */
+/** In the matchup channel when no time is agreed yet, 48 and 24 hours before the deadline (with scheduleBy: the day before and the day). */
 export function deadlineReminder(m: MuMatch, slot: ReminderSlot, siteUrl: string): MessagePayload {
+  if (m.scheduleBy) {
+    return {
+      allowed_mentions: NO_PINGS,
+      embeds: [
+        halEmbed({
+          title: slot === 'day_of' ? '⏰ Last day to agree on a time' : '⏰ Agree on a time by tomorrow',
+          url: matchUrl(siteUrl, m.id),
+          description: [
+            `**${m.home.name}** vs **${m.away.name}** has no agreed time. You have until ${discordTime(m.scheduleBy)} (${discordTime(m.scheduleBy, 'R')}).`,
+            'Captains and co-captains: agree on a time here and propose it with **/schedule**. After the deadline Staff pick the time, and both teams have to play it.',
+          ].join('\n'),
+        }),
+      ],
+    }
+  }
   const lines = [
     `**${m.home.name}** vs **${m.away.name}** still has no agreed time. It has to **start by ${discordTime(m.playBy)}** (${discordTime(m.playBy, 'R')}).`,
     'Captains and co-captains: agree on a time here and propose it with **/schedule**.',
@@ -308,6 +385,30 @@ export function deadlineReminder(m: MuMatch, slot: ReminderSlot, siteUrl: string
         title: slot === '24h' ? '⏰ 24 hours left to play this match' : '⏰ 2 days left to set a time',
         url: matchUrl(siteUrl, m.id),
         description: lines.join('\n'),
+      }),
+    ],
+  }
+}
+
+/** One #admin-only post for every match whose teams ran out of time to agree. */
+export function needsTimeAlert(matches: readonly MuMatch[], siteUrl: string): MessagePayload {
+  const url = `${siteUrl}/admin/scheduling`
+  const shown = matches.slice(0, 25)
+  return {
+    allowed_mentions: NO_PINGS,
+    embeds: [
+      halEmbed({
+        title: matches.length === 1 ? 'A match needs a time from Staff' : `${matches.length} matches need a time from Staff`,
+        url,
+        color: HAL_LOSS,
+        description: [
+          "The teams didn't agree on a time by the deadline.",
+          '',
+          ...shown.map((m) => `• [${m.home.tag} vs ${m.away.tag}](${matchUrl(siteUrl, m.id)}) · ${roundLabel(m)}, start by ${discordTime(m.playBy, 'f')}`),
+          ...(matches.length > shown.length ? [`…and ${matches.length - shown.length} more`] : []),
+          '',
+          `Pick their times on the [scheduling desk](${url}): it shows the open slots.`,
+        ].join('\n'),
       }),
     ],
   }
@@ -379,14 +480,15 @@ export function unplayedAdminNotice(
 /** Admin → Scheduling actions (outbox `match_staff_action`), as queued by the database. */
 export type StaffAction =
   | { action: 'time_set'; reason: string; at: string; moved: boolean }
-  | { action: 'deadline_extended'; reason: string; playBy: string }
+  /** `agree`: the new deadline is to agree on a time, not to start the match. */
+  | { action: 'deadline_extended'; reason: string; playBy: string; agree: boolean }
   | { action: 'forfeit'; reason: string; side: 'home' | 'away' | 'both'; overturned: boolean }
 
 /** Reads the outbox payload; null when it's malformed. */
 export function parseStaffAction(p: Record<string, unknown>): StaffAction | null {
   const reason = typeof p.reason === 'string' ? p.reason : ''
   if (p.action === 'time_set' && typeof p.at === 'string') return { action: 'time_set', reason, at: p.at, moved: p.moved === true }
-  if (p.action === 'deadline_extended' && typeof p.play_by === 'string') return { action: 'deadline_extended', reason, playBy: p.play_by }
+  if (p.action === 'deadline_extended' && typeof p.play_by === 'string') return { action: 'deadline_extended', reason, playBy: p.play_by, agree: p.agree === true }
   if (p.action === 'forfeit' && (p.side === 'home' || p.side === 'away' || p.side === 'both'))
     return { action: 'forfeit', reason, side: p.side, overturned: p.overturned === true }
   return null
@@ -416,16 +518,20 @@ export function staffActionNotice(
       decision,
       '',
       'Any time that was waiting for an answer is closed. Reminders and the check-in button land in your team channels; check-in opens 15 minutes before the start.',
+      ...(m.scheduleBy ? ['Only Staff can change a time that Staff set.'] : []),
     )
   } else if (a.action === 'deadline_extended') {
     title = 'Deadline extended'
     lines.push(
-      `${vs} now has to **start by ${discordTime(a.playBy)}** (${discordTime(a.playBy, 'R')}).`,
+      a.agree
+        ? `${vs}: you now have until **${discordTime(a.playBy)}** (${discordTime(a.playBy, 'R')}) to agree on a time.`
+        : `${vs} now has to **start by ${discordTime(a.playBy)}** (${discordTime(a.playBy, 'R')}).`,
       decision,
       '',
       'Captains and co-captains: agree on a time and propose it with **/schedule**.',
     )
   } else {
+    const wins = Math.floor((m.bestOf ?? 3) / 2) + 1
     const loser = a.side === 'home' ? m.home : a.side === 'away' ? m.away : null
     const winner = a.side === 'home' ? m.away : a.side === 'away' ? m.home : null
     title = loser ? `Forfeit: ${loser.tag}` : 'Double forfeit'
@@ -433,8 +539,8 @@ export function staffActionNotice(
     color = forTeam === null ? undefined : lost ? HAL_LOSS : HAL_WIN
     lines.push(
       loser && winner
-        ? `${vs}: staff recorded a forfeit by **${loser.name}**. **${winner.name}** wins 2–0.`
-        : `${vs}: staff recorded a **double forfeit**. Both teams lose 0–2.`,
+        ? `${vs}: staff recorded a forfeit by **${loser.name}**. **${winner.name}** wins ${wins}–0.`
+        : `${vs}: staff recorded a **double forfeit**. Both teams lose 0–${wins}.`,
       decision,
     )
     if (a.overturned) lines.push('This replaces the earlier result.')

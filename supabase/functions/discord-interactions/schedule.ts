@@ -22,7 +22,13 @@ interface Schedulable {
   opponent_tag: string
   opponent_name: string
   discord_match_channel_id: string | null
+  /** Set = the teams agree by then, and nothing after play_by. */
+  schedule_by: string | null
+  time_set_by_staff: boolean
 }
+
+/** No time after play_by: the playoffs, and matches with a schedule_by. */
+const hardLimit = (m: Schedulable) => m.stage === 'playoff' || Boolean(m.schedule_by)
 
 const readable = (error: { code?: string; message: string }, fallback: string) =>
   error.code === 'P0001' || error.code === '42501' || error.code === 'P0002' ? error.message : fallback
@@ -44,7 +50,7 @@ function pickMatch(matches: Schedulable[], picked: string | undefined, channelId
 }
 
 const label = (m: Schedulable) =>
-  `${m.stage === 'playoff' ? 'Playoffs' : `Week ${m.week}`} vs ${m.opponent_tag} · ${m.time_tbd ? `no time yet, by ${formatLeague(m.play_by)}` : `set for ${formatLeague(m.scheduled_at)}`}`.slice(0, 100)
+  `${m.stage === 'playoff' ? 'Playoffs' : `Week ${m.week}`} vs ${m.opponent_tag} · ${m.time_tbd ? `no time yet, ${m.schedule_by ? 'agree ' : ''}by ${formatLeague(m.schedule_by ?? m.play_by)}` : `set ${m.time_set_by_staff && m.schedule_by ? 'by Staff ' : ''}for ${formatLeague(m.scheduled_at)}`}`.slice(0, 100)
 
 export const scheduleAutocomplete: Handler = {
   async run({ interaction, profile }) {
@@ -55,15 +61,15 @@ export const scheduleAutocomplete: Handler = {
 
     const matches = await schedulable(profile.id)
     if (focused?.name === 'time') {
-      // On the playoff day only times up to the limit are offered (the database refuses later ones anyway).
+      // On the last day only times up to the limit are offered (the database refuses later ones anyway).
       const m = pickMatch(matches, option(options, 'match'), interaction.channel_id)
-      const lastDay = m?.stage === 'playoff' && zonedDate(m.play_by, LEAGUE_TZ) === option(options, 'day')
+      const lastDay = m && hardLimit(m) && zonedDate(m.play_by, LEAGUE_TZ) === option(options, 'day')
       return { kind: 'autocomplete', choices: timeChoices(typed, lastDay ? zonedTime(m.play_by, LEAGUE_TZ) : null) }
     }
     if (focused?.name === 'day') {
       const m = pickMatch(matches, option(options, 'match'), interaction.channel_id) ?? matches[0]
       if (!m) return { kind: 'autocomplete', choices: [] }
-      return { kind: 'autocomplete', choices: scheduleDays(m.play_by, new Date(), LEAGUE_TZ, m.stage === 'playoff').map((d) => ({ name: d.label, value: d.date })) }
+      return { kind: 'autocomplete', choices: scheduleDays(m.play_by, new Date(), LEAGUE_TZ, hardLimit(m)).map((d) => ({ name: d.label, value: d.date })) }
     }
 
     const q = typed.toLowerCase()

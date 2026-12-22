@@ -31,7 +31,8 @@ import ResultEditorModal from '@/components/admin/ResultEditorModal.vue'
 import VetoBoard from '@/components/match/veto/VetoBoard.vue'
 import VetoStaffCard from '@/components/match/veto/VetoStaffCard.vue'
 import MatchComments from '@/components/match/comments/MatchComments.vue'
-import { forfeitScore } from '@/lib/reporting'
+import { canPickTime } from '@/lib/matchTime'
+import { forfeitScore, winsNeeded } from '@/lib/reporting'
 import { mapArt } from '@/lib/mapArt'
 import { useMatchDetail } from '@/composables/useMatches'
 import { useReportStatus } from '@/composables/useReport'
@@ -216,7 +217,7 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
               <p class="text-muted"><LeagueTime :iso="match.scheduledAt" /></p>
               <UiCountdown v-if="!final && upcoming" :to="match.scheduledAt" ended-label="Match time" />
             </template>
-            <p v-if="match.status === 'forfeit' && match.doubleForfeit" class="text-loss">Double forfeit: no time agreed by the deadline, a 0–2 loss for both teams.</p>
+            <p v-if="match.status === 'forfeit' && match.doubleForfeit" class="text-loss">Double forfeit: a 0–{{ winsNeeded(match.bestOf) }} loss for both teams.</p>
           </div>
           <div v-if="matchBans.length" class="mx-auto mt-4 flex max-w-2xl flex-col gap-2 text-left">
             <BanNotice v-for="b in matchBans" :key="b.teamId" :ban="b" kind="match" />
@@ -379,7 +380,7 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
           </UiCard>
 
           <AvailabilityCard
-            v-if="match.stage === 'regular' && match.playBy && match.timeTbd && match.status === 'scheduled' && (mySide || auth.isAdmin)"
+            v-if="match.stage === 'regular' && match.playBy && canPickTime(match) && match.timeTbd && (mySide || auth.isAdmin)"
             :class="{ '-order-1': schedulingFirst }"
             :match="match" :my-side="mySide" :captain-of="captainOf" @changed="reload()" />
 

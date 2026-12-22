@@ -12,6 +12,7 @@ import { useTeam } from './useTeams'
 import { useTeamDiscordPresence } from './useDiscordPresence'
 import { usePlayerStats, useStandings } from './useStats'
 import { useMyFreeAgentPost } from './useFreeAgentPost'
+import { canPickTime } from '@/lib/matchTime'
 import { getSeasonPhase, nextMilestone, seasonSteps } from '@/lib/seasonPhase'
 
 const SETTLED = ['confirmed', 'forfeit', 'cancelled'] as const
@@ -91,11 +92,11 @@ export function useDashboard() {
       : [],
   )
   const disputed = computed(() => myMatches.value.filter((m) => m.status === 'disputed'))
-  /** Captains: this week's (and next week's) matches that still need a time (rule 6). */
+  /** Captains: this week's (and next week's) matches they still have to set a time for (rule 6). */
   const toSchedule = computed(() =>
     isCaptain.value
       ? myMatches.value.filter(
-          (m) => m.timeTbd && m.status === 'scheduled' && m.playBy && new Date(m.playBy).getTime() - now < 8 * 24 * 3600_000,
+          (m) => m.timeTbd && canPickTime(m, now) && m.playBy && new Date(m.playBy).getTime() - now < 8 * 24 * 3600_000,
         )
       : [],
   )

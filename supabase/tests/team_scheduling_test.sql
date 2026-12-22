@@ -2,6 +2,8 @@
 -- Proposals (captains only, time rules, a new proposal replaces a waiting one, accept sets the
 -- time), the 1-hour gap between a team's matches (and closing proposals it makes impossible), no check-in/report/reschedule before a time is
 -- agreed, and the deadline as a written rule (no automatic forfeits; staff forfeit by hand).
+-- These are the rules without matches.schedule_by (Season 1, playoffs); Season 2's are in
+-- match_week_scheduling_test.sql.
 do $test$
 declare
   u uuid[] := array[gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid(), gen_random_uuid()];
@@ -50,6 +52,7 @@ begin
   if not exists (select 1 from public.matches where id = m1 and time_tbd and play_by is not null and scheduled_at = play_by) then
     raise exception 'FAIL: create_matches did not make a team-scheduled match';
   end if;
+  update public.matches set schedule_by = null where id = m1; -- the older rules
   v_checks := v_checks + 1;
 
   -- Week 1: A vs C (m2); week 2: B vs C (m3).

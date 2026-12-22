@@ -2,6 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   currentDeskWeek,
   deskActions,
+  deskBlock,
+  deskWarnings,
+  openSlots,
   deskStatus,
   doubleForfeitBlock,
   forfeitConsequences,
@@ -127,5 +130,38 @@ describe('timeAgo and actions', () => {
     expect(deskActions(row({ timeTbd: false }))).toEqual({ setTime: true, extend: false, forfeit: true })
     expect(deskActions(row({ status: 'confirmed', timeTbd: false }))).toEqual({ setTime: false, extend: false, forfeit: true })
     expect(deskActions(row({ recused: true }))).toEqual({ setTime: false, extend: false, forfeit: false })
+  })
+})
+
+describe('Season 2: agree by Wednesday, 2 hours apart', () => {
+  // Week of Mon Jan 4 2027 (ET): agree by Wed 5 PM, start by Sun 7 PM.
+  const NOW = Date.parse('2027-01-06T22:00:00Z')
+  const s2 = row({ id: 'm1', scheduleBy: '2027-01-06T22:00:00Z', playBy: '2027-01-11T00:00:00Z', scheduledAt: '2027-01-11T00:00:00Z', bestOf: 5 })
+  const set = (id: string, at: string, home = 'x', away = 'y') => row({ id, timeTbd: false, scheduledAt: at, home: team(home, home.toUpperCase()), away: team(away, away.toUpperCase()) })
+  const at = Date.parse('2027-01-09T01:00:00Z') // Fri 8 PM ET
+
+  it('counts as late once the teams ran out of time to agree', () => {
+    expect(pastDeadline(s2, NOW)).toBe(true)
+    expect(pastDeadline(s2, NOW - 1000)).toBe(false)
+  })
+  it('warns about overlaps in either division, short notice and times outside the week', () => {
+    expect(deskWarnings(s2, [s2, set('m2', '2027-01-09T03:00:00Z')], at, NOW)).toEqual([])
+    expect(deskWarnings(s2, [s2, set('m2', '2027-01-09T02:00:00Z')], at, NOW)[0]).toMatch(/2 hours from X vs Y/)
+    expect(deskWarnings(s2, [], NOW + 4 * 3_600_000, NOW)).toEqual(['Less than 5 hours from now.'])
+    expect(deskWarnings(s2, [], Date.parse('2027-01-11T01:00:00Z'), NOW)[0]).toMatch(/last start time/)
+    expect(deskWarnings(row(), [set('m2', '2027-01-09T02:00:00Z')], at, NOW)).toEqual([])
+  })
+  it("never lets one team's own matches overlap", () => {
+    expect(deskBlock(s2, [set('m2', '2027-01-09T02:00:00Z', 'h')], at)).toMatch(/already plays/)
+    expect(deskBlock(s2, [set('m2', '2027-01-09T02:00:00Z')], at)).toBeNull()
+  })
+  it('lists the free slots of the week in Eastern time', () => {
+    const slots = openSlots(s2, [s2, set('m2', '2027-01-09T00:00:00Z')], NOW) // Fri 7 PM ET is taken
+    const day = (d: string) => slots.find((x) => x.day === d)?.slots.map((x) => x.toISOString()) ?? []
+    expect(slots[0]!.day).toBe('2027-01-06')
+    expect(day('2027-01-06')).toEqual(['2027-01-07T03:00:00.000Z']) // 10 PM: exactly 5 hours away
+    expect(day('2027-01-08')).toEqual(['2027-01-09T03:00:00.000Z']) // 6 and 8 PM overlap
+    expect(day('2027-01-09')).toHaveLength(6)
+    expect(day('2027-01-10')).toHaveLength(4)
   })
 })

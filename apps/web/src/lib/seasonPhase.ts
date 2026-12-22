@@ -19,6 +19,8 @@ export interface PhaseSeason {
   team_scheduling?: boolean | null
   /** Weekly deadline on Sunday, "19:00:00". */
   play_by_time?: string | null
+  /** 5 = Season 2's match week: the teams agree on their times by Wednesday 5 PM. */
+  regular_best_of?: number
   playoff_teams?: number | null
   /** Playoff night, set on Control center → Season → Playoffs. Empty = the default night. */
   playoffs_start_at?: string | null
@@ -165,6 +167,7 @@ export function nextMilestone(season: PhaseSeason, now: Date = new Date()): Mile
       const weekMonday = addDays(monday, (week - 1) * 7)
       if (season.team_scheduling) {
         // Team-scheduled: every match that week has to start by Sunday's deadline.
+        if (season.regular_best_of === 5) candidates.push({ label: `Week ${week} · agree on match times by`, at: zonedToUtc(addDays(weekMonday, 2), '17:00', tz) })
         const time = (season.play_by_time ?? '19:00').slice(0, 5)
         candidates.push({ label: `Week ${week} · matches must start by`, at: zonedToUtc(addDays(weekMonday, 6), time, tz) })
         continue

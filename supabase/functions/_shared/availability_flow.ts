@@ -58,7 +58,7 @@ export async function runPolls(db: SupabaseClient, siteUrl: string, now: number,
   const [open, posted] = await Promise.all([
     db
       .from('matches')
-      .select('id, seasons!inner(availability_poll_enabled)')
+      .select('id, schedule_by, seasons!inner(availability_poll_enabled)')
       .eq('seasons.availability_poll_enabled', true)
       .eq('stage', 'regular')
       .eq('status', 'scheduled')
@@ -69,7 +69,8 @@ export async function runPolls(db: SupabaseClient, siteUrl: string, now: number,
   ])
   if (open.error || posted.error) throw open.error ?? posted.error
   const hourly = new Date(now).getUTCMinutes() < 5
-  const isOpen = new Set((open.data ?? []).map((m) => m.id as string))
+  // The same end as availability_open(): an hour before the teams have to agree.
+  const isOpen = new Set((open.data ?? []).filter((m) => !m.schedule_by || Date.parse(m.schedule_by) >= now + 3600_000).map((m) => m.id as string))
   const hasPost = new Set((posted.data ?? []).map((e) => e.match_id as string))
   const due = [...new Set([...isOpen, ...hasPost])].filter((id) => hourly || isOpen.has(id) !== hasPost.has(id))
   for (const id of due) await syncPoll(db, id, siteUrl, hourly || !isOpen.has(id)).catch((err) => onError(id, err))

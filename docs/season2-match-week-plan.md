@@ -1,12 +1,15 @@
 # Season 2 match week: scheduling, check-in, veto, no-shows (plan)
 
-Planned with the owner on Dec 22, 2026. **Only section 5 (rule-change posts) is built.** Regular season only; playoff items are parked at the end.
+Planned with the owner on Dec 22, 2026. **Sections 1 (scheduling) and 5 (rule-change posts) are built.** Regular season only; playoff items are parked at the end.
 "Staff" means Admin and Staff. All times are Eastern. Items marked *(suggested)* were proposed to the owner and not objected to.
 
 Season 2 is in signups with no matches created, so nothing already scheduled changes.
 This replaces the start time, timers and Hijack order in `docs/map-veto-plan.md`, and its rule text for 7.2 and 7.7 to 7.12.
 
-## 1. Scheduling
+## 1. Scheduling: BUILT Dec 22, 2026
+
+How it works: "Match week scheduling" in `CLAUDE.md`. One addition: Staff can confirm any overlap except two matches of the **same team**
+within 2 hours, which is always refused. The rule text (section 6) isn't published yet.
 
 - Regular-season matches are **best of 5**: Hardpoint, S&D, Hijack, Hardpoint, S&D. Preseason too *(suggested)*.
 - Captains agree on a time with `/schedule` or on the match page until **Wednesday 5 PM** of the match's week.
@@ -111,7 +114,7 @@ site, and `CLAUDE.md`.
 
 ## 7. Build order
 
-1. Best of 5, the overlap rule, 5 hours' notice, the Wednesday deadline, the Staff lock, the desk and the overview
+1. **Done:** best of 5, the overlap rule, 5 hours' notice, the Wednesday deadline, the Staff lock, the desk and the overview
 2. Player check-in
 3. Veto: early start, Hijack order, cutoff and turn time
 4. No-show reports

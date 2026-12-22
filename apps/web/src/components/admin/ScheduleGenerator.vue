@@ -115,7 +115,7 @@ async function saveEdit(id: string, patch: Parameters<typeof sm.updateMatch>[1])
       <p class="pb-2 text-sm text-muted">
         <span class="tnum">{{ divTeams.length }}</span> approved teams ·
         {{ season.regular_weeks }} weeks ·
-        <template v-if="season.team_scheduling">{{ season.matches_per_week }} per week, teams pick the times, by Sunday {{ season.play_by_time.slice(0, 5) }} ET</template>
+        <template v-if="season.team_scheduling">{{ season.matches_per_week }} per week, best of {{ season.regular_best_of }}, teams agree on times by Wednesday 5 PM and play by Sunday {{ season.play_by_time.slice(0, 5) }} ET</template>
         <template v-else>{{ season.match_nights.join(' & ') }} at {{ season.match_time.slice(0, 5) }} ET</template>
       </p>
     </div>
@@ -203,8 +203,8 @@ async function saveEdit(id: string, patch: Parameters<typeof sm.updateMatch>[1])
         <p class="text-xs text-muted">
           "vs" is a home match, "@" is away.
           <template v-if="season.team_scheduling">
-            Matches are saved without a time: each Monday the bot opens a channel per matchup and the teams agree on a time that has to start by Sunday
-            {{ season.play_by_time.slice(0, 5) }} Eastern.
+            Matches are saved without a time: each Monday the bot opens a channel per matchup and the teams agree on a time by Wednesday 5 PM
+            Eastern, or Staff set it. Matches start by Sunday {{ season.play_by_time.slice(0, 5) }} Eastern, 2 hours apart.
           </template>
           <template v-else>Times are {{ season.match_time.slice(0, 5) }} Eastern on each match night; daylight saving time is handled automatically.</template>
         </p>

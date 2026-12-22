@@ -92,7 +92,7 @@ export const teamAutocomplete: Handler = {
 
 // ---- Matches ---------------------------------------------------------------------
 const MATCH_FIELDS =
-  'id, week, stage, bracket_slot, playoff_round, status, scheduled_at, time_tbd, play_by, home_series, away_series, winner_team_id, broadcast_live, broadcast_url, ' +
+  'id, week, stage, bracket_slot, playoff_round, status, scheduled_at, time_tbd, play_by, schedule_by, home_series, away_series, winner_team_id, broadcast_live, broadcast_url, ' +
   'home:teams!matches_home_team_id_fkey(id, name, tag), away:teams!matches_away_team_id_fkey(id, name, tag), ' +
   'caster:profiles!matches_broadcast_by_fkey(activision_id, discord_username, stream_url)'
 
@@ -107,6 +107,7 @@ const toMatch = (m: any): LeagueMatch => ({
   scheduledAt: m.scheduled_at,
   timeTbd: Boolean(m.time_tbd),
   playBy: m.play_by,
+  scheduleBy: m.schedule_by,
   home: m.home,
   away: m.away,
   homeSeries: m.home_series,

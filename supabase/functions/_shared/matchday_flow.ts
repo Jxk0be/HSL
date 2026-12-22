@@ -73,7 +73,7 @@ async function categoryFor(env: Env, base: string, channels: GuildChannel[]): Pr
 }
 
 const TEAM = 'id, name, tag, discord_role_id'
-const COLUMNS = `id, week, stage, playoff_round, bracket_slot, best_of, status, scheduled_at, play_by, discord_match_channel_id, home:teams!matches_home_team_id_fkey(${TEAM}), away:teams!matches_away_team_id_fkey(${TEAM})`
+const COLUMNS = `id, week, stage, playoff_round, bracket_slot, best_of, status, scheduled_at, play_by, schedule_by, discord_match_channel_id, home:teams!matches_home_team_id_fkey(${TEAM}), away:teams!matches_away_team_id_fkey(${TEAM})`
 
 type Row = {
   id: string
@@ -86,6 +86,7 @@ type Row = {
   scheduled_at: string
   /** Team-scheduled: the deadline. Null for fixed-time matches. */
   play_by: string | null
+  schedule_by: string | null
   discord_match_channel_id: string | null
   home: { id: string; name: string; tag: string; discord_role_id: string | null }
   away: { id: string; name: string; tag: string; discord_role_id: string | null }
@@ -226,7 +227,7 @@ export async function syncMatchdayChannels(
                 now,
               )
             : m.play_by
-            ? matchupIntro({ id: m.id, week: m.week, stage: m.stage, playBy: m.play_by, home: m.home, away: m.away }, siteUrl)
+            ? matchupIntro({ id: m.id, week: m.week, stage: m.stage, playBy: m.play_by, scheduleBy: m.schedule_by, bestOf: m.best_of, home: m.home, away: m.away }, siteUrl)
             : matchdayIntro({ id: m.id, week: m.week, stage: m.stage, scheduledAt: m.scheduled_at, home: m.home, away: m.away }, siteUrl),
           [...home, ...away],
         ),

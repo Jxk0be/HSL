@@ -20,7 +20,9 @@ import { withMentions } from './match_messages.ts'
 import { withAdminPing } from './admin_alerts.ts'
 import {
   deadlineReminder,
+  dueAgreeReminder,
   dueDeadlineReminder,
+  needsTimeAlert,
   parseStaffAction,
   staffActionNotice,
   timeConflictNotice,
@@ -46,7 +48,7 @@ interface TeamRow extends MuTeam {
 const TEAM_COLS =
   'id, name, tag, discord_channel_id, forfeit_count, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id)'
 const MATCH_COLS =
-  `id, week, stage, status, play_by, scheduled_at, time_tbd, forfeit_team_id, double_forfeit, discord_match_channel_id, ` +
+  `id, week, stage, status, best_of, play_by, schedule_by, scheduled_at, time_tbd, forfeit_team_id, double_forfeit, discord_match_channel_id, ` +
   `home:teams!matches_home_team_id_fkey(${TEAM_COLS}), away:teams!matches_away_team_id_fkey(${TEAM_COLS})`
 
 // deno-lint-ignore no-explicit-any
@@ -80,6 +82,8 @@ function toMatch(m: any): MatchRow {
     stage: m.stage,
     status: m.status,
     playBy: m.play_by,
+    scheduleBy: m.schedule_by,
+    bestOf: m.best_of,
     scheduledAt: m.scheduled_at,
     timeTbd: m.time_tbd,
     forfeitTeamId: m.forfeit_team_id,
@@ -130,6 +134,8 @@ export async function loadTimeProposal(db: SupabaseClient, proposalId: string) {
   }
   const view: TimeProposalView = {
     conflict,
+    scheduleBy: match.scheduleBy,
+    deadlinePassed: data.closed_reason === 'deadline',
     id: data.id,
     proposer,
     other,
@@ -209,7 +215,7 @@ export async function finishTimeProposal(db: SupabaseClient, proposalId: string,
 
 // ---- Deadline reminders (scheduler, every run) ------------------------------------------------
 
-/** 48h and 24h before the deadline, in the matchup channel, for matches with no agreed time. */
+/** In the matchup channel, for matches with no agreed time: 48h and 24h before the last start, or the day before and the day the teams have to agree by. */
 export async function runDeadlineReminders(
   db: SupabaseClient,
   siteUrl: string,
@@ -223,11 +229,11 @@ export async function runDeadlineReminders(
     .eq('status', 'scheduled')
     .not('discord_match_channel_id', 'is', null)
     .gt('play_by', new Date(now).toISOString())
-    .lte('play_by', new Date(now + 48 * 3600_000).toISOString())
+    .or(`play_by.lte.${new Date(now + 48 * 3600_000).toISOString()},schedule_by.not.is.null`)
   if (error) throw error
   let posted = 0
   for (const m of (data ?? []).map(toMatch)) {
-    const slot = dueDeadlineReminder(m.playBy, now)
+    const slot = m.scheduleBy ? dueAgreeReminder(m.scheduleBy, now) : dueDeadlineReminder(m.playBy, now)
     if (!slot || !m.channelId) continue
     try {
       const id = await claimEvent(db, m.id, null, `sched_remind:${slot}`)
@@ -245,6 +251,37 @@ export async function runDeadlineReminders(
     }
   }
   return posted
+}
+
+/**
+ * The teams ran out of time to agree: one post in #admin-only for all of them, pinging Staff. Each
+ * match is claimed once (more time from Staff clears the claim, so a second miss is posted again).
+ */
+export async function runNeedsTimeAlert(db: SupabaseClient, siteUrl: string, now: number, adminChannel: string | null, staffRole: string | null): Promise<number> {
+  if (!adminChannel) return 0
+  const { data, error } = await db
+    .from('matches')
+    .select(MATCH_COLS)
+    .eq('time_tbd', true)
+    .eq('status', 'scheduled')
+    .lte('schedule_by', new Date(now).toISOString())
+    .order('play_by')
+  if (error) throw error
+  const claims: number[] = []
+  const due: MatchRow[] = []
+  try {
+    for (const m of (data ?? []).map(toMatch)) {
+      const id = await claimEvent(db, m.id, null, 'needs_time_admin')
+      if (id === null) continue
+      claims.push(id)
+      due.push(m)
+    }
+    if (due.length) await sendMessage(adminChannel, withAdminPing(needsTimeAlert(due, siteUrl), staffRole))
+  } catch (err) {
+    for (const id of claims) await releaseEvent(db, id)
+    throw err
+  }
+  return due.length
 }
 
 // ---- Deadline passed ------------------------------------------------------------------------

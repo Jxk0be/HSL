@@ -16,6 +16,8 @@ export interface AdminMatch {
   scheduledAt: string
   /** Team-scheduled and no time agreed yet: scheduledAt is the deadline. */
   timeTbd: boolean
+  /** Set = its time is only changed on the Scheduling desk, which checks for overlaps. */
+  scheduleBy: string | null
   status: Database['public']['Enums']['match_status']
   winnerTeamId: string | null
   /** Series score (maps won); null until there's a result. */
@@ -62,7 +64,7 @@ export function useSeasonMatches(seasonId: MaybeRefOrGetter<string | null | unde
     const { data } = await supabase
       .from('matches')
       .select(
-        'id, division_id, week, stage, playoff_round, home_team_id, away_team_id, default_at, scheduled_at, time_tbd, double_forfeit, counted, forfeit_team_id, status, winner_team_id, home_series, away_series, best_of, maps:match_maps(map_number, home_score, away_score)',
+        'id, division_id, week, stage, playoff_round, home_team_id, away_team_id, default_at, scheduled_at, time_tbd, schedule_by, double_forfeit, counted, forfeit_team_id, status, winner_team_id, home_series, away_series, best_of, maps:match_maps(map_number, home_score, away_score)',
       )
       .eq('season_id', id)
       .order('scheduled_at')
@@ -77,6 +79,7 @@ export function useSeasonMatches(seasonId: MaybeRefOrGetter<string | null | unde
       defaultAt: m.default_at,
       scheduledAt: m.scheduled_at,
       timeTbd: m.time_tbd,
+      scheduleBy: m.schedule_by,
       status: m.status,
       winnerTeamId: m.winner_team_id,
       homeSeries: m.home_series,
@@ -95,6 +98,7 @@ export function useSeasonMatches(seasonId: MaybeRefOrGetter<string | null | unde
         winnerTeamId: m.winner_team_id,
         forfeitTeamId: m.status === 'forfeit' ? m.forfeit_team_id : null,
         doubleForfeit: m.double_forfeit,
+        bestOf: m.best_of,
         maps: m.maps
           .filter((x) => x.home_score !== null && x.away_score !== null)
           .map((x) => ({ number: x.map_number, homeScore: x.home_score ?? 0, awayScore: x.away_score ?? 0 })),

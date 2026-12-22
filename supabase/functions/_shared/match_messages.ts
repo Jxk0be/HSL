@@ -175,7 +175,7 @@ export function resultMessage(
         halEmbed({
           title,
           url: matchUrl(siteUrl, m.id),
-          description: `**Double forfeit:** ${m.home.name} and ${m.away.name} didn't agree on a time by the deadline, so both take a 0–2 loss.
+          description: `**Double forfeit:** ${m.home.name} and ${m.away.name} both forfeited, so both take a loss.
 [Match page](${matchUrl(siteUrl, m.id)})`,
         }),
       ],

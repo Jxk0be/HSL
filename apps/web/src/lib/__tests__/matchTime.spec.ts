@@ -72,3 +72,31 @@ describe('helpers', () => {
     expect(proposalsStillCount(PLAY_BY, Date.parse(PLAY_BY) - 23 * HOUR)).toBe(false)
   })
 })
+
+describe('with an "agree by" deadline (Season 2)', () => {
+  // Agree by Wed Jan 6, 5 PM ET; NOW is that day at noon.
+  const s2 = { ...m, scheduleBy: '2027-01-06T22:00:00.000Z', timeSetByStaff: false }
+  const fri = new Date('2027-01-09T01:00:00Z') // Fri 8 PM ET
+  it('needs 5 hours of notice and a start by Sunday', () => {
+    expect(matchTimeProblem(new Date(NOW + 5 * HOUR - 60_000), s2, [], NOW)).toMatch(/at least 5 hours/)
+    expect(matchTimeProblem(new Date(NOW + 5 * HOUR), s2, [], NOW)).toBeNull()
+    expect(matchTimeProblem(new Date(PLAY_BY), s2, [], NOW)).toBeNull()
+    expect(matchTimeProblem(new Date(Date.parse(PLAY_BY) + 60_000), s2, [], NOW)).toMatch(/has to start by/)
+  })
+  it('keeps 2 hours from every league match, not only the teams’ own', () => {
+    const other = { ...m, id: 'm2', timeTbd: false, scheduledAt: '2027-01-09T02:59:00Z', home: { id: 'x', tag: 'XXX' }, away: { id: 'y', tag: 'YYY' } }
+    expect(matchTimeProblem(fri, s2, [other], NOW)).toMatch(/XXX vs YYY/)
+    expect(matchTimeProblem(fri, s2, [{ ...other, scheduledAt: '2027-01-09T03:00:00Z' }], NOW)).toBeNull()
+    expect(matchTimeProblem(fri, s2, [{ ...other, status: 'forfeit' }], NOW)).toBeNull()
+    expect(matchTimeProblem(fri, s2, [{ ...other, timeTbd: true }], NOW)).toBeNull()
+  })
+  it('is up to Staff after the deadline, and once they set the time', () => {
+    const at = Date.parse(s2.scheduleBy)
+    expect(canPickTime(s2, at - 60_000)).toBe(true)
+    expect(canPickTime(s2, at)).toBe(false)
+    expect(matchTimeProblem(fri, s2, [], at)).toMatch(/Only Staff/)
+    const locked = { ...s2, timeTbd: false, scheduledAt: fri.toISOString(), timeSetByStaff: true }
+    expect(canPickTime(locked, NOW)).toBe(false)
+    expect(matchTimeProblem(new Date('2027-01-08T01:00:00Z'), locked, [], NOW)).toMatch(/only Staff/)
+  })
+})

@@ -124,8 +124,8 @@ function submit() {
           v-if="form.teamScheduling"
           v-model="form.playByTime"
           type="time"
-          label="Weekly deadline, Sunday (ET)"
-          hint="Each week's matches have to start by this time on Sunday, or someone forfeits (rule 6)."
+          label="Latest start, Sunday (ET)"
+          hint="Each week's matches have to start by this time on Sunday. Teams agree on times by Wednesday 5 PM."
         />
         <UiInput v-else v-model="form.matchTime" type="time" label="Match time (ET)" :hint="`Time zone: ${season.timezone}`" />
         <UiInput v-model="form.rosterLock" type="date" label="Roster lock" hint="Rosters lock at 11:59 PM ET on this date." />

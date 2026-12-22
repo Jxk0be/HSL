@@ -15,10 +15,10 @@ export const site = {
   game: 'Call of Duty: Modern Warfare 4',
   gameShort: 'MW4',
   teamSize: '4v4',
-  seriesFormat: 'Best of 3',
+  seriesFormat: 'Best of 5',
   seasonAbout: [
     'An invite-only Call of Duty league for North American players ranked Gold to Crimson. Entry is free.',
-    'Teams of four starters and up to three subs play two best-of-three series a week (Hardpoint, Hijack, then Search & Destroy) under the CDL ruleset and our Gentlemen\'s Agreements. Both captains report every match, and the top teams go to the playoffs.',
+    'Teams of four starters and up to three subs play two best-of-five series a week (Hardpoint, Search & Destroy and Hijack) under the CDL ruleset and our Gentlemen\'s Agreements. Both captains report every match, and the top teams go to the playoffs.',
   ],
 } as const
 

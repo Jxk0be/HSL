@@ -9,9 +9,11 @@ import LeagueTime from '@/components/match/LeagueTime.vue'
 import RecusedNotice from '@/components/admin/RecusedNotice.vue'
 import { site } from '@/config/site'
 import { weekLabel } from '@/lib/preseason'
+import { winsNeeded } from '@/lib/reporting'
 import { formatLeagueTime } from '@/lib/time'
 import { loadMatchTimeHistory, type DeskHistoryItem } from '@/composables/useSchedulingDesk'
 import {
+  agreeBy,
   DESK_STATUS_LABELS,
   deskActions,
   deskStatus,
@@ -58,7 +60,7 @@ const result = computed(() => {
   const m = props.match
   if (m.status === 'cancelled') return 'Canceled'
   if (m.status === 'forfeit') {
-    if (m.doubleForfeit) return 'Double forfeit (0–2 each)'
+    if (m.doubleForfeit) return `Double forfeit (0–${winsNeeded(m.bestOf)} each)`
     const t = teamOf(m.forfeitTeamId)
     return t ? `${t.name} forfeited` : 'Forfeit'
   }
@@ -144,7 +146,7 @@ function pick(action: 'setTime' | 'extend' | 'forfeit') {
   >
     <header class="flex flex-wrap items-center gap-2">
       <p class="eyebrow text-faint">{{ stageLabel }}</p>
-      <UiBadge :variant="badgeVariant">{{ late ? 'Past deadline' : DESK_STATUS_LABELS[status] }}</UiBadge>
+      <UiBadge :variant="badgeVariant">{{ late ? (match.scheduleBy ? 'Needs a time from Staff' : 'Past deadline') : status === 'agreed' && match.timeSetByStaff ? 'Set by Staff' : DESK_STATUS_LABELS[status] }}</UiBadge>
       <RecusedNotice v-if="match.recused" />
     </header>
 
@@ -164,7 +166,7 @@ function pick(action: 'setTime' | 'extend' | 'forfeit') {
       <!-- Actions: buttons from 640px, a menu on phones -->
       <div v-if="anyAction" class="hidden flex-wrap gap-2 sm:flex">
         <UiButton v-if="actions.setTime" size="sm" variant="secondary" @click="emit('setTime')">Set time</UiButton>
-        <UiButton v-if="actions.extend" size="sm" variant="secondary" @click="emit('extend')">Extend deadline</UiButton>
+        <UiButton v-if="actions.extend" size="sm" variant="secondary" @click="emit('extend')">{{ match.scheduleBy ? 'More time to agree' : 'Extend deadline' }}</UiButton>
         <UiButton v-if="actions.forfeit" size="sm" variant="ghost" @click="emit('forfeit')">Forfeit</UiButton>
       </div>
       <!-- In flow, not a popover: the card's chamfer clip-path would cut off anything outside it. -->
@@ -189,7 +191,7 @@ function pick(action: 'setTime' | 'extend' | 'forfeit') {
           class="chamfer chamfer-sm relative mt-2 flex w-full flex-col border border-line-strong bg-surface-2 py-1 [--chamfer-line:var(--color-line-strong)]"
         >
           <button v-if="actions.setTime" type="button" role="menuitem" class="px-3 py-2.5 text-left text-sm hover:bg-surface-3 focus:bg-surface-3 focus:outline-none" @click="pick('setTime')">Set time</button>
-          <button v-if="actions.extend" type="button" role="menuitem" class="px-3 py-2.5 text-left text-sm hover:bg-surface-3 focus:bg-surface-3 focus:outline-none" @click="pick('extend')">Extend deadline</button>
+          <button v-if="actions.extend" type="button" role="menuitem" class="px-3 py-2.5 text-left text-sm hover:bg-surface-3 focus:bg-surface-3 focus:outline-none" @click="pick('extend')">{{ match.scheduleBy ? 'More time to agree' : 'Extend deadline' }}</button>
           <button v-if="actions.forfeit" type="button" role="menuitem" class="px-3 py-2.5 text-left text-sm text-loss hover:bg-surface-3 focus:bg-surface-3 focus:outline-none" @click="pick('forfeit')">Forfeit…</button>
         </div>
       </div>
@@ -201,17 +203,17 @@ function pick(action: 'setTime' | 'extend' | 'forfeit') {
         <dd class="tnum">{{ result }}</dd>
       </template>
       <template v-if="match.timeTbd && match.playBy && !isSettled(match)">
-        <dt class="text-muted">Deadline</dt>
+        <dt class="text-muted">{{ match.scheduleBy ? 'Teams agree by' : 'Deadline' }}</dt>
         <dd>
-          <LeagueTime :iso="match.playBy" />
-          <span class="text-muted"> · <UiCountdown :to="match.playBy" compact precision="minutes" ended-label="passed" /></span>
+          <LeagueTime :iso="agreeBy(match)!" />
+          <span class="text-muted"> · <UiCountdown :to="agreeBy(match)!" compact precision="minutes" ended-label="passed" /><template v-if="match.scheduleBy"> · start by {{ formatLeagueTime(match.playBy) }}</template></span>
         </dd>
       </template>
       <template v-else-if="!match.timeTbd">
-        <dt class="text-muted">{{ !onDefaultTime(match) ? 'Agreed time' : match.playBy ? 'Default time' : 'Fixed time' }}</dt>
+        <dt class="text-muted">{{ match.timeSetByStaff ? 'Set by Staff' : !onDefaultTime(match) ? 'Agreed time' : match.playBy ? 'Default time' : 'Fixed time' }}</dt>
         <dd>
           <LeagueTime :iso="match.scheduledAt" />
-          <span v-if="match.playBy" class="text-muted"> · {{ match.stage === 'playoff' ? 'teams can pick up to' : 'deadline' }} {{ formatLeagueTime(match.playBy) }}</span>
+          <span v-if="match.playBy" class="text-muted"> · {{ match.stage === 'playoff' ? 'teams can pick up to' : match.scheduleBy ? 'start by' : 'deadline' }} {{ formatLeagueTime(match.playBy) }}</span>
         </dd>
       </template>
       <template v-if="pendingLine && !isSettled(match)">

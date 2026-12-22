@@ -3,7 +3,9 @@
  * predicted deadline outcome and the forfeit drawer's consequence summary. Tested in
  * __tests__/schedulingDesk.spec.ts.
  */
+import { NOTICE_MS, overlapping, weekStart } from './matchTime'
 import { winsNeeded } from './reporting'
+import { addDays, formatLeagueTime, LEAGUE_TZ, toZoned, zonedToUtc } from './time'
 
 export interface DeskTeam {
   id: string
@@ -41,7 +43,7 @@ export interface DeskRow {
   divisionName: string | null
   stage: 'regular' | 'playoff' | 'preseason'
   playoffRound: number | null
-  /** matches.best_of: 3, or 5 for the playoff final. Missing = 3. */
+  /** matches.best_of. Missing = 3. */
   bestOf?: number
   week: number
   status: string
@@ -49,6 +51,9 @@ export interface DeskRow {
   scheduledAt: string
   defaultAt?: string
   playBy: string | null
+  /** When the teams have to agree on a time by; null = the older rules, where playBy is that too. */
+  scheduleBy?: string | null
+  timeSetByStaff?: boolean
   doubleForfeit: boolean
   forfeitTeamId: string | null
   winnerTeamId: string | null
@@ -93,7 +98,49 @@ export function deskStatus(r: DeskRow): DeskStatus {
 
 /** True when a team-scheduled match has no agreed time and its deadline has passed. Nothing settles it automatically: staff decide. */
 export const pastDeadline = (r: DeskRow, now: number = Date.now()) =>
-  r.timeTbd && !isSettled(r) && Boolean(r.playBy) && new Date(r.playBy!).getTime() <= now
+  r.timeTbd && !isSettled(r) && Boolean(agreeBy(r)) && Date.parse(agreeBy(r)!) <= now
+
+/** When the teams have to agree on a time by. */
+export const agreeBy = (r: Pick<DeskRow, 'playBy' | 'scheduleBy'>) => r.scheduleBy ?? r.playBy
+
+const versus = (r: DeskRow) => `${r.home.tag} vs ${r.away.tag} (${formatLeagueTime(r.scheduledAt)})`
+
+/** A team can't play two matches at once: Staff can't confirm this one away. Mirrors admin_set_match_time(). */
+export function deskBlock(r: DeskRow, rows: readonly DeskRow[], at: number): string | null {
+  if (!r.scheduleBy) return null
+  const teams = [r.home.id, r.away.id]
+  const own = overlapping(at, r.id, rows.filter((x) => teams.includes(x.home.id) || teams.includes(x.away.id)))
+  return own ? `One of these teams already plays ${versus(own)}. Leave at least 2 hours between a team's matches.` : null
+}
+
+/** What this time would break; Staff can confirm it anyway. Mirrors match_time_warnings(). */
+export function deskWarnings(r: DeskRow, rows: readonly DeskRow[], at: number, now: number = Date.now()): string[] {
+  if (!r.scheduleBy || !r.playBy) return []
+  const out: string[] = []
+  const x = overlapping(at, r.id, rows)
+  if (x) out.push(`Less than 2 hours from ${versus(x)}.`)
+  if (at < now + NOTICE_MS) out.push('Less than 5 hours from now.')
+  if (at > Date.parse(r.playBy)) out.push(`After the week's last start time (${formatLeagueTime(r.playBy)}).`)
+  else if (at < weekStart(r.playBy).getTime()) out.push("Before the match's week.")
+  return out
+}
+
+/** The week's usual start hours (ET), Monday to Sunday. */
+const WEEKDAY_HOURS = [18, 20, 22]
+const SLOT_HOURS = [...Array.from({ length: 5 }, () => WEEKDAY_HOURS), [12, 14, 16, 18, 20, 22], [12, 14, 16, 18]]
+
+/** Free start times in the match's week, by league day: 5+ hours away and 2+ hours from every set match. */
+export function openSlots(r: DeskRow, rows: readonly DeskRow[], now: number = Date.now()): { day: string; slots: Date[] }[] {
+  if (!r.playBy) return []
+  const monday = toZoned(weekStart(r.playBy).toISOString(), LEAGUE_TZ).date
+  return SLOT_HOURS.map((hours, i) => {
+    const day = addDays(monday, i)
+    const slots = hours
+      .map((h) => zonedToUtc(day, `${h}:00`))
+      .filter((d) => !deskWarnings({ ...r, scheduleBy: r.scheduleBy ?? r.playBy }, rows, d.getTime(), now).length)
+    return { day, slots }
+  }).filter((d) => d.slots.length)
+}
 
 /** What rule 6.6 says happens with no agreed time ("Away forfeits" etc.). Staff apply it by hand, if at all. */
 export function outcomeLabel(r: Pick<DeskRow, 'outcome' | 'home' | 'away'>): string | null {
@@ -138,7 +185,7 @@ export function doubleForfeitBlock(r: Pick<DeskRow, 'stage'>): string | null {
 /** Plain-language lines for the forfeit drawer. */
 export function forfeitConsequences(r: DeskRow, side: ForfeitSide): string[] {
   const lines: string[] = []
-  // A forfeit is a clean sweep: 2–0 in a best-of-3, 3–0 in the best-of-5 final.
+  // A forfeit is a clean sweep: 2–0 in a best of 3, 3–0 in a best of 5.
   const wins = winsNeeded(r.bestOf ?? 3)
   const score = `0–${wins}`
   if (side === 'both') {
@@ -190,7 +237,10 @@ export function deskActions(r: DeskRow): { setTime: boolean; extend: boolean; fo
   const open = ['scheduled', 'checkin_open', 'awaiting_reports'].includes(r.status)
   return {
     setTime: !r.recused && open,
-    extend: !r.recused && r.status === 'scheduled' && r.timeTbd && Boolean(r.playBy),
+    extend:
+      !r.recused && r.status === 'scheduled' && r.timeTbd && Boolean(r.playBy) &&
+      // The new deadline has to leave 5 hours before the week's last start (and be an hour away itself).
+      (!r.scheduleBy || Date.parse(r.playBy!) - NOTICE_MS > Math.max(Date.now() + 3_600_000, Date.parse(r.scheduleBy))),
     forfeit: !r.recused && r.status !== 'cancelled',
   }
 }

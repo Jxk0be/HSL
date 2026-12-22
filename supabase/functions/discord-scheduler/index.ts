@@ -50,7 +50,7 @@ import { dueKinds, scanWindow, type Kind } from './plan.ts'
 import { deleteLfgMessage, publishLfg } from '../_shared/lfg_sync.ts'
 import { deleteRecruitMessage, notifyInterest, publishRecruit } from '../_shared/recruit_sync.ts'
 import { syncMatchdayChannels, syncPlayoffGeneral } from '../_shared/matchday_flow.ts'
-import { announceStaffAction, announceUnplayed, finishTimeProposal, postTimeProposal, runDeadlineReminders } from '../_shared/matchup_flow.ts'
+import { announceStaffAction, announceUnplayed, finishTimeProposal, postTimeProposal, runDeadlineReminders, runNeedsTimeAlert } from '../_shared/matchup_flow.ts'
 import { refreshDiscordProfiles } from '../_shared/discord_profile.ts'
 import { finishRescheduleRequest, postRescheduleRequest } from '../_shared/reschedule_flow.ts'
 import { closeDisputeThread, ensureDisputeThread, postDisputeComment, reopenDisputeThread } from '../_shared/dispute_flow.ts'
@@ -556,11 +556,18 @@ Deno.serve(async (req) => {
     await logError(ctx, 'playoff_general', {}, err)
   }
   try {
-    // Team-scheduled matches with no agreed time: 48h and 24h before the deadline.
+    // Team-scheduled matches with no agreed time: reminders before the deadline.
     const n = await runDeadlineReminders(ctx.db, ctx.siteUrl, Date.now(), (matchId, err) => logError(ctx, 'deadline_reminder', { match_id: matchId }, err))
     if (n) ctx.stats.deadline_reminders = n
   } catch (err) {
     await logError(ctx, 'deadline_reminder', {}, err)
+  }
+  try {
+    // The teams ran out of time to agree: Staff set these.
+    const n = await runNeedsTimeAlert(ctx.db, ctx.siteUrl, Date.now(), ctx.channels.admin, ctx.staffRole)
+    if (n) ctx.stats.needs_time_alert = n
+  } catch (err) {
+    await logError(ctx, 'needs_time_admin', {}, err)
   }
   try {
     const n = await runAutoAnnouncements(ctx.db, ctx.siteUrl)

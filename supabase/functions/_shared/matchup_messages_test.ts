@@ -1,6 +1,9 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1'
 import {
   deadlineReminder,
+  dueAgreeReminder,
+  needsTimeAlert,
+  timeDeclinedNotice,
   dueDeadlineReminder,
   matchupIntro,
   parseStaffAction,
@@ -137,7 +140,7 @@ Deno.test('no-show notices name who forfeits and flag the 2-forfeit limit', () =
 
 Deno.test('staff actions parse from the outbox payload', () => {
   assertEquals(parseStaffAction({ action: 'time_set', at: PLAY_BY, moved: true, reason: 'Agreed' }), { action: 'time_set', reason: 'Agreed', at: PLAY_BY, moved: true })
-  assertEquals(parseStaffAction({ action: 'deadline_extended', play_by: PLAY_BY, reason: 'x' }), { action: 'deadline_extended', reason: 'x', playBy: PLAY_BY })
+  assertEquals(parseStaffAction({ action: 'deadline_extended', play_by: PLAY_BY, reason: 'x' }), { action: 'deadline_extended', reason: 'x', playBy: PLAY_BY, agree: false })
   assertEquals(parseStaffAction({ action: 'forfeit', side: 'both', reason: 'x' }), { action: 'forfeit', reason: 'x', side: 'both', overturned: false })
   assertEquals(parseStaffAction({ action: 'forfeit', side: 'nobody' }), null)
   assertEquals(parseStaffAction({ action: 'time_set' }), null)
@@ -152,7 +155,7 @@ Deno.test('staff notices carry the decision and the forfeit count', () => {
   assert(desc(set).includes('**Staff decision:** Both captains agreed'))
   assertEquals(set.allowed_mentions?.parse, [])
 
-  const ext = staffActionNotice(M, { action: 'deadline_extended', reason: 'Server outage', playBy: PLAY_BY }, null, SITE)
+  const ext = staffActionNotice(M, { action: 'deadline_extended', reason: 'Server outage', playBy: PLAY_BY, agree: false }, null, SITE)
   assertEquals(title(ext), 'Deadline extended')
   assert(desc(ext).includes('/schedule'))
 
@@ -169,4 +172,57 @@ Deno.test('staff notices carry the decision and the forfeit count', () => {
   assertEquals(title(dbl), 'Double forfeit')
   assert(desc(dbl).includes('Both teams lose 0–2'))
   assert(desc(dbl).includes('forfeit 1 of 2'))
+})
+
+// ---- With an "agree by" deadline (Season 2) ---------------------------------------------------
+
+// Wednesday Jan 6 2027, 5:00 PM ET.
+const AGREE_BY = '2027-01-06T22:00:00.000Z'
+const S2: MuMatch = { ...M, scheduleBy: AGREE_BY, bestOf: 5 }
+const text = (p: { embeds?: { description?: string }[] }) => p.embeds?.[0]?.description ?? ''
+const unix = (iso: string) => `<t:${Date.parse(iso) / 1000}`
+
+Deno.test('agree-by reminders: 10 AM ET the day before and the day, not in the last hour', () => {
+  const at = (iso: string) => dueAgreeReminder(AGREE_BY, Date.parse(iso))
+  assertEquals(at('2027-01-05T14:59:00Z'), null)
+  assertEquals(at('2027-01-05T15:00:00Z'), 'day_before')
+  assertEquals(at('2027-01-06T14:59:00Z'), 'day_before')
+  assertEquals(at('2027-01-06T15:00:00Z'), 'day_of')
+  assertEquals(at('2027-01-06T21:00:00Z'), null)
+  assertEquals(at('2027-01-07T15:00:00Z'), null)
+})
+
+Deno.test('the intro gives the agree-by deadline and never threatens a forfeit', () => {
+  const d = text(matchupIntro(S2, SITE))
+  assert(d.includes(unix(AGREE_BY)) && d.includes(unix(PLAY_BY)))
+  assert(d.includes('5 hours away') && d.includes('2 hours from every other') && d.includes('best of 5'))
+  assert(!d.includes('forfeit'))
+  assert(!text(deadlineReminder(S2, 'day_of', SITE)).includes('forfeit'))
+  assert(text(deadlineReminder(S2, 'day_before', SITE)).includes('Staff pick the time'))
+})
+
+Deno.test('a slot taken by another league match, and a deadline that passed', () => {
+  const conflict = { home: { id: 'x', name: 'X', tag: 'XXX' }, away: { id: 'y', name: 'Y', tag: 'YYY' }, at: '2027-01-08T00:00:00.000Z' }
+  const view = { id: 'p1', proposer: A, other: B, proposedAt: '2027-01-08T01:00:00.000Z', status: 'expired' as const, responder: null, currentAt: null, scheduleBy: AGREE_BY }
+  assert(text(timeProposalMessage({ ...view, conflict }, SITE, 'm1')).includes('league matches start at least 2 hours apart'))
+  const notice = text(timeConflictNotice({ ...view, conflict }, PLAY_BY, SITE, 'm1'))
+  assert(notice.includes('XXX vs YYY') && notice.includes(unix(AGREE_BY)))
+  assert(text(timeProposalMessage({ ...view, deadlinePassed: true }, SITE, 'm1')).includes('Only Staff'))
+  assert(text(timeDeclinedNotice({ ...view, status: 'declined' }, PLAY_BY)).includes(unix(AGREE_BY)))
+})
+
+Deno.test('Staff get one list of the matches they have to set, within the embed limit', () => {
+  const p = needsTimeAlert([S2, { ...S2, id: 'm2' }], SITE)
+  assertEquals(p.embeds?.[0]?.title, '2 matches need a time from Staff')
+  assert(text(p).includes('/matches/m2') && text(p).includes('/admin/scheduling'))
+  const long = Array.from({ length: 40 }, (_, i) => ({ ...S2, id: `00000000-0000-0000-0000-0000000000${i}` }))
+  assert(text(needsTimeAlert(long, 'https://thehellsentleague.netlify.app')).length < 4096)
+  assert(text(needsTimeAlert(long, SITE)).includes('and 15 more'))
+})
+
+Deno.test('Staff decisions: the lock, more time to agree, and a best-of-5 forfeit', () => {
+  assertEquals(parseStaffAction({ action: 'deadline_extended', play_by: PLAY_BY, agree: true, reason: 'x' }), { action: 'deadline_extended', reason: 'x', playBy: PLAY_BY, agree: true })
+  assert(text(staffActionNotice(S2, { action: 'time_set', reason: 'x', at: PLAY_BY, moved: false }, null, SITE)).includes('Only Staff can change'))
+  assert(text(staffActionNotice(S2, { action: 'deadline_extended', reason: 'x', playBy: AGREE_BY, agree: true }, null, SITE)).includes('to agree on a time'))
+  assert(text(staffActionNotice(S2, { action: 'forfeit', reason: 'x', side: 'away', overturned: false }, null, SITE)).includes('wins 3–0'))
 })

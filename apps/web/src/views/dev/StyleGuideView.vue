@@ -69,6 +69,7 @@ import ForfeitDrawer from '@/components/admin/scheduling/ForfeitDrawer.vue'
 import DeskTimeModal from '@/components/admin/scheduling/DeskTimeModal.vue'
 import CrimsonTierModal from '@/components/profile/CrimsonTierModal.vue'
 import type { DeskRow } from '@/lib/schedulingDesk'
+import { addDays, isoDate, mondayOf, zonedToUtc } from '@/lib/time'
 import type { StatPlayerOption } from '@/composables/useCaster'
 import type { StatLine } from '@/lib/casterStats'
 import { callingCards } from '@/config/callingCards'
@@ -321,8 +322,10 @@ const sgDeskBase: DeskRow = {
   home: sgDeskTeam(0), away: sgDeskTeam(1, 1), proposalCount: 2, outcome: 'away_forfeits', reschedule: null, channelId: '1', recused: false,
   pending: { id: 'p1', teamId: 't1', proposedAt: sgSoon, createdAt: new Date(Date.now() - 3 * 3600_000).toISOString(), by: 'Kairo' },
 }
+const sgWeekEnd = zonedToUtc(addDays(mondayOf(isoDate(new Date(Date.now() + 3 * 86_400_000))), 6), '19:00').toISOString()
 const sgDesk: DeskRow[] = [
   sgDeskBase,
+  { ...sgDeskBase, id: 'd3', home: sgDeskTeam(0), away: sgDeskTeam(3), pending: null, outcome: null, bestOf: 5, scheduleBy: sgPast, playBy: sgWeekEnd, scheduledAt: sgWeekEnd },
   { ...sgDeskBase, id: 'd2', home: sgDeskTeam(2), away: sgDeskTeam(3), timeTbd: false, pending: null, outcome: null, proposalCount: 1, recused: true },
 ]
 const sgDeskOpen = ref(false)
@@ -409,7 +412,7 @@ const sgBan: TeamBan = {
           <div class="chamfer relative flex flex-col gap-4 border border-line bg-surface p-6">
             <div>
               <p class="eyebrow text-faint">Body · Manrope</p>
-              <p class="mt-2">Teams of four starters play two best-of-three series a week.</p>
+              <p class="mt-2">Teams of four starters play two best-of-five series a week.</p>
               <p class="mt-1 text-sm text-muted">Muted supporting text for details.</p>
             </div>
             <div>
@@ -693,7 +696,7 @@ const sgBan: TeamBan = {
         <div class="mt-6 flex flex-col gap-3">
           <DeskMatchCard v-for="d in sgDesk" :key="d.id" :match="d" @forfeit="sgDeskOpen = true" @set-time="sgTimeOpen = true" @extend="sgTimeOpen = true" />
           <ForfeitDrawer v-model="sgDeskOpen" :match="sgDesk[0] ?? null" :submit="sgDeskSubmit" />
-          <DeskTimeModal v-model="sgTimeOpen" :match="sgDesk[0] ?? null" mode="time" :submit="sgDeskSubmit" />
+          <DeskTimeModal v-model="sgTimeOpen" :match="sgDesk[1] ?? null" :rows="sgDesk" mode="time" :submit="sgDeskSubmit" />
         </div>
         <div class="mt-6">
           <UiButton variant="secondary" @click="sgTierOpen = true">Crimson tier prompt</UiButton>

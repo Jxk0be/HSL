@@ -40,9 +40,9 @@ const tiles = computed(() => {
     { label: 'Matches with mismatches', value: o.open_mismatch_matches, hint: `${o.open_mismatch_fields} fields to settle`, to: '/admin/mismatches', alert: o.open_mismatch_matches > 0 },
     { label: 'Open disputes', value: o.open_disputes, hint: 'Reason, evidence, decision', to: '/admin/disputes', alert: o.open_disputes > 0 },
     {
-      label: 'Needs a time / past deadline',
-      value: o.needs_time ?? 0,
-      hint: o.past_deadline ? `${o.past_deadline} past the deadline` : 'No agreed time, deadline this week',
+      label: 'Needs a time from Staff',
+      value: o.past_deadline ?? 0,
+      hint: `${Math.max((o.needs_time ?? 0) - (o.past_deadline ?? 0), 0)} more this week still up to the teams`,
       to: '/admin/scheduling',
       alert: (o.past_deadline ?? 0) > 0,
     },

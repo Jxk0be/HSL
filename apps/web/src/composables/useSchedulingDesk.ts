@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { dbErrorMessage } from '@/lib/errors'
 import { useRealtime } from './useRealtime'
 import type { Result } from './useAdmin'
+import { toPoll, type PollRow, type PollSlot } from '@/lib/availability'
 import type { DeskOutcome, DeskProposal, DeskReschedule, DeskRow, ForfeitSide } from '@/lib/schedulingDesk'
 import type { Database } from '@/types/database'
 
@@ -82,14 +83,17 @@ export function useSchedulingDesk(seasonId: MaybeRefOrGetter<string | null | und
       loading.value = false
       return
     }
-    // scheduling_desk has no best_of column: read it from matches (5 only for the playoff final).
-    const [{ data, error: err }, { data: bo }] = await Promise.all([
+    // scheduling_desk doesn't return these columns: read them from matches.
+    const [{ data, error: err }, { data: more }] = await Promise.all([
       supabase.rpc('scheduling_desk', { p_season_id: s }),
-      supabase.from('matches').select('id, best_of').eq('season_id', s).neq('best_of', 3),
+      supabase.from('matches').select('id, best_of, schedule_by, time_set_by_staff').eq('season_id', s),
     ])
     error.value = err ? dbErrorMessage(err) : null
-    const bestOf = new Map((bo ?? []).map((m) => [m.id, m.best_of]))
-    rows.value = (data ?? []).map((r) => ({ ...toRow(r), bestOf: bestOf.get(r.match_id) ?? 3 }))
+    const extra = new Map((more ?? []).map((m) => [m.id, m]))
+    rows.value = (data ?? []).map((r) => {
+      const x = extra.get(r.match_id)
+      return { ...toRow(r), bestOf: x?.best_of ?? 3, scheduleBy: x?.schedule_by ?? null, timeSetByStaff: x?.time_set_by_staff ?? false }
+    })
     loading.value = false
   }
 
@@ -115,13 +119,23 @@ export function useSchedulingDesk(seasonId: MaybeRefOrGetter<string | null | und
     loading,
     error,
     reload: load,
-    setTime: (matchId: string, at: string, reason: string) =>
-      run(supabase.rpc('admin_set_match_time', { p_match_id: matchId, p_at: at, p_reason: reason })),
+    /** `override`: Staff confirmed the warnings (deskWarnings). */
+    setTime: (matchId: string, at: string, reason: string, override = false) =>
+      run(supabase.rpc('admin_set_match_time', { p_match_id: matchId, p_at: at, p_reason: reason, p_override: override })),
     extendDeadline: (matchId: string, playBy: string, reason: string) =>
       run(supabase.rpc('admin_extend_deadline', { p_match_id: matchId, p_play_by: playBy, p_reason: reason })),
     forfeit: (matchId: string, side: ForfeitSide, reason: string) =>
       run(supabase.rpc('admin_forfeit_match', { p_match_id: matchId, p_side: side, p_reason: reason })),
   }
+}
+
+/** Hours both teams marked in the availability poll, most players first (4+ from each team). */
+export async function loadBothFree(matchId: string): Promise<PollSlot[]> {
+  const { data } = await supabase.rpc('match_availability_poll', { p_match_id: matchId })
+  if (!data) return []
+  return toPoll(data as unknown as PollRow)
+    .slots.filter((s) => s.home >= 4 && s.away >= 4)
+    .sort((a, b) => b.home + b.away - (a.home + a.away) || a.at.localeCompare(b.at))
 }
 
 /** The proposal and reschedule history of one match (loaded when a card is expanded). */

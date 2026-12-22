@@ -1,5 +1,6 @@
 import { ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { supabase } from '@/lib/supabase'
+import type { TimedMatch } from '@/lib/matchTime'
 import { dbErrorMessage } from '@/lib/errors'
 import { compressImage } from '@/lib/image'
 import { playerName } from '@/lib/players'
@@ -63,8 +64,21 @@ export interface TimeProposal {
   proposedAt: string
   status: RescheduleStatus
   createdAt: string
-  /** 'time_conflict': closed because another match of one of these teams took the slot. */
+  /** 'time_conflict': another match took the slot. 'deadline': the time to agree ran out. */
   closedReason: string | null
+}
+
+/** The season's matches with a set time, so the form can point out a clash before it's sent. */
+export async function loadSetTimes(matchId: string): Promise<TimedMatch[]> {
+  const { data: m } = await supabase.from('matches').select('season_id').eq('id', matchId).maybeSingle()
+  if (!m) return []
+  const { data } = await supabase
+    .from('matches')
+    .select('id, status, scheduled_at, time_tbd, play_by, home:teams!matches_home_team_id_fkey(id, tag), away:teams!matches_away_team_id_fkey(id, tag)')
+    .eq('season_id', m.season_id)
+    .eq('time_tbd', false)
+    .gte('scheduled_at', new Date(Date.now() - 3 * 3_600_000).toISOString())
+  return (data ?? []).map((x) => ({ id: x.id, status: x.status, scheduledAt: x.scheduled_at, timeTbd: x.time_tbd, playBy: x.play_by, home: x.home, away: x.away }))
 }
 
 export const matchTimeActions = {

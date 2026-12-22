@@ -28,6 +28,8 @@ export interface LeagueMatch {
   scheduledAt: string
   timeTbd: boolean
   playBy: string | null
+  /** The teams agree on a time by then; after it Staff set it. */
+  scheduleBy?: string | null
   home: LeagueTeam
   away: LeagueTeam
   homeSeries: number | null
@@ -62,6 +64,11 @@ function whenLine(m: LeagueMatch, now: number): string {
   if (m.live || m.status === 'live') return '**Live now**'
   if (!m.timeTbd) return `${discordTime(m.scheduledAt)} (${discordTime(m.scheduledAt, 'R')})`
   if (!m.playBy) return 'No time agreed yet.'
+  if (m.scheduleBy) {
+    return Date.parse(m.scheduleBy) > now
+      ? `No time agreed yet. The teams have until ${discordTime(m.scheduleBy)} (${discordTime(m.scheduleBy, 'R')}).`
+      : 'No time agreed. Staff are setting it.'
+  }
   return Date.parse(m.playBy) > now
     ? `No time agreed yet. It has to start by ${discordTime(m.playBy)} (${discordTime(m.playBy, 'R')}).`
     : `No time was agreed by the deadline (${discordTime(m.playBy)}).`

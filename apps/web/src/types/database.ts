@@ -3308,10 +3308,12 @@ export type Database = {
           play_by: string | null
           playoff_round: number | null
           result_source: Database["public"]["Enums"]["result_source"] | null
+          schedule_by: string | null
           scheduled_at: string
           season_id: string
           stage: Database["public"]["Enums"]["match_stage"]
           status: Database["public"]["Enums"]["match_status"]
+          time_set_by_staff: boolean
           time_tbd: boolean
           updated_at: string
           vod_url: string | null
@@ -3349,10 +3351,12 @@ export type Database = {
           play_by?: string | null
           playoff_round?: number | null
           result_source?: Database["public"]["Enums"]["result_source"] | null
+          schedule_by?: string | null
           scheduled_at: string
           season_id: string
           stage?: Database["public"]["Enums"]["match_stage"]
           status?: Database["public"]["Enums"]["match_status"]
+          time_set_by_staff?: boolean
           time_tbd?: boolean
           updated_at?: string
           vod_url?: string | null
@@ -3383,10 +3387,12 @@ export type Database = {
           play_by?: string | null
           playoff_round?: number | null
           result_source?: Database["public"]["Enums"]["result_source"] | null
+          schedule_by?: string | null
           scheduled_at?: string
           season_id?: string
           stage?: Database["public"]["Enums"]["match_stage"]
           status?: Database["public"]["Enums"]["match_status"]
+          time_set_by_staff?: boolean
           time_tbd?: boolean
           updated_at?: string
           vod_url?: string | null
@@ -5386,6 +5392,7 @@ export type Database = {
           preseason_generated_at: string | null
           preseason_invites_at: string | null
           prize_text: string | null
+          regular_best_of: number
           regular_weeks: number
           roster_lock_at: string | null
           signups_open_at: string | null
@@ -5425,6 +5432,7 @@ export type Database = {
           preseason_generated_at?: string | null
           preseason_invites_at?: string | null
           prize_text?: string | null
+          regular_best_of?: number
           regular_weeks?: number
           roster_lock_at?: string | null
           signups_open_at?: string | null
@@ -5463,6 +5471,7 @@ export type Database = {
           preseason_generated_at?: string | null
           preseason_invites_at?: string | null
           prize_text?: string | null
+          regular_best_of?: number
           regular_weeks?: number
           roster_lock_at?: string | null
           signups_open_at?: string | null
@@ -7126,7 +7135,7 @@ export type Database = {
         Returns: undefined
       }
       admin_set_match_time: {
-        Args: { p_at: string; p_match_id: string; p_reason: string }
+        Args: { p_at: string; p_match_id: string; p_override?: boolean; p_reason: string }
         Returns: undefined
       }
       admin_set_playoff_night: {
@@ -8942,9 +8951,11 @@ export type Database = {
           opponent_name: string
           opponent_tag: string
           play_by: string
+          schedule_by: string
           scheduled_at: string
           stage: Database["public"]["Enums"]["match_stage"]
           team_id: string
+          time_set_by_staff: boolean
           time_tbd: boolean
           week: number
         }[]

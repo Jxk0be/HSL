@@ -98,10 +98,10 @@ function openForfeit(r: DeskRow) {
   forfeitOpen.value = true
 }
 
-async function submitTime(at: string, reason: string) {
+async function submitTime(at: string, reason: string, override: boolean) {
   const r = selected.value
   if (!r) return { ok: false, message: 'No match selected.' }
-  const res = timeMode.value === 'time' ? await desk.setTime(r.id, at, reason) : await desk.extendDeadline(r.id, at, reason)
+  const res = timeMode.value === 'time' ? await desk.setTime(r.id, at, reason, override) : await desk.extendDeadline(r.id, at, reason)
   if (res.ok) toast.success(timeMode.value === 'time' ? 'Match time set. The bot will post it.' : 'Deadline extended.')
   return res.ok ? { ok: true } : { ok: false, message: res.message }
 }
@@ -120,7 +120,7 @@ async function submitForfeit(side: ForfeitSide, reason: string) {
       compact
       eyebrow="Control center"
       title="Scheduling"
-      description="Every match time, proposal and reschedule request. Set a time, extend a deadline or record a forfeit; each action is publicly logged and posted in Discord."
+      description="Every match time, proposal and reschedule request. Set a time, give teams more time to agree or record a forfeit; each action is publicly logged and posted in Discord."
     />
     <div class="flex flex-col gap-6 px-4 py-6 sm:px-6">
       <UiLoadGate :ready="ready">
@@ -161,7 +161,7 @@ async function submitForfeit(side: ForfeitSide, reason: string) {
       </UiLoadGate>
     </div>
 
-    <DeskTimeModal v-model="timeOpen" :match="selected" :mode="timeMode" :submit="submitTime" />
+    <DeskTimeModal v-model="timeOpen" :match="selected" :mode="timeMode" :rows="desk.rows.value" :submit="submitTime" />
     <ForfeitDrawer v-model="forfeitOpen" :match="selected" :submit="submitForfeit" />
   </div>
 </template>

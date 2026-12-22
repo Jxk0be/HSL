@@ -30,8 +30,8 @@ const ANYWHERE: Field = {
 }
 
 const CAPTAIN_COMMANDS =
-  '`/report` after the match: pick it, enter each map and its score (best-of-3: Hardpoint, Hijack, then Search & Destroy). After a map veto, just enter the scores. Screenshots are optional (one per map). Casters record player stats (9.6).\n' +
-  "`/schedule` set the time for this week's match: run it in the matchup channel (it opens Monday 12 AM ET) and pick a day and time; the other captain accepts. The match has to start by Sunday 7 PM ET or someone forfeits (6.1–6.6). Playoff rounds 1 and 2 can be moved the same way, up to 6 PM ET on the playoff day; with no agreement the set time stands (6.8).\n" +
+  '`/report` after the match: pick it, enter each map and its score (best of 5: Hardpoint, S&D, Hijack, Hardpoint, S&D). After a map veto, just enter the scores. Screenshots are optional (one per map). Casters record player stats (9.6).\n' +
+  "`/schedule` set the time for this week's match: run it in the matchup channel (it opens Monday 12 AM ET) and pick a day and time; the other captain accepts. Agree by Wednesday 5 PM ET, or Staff set it. Times are 5+ hours away, 2+ hours from other league matches, and start by Sunday 7 PM ET. Playoff rounds 1 and 2 can be moved the same way, up to 6 PM ET on the playoff day; with no agreement the set time stands (6.8).\n" +
   '`/dispute` within 24 hours of the match, with evidence. Opens a private thread with both captains and the admins (10.2–10.3).\n' +
   '`/preseason` propose a time for a preseason match (in your shared PRESEASON channel); the other captain accepts.'
 
@@ -140,7 +140,7 @@ function guideParts(kind: ChannelKind, siteUrl: string): { title: string; descri
           },
           {
             name: 'Match times',
-            value: `[Admin → Scheduling](${siteUrl}/admin/scheduling) lists every match time, proposal and reschedule request. Set a time, extend a deadline or record a forfeit there (a reason is required); the bot posts the decision in the matchup channel and both team channels.`,
+            value: `[Admin → Scheduling](${siteUrl}/admin/scheduling) lists every match time, proposal and reschedule request. Set a time (it shows the open slots), give teams more time to agree or record a forfeit there (a reason is required); the bot posts the decision in the matchup channel and both team channels.`,
           },
           {
             name: 'Recusal',

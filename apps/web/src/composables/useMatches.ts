@@ -30,6 +30,10 @@ export interface MatchCardData {
   timeTbd: boolean
   /** Team-scheduled: the match has to start by this time (rule 6). Null for fixed-time matches. */
   playBy: string | null
+  /** The teams have to agree on a time by then (Season 2 on; lib/matchTime.ts). */
+  scheduleBy?: string | null
+  /** Staff set the time, so only they can change it. */
+  timeSetByStaff?: boolean
   home: MatchTeam
   away: MatchTeam
   homeSeries: number | null
@@ -47,14 +51,14 @@ export interface MatchCardData {
   /** Replay link added after the cast. */
   vodUrl: string | null
   confirmedAt: string | null
-  /** 3, or 5 for the playoff final. */
+  /** 3, 5 or 7. */
   bestOf: number
   /** Playoff bracket slot (WQF1 … GF2), see lib/bracket.ts; null outside the bracket. */
   bracketSlot: string | null
 }
 
 export const MATCH_SELECT =
-  'id, season_id, division_id, week, stage, playoff_round, status, scheduled_at, default_at, time_tbd, play_by, home_series, away_series, winner_team_id, forfeit_team_id, double_forfeit, counted, broadcast_live, broadcast_url, broadcast_by, vod_url, confirmed_at, best_of, bracket_slot, home:teams!matches_home_team_id_fkey(id, name, tag, logo_url), away:teams!matches_away_team_id_fkey(id, name, tag, logo_url)'
+  'id, season_id, division_id, week, stage, playoff_round, status, scheduled_at, default_at, time_tbd, play_by, schedule_by, time_set_by_staff, home_series, away_series, winner_team_id, forfeit_team_id, double_forfeit, counted, broadcast_live, broadcast_url, broadcast_by, vod_url, confirmed_at, best_of, bracket_slot, home:teams!matches_home_team_id_fkey(id, name, tag, logo_url), away:teams!matches_away_team_id_fkey(id, name, tag, logo_url)'
 
 type MatchRow = {
   id: string
@@ -68,6 +72,8 @@ type MatchRow = {
   default_at: string
   time_tbd: boolean
   play_by: string | null
+  schedule_by: string | null
+  time_set_by_staff: boolean
   home_series: number | null
   away_series: number | null
   winner_team_id: string | null
@@ -99,6 +105,8 @@ export function toMatchCard(m: MatchRow): MatchCardData {
     defaultAt: m.default_at,
     timeTbd: m.time_tbd,
     playBy: m.play_by,
+    scheduleBy: m.schedule_by,
+    timeSetByStaff: m.time_set_by_staff,
     home: team(m.home),
     away: team(m.away),
     homeSeries: m.home_series,
