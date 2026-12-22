@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { emptySheetMap, type Sheet } from '@/lib/casterStats'
 import { needsMyCheckin, toCheckinState, uncheckedOnSheet } from '@/lib/checkin'
-import { nextMatchAction } from '@/composables/useDashboard'
+import { nextMatchAction } from '@/lib/nextMatch'
 import type { MatchCardData } from '@/composables/useMatches'
 
 const NOW = Date.parse('2027-01-08T12:00:00Z')

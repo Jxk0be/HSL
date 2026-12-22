@@ -1,7 +1,7 @@
 import { computed } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useActiveSeason } from './useActiveSeason'
-import { useSeasonSchedule, type MatchCardData } from './useMatches'
+import { useSeasonSchedule } from './useMatches'
 import { useApplicationTodo } from '@/composables/useTeamApplication'
 import { useAwardsTodo } from './useAwards'
 import { usePickemTodo } from './usePickem'
@@ -13,29 +13,11 @@ import { useTeamDiscordPresence } from './useDiscordPresence'
 import { usePlayerStats, useStandings } from './useStats'
 import { useMyFreeAgentPost } from './useFreeAgentPost'
 import { useMyCheckins } from './useCheckins'
-import { hasPlayerCheckin, needsMyCheckin } from '@/lib/checkin'
+import { needsMyCheckin } from '@/lib/checkin'
 import { canPickTime } from '@/lib/matchTime'
 import { getSeasonPhase, nextMilestone, seasonSteps } from '@/lib/seasonPhase'
 
 const SETTLED = ['confirmed', 'forfeit', 'cancelled'] as const
-const CHECKIN_OPEN_MS = 15 * 60_000
-const CHECKIN_CLOSE_MS = 30 * 60_000
-
-export type NextMatchAction = 'schedule' | 'checkin' | 'report' | 'watch' | 'view'
-
-/** What the signed-in player should do next on their own next match. */
-export function nextMatchAction(m: MatchCardData, isCaptain: boolean, now = Date.now(), needsMe = false): NextMatchAction {
-  // Team-scheduled with no agreed time: scheduledAt is only the deadline.
-  if (m.timeTbd) return isCaptain && m.status === 'scheduled' ? 'schedule' : 'view'
-  const start = new Date(m.scheduledAt).getTime()
-  if (m.broadcastLive) return 'watch'
-  if (needsMe) return 'checkin'
-  if (isCaptain && !hasPlayerCheckin(m) && now >= start - CHECKIN_OPEN_MS && now <= start + CHECKIN_CLOSE_MS && m.status !== 'disputed') {
-    return 'checkin'
-  }
-  if (isCaptain && now >= start && m.status !== 'disputed') return 'report'
-  return 'view'
-}
 
 /**
  * Everything the dashboard shows, composed from the existing hooks (each runs its own query in
