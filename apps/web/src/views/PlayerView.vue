@@ -9,6 +9,7 @@ import KdTrendChart from '@/components/players/KdTrendChart.vue'
 import PlayerHero from '@/components/players/PlayerHero.vue'
 import BanNotice from '@/components/team/BanNotice.vue'
 import PlayerRankStrip from '@/components/players/PlayerRankStrip.vue'
+import TrophyCase from '@/components/trophies/TrophyCase.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
@@ -20,6 +21,7 @@ import { useAchievements } from '@/composables/useAchievements'
 import { resolveCallingCard } from '@/composables/useCallingCards'
 import { usePlayer } from '@/composables/useDirectory'
 import { useEightsPlayerCard } from '@/composables/useEights'
+import { usePlayerTrophies } from '@/composables/usePlayerTrophies'
 import { useReady } from '@/composables/useReady'
 import { useTeamBans } from '@/composables/useTeamBans'
 import { usePlayerBreakdown, usePlayerStats } from '@/composables/useStats'
@@ -49,8 +51,9 @@ const { breakdown: thisSeason, loading: seasonLoading } = usePlayerBreakdown(id,
 const { card: eightsCard, loading: eightsLoading, failed: eightsFailed } = useEightsPlayerCard(id)
 const { achievements, level, loading: achievementsLoading, failed: achievementsFailed } = useAchievements(id)
 const { winners: awards, loading: awardsLoading } = useAwardWinners({ userId: id })
+const { trophies, loading: trophiesLoading } = usePlayerTrophies(id)
 const ready = useReady(
-  () => loading.value || statsLoading.value || careerLoading.value || seasonLoading.value || eightsLoading.value || achievementsLoading.value || awardsLoading.value,
+  () => loading.value || statsLoading.value || careerLoading.value || seasonLoading.value || eightsLoading.value || achievementsLoading.value || awardsLoading.value || trophiesLoading.value,
 )
 
 const isMe = computed(() => Boolean(player.value && auth.user?.id === player.value.id))
@@ -174,6 +177,7 @@ watch(player, (p) => {
 
       <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
         <BanNotice v-if="playerBan" :ban="playerBan" kind="player" />
+        <TrophyCase v-if="trophies.length" :trophies="trophies" />
         <AchievementShowcase v-if="!achievementsFailed" :achievements="achievements" :player-id="player.id" :own="isMe" />
 
         <UiTabs v-model="tab" :tabs="tabs" label="Player sections" hash-sync>

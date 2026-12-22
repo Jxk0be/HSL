@@ -50,6 +50,8 @@ import PlayerRankStrip from '@/components/players/PlayerRankStrip.vue'
 import AchievementCard from '@/components/achievements/AchievementCard.vue'
 import AchievementMedal from '@/components/achievements/AchievementMedal.vue'
 import AchievementShowcase from '@/components/achievements/AchievementShowcase.vue'
+import TrophyCase from '@/components/trophies/TrophyCase.vue'
+import type { SeasonTrophy } from '@/lib/trophies'
 import LevelBadge from '@/components/achievements/LevelBadge.vue'
 import DashboardHero from '@/components/dashboard/DashboardHero.vue'
 import { ACHIEVEMENT_ICONS } from '@/config/achievementIcons'
@@ -100,6 +102,10 @@ const sgBoard: LeaderboardRow[] = ['Viper#1234567', 'Nyx#7654321', 'Grit#1111111
   map_wins: 9 - i, win_pct: 75 - i * 8.4, incomplete: i === 3, incomplete_reason: i === 3 ? 'One map is being checked' : null, calling_card: ['contour', null, 'zeroed-in', null][i],
 }))
 const sgBoardSort = ref<TableSort>({ key: 'kd', dir: 'desc' })
+const sgTrophies: SeasonTrophy[] = ['Season 2 Ascension', 'Season 1'].map((name, i) => ({
+  key: name, seasonId: 's', seasonName: `Season ${2 - i}`, title: `${name} champion`, team: { id: 't', name: 'Seraphs', tag: 'SRPH', logoUrl: null },
+  final: { opponent: 'Ashborn', score: '4–2', at: new Date(Date.now() - (i * 120 + 1) * 86400_000).toISOString() },
+}))
 const sgChampion: Champion = {
   season_id: 's', season_name: 'Season 1', division_name: 'Premier', team_id: 't', team_name: 'Seraphs', team_tag: 'SRPH', logo_url: '',
   champion_series: 4, opponent_series: 2, opponent_name: 'Ashborn', opponent_tag: 'ASH', final_at: new Date(Date.now() - 86400_000).toISOString(), starters: ['Viper#1234567', 'Nyx#7654321', 'Grit#1111111', 'Moth#2222222'],
@@ -725,6 +731,8 @@ const sgBan: TeamBan = {
           </DashboardHero>
         </div>
         <div class="mt-6 flex flex-col gap-6" data-sg="achievements">
+          <TrophyCase :trophies="sgTrophies.slice(1)" />
+          <TrophyCase :trophies="sgTrophies" />
           <AchievementShowcase :achievements="sgAchievements" player-id="sample" />
           <AchievementShowcase :achievements="[]" player-id="sample" own />
           <ul class="grid grid-cols-1 gap-3 md:grid-cols-2">
