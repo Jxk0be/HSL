@@ -1,9 +1,12 @@
 /// <reference types="vitest/config" />
 import { execSync } from 'node:child_process'
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { fileURLToPath, URL } from 'node:url'
 import { defineConfig, loadEnv, type Plugin } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import tailwindcss from '@tailwindcss/vite'
+import { ruleChanges, ruleText } from './src/lib/ruleChanges.ts'
 
 /** Last commit that touched the rulebook, baked in at build time (fallback for the Rules page). */
 function rulebookCommit(): { date: string } | null {
@@ -41,8 +44,21 @@ function siteUrl(): Plugin {
   }
 }
 
+/** Writes /rule-changes.json, which the bot reads to announce rule changes (src/lib/ruleChanges.ts). */
+function ruleChangesFile(): Plugin {
+  return {
+    name: 'hsl-rule-changes',
+    apply: 'build',
+    generateBundle() {
+      const source = readFileSync(new URL('../../rules/rulebook.md', import.meta.url), 'utf8')
+      const hash = createHash('sha256').update(ruleText(source)).digest('hex')
+      this.emitFile({ type: 'asset', fileName: 'rule-changes.json', source: JSON.stringify({ hash, changes: ruleChanges(source) }) })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [vue(), tailwindcss(), siteUrl()],
+  plugins: [vue(), tailwindcss(), siteUrl(), ruleChangesFile()],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

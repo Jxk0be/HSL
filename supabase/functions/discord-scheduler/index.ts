@@ -68,6 +68,7 @@ import { runIntegrityFeed } from '../_shared/integrity_feed.ts'
 import { runAwardPosts } from '../_shared/award_flow.ts'
 import { runPickemPosts } from '../_shared/pickem_flow.ts'
 import { runRecapPost } from '../_shared/recap_flow.ts'
+import { runRuleUpdates } from '../_shared/rule_updates.ts'
 import { runNoticeDms } from '../_shared/notice_dm_flow.ts'
 import { runPolls } from '../_shared/availability_flow.ts'
 import { runVetoPosts } from '../_shared/veto_flow.ts'
@@ -655,6 +656,13 @@ Deno.serve(async (req) => {
     if (n) ctx.stats.recap = n
   } catch (err) {
     await logError(ctx, 'recap', {}, err)
+  }
+  try {
+    // Rule changes that went live on the site: one @everyone post in #announcements (rule_updates.ts).
+    const n = await runRuleUpdates(ctx.db, ctx.channels, ctx.staffRole, ctx.siteUrl)
+    if (n) ctx.stats.rule_updates = n
+  } catch (err) {
+    await logError(ctx, 'rule_updates', {}, err)
   }
   try {
     // Team applications Staff haven't answered after 24 and 48 hours (application_flow.ts).
