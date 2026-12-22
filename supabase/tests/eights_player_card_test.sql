@@ -88,6 +88,25 @@ begin
   if not v_failed then raise exception 'FAIL: anon can read eights_standings'; end if;
   v_checks := v_checks + 1;
 
+  -- A banned player is off the leaderboard and everyone below moves up; an expired ban doesn't hide anyone.
+  update public.profiles set banned_until = now() + interval '1 day' where id = p[2];
+  update public.profiles set banned_until = now() - interval '1 day' where id = p[3];
+  if exists (select 1 from public.eights_leaderboard(100) l where l.user_id = p[2])
+     or exists (select 1 from jsonb_array_elements(public.eights_public_state()->'leaderboard') l where l->>'user_id' = p[2]::text)
+     or exists (select 1 from public.eights_player_card(p[2])) then
+    raise exception 'FAIL: a banned player is still on the 8s leaderboard';
+  end if;
+  v_checks := v_checks + 1;
+  select * into c from public.eights_player_card(p[3]);
+  if c.place is distinct from 2 or c.iridescent_place is distinct from 1 then
+    raise exception 'FAIL: the player below a banned one should move up: %', c;
+  end if;
+  v_checks := v_checks + 1;
+  update public.profiles set banned_until = null where id = p[2];
+  select * into c from public.eights_player_card(p[2]);
+  if c.place is distinct from 2 then raise exception 'FAIL: a lifted ban should put the player back: %', c; end if;
+  v_checks := v_checks + 1;
+
   raise exception 'ALL TESTS PASSED (% checks)', v_checks;
 end
 $test$;
