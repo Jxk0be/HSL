@@ -74,7 +74,7 @@ async function copyId(id: string) {
     />
     <div class="mx-auto max-w-7xl px-4 sm:px-6">
       <div class="flex flex-col gap-5 py-6 sm:flex-row sm:items-center sm:gap-8 sm:py-9">
-        <UiAvatar :src="avatarUrl" :name="name" size="xl" decorative class="ring-4 ring-bg/70" />
+        <UiAvatar :src="avatarUrl" :name="name" size="2xl" decorative class="ring-4 ring-bg/70" />
         <div class="min-w-0 flex-1">
           <p class="eyebrow-line text-muted">{{ eyebrow }}</p>
           <h1 id="player-name" class="mt-2 font-heading text-4xl leading-[0.95] text-balance break-words uppercase sm:text-6xl">{{ name }}</h1>
