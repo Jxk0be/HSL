@@ -94,7 +94,7 @@ async function send() {
       <template v-else-if="open">
         <div class="mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
           <div class="max-w-2xl text-sm text-muted">
-            <p v-if="canVote">Tap your picks, then send your ballot. You can skip an award, and change your mind until voting closes. Other players never see who you voted for, but league Admins can.</p>
+            <p v-if="canVote">Tap your picks, then send your ballot. You can skip an award, and change your mind until voting closes. Nobody can see who you voted for. Admins only see the totals so far.</p>
             <p v-else-if="!auth.isSignedIn">Played a map this season? Sign in to vote. These are the nominees.</p>
             <p v-else>{{ ballot?.problem }} These are the nominees.</p>
             <p class="mt-1">Voting closes <LeagueTime :iso="page.closes_at!" />. <span class="tnum text-text">{{ page.ballots }}</span> {{ page.ballots === 1 ? 'ballot is' : 'ballots are' }} in.</p>

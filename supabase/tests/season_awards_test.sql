@@ -165,7 +165,7 @@ begin
   end loop;
   perform set_config('request.jwt.claims', json_build_object('sub', a[3], 'role', 'authenticated')::text, true);
   set local role authenticated;
-  perform public.save_award_ballot(v_season, array[v_mvp_b1, v_cast] || v_hsl, true);
+  perform public.save_award_ballot(v_season, array[v_mvp_b1, v_cast] || v_hsl);
   if jsonb_array_length(public.my_award_ballot(v_season) -> 'votes') <> 6 then raise exception 'FAIL: the new ballot should replace the old one'; end if;
   reset role;
   foreach u in array b[1:2] loop
@@ -196,13 +196,13 @@ begin
   reset role;
   v_checks := v_checks + 1;
 
-  -- 8b. Only Admins see the running count and the ballots, and by name only the ones sent knowing that (a3's).
+  -- 8b. Only Admins see the running count, and never who voted.
   foreach u in array array[v_staff, a[3]] loop
     perform set_config('request.jwt.claims', json_build_object('sub', u, 'role', 'authenticated')::text, true);
     set local role authenticated;
     begin
       perform public.admin_award_ballots(v_season);
-      raise exception 'FAIL: ballots shown to someone who isn''t an Admin';
+      raise exception 'FAIL: running count shown to someone who isn''t an Admin';
     exception when insufficient_privilege then null; end;
     reset role;
   end loop;
@@ -214,10 +214,9 @@ begin
   if v_page -> 'votes' ->> v_mvp_b1::text <> '3' or v_page -> 'voted' ->> 'mvp:' <> '5' or v_page -> 'voted' ->> 'all_hsl:' <> '3' then
     raise exception 'FAIL: running count %', v_page;
   end if;
-  if jsonb_array_length(v_page -> 'voters') <> 5
-     or (select array_agg((x ->> 'user_id')::uuid) from jsonb_array_elements(v_page -> 'voters') x where jsonb_typeof(x -> 'votes') = 'array') is distinct from array[a[3]]
-     or (select jsonb_array_length(x -> 'votes') from jsonb_array_elements(v_page -> 'voters') x where x ->> 'user_id' = a[3]::text) <> 6 then
-    raise exception 'FAIL: ballots by name %', v_page -> 'voters';
+  if (select count(*) from jsonb_object_keys(v_page)) <> 2
+     or exists (select 1 from unnest(a || b) x where v_page::text like '%' || x || '%') then
+    raise exception 'FAIL: the running count must not say who voted: %', v_page;
   end if;
   v_checks := v_checks + 1;
 
