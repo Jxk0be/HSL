@@ -224,7 +224,7 @@ function onKey(e: KeyboardEvent) {
       <div
         ref="mirror"
         aria-hidden="true"
-        class="pointer-events-none absolute inset-0 overflow-hidden border border-transparent px-3 py-2 text-sm leading-6 break-words whitespace-pre-wrap text-text"
+        class="field-text pointer-events-none absolute inset-0 overflow-hidden border border-transparent px-3 py-2 text-sm leading-6 break-words whitespace-pre-wrap text-text"
       ><template v-for="(seg, i) in drawn" :key="i"><span v-if="seg.mention" class="rounded-sm bg-accent/15 text-accent">{{ seg.text }}</span><template v-else>{{ seg.text }}</template></template>{{ body.endsWith('\n') ? '\u200b' : '' }}</div>
       <textarea
         :id="id"
