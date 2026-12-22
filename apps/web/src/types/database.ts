@@ -8643,6 +8643,10 @@ export type Database = {
         Args: { p_at: string; p_ignore_match?: string; p_season_id: string }
         Returns: string
       }
+      preseason_division: {
+        Args: { p_away: string; p_home: string; p_season_id: string }
+        Returns: string
+      }
       preseason_generate: {
         Args: { p_replace?: boolean; p_season_id: string }
         Returns: number

@@ -13,16 +13,17 @@ import LeagueTime from '@/components/match/LeagueTime.vue'
 import { usePreseasonAdmin, type PreseasonPairing } from '@/composables/usePreseason'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
-import { preseasonMatchCount, PRESEASON_GAP_HOURS } from '@/lib/preseason'
+import { groupByDivision } from '@/lib/divisionRanks'
+import { crossesDivisions, preseasonPlan, PRESEASON_GAP_HOURS } from '@/lib/preseason'
 
 /**
  * Admin → Preseason. 1: send invites (every approved team's channel, plus teams approved later).
- * 2: make the pairings from the teams that said yes (a random circle: 2 matches each). 3: teams
+ * 2: make the pairings from the teams that said yes (a random circle per division: 2 matches each). 3: teams
  * agree on times themselves; scheduled matches show up on the Casting desk.
  */
 const toast = useToast()
 const ps = usePreseasonAdmin()
-const { season, teams, pairings, loading, busy, error } = ps
+const { season, teams, divisions, pairings, loading, busy, error } = ps
 // Latched: later reloads (after an action, realtime) keep the content instead of re-showing the loader.
 const ready = useReady(() => loading.value)
 
@@ -31,6 +32,21 @@ const no = computed(() => teams.value.filter((t) => t.interested === false))
 const waiting = computed(() => teams.value.filter((t) => t.invited && t.interested === null))
 const notInvited = computed(() => teams.value.filter((t) => !t.invited))
 const live = computed(() => pairings.value.filter((p) => p.status !== 'cancelled'))
+// Season 2 on: everything is listed by division, and teams only play inside theirs. One division shows no names.
+const multi = computed(() => divisions.value.length >= 2)
+const plan = computed(() => preseasonPlan(yes.value.map((t) => t.team), divisions.value))
+const teamGroups = computed(() => groupByDivision(teams.value, divisions.value, (t) => t.team.divisionId))
+const crosses = (p: PreseasonPairing) => crossesDivisions(p, divisions.value)
+const crossed = computed(() => live.value.filter(crosses))
+const pairingGroups = computed(() => groupByDivision(pairings.value, divisions.value, (p) => (crosses(p) ? null : p.home.divisionId)))
+/** After the pairings are made: teams that said yes and got no opponent. */
+const noOpponent = computed(() =>
+  multi.value && season.value?.generatedAt
+    ? yes.value.filter((t) => !pairings.value.some((p) => p.home.id === t.team.id || p.away.id === t.team.id)).map((t) => t.team)
+    : [],
+)
+const names = (list: { name: string }[]) => list.map((t) => t.name).join(', ')
+const matchWord = (n: number) => `${n} ${n === 1 ? 'match' : 'matches'}`
 const scheduled = computed(() => live.value.filter((p) => p.match))
 // Making the pairings is Admin-only (Dec 8, 2026); Staff can still send invites and cancel pairings.
 const auth = useAuthStore()
@@ -103,11 +119,16 @@ const answerOf = (t: (typeof teams.value)[number]) => (!t.invited ? ANSWER.none 
               <p class="eyebrow col-span-full mt-2 text-muted">
                 {{ yes.length }} in · {{ no.length }} out · {{ waiting.length }} waiting<template v-if="notInvited.length"> · {{ notInvited.length }} not invited</template>
               </p>
-              <div v-for="t in teams" :key="t.team.id" class="flex items-center gap-3 border-b border-line py-2">
-                <TeamLogo :tag="t.team.tag" :name="t.team.name" :logo-url="t.team.logoUrl" size="sm" decorative />
-                <RouterLink :to="`/teams/${t.team.id}`" class="min-w-0 flex-1 truncate link-hover">{{ t.team.name }}</RouterLink>
-                <UiBadge :variant="answerOf(t).variant">{{ answerOf(t).label }}</UiBadge>
-              </div>
+              <template v-for="g in teamGroups" :key="g.division?.id ?? 'none'">
+                <h3 v-if="multi" class="eyebrow-line col-span-full mt-4 text-muted">
+                  {{ g.division?.name ?? 'No division yet' }} · {{ g.items.filter((t) => t.interested).length }} in
+                </h3>
+                <div v-for="t in g.items" :key="t.team.id" class="flex items-center gap-3 border-b border-line py-2">
+                  <TeamLogo :tag="t.team.tag" :name="t.team.name" :logo-url="t.team.logoUrl" size="sm" decorative />
+                  <RouterLink :to="`/teams/${t.team.id}`" class="min-w-0 flex-1 truncate link-hover">{{ t.team.name }}</RouterLink>
+                  <UiBadge :variant="answerOf(t).variant">{{ answerOf(t).label }}</UiBadge>
+                </div>
+              </template>
             </div>
             <p v-else class="text-muted">No approved teams yet.</p>
           </div>
@@ -117,20 +138,41 @@ const answerOf = (t: (typeof teams.value)[number]) => (!t.invited ? ANSWER.none 
         <UiCard eyebrow="Step 2" title="Make the pairings">
           <div class="flex flex-col gap-4 text-sm">
             <p class="text-muted">
-              Puts the teams that said yes in a random circle, so each plays 2 matches (1 if only 2 teams said yes), with no times yet.
+              <template v-if="multi">
+                Puts each division's teams that said yes in a random circle, so each plays 2 matches (1 if only 2 in its division said
+                yes), with no times yet. Teams never play outside their division.
+              </template>
+              <template v-else>
+                Puts the teams that said yes in a random circle, so each plays 2 matches (1 if only 2 teams said yes), with no times yet.
+              </template>
               The bot opens a shared <strong>PRESEASON</strong> channel for each pair (both teams, admins and casters) and tells each
               team in its own channel. Answers close once the pairings are made.
             </p>
-            <p v-if="yes.length >= 2" class="text-xs text-muted">
-              {{ yes.length }} teams → {{ preseasonMatchCount(yes.length) }} {{ preseasonMatchCount(yes.length) === 1 ? 'match' : 'matches' }}.
-            </p>
+            <ul v-if="multi" class="flex flex-col gap-1 text-xs text-muted">
+              <li v-for="g in plan.groups" :key="g.division?.id">
+                <span class="font-semibold text-text">{{ g.division?.name }}</span>:
+                {{ g.teams.length }} {{ g.teams.length === 1 ? 'team' : 'teams' }} → {{ g.matches ? matchWord(g.matches) : 'no matches' }}
+              </li>
+            </ul>
+            <p v-else-if="yes.length >= 2" class="text-xs text-muted">{{ yes.length }} teams → {{ matchWord(plan.matches) }}.</p>
+            <div v-if="noOpponent.length" class="card-accent border border-line bg-surface-2 p-3">
+              <strong>No opponent:</strong> {{ names(noOpponent) }}. Nobody else in their division had said yes when the pairings were made.
+            </div>
+            <div v-else-if="!live.length && plan.alone.length" class="card-accent border border-line bg-surface-2 p-3">
+              <p v-for="a in plan.alone" :key="a.team.id">
+                <strong>{{ a.team.name }}</strong> is the only team in {{ a.division.name }} that said yes, so it won't get a match.
+              </p>
+            </div>
             <div class="flex flex-wrap items-center gap-3">
-              <UiButton v-if="auth.isOwner" :disabled="!season.invitesAt || yes.length < 2" :loading="busy" @click="live.length ? (confirmOpen = true) : generate()">
+              <UiButton v-if="auth.isOwner" :disabled="!season.invitesAt || !!plan.problem" :loading="busy" @click="live.length || plan.alone.length ? (confirmOpen = true) : generate()">
                 {{ live.length ? 'Redo the pairings' : 'Make the pairings' }}
               </UiButton>
               <span v-if="!auth.isOwner" class="text-xs text-muted">Only an Admin can make the pairings.</span>
               <span v-else-if="!season.invitesAt" class="text-xs text-muted">Send the invites first.</span>
-              <span v-else-if="yes.length < 2" class="text-xs text-muted">At least 2 teams need to say yes.</span>
+              <span v-else-if="plan.problem" class="text-xs text-muted">
+                {{ plan.problem }}
+                <RouterLink v-if="plan.unplaced.length" to="/admin/season#divisions" class="link">Place them</RouterLink>
+              </span>
             </div>
           </div>
         </UiCard>
@@ -147,43 +189,55 @@ const answerOf = (t: (typeof teams.value)[number]) => (!t.invited ? ANSWER.none 
               reminders, check-in and full reporting, and show on the Casting desk. They never count toward standings or stats.
             </p>
             <p v-if="!pairings.length" class="text-muted">No pairings yet.</p>
-            <ul v-else class="flex flex-col divide-y divide-line chamfer relative border border-line">
-              <li v-for="p in pairings" :key="p.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" :class="p.status === 'cancelled' ? 'opacity-60' : ''">
-                <span class="min-w-48 flex-1">
-                  <span class="font-heading text-lg">{{ p.home.tag }} vs {{ p.away.tag }}</span>
-                  <span class="block text-xs text-muted">
-                    {{ p.home.name }} vs {{ p.away.name }}<template v-if="!p.hasChannel && p.status !== 'cancelled'"> · Discord channel coming</template>
+            <div v-if="crossed.length" class="card-accent border border-line bg-surface-2 p-3">
+              {{ crossed.length === 1 ? 'A pair is' : `${crossed.length} pairs are` }} now in different divisions, because a team was moved
+              after the pairings were made. Cancel {{ crossed.length === 1 ? 'it' : 'them' }}, or redo the pairings while no match has a time.
+            </div>
+            <div v-for="g in pairings.length ? pairingGroups : []" :key="g.division?.id ?? 'none'" class="flex flex-col gap-2">
+              <h3 v-if="multi" class="eyebrow-line text-muted">{{ g.division?.name ?? 'Different divisions' }}</h3>
+              <ul class="flex flex-col divide-y divide-line chamfer relative border border-line">
+                <li v-for="p in g.items" :key="p.id" class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" :class="p.status === 'cancelled' ? 'opacity-60' : ''">
+                  <span class="min-w-48 flex-1">
+                    <span class="font-heading text-lg">{{ p.home.tag }} vs {{ p.away.tag }}</span>
+                    <span class="block text-xs text-muted">
+                      {{ p.home.name }} vs {{ p.away.name }}<template v-if="!p.hasChannel && p.status !== 'cancelled'"> · Discord channel coming</template>
+                    </span>
                   </span>
-                </span>
-                <UiBadge v-if="p.status === 'cancelled'" variant="loss">Canceled</UiBadge>
-                <RouterLink v-else-if="p.match" :to="`/matches/${p.match.id}`" class="link-hover">
-                  <LeagueTime :iso="p.match.scheduledAt" />
-                </RouterLink>
-                <UiBadge v-else-if="p.pending" variant="accent">Time proposed</UiBadge>
-                <UiBadge v-else variant="neutral">No time yet</UiBadge>
-                <UiButton
-                  v-if="p.status !== 'cancelled' && (!p.match || ['scheduled', 'checkin_open'].includes(p.match.status))"
-                  size="sm"
-                  variant="ghost"
-                  @click="cancelTarget = p"
-                >
-                  Cancel<span class="sr-only"> {{ p.home.tag }} vs {{ p.away.tag }}</span>
-                </UiButton>
-              </li>
-            </ul>
+                  <UiBadge v-if="p.status === 'cancelled'" variant="loss">Canceled</UiBadge>
+                  <RouterLink v-else-if="p.match" :to="`/matches/${p.match.id}`" class="link-hover">
+                    <LeagueTime :iso="p.match.scheduledAt" />
+                  </RouterLink>
+                  <UiBadge v-else-if="p.pending" variant="accent">Time proposed</UiBadge>
+                  <UiBadge v-else variant="neutral">No time yet</UiBadge>
+                  <UiButton
+                    v-if="p.status !== 'cancelled' && (!p.match || ['scheduled', 'checkin_open'].includes(p.match.status))"
+                    size="sm"
+                    variant="ghost"
+                    @click="cancelTarget = p"
+                  >
+                    Cancel<span class="sr-only"> {{ p.home.tag }} vs {{ p.away.tag }}</span>
+                  </UiButton>
+                </li>
+              </ul>
+            </div>
           </div>
         </UiCard>
       </template>
     </div>
 
-    <UiModal v-model="confirmOpen" title="Redo the pairings?" size="sm">
-      <p class="text-sm text-muted">
+    <UiModal v-model="confirmOpen" :title="live.length ? 'Redo the pairings?' : 'Make the pairings?'" size="sm">
+      <p v-if="plan.alone.length" class="text-sm" :class="live.length ? 'mb-3' : ''">
+        <strong>{{ names(plan.alone.map((a) => a.team)) }}</strong>
+        {{ plan.alone.length === 1 ? "won't get a match: no other team in its division said yes." : "won't get matches: no other team in their divisions said yes." }}
+        <template v-if="!live.length">Answers close once the pairings are made.</template>
+      </p>
+      <p v-if="live.length" class="text-sm text-muted">
         This deletes the current pairings and their Discord channels and makes new ones from the teams that said yes. It only works
         while no preseason match has a time yet.
       </p>
       <template #footer>
-        <UiButton variant="ghost" @click="confirmOpen = false">Keep them</UiButton>
-        <UiButton variant="danger" :loading="busy" @click="generate">Redo pairings</UiButton>
+        <UiButton variant="ghost" @click="confirmOpen = false">{{ live.length ? 'Keep them' : 'Not yet' }}</UiButton>
+        <UiButton :variant="live.length ? 'danger' : 'primary'" :loading="busy" @click="generate">{{ live.length ? 'Redo pairings' : 'Make the pairings' }}</UiButton>
       </template>
     </UiModal>
 

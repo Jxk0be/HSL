@@ -41,6 +41,9 @@ Deno.test('invite: buttons while open, link only once closed', () => {
   const closed = inviteMessage({ team: nmg, interested: true, respondedBy: 'jake', closed: true }, SITE)
   assertEquals(customIds(closed), [`${SITE}/my-team`])
   assertStringIncludes(closed.embeds![0]!.description!, 'Answers are closed')
+  const alone = inviteMessage({ team: nmg, interested: true, respondedBy: 'jake', closed: true, noOpponent: true }, SITE)
+  assertStringIncludes(alone.embeds![0]!.description!, 'no other team in your division')
+  assertEquals(customIds(alone), [`${SITE}/my-team`])
 })
 
 Deno.test('intro explains proposing and the 2-hour rule', () => {

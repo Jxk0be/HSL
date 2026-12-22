@@ -18,6 +18,62 @@ export function preseasonMatchCount(n: number): number {
   return n === 2 ? 1 : n
 }
 
+interface PreseasonDivision {
+  id: string
+  name: string
+  tier: number
+}
+
+export interface PreseasonGroup<T, D extends PreseasonDivision> {
+  /** Null = the whole league (a season without 2+ divisions). */
+  division: D | null
+  teams: T[]
+  matches: number
+}
+
+export interface PreseasonPlan<T, D extends PreseasonDivision> {
+  /** One circle per division, top division first; divisions without a yes are listed too. */
+  groups: PreseasonGroup<T, D>[]
+  matches: number
+  /** The only team in its division that said yes: it gets no match. */
+  alone: { team: T; division: D }[]
+  /** Teams with no division yet (2+ divisions only): they block the pairings. */
+  unplaced: T[]
+  /** Why the pairings can't be made yet, or null. Mirrors preseason_generate. */
+  problem: string | null
+}
+
+/** What "Make the pairings" would do with the teams that said yes. Teams only play inside their division. */
+export function preseasonPlan<T extends { name: string; divisionId: string | null }, D extends PreseasonDivision>(
+  yes: readonly T[],
+  divisions: readonly D[],
+): PreseasonPlan<T, D> {
+  const multi = divisions.length >= 2
+  const group = (division: D | null, teams: T[]) => ({ division, teams, matches: preseasonMatchCount(teams.length) })
+  const groups = multi
+    ? [...divisions].sort((a, b) => a.tier - b.tier).map((d) => group(d, yes.filter((t) => t.divisionId === d.id)))
+    : [group(null, [...yes])]
+  const unplaced = multi ? yes.filter((t) => !divisions.some((d) => d.id === t.divisionId)) : []
+  const matches = groups.reduce((n, g) => n + g.matches, 0)
+  const alone = groups.flatMap((g) => (g.division && g.teams.length === 1 ? [{ team: g.teams[0]!, division: g.division }] : []))
+  let problem: string | null = null
+  if (yes.length < 2) problem = 'At least 2 teams need to say yes.'
+  else if (unplaced.length) problem = `Not in a division yet: ${unplaced.map((t) => t.name).join(', ')}.`
+  else if (matches === 0) problem = 'At least 2 teams in the same division need to say yes.'
+  return { groups, matches, alone, unplaced, problem }
+}
+
+/**
+ * True when a pairing's teams are in different divisions, which only happens when Staff move a team after the
+ * pairings are made. Always false without 2+ divisions.
+ */
+export function crossesDivisions(
+  p: { home: { divisionId: string | null }; away: { divisionId: string | null } },
+  divisions: readonly PreseasonDivision[],
+): boolean {
+  return divisions.length >= 2 && p.home.divisionId !== p.away.divisionId
+}
+
 /**
  * Why a proposed time would be refused, or null. Mirrors preseason_propose_as: at least 1 hour
  * from now, before the regular season starts, and not within 2 hours of another match.

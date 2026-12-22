@@ -15,6 +15,7 @@ export interface PreseasonTeam {
   name: string
   tag: string
   logoUrl: string | null
+  divisionId: string | null
 }
 
 export interface PreseasonProposal {
@@ -48,22 +49,30 @@ export interface PreseasonSeason {
 
 const PAIRING_SELECT =
   'id, status, discord_channel_id, created_at, ' +
-  'home:teams!preseason_pairings_home_team_id_fkey(id, name, tag, logo_url), ' +
-  'away:teams!preseason_pairings_away_team_id_fkey(id, name, tag, logo_url), ' +
+  'home:teams!preseason_pairings_home_team_id_fkey(id, name, tag, logo_url, division_id), ' +
+  'away:teams!preseason_pairings_away_team_id_fkey(id, name, tag, logo_url, division_id), ' +
   'match:matches(id, status, scheduled_at), ' +
   'proposals:preseason_proposals(id, team_id, proposed_at, status, created_at)'
+
+interface TeamRow {
+  id: string
+  name: string
+  tag: string
+  logo_url: string | null
+  division_id: string | null
+}
 
 interface PairingRow {
   id: string
   status: PreseasonPairing['status']
   discord_channel_id: string | null
-  home: { id: string; name: string; tag: string; logo_url: string | null }
-  away: { id: string; name: string; tag: string; logo_url: string | null }
+  home: TeamRow
+  away: TeamRow
   match: { id: string; status: string; scheduled_at: string } | null
   proposals: { id: string; team_id: string; proposed_at: string; status: ProposalStatus; created_at: string }[]
 }
 
-const team = (t: PairingRow['home']): PreseasonTeam => ({ id: t.id, name: t.name, tag: t.tag, logoUrl: t.logo_url })
+const team = (t: TeamRow): PreseasonTeam => ({ id: t.id, name: t.name, tag: t.tag, logoUrl: t.logo_url, divisionId: t.division_id })
 
 function toPairing(p: PairingRow): PreseasonPairing {
   const proposals = p.proposals
@@ -181,6 +190,7 @@ export interface InterestRow {
 export function usePreseasonAdmin() {
   const season = ref<PreseasonSeason | null>(null)
   const teams = ref<InterestRow[]>([])
+  const divisions = ref<{ id: string; name: string; tier: number }[]>([])
   const pairings = ref<PreseasonPairing[]>([])
   const loading = ref(true)
   const busy = ref(false)
@@ -194,19 +204,21 @@ export function usePreseasonAdmin() {
       loading.value = false
       return
     }
-    const [seasonRow, { data: approved, error: e1 }, { data: interest, error: e2 }, { data: rows, error: e3 }] = await Promise.all([
+    const [seasonRow, { data: approved, error: e1 }, { data: interest, error: e2 }, { data: rows, error: e3 }, { data: divs, error: e4 }] = await Promise.all([
       loadSeason(active.id),
-      supabase.from('teams').select('id, name, tag, logo_url').eq('season_id', active.id).eq('status', 'approved').order('name'),
+      supabase.from('teams').select('id, name, tag, logo_url, division_id').eq('season_id', active.id).eq('status', 'approved').order('name'),
       supabase.from('preseason_interest').select('team_id, interested, responded_at').eq('season_id', active.id),
       supabase.from('preseason_pairings').select(PAIRING_SELECT).eq('season_id', active.id).order('created_at'),
+      supabase.from('divisions').select('id, name, tier').eq('season_id', active.id).order('tier'),
     ])
     season.value = seasonRow
+    divisions.value = divs ?? []
     teams.value = (approved ?? []).map((t) => {
       const i = (interest ?? []).find((x) => x.team_id === t.id)
       return { team: team(t), invited: Boolean(i), interested: i?.interested ?? null, respondedAt: i?.responded_at ?? null }
     })
     pairings.value = ((rows ?? []) as unknown as PairingRow[]).map(toPairing)
-    error.value = e1 || e2 || e3 ? 'Could not load the preseason.' : null
+    error.value = e1 || e2 || e3 || e4 ? 'Could not load the preseason.' : null
     loading.value = false
   }
 
@@ -224,5 +236,5 @@ export function usePreseasonAdmin() {
   const cancelPairing = (id: string) => act(supabase.rpc('preseason_cancel_pairing', { p_pairing_id: id }), 'Could not cancel it.')
 
   void load()
-  return { season, teams, pairings, loading, busy, error, reload: load, sendInvites, generate, cancelPairing }
+  return { season, teams, divisions, pairings, loading, busy, error, reload: load, sendInvites, generate, cancelPairing }
 }

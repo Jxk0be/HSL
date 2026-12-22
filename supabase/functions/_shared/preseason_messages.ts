@@ -69,7 +69,14 @@ export function preseasonOverwrites(o: {
 
 /** The invite in a team channel, redrawn when a captain answers and when the pairings are made. */
 export function inviteMessage(
-  d: { team: PsTeam; interested: boolean | null; respondedBy: string | null; closed: boolean },
+  d: {
+    team: PsTeam
+    interested: boolean | null
+    respondedBy: string | null
+    closed: boolean
+    /** Said yes, but nobody else in its division did, so it got no match (2+ divisions only). */
+    noOpponent?: boolean
+  },
   siteUrl: string,
 ): MessagePayload {
   const by = d.respondedBy ? ` (answered by **${d.respondedBy}**)` : ''
@@ -79,7 +86,9 @@ export function inviteMessage(
       : d.interested === false
         ? `**${d.team.name} is sitting this one out**${by}.`
         : '**Captain or co-captain:** answer below, or on My team on the site.'
-  const footer = d.closed
+  const footer = d.closed && d.noOpponent
+    ? "The preseason pairings are made, but no other team in your division signed up, so there's no opponent for you this time."
+    : d.closed
     ? 'Answers are closed: the preseason pairings are made.'
     : d.interested === null
       ? ''

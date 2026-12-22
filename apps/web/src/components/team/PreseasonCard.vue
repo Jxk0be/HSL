@@ -7,6 +7,7 @@ import UiDateTimePicker from '@/components/ui/UiDateTimePicker.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import { useTeamPreseason, type PreseasonPairing } from '@/composables/usePreseason'
+import { useDivisions } from '@/composables/useStats'
 import { useToast } from '@/composables/useToast'
 import { preseasonTimeProblem, PRESEASON_GAP_HOURS } from '@/lib/preseason'
 import { formatLeagueTime, zonedToUtc } from '@/lib/time'
@@ -21,7 +22,10 @@ const toast = useToast()
 const ps = useTeamPreseason(() => props.teamId, () => props.seasonId)
 const { season, invited, interested, pairings, otherMatches, loading, busy } = ps
 
-const visible = computed(() => !loading.value && (invited.value || pairings.value.length > 0))
+// Season 2 on: teams only play inside their division, so a team can be left without an opponent.
+const { multi, loading: divisionsLoading } = useDivisions(() => props.seasonId)
+
+const visible = computed(() => !loading.value && !divisionsLoading.value && (invited.value || pairings.value.length > 0))
 const closed = computed(() => Boolean(season.value?.generatedAt))
 const seasonStartsAt = computed(() =>
   season.value?.startsOn ? zonedToUtc(season.value.startsOn, '00:00', season.value.timezone) : null,
@@ -93,6 +97,9 @@ const cancel = async (proposalId: string) => done(await ps.cancelProposal(propos
         </div>
       </template>
 
+      <p v-else-if="!pairings.length && interested && multi" class="text-muted">
+        The preseason pairings are made, but no other team in your division signed up, so there's no opponent for you this time.
+      </p>
       <p v-else-if="!pairings.length" class="text-muted">The preseason pairings are made and your team isn't playing in this one.</p>
 
       <!-- 2. The pairings -->

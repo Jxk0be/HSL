@@ -90,13 +90,22 @@ function discordEnv(): { guildId: string; botUserId: string } {
 
 // ---- Invites ---------------------------------------------------------------------------------
 
+/** Teams only play inside their division, so with 2+ divisions a team can end up without a pairing. */
+async function hasNoOpponent(db: SupabaseClient, teamId: string, seasonId: string): Promise<boolean> {
+  const [divisions, pairings] = await Promise.all([
+    db.from('divisions').select('id', { count: 'exact', head: true }).eq('season_id', seasonId),
+    db.from('preseason_pairings').select('id', { count: 'exact', head: true }).or(`home_team_id.eq.${teamId},away_team_id.eq.${teamId}`),
+  ])
+  return (divisions.count ?? 0) >= 2 && pairings.count === 0
+}
+
 /** The invite as it should look now, or null if the team has no invite. */
 export async function buildInvite(db: SupabaseClient, teamId: string, siteUrl: string) {
   const { data } = await db
     .from('preseason_interest')
     .select(
       'interested, discord_channel_id, discord_message_id, responder:profiles!preseason_interest_responded_by_fkey(discord_username, activision_id), ' +
-        `team:teams!inner(${TEAM_COLS}, season:seasons!inner(preseason_generated_at))`,
+        `team:teams!inner(${TEAM_COLS}, season:seasons!inner(id, preseason_generated_at))`,
     )
     .eq('team_id', teamId)
     .maybeSingle()
@@ -104,12 +113,14 @@ export async function buildInvite(db: SupabaseClient, teamId: string, siteUrl: s
   // deno-lint-ignore no-explicit-any
   const row = data as any
   const team = toTeam(row.team)
+  const closed = Boolean(row.team.season.preseason_generated_at)
+  const noOpponent = closed && row.interested === true && (await hasNoOpponent(db, team.id, row.team.season.id))
   return {
     team,
     channelId: row.discord_channel_id as string | null,
     messageId: row.discord_message_id as string | null,
     payload: inviteMessage(
-      { team, interested: row.interested, respondedBy: personName(row.responder), closed: Boolean(row.team.season.preseason_generated_at) },
+      { team, interested: row.interested, respondedBy: personName(row.responder), closed, noOpponent },
       siteUrl,
     ),
   }
