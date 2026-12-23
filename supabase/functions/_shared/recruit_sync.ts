@@ -17,7 +17,7 @@ interface StoredRecruitPost extends RecruitPost {
 async function loadRecruitPost(db: SupabaseClient, postId: string): Promise<StoredRecruitPost | null> {
   const { data, error } = await db
     .from('team_recruit_posts')
-    .select('id, team_id, looking_for, roles, availability, note, active, discord_channel_id, discord_message_id, team:teams(name, tag, logo_url)')
+    .select('id, team_id, looking_for, roles, availability, note, active, discord_channel_id, discord_message_id, team:teams(name, tag, logo_url, season_id, division_id)')
     .eq('id', postId)
     .maybeSingle()
   if (error) throw error
@@ -25,6 +25,8 @@ async function loadRecruitPost(db: SupabaseClient, postId: string): Promise<Stor
   // deno-lint-ignore no-explicit-any
   const team = (data as any).team ?? {}
   const { data: spots } = await db.rpc('team_open_spots', { p_team_id: data.team_id })
+  const { data: divisions, error: divisionError } = await db.from('divisions').select('id, name').eq('season_id', team.season_id)
+  if (divisionError) throw divisionError
   const s = (Array.isArray(spots) ? spots[0] : spots) as { open: number; starters_open: number; subs_open: number } | undefined
   return {
     id: data.id,
@@ -36,6 +38,7 @@ async function loadRecruitPost(db: SupabaseClient, postId: string): Promise<Stor
     roles: (data.roles as string[] | null) ?? [],
     availability: data.availability,
     note: data.note,
+    division: divisions.length > 1 ? (divisions.find((d) => d.id === team.division_id)?.name ?? null) : null,
     open: s?.open ?? 0,
     startersOpen: s?.starters_open ?? 0,
     subsOpen: s?.subs_open ?? 0,

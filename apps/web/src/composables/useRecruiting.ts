@@ -25,6 +25,10 @@ export interface RecruitCard {
   note: string | null
   updatedAt: string
   spots: OpenSpots
+  /** Only with 2+ divisions. */
+  division: string | null
+  /** Your rank is above the team's division, so you can't join it. */
+  aboveDivision: boolean
 }
 
 /** Teams recruiting page: every active post with the team's open spots. */
@@ -54,6 +58,8 @@ export function useRecruitBoard() {
       note: r.note,
       updatedAt: r.updated_at,
       spots: { open: r.open, startersOpen: r.starters_open, subsOpen: r.subs_open },
+      division: r.division_name,
+      aboveDivision: r.above_division,
     }))
   }
 
@@ -108,6 +114,8 @@ export interface InterestedPlayer {
   avatarUrl: string | null
   platform: string | null
   callingCard: string | null
+  /** Ranks above the team's division, so an invite would be refused. */
+  aboveDivision: boolean
   at: string
 }
 
@@ -149,11 +157,15 @@ export function useTeamRecruitPost(teamId: () => string | null | undefined) {
       ? { id: p.id, lookingFor: p.looking_for as LookingFor, roles: p.roles ?? [], availability: p.availability, note: p.note, updatedAt: p.updated_at }
       : null
     if (p) {
-      const { data: rows } = await supabase
-        .from('team_recruit_interest')
-        .select('created_at, player:profiles(id, discord_username, activision_id, avatar_url, platform, calling_card)')
-        .eq('post_id', p.id)
-        .order('created_at', { ascending: false })
+      const [{ data: rows }, { data: above }] = await Promise.all([
+        supabase
+          .from('team_recruit_interest')
+          .select('created_at, player:profiles(id, discord_username, activision_id, avatar_url, platform, calling_card)')
+          .eq('post_id', p.id)
+          .order('created_at', { ascending: false }),
+        supabase.rpc('recruit_above_division', { p_post_id: p.id }),
+      ])
+      const aboveIds = new Set(above ?? [])
       interested.value = (rows ?? []).flatMap((r) =>
         r.player
           ? [
@@ -164,6 +176,7 @@ export function useTeamRecruitPost(teamId: () => string | null | undefined) {
                 avatarUrl: r.player.avatar_url,
                 platform: r.player.platform,
                 callingCard: r.player.calling_card,
+                aboveDivision: aboveIds.has(r.player.id),
                 at: r.created_at,
               },
             ]

@@ -155,6 +155,7 @@ defineExpose({ reload: recruit.reload })
                 <p class="truncate text-xs text-muted">{{ p.activisionId }} · {{ when(p.at) }}</p>
               </div>
               <UiBadge v-if="invitedIds.has(p.id)" variant="accent">Invited</UiBadge>
+              <UiBadge v-else-if="p.aboveDivision" variant="outline" title="Their rank is above your team's division, so they can't join.">Above your division</UiBadge>
               <UiButton v-else-if="spots.open > 0 && !locked" size="sm" :disabled="actions.busy.value" @click="invite(p.id, p.name)">
                 Invite<span class="sr-only"> {{ p.name }}</span>
               </UiButton>

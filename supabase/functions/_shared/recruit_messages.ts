@@ -15,6 +15,8 @@ export interface RecruitPost {
   roles: string[]
   availability: string | null
   note: string | null
+  /** The team's division, only with 2+ divisions. */
+  division: string | null
   /** Open spots right now. */
   open: number
   startersOpen: number
@@ -33,6 +35,7 @@ function spotsText(p: RecruitPost): string {
 
 export function recruitPostMessage(p: RecruitPost, siteUrl: string): MessagePayload {
   const fields = [
+    ...(p.division ? [{ name: 'Division', value: p.division, inline: true }] : []),
     { name: 'Looking for', value: p.lookingFor === 'any' ? 'Starter or sub' : p.lookingFor === 'starter' ? 'Starter' : 'Sub', inline: true },
     { name: p.roles.length > 1 ? 'Roles' : 'Role', value: p.roles.length ? p.roles.join(', ') : 'Any', inline: true },
     { name: 'Open spots', value: spotsText(p), inline: true },

@@ -8878,10 +8878,13 @@ export type Database = {
         Args: { p_looking_for: string; p_team_id: string }
         Returns: string
       }
+      recruit_above_division: { Args: { p_post_id: string }; Returns: string[] }
       recruit_board: {
         Args: Record<PropertyKey, never>
         Returns: {
+          above_division: boolean
           availability: string
+          division_name: string
           logo_url: string
           looking_for: string
           note: string

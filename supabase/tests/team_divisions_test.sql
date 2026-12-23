@@ -126,6 +126,49 @@ begin
   if not v_ok then raise exception 'FAIL: joining above the division should be refused'; end if;
   v_checks := v_checks + 1;
 
+  -- Recruiting: a player above the division can't say they're interested; one who fits can.
+  declare
+    v_post uuid;
+  begin
+    update public.profiles set cod_rank = 'gold' where id = v_low;
+    insert into public.team_recruit_posts (team_id, season_id, looking_for, created_by) values (v_team, v_season, 'any', v_cap) returning id into v_post;
+    v_ok := false;
+    begin
+      perform public.recruit_interest_as(v_top, v_post);
+    exception when sqlstate 'P0001' then v_ok := sqlerrm like '%Crimson 3%is above it. Look for a team in TD Ascension%';
+    end;
+    if not v_ok then raise exception 'FAIL: interest above the division should be refused'; end if;
+    if public.recruit_interest_as(v_low, v_post) <> 'added' then raise exception 'FAIL: a player who fits should be able to show interest'; end if;
+
+    -- The board says so, and only for the player it concerns.
+    perform set_config('request.jwt.claims', json_build_object('sub', v_top, 'role', 'authenticated')::text, true);
+    if not (select above_division and division_name like 'TD Genesis%' from public.recruit_board() where post_id = v_post) then
+      raise exception 'FAIL: the board should flag the player above the division';
+    end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', v_low, 'role', 'authenticated')::text, true);
+    if (select above_division from public.recruit_board() where post_id = v_post) then
+      raise exception 'FAIL: the board flagged a player who fits';
+    end if;
+
+    -- Old interest from above the division is flagged for the captain, and for nobody else.
+    insert into public.team_recruit_interest (post_id, user_id) values (v_post, v_top);
+    if exists (select 1 from public.recruit_above_division(v_post)) then raise exception 'FAIL: a player read the captain''s list'; end if;
+    perform set_config('request.jwt.claims', json_build_object('sub', v_cap, 'role', 'authenticated')::text, true);
+    if (select array_agg(x) from public.recruit_above_division(v_post) x) is distinct from array[v_top] then
+      raise exception 'FAIL: the captain should see who ranks above the division';
+    end if;
+    perform set_config('request.jwt.claims', '', true);
+
+    -- Placed there by Staff: fine.
+    insert into public.season_division_placements (season_id, user_id, division_id, reason, placed_by) values (v_season, v_top, v_gen, 'test', v_st);
+    if public.division_rank_problem(v_team, v_top) is not null or public.recruit_interest_as(v_top, v_post) <> 'already' then
+      raise exception 'FAIL: a placed player should be able to show interest';
+    end if;
+    delete from public.season_division_placements where user_id = v_top;
+    delete from public.team_recruit_posts where id = v_post;
+    v_checks := v_checks + 7;
+  end;
+
   -- Staff can still add a player above the division by hand.
   perform set_config('request.jwt.claims', json_build_object('sub', v_st, 'role', 'authenticated')::text, true);
   set local role authenticated;

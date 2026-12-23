@@ -11,6 +11,7 @@ const post: RecruitPost = {
   roles: ['SMG'],
   availability: 'Weeknights after 8 PM ET',
   note: 'Chill comms, want to win.',
+  division: null,
   open: 2,
   startersOpen: 0,
   subsOpen: 2,
@@ -28,6 +29,10 @@ Deno.test('recruiting card names the team, never pings and has the interest butt
   assertEquals(e.fields![3]!.name, 'When they play')
   // deno-lint-ignore no-explicit-any
   assertEquals((msg.components![0] as any).components[0].custom_id, 'recruit:interest:p1')
+})
+
+Deno.test('the division comes first when there are several', () => {
+  assertEquals(recruitPostMessage({ ...post, division: 'Genesis' }, 'https://x').embeds![0]!.fields![0], { name: 'Division', value: 'Genesis', inline: true })
 })
 
 Deno.test('recruiting card without optional bits', () => {

@@ -82,7 +82,7 @@ async function takeDown(p: RecruitCard) {
             <div class="min-w-0 flex-1">
               <RouterLink :to="`/teams/${p.teamId}`" class="block truncate font-medium link-hover">{{ p.teamName }}</RouterLink>
               <p class="mt-0.5 text-xs text-muted">
-                [{{ p.teamTag }}]<template v-if="p.pending"> · Awaiting approval</template>
+                [{{ p.teamTag }}]<template v-if="p.division"> · {{ p.division }}</template><template v-if="p.pending"> · Awaiting approval</template>
               </p>
             </div>
             <UiBadge variant="accent">{{ LOOKING_FOR_LABEL[p.lookingFor] }}</UiBadge>
@@ -115,6 +115,7 @@ async function takeDown(p: RecruitCard) {
               <UiBadge v-if="myTeamId === p.teamId" variant="outline">Your team</UiBadge>
               <template v-else-if="canJoin">
                 <UiBadge v-if="mine.postIds.value.has(p.postId)" variant="accent">Interest sent</UiBadge>
+                <span v-else-if="p.aboveDivision" class="text-xs text-muted">Your rank is above {{ p.division ?? 'this division' }}</span>
                 <UiButton v-else size="sm" :loading="mine.busy.value === p.postId" @click="interested(p)">
                   I'm interested<span class="sr-only"> in {{ p.teamName }}</span>
                 </UiButton>
