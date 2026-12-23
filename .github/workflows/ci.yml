@@ -57,6 +57,8 @@ jobs:
         if: env.SUPABASE_ACCESS_TOKEN != ''
         with:
           version: latest
+          # Without it, looking up the latest release hits GitHub's limit for unsigned requests.
+          github-token: ${{ github.token }}
       - name: Database lint
         if: env.SUPABASE_ACCESS_TOKEN != ''
         run: |
@@ -84,6 +86,8 @@ jobs:
         if: env.SUPABASE_ACCESS_TOKEN != ''
         with:
           version: latest
+          # Without it, looking up the latest release hits GitHub's limit for unsigned requests.
+          github-token: ${{ github.token }}
       - name: Link project
         if: env.SUPABASE_ACCESS_TOKEN != ''
         run: supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
