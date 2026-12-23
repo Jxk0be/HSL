@@ -69,6 +69,7 @@ import { runAwardPosts } from '../_shared/award_flow.ts'
 import { runPickemPosts } from '../_shared/pickem_flow.ts'
 import { runRecapPost } from '../_shared/recap_flow.ts'
 import { runRuleUpdates } from '../_shared/rule_updates.ts'
+import { runRulesSummary } from '../_shared/rules_summary.ts'
 import { runNoticeDms } from '../_shared/notice_dm_flow.ts'
 import { discordIdsOf, loadCheckin, runCheckins, syncCheckin, syncUnchecked } from '../_shared/checkin_flow.ts'
 import { adminShortAtStart, checkedIn, checkinReminder, isReady, shortAtStart } from '../_shared/checkin_messages.ts'
@@ -735,6 +736,13 @@ Deno.serve(async (req) => {
     if (n) ctx.stats.rule_updates = n
   } catch (err) {
     await logError(ctx, 'rule_updates', {}, err)
+  }
+  try {
+    // The short version of the rules in #rules, edited in place (rules_summary.ts).
+    const n = await runRulesSummary(ctx.db, ctx.channels.rules, ctx.siteUrl)
+    if (n) ctx.stats.rules_summary = n
+  } catch (err) {
+    await logError(ctx, 'rules_summary', {}, err)
   }
   try {
     // Team applications Staff haven't answered after 24 and 48 hours (application_flow.ts).

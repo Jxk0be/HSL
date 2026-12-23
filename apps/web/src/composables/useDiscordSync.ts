@@ -90,6 +90,7 @@ export const BOT_CHANNEL_KEYS = [
   'audit',
   'integrity',
   'applications',
+  'rules',
   'rosters',
   'standings',
   'schedule',

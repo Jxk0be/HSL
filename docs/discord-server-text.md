@@ -5,8 +5,8 @@ site, in order. Part 1 is the walkthrough; parts 2–4 are copy-paste text and r
 Each text block is one Discord message (under the 2000-character limit). Replace `https://thehellsentleague.netlify.app`
 with the live site URL and `#channel` placeholders with real channel mentions.
 
-The website rulebook is the official version. The #rules summary quotes it by section number;
-when the rulebook changes, update the summary in the same edit.
+The website rulebook is the official version. The bot posts the #rules summary from
+`rules/discord-summary.md`, which quotes it by section number; when the rulebook changes, update it in the same edit.
 
 HSL has its own Discord application and bot (build step 3) and its own Supabase project
 (`scyhqkkyuvtdojxyffzj`). Build step 12 walks through this server setup again for HSL.
@@ -72,7 +72,7 @@ bot makes those in step 8.
 | Category            | Channel                          | Who writes                                                                         | Admin → Discord field |
 | ------------------- | -------------------------------- | ---------------------------------------------------------------------------------- | --------------------- |
 | **INFO**            | #start-here 🔒                   | ✍️                                                                                 | —                     |
-|                     | #rules 🔒                        | ✍️                                                                                 | —                     |
+|                     | #rules 🔒                        | 🤖 server rules and the short version of the league rules                          | #rules                |
 |                     | #announcements 🔒                | staff + 🤖 season posts, "Now live", Monday recap                                  | #announcements        |
 | **LEAGUE**          | #team-rosters 🔒                 | 🤖 one post per approved team                                                      | #team-rosters         |
 |                     | #standings 🔒                    | 🤖 the league table                                                                | #standings            |
@@ -105,7 +105,7 @@ bot makes those in step 8.
 
 1. Log in on the site → **Admin → Discord** → **Channels** card.
 2. For each field, right-click the matching channel in Discord → **Copy Channel ID** → paste.
-   The main fields: #announcements, #results, #free-agents, #disputes, #admin-only, #team-applications (optional), #team-rosters,
+   The main fields: #announcements, #results, #free-agents, #disputes, #admin-only, #team-applications (optional), #rules, #team-rosters,
    #standings, #match-schedule, #sub-board, #player-of-the-week, #achievements (optional), #pickem (optional), and for 8s #lf-8s, 🔊 8s Team A and
    🔊 8s Team B (right-click the voice channels the same way). Press **Save channels**.
 
@@ -192,7 +192,7 @@ Then the restrictions:
 
 ### Step 11: Post the text and the guides
 
-1. Paste the messages from part 2 into #start-here, #rules and the "pin this" channels, then pin them.
+1. Paste the messages from part 2 into #start-here and the "pin this" channels, then pin them.
    Set the channel topics from part 3.
 2. Admin → Discord → **Post channel guides**. The bot pins a "how this channel works" message (with the
    commands that work there) in #free-agents, #results, #disputes, #achievements, #admin-only and every team channel.
@@ -246,87 +246,11 @@ A free-entry, NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to 
 Stuck? Type `/help` in any channel.
 ```
 
-### #rules: message 1 (server rules)
+### #rules
 
-```
-# Server rules
-**1. Be respectful.** No harassment, hate speech, slurs, threats or targeted trash talk. Banter is fine; making it personal isn't.
-**2. No cheating talk.** No selling, promoting or asking about cheats, Cronus/XIM/strike packs, boosting or account sharing.
-**3. Keep channels on topic.** Results and league business go through the bot and the site, not DMs.
-**4. No spam or self-promo** outside the channels made for it.
-**5. Use your real Activision ID** and keep your Discord linked to one HSL account.
-**6. Staff decisions are final.** Disagree with a ruling? Use `/dispute` (captains) instead of arguing in public channels.
-
-Breaking these can mean a warning, a mute, or removal from the server and the league (rulebook 11.3, 12.1).
-```
-
-### #rules: message 2 (league rules, short version)
-
-```
-# League rules: the short version
-The full rulebook is the official version: https://thehellsentleague.netlify.app/rules
-Every staff action is public on the audit log: https://thehellsentleague.netlify.app/audit-log
-
-**Eligibility**
-• North America only. PlayStation, Xbox or PC (2.1–2.2).
-• One account per Activision ID. Cheating devices = player banned permanently, team banned for the season (2.6, 11.1).
-• Players far above or below their division may be asked to show their previous rank; a misplaced player can be restricted from the season until an Admin places them (11.6).
-• Gold to Crimson only: the higher of your peak rank last CoD and your current rank. Iridescent needs an admin-approved exception; Bronze, Silver and Top 250 can't play. 8s are open to everyone (2.8–2.10).
-
-**Rosters**
-• Up to 4 starters + 3 subs. One team per player per season. Teams need 4 players to be approved (3.1–3.5).
-• Add and drop players any time until rosters lock, about 2 weeks before playoffs (3.9–3.10).
-• Every rostered player, starters and subs, must stay in this Discord server (3.13).
-• A team may have one manager who runs it but isn't a player; they play only as their own team's emergency sub (3.14).
-• Anyone on the roster can play as soon as they join (4.2).
-• Short-handed? Mark who's out on the match page and request up to 2 emergency subs who aren't on a team (4.3). No emergency subs after the roster lock or in the playoffs.
-
-```
-
-### #rules: message 2b (league rules, continued)
-
-```
-# League rules: matches
-**Matches**
-• You pick the time. Every Monday the bot opens a matchup channel with your opponent; a captain proposes a time with `/schedule` and the other captain accepts. Every match is a best-of-3: Hardpoint, Hijack, then Search & Destroy if it’s 1–1 (5.3, 8.2, 6.1–6.3).
-• Standings rank by series win %. The top 8 make a single-elimination playoff played in one night (1v8, 4v5, 2v7, 3v6): quarterfinals best-of-3 (HP, S&D, Hijack), semifinals best-of-5 and the final best-of-7 in CDL order (5.4, 5.8, 8.2).
-• To play in a playoff match you must be on your team's roster on the site and have played at least 1 regular-season match for that team (5.6).
-• Deadline: the match has to start by Sunday 7:00 PM Eastern. No agreed time = forfeit: the team that never proposed one loses 2–0, or both teams forfeit if neither (or both) did. Playoffs are played in one night from the time staff publish, each round straight after the last; the two teams in a round 1 or 2 match can agree on another time, no later than 6 PM Eastern on the playoff day, with /schedule or on the match page (6.6, 6.8).
-• Check in 15 minutes before: the captain picks exactly 4 players. 15 min late = lose map 1, 30 min late = lose the series (7.2–7.3).
-
-**After the match**
-• Both captains report each map's mode, map and score, on the site or with `/report`. Confirmed when both agree; screenshots are optional but recommended (9.1–9.4). Casters record player stats (9.6).
-• Disputes: captains only, within 24 hours, with evidence. `/dispute` opens a private thread with the admins (10.1–10.3).
-• 2 forfeits in a season = removed from the league (12.2).
-```
-
-### #rules: message 3 (in-game rules and lobby settings)
-
-```
-# In-game rules (GAs) and lobby settings
-Full list: https://thehellsentleague.netlify.app/rules (section 8) · Map pool: https://thehellsentleague.netlify.app/maps
-
-**Weapons** (nothing else is allowed) (8.4)
-• AR: HAN 86 · SMG: VEL 46
-• Pistol: anything but the Deagle and Revolver, no attachments
-
-**Perks** (all three, everyone) (8.5)
-• Kill Chain · Ninja · Battle Hardened
-
-**Banned attachments** (8.6)
-• Suppressors · headshot-damage multipliers · optics above 1x · all Apexes · long barrel on the VEL 46
-
-**Grenades** (8.7)
-• Hardpoint and Hijack: flash and stun only
-• Search and Destroy: flash and stun, plus 1 smoke per team
-
-**Lobby settings** (8.8–8.10)
-• All modes: Tac Sprint On · Killstreaks Disabled · Killcams On · Team Assignment On · Friendly Fire Punish, limit 5 kills
-• Search and Destroy: Equipment Delay 5 sec
-• Hardpoint and Hijack: Respawn Delay 2.5 sec
-
-Breaking a GA costs your team the map unless the rulebook lists another penalty (8.11).
-```
+Nothing to paste: the bot posts the server rules and the short version of the league rules from
+`rules/discord-summary.md` and edits them with every site deploy that changes that file. If messages were pasted
+here by hand before, delete those once.
 
 ### #teams-recruiting (pin this)
 

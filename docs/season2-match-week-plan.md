@@ -73,8 +73,8 @@ reported again for the same match time.
 - A new "Recent changes" entry in `rules/rulebook.md` is posted in **#announcements** with **@everyone** and links to each rule,
   within about 5 minutes of going live. One post and one ping per release. How it works: "Rules page" in `CLAUDE.md`.
 - Rewording an announced entry doesn't ping again. If rule text changes with no new entry, only Staff are told, in #admin-only.
-- **Not built:** #rules is still pasted by hand. Suggested: the bot takes the summary over and edits it with each release, and the
-  owner deletes the hand-pasted messages once.
+- **#rules** (built Dec 22, 2026): the bot posts the summary from `rules/discord-summary.md` and edits it with each release. The
+  owner sets the channel in Admin → Discord and deletes the hand-pasted messages once.
 
 ## 6. Rulebook text (draft)
 
@@ -115,7 +115,7 @@ one release means one @everyone.
 - **14.2** Every change is announced in Discord to everyone, and the website shows the date of the latest change.
 
 Also update: the check-in question in the team application quiz (`QUIZ` in `lib/teamApplication.ts`: "exactly 4" is only right
-under the old 7.2), #start-here and #rules in `docs/discord-server-text.md`, the bot guides (`_shared/help.ts`), the best-of-3 copy on the
+under the old 7.2), #start-here in `docs/discord-server-text.md`, the #rules summary in `rules/discord-summary.md`, the bot guides (`_shared/help.ts`), the best-of-3 copy on the
 site, and `CLAUDE.md`.
 
 ## 7. Build order
@@ -124,7 +124,7 @@ site, and `CLAUDE.md`.
 2. **Done:** player check-in.
 3. **Done:** the early veto, the Hijack order, the cutoff and turn time
 4. **Done:** no-show reports
-5. The bot-run #rules summary (rule-change posts are built)
+5. **Done:** the bot-run #rules summary
 6. Publish all the rule text at once, then play one full test match in Discord before week 1
 
 ## Later: playoffs (parked by the owner, Dec 22, 2026)

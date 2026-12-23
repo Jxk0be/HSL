@@ -100,7 +100,7 @@ table at a time); Scheduling desk and Standings/bracket already had it; Player A
 
 ### 8. Rulebook: DRAFTED Dec 15, 2026 (`docs/season2-rulebook-draft.md`, not published)
 - Rewrite 2.8–2.10 (rank range, divisions, Iridescent), 5.1 (two divisions of up to 16), 5.8 (playoffs per division),
-  with Recent changes entries. Keep the #rules summary in `docs/discord-server-text.md` in step.
+  with Recent changes entries. Keep the #rules summary in `rules/discord-summary.md` in step.
 
 ## Order
 1 (ranks + prompt) can ship any time and is invisible to Season 1 except the optional prompt. 2–5 before Season 2

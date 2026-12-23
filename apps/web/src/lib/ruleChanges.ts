@@ -2,6 +2,7 @@
  * The rulebook's "Recent changes" as plain data for the bot. The build writes it to
  * /rule-changes.json (vite.config.ts) and the scheduler posts entries it hasn't seen in
  * #announcements with @everyone (supabase/functions/_shared/rule_updates.ts).
+ * The file also carries the #rules summary (rules/discord-summary.md), which the bot keeps posted.
  * No imports: vite.config.ts runs this in Node, where lib/rulebook.ts can't (it needs a DOM).
  */
 export interface RuleChange {
@@ -41,4 +42,16 @@ export function ruleChanges(source: string): RuleChange[] {
     out.push({ id: `${m[1]!.trim()}|${rules.length ? rules.join(',') : text.slice(0, 80)}`, date: m[1]!.trim(), text })
   }
   return out
+}
+
+/** The #rules summary: one Discord message per "# " heading. */
+export function rulesSummary(source: string): { title: string; body: string }[] {
+  const text = source.replace(/\r\n/g, '\n').replace(/<!--[\s\S]*?-->/g, '')
+  return text
+    .split(/^# /m)
+    .slice(1)
+    .map((s) => {
+      const end = s.indexOf('\n')
+      return { title: s.slice(0, end).trim(), body: s.slice(end).trim() }
+    })
 }

@@ -199,4 +199,4 @@ Recent changes entry (date of launch):
 > - **<date>** Added the map veto: teams ban and pick maps and choose starting sides after check-in (5.3, 5.8, 7.2,
 >   7.7–7.12, 9.1).
 
-Also update the #rules summary in `docs/discord-server-text.md`.
+Also update the #rules summary in `rules/discord-summary.md`.

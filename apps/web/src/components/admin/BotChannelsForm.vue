@@ -32,6 +32,7 @@ const GROUPS: { title: string; fields: { key: keyof BotChannels; label: string; 
   {
     title: 'Live boards (kept up to date every 5 minutes)',
     fields: [
+      { key: 'rules', label: '#rules', hint: 'The server rules and the short version of the rulebook, edited when they change on the site. No pings. Delete any you pasted by hand.' },
       { key: 'rosters', label: '#team-rosters', hint: 'One post per approved team, edited when the roster changes.' },
       { key: 'standings', label: '#standings', hint: 'One table per division, updated after every result.' },
       { key: 'schedule', label: '#match-schedule', hint: "This week's matches and results, one post per week." },

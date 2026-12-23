@@ -20,18 +20,36 @@ export interface RuleChange {
 export interface RuleFile {
   hash: string
   changes: RuleChange[]
+  /** The #rules summary, one message each (rules_summary.ts); empty in a build from before it existed. */
+  summary: { title: string; body: string }[]
 }
 
 /** Discord's limit is 4096; the rest is one click away on the site. */
 const DESCRIPTION_MAX = 3800
-const RULE_RE = /(?<![\w.#/[])(\d{1,2}\.\d{1,2})(?!\w|\.\d|\])/g
+export const RULE_RE = /(?<![\w.#/[])(\d{1,2}\.\d{1,2})(?!\w|\.\d|\])/g
 
 /** The site's file, or null when this isn't it (a site build from before the file existed). */
 export function parseRuleFile(body: unknown): RuleFile | null {
   const f = body as Partial<RuleFile> | null
   if (!f || typeof f.hash !== 'string' || !Array.isArray(f.changes)) return null
   const ok = f.changes.every((c) => c && typeof c.id === 'string' && typeof c.date === 'string' && typeof c.text === 'string')
-  return ok ? { hash: f.hash, changes: f.changes } : null
+  const summary = Array.isArray(f.summary) && f.summary.every((s) => s && typeof s.title === 'string' && typeof s.body === 'string') ? f.summary : []
+  return ok ? { hash: f.hash, changes: f.changes, summary } : null
+}
+
+/** The live site's /rule-changes.json. Null when there's nothing to read: localhost, or a build without the file. */
+export async function loadRuleFile(siteUrl: string): Promise<RuleFile | null> {
+  if (!siteUrl.startsWith('https://')) return null
+  const res = await fetch(`${siteUrl}/rule-changes.json`, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(8000) })
+  // Unknown paths answer with the site's own HTML page.
+  if (!res.ok || !res.headers.get('content-type')?.includes('json')) {
+    await res.body?.cancel()
+    if (!res.ok) throw new Error(`rule-changes.json: HTTP ${res.status}`)
+    return null
+  }
+  const file = parseRuleFile(await res.json())
+  if (!file) throw new Error('rule-changes.json has an unexpected shape')
+  return file
 }
 
 /** One post for every new change, newest first, each rule number linked. */
@@ -86,20 +104,10 @@ export async function runRuleUpdates(
   staffRole: string | null,
   siteUrl: string,
 ): Promise<number> {
-  // Localhost can't be reached from here, and without a channel nothing may be marked as announced.
-  if (!channels.announcements || !siteUrl.startsWith('https://')) return 0
-  const res = await fetch(`${siteUrl}/rule-changes.json`, { headers: { 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(8000) })
-  if (!res.ok) {
-    await res.body?.cancel()
-    throw new Error(`rule-changes.json: HTTP ${res.status}`)
-  }
-  // Unknown paths answer with the site's own HTML page.
-  if (!res.headers.get('content-type')?.includes('json')) {
-    await res.body?.cancel()
-    return 0
-  }
-  const file = parseRuleFile(await res.json())
-  if (!file) throw new Error('rule-changes.json has an unexpected shape')
+  // Without a channel nothing may be marked as announced.
+  if (!channels.announcements) return 0
+  const file = await loadRuleFile(siteUrl)
+  if (!file) return 0
 
   const { data, error } = await db.rpc('rule_updates_claim', { p_ids: file.changes.map((c) => c.id), p_hash: file.hash })
   if (error) throw error

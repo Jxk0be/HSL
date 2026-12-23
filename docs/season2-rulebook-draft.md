@@ -82,7 +82,7 @@ The exact text is at the end of `docs/map-veto-plan.md` ("Rulebook text"). Its 5
 - **<date>** Each division has its own standings and its own playoff bracket on the same night (5.1, 5.2, 5.4, 5.8).
 - **<date>** Added the map veto: teams ban and pick maps and choose starting sides after check-in, then report only the scores (5.3, 5.8, 7.2, 7.7–7.12, 9.1).
 
-## #rules summary (`docs/discord-server-text.md`)
+## #rules summary (`rules/discord-summary.md`)
 
 Replace these lines when the rulebook changes:
 
