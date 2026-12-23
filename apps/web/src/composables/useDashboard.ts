@@ -35,7 +35,8 @@ export function useDashboard() {
   const { requests: esubRequests, loading: esubLoading } = useMyEmergencySubRequests()
   const { requests: reschedules, loading: reschedulesLoading } = useTeamRequests(teamId)
   const { team, loading: teamLoading } = useTeam(teamId)
-  const { rows: standings, loading: standingsLoading } = useStandings(() => season.value?.id, null)
+  // The team's place in its own division.
+  const { rows: standings, loading: standingsLoading } = useStandings(() => season.value?.id, () => auth.team?.divisionId)
   const { rows: myStats, loading: statsLoading } = usePlayerStats(() => auth.user?.id)
   const { post: faPost, loading: faPostLoading } = useMyFreeAgentPost()
   const { status: discordStatus, loading: discordLoading } = useTeamDiscordPresence(teamId)

@@ -50,6 +50,41 @@ export function useStandings(
   return { rows, playoffsStarted, loading, reload: load }
 }
 
+/**
+ * Every division's own table, top division first, for pages that show them side by side. A season
+ * without 2+ divisions gives one table of the whole league with no division on it.
+ */
+export function useDivisionTables(seasonId: MaybeRefOrGetter<string | null | undefined>) {
+  const tables = ref<{ division: { id: string; name: string } | null; rows: StandingRow[] }[]>([])
+  const loading = ref(true)
+  async function load() {
+    const s = toValue(seasonId)
+    if (!s) {
+      tables.value = []
+      loading.value = false
+      return
+    }
+    const { data } = await supabase.from('divisions').select('id, name').eq('season_id', s).order('tier')
+    const split = data && data.length >= 2 ? data : [null]
+    const loaded = await Promise.all(
+      split.map(async (division) => {
+        const { data: rows } = await supabase.rpc('division_standings', { p_season_id: s, p_division_id: division?.id })
+        return { division, rows: rows ?? [] }
+      }),
+    )
+    // The season changed while this was loading: the newer load fills it in.
+    if (toValue(seasonId) !== s) return
+    tables.value = loaded
+    loading.value = false
+  }
+  useRealtime('division-tables', [{ table: 'matches' }], () => void load(), 1500)
+  watch(() => toValue(seasonId), () => {
+    loading.value = true
+    void load()
+  }, { immediate: true })
+  return { tables, loading }
+}
+
 /** Divisions of a season (empty = one league table). */
 export function useDivisions(seasonId: MaybeRefOrGetter<string | null | undefined>) {
   const divisions = ref<RankedDivision[]>([])

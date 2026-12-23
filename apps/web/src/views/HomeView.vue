@@ -11,7 +11,7 @@ import StandingsTable from '@/components/stats/StandingsTable.vue'
 import { site } from '@/config/site'
 import { homeContent as c } from '@/content/home'
 import { currentWeek, useSeasonSchedule } from '@/composables/useMatches'
-import { useLeaderboards, useStandings } from '@/composables/useStats'
+import { useDivisionTables, useLeaderboards } from '@/composables/useStats'
 import { formatWinPct } from '@/lib/leaderboard'
 import { byPlay } from '@/lib/matchGroups'
 import { useLiveBroadcasts } from '@/composables/useBroadcasts'
@@ -35,7 +35,9 @@ const featureIcon = (icon: string) => (icon === 'discord' ? DiscordGlyph : navIc
 
 const { season, matches, loading } = useSeasonSchedule()
 const seasonId = computed(() => season.value?.id)
-const { rows: standings, loading: standingsLoading } = useStandings(seasonId, () => null)
+const { tables, loading: standingsLoading } = useDivisionTables(seasonId)
+// Season 2 on: each division has its own top 3, since they never play each other.
+const topTables = computed(() => tables.value.filter((t) => t.rows.length))
 const { boards, loading: boardsLoading } = useLeaderboards(seasonId, 1)
 const { live, loaded: liveLoaded } = useLiveBroadcasts()
 
@@ -190,7 +192,7 @@ const leaders = computed(() =>
         </template>
       </section>
 
-      <div v-if="latest.length || standings.length" v-reveal class="grid grid-cols-1 gap-10 lg:grid-cols-[1.3fr_1fr]">
+      <div v-if="latest.length || topTables.length" v-reveal class="grid grid-cols-1 gap-10 lg:grid-cols-[1.3fr_1fr]">
         <!-- Latest results -->
         <section v-if="latest.length" aria-labelledby="results-title">
           <div class="mb-4 flex items-end justify-between">
@@ -204,12 +206,17 @@ const leaders = computed(() =>
 
         <!-- Standings snapshot + leaders -->
         <div class="flex flex-col gap-8">
-          <section v-if="standings.length" aria-labelledby="top-title">
+          <section v-if="topTables.length" aria-labelledby="top-title">
             <div class="mb-4 flex items-end justify-between">
               <h2 id="top-title" class="font-heading text-2xl">Top of the table</h2>
               <RouterLink to="/standings" class="text-sm link">Standings →</RouterLink>
             </div>
-            <StandingsTable :rows="standings.slice(0, 3)" :cutoff="0" caption="Top 3 teams" compact />
+            <div class="flex flex-col gap-5">
+              <div v-for="t in topTables" :key="t.division?.id ?? 'league'">
+                <h3 v-if="t.division" class="eyebrow-line mb-3 text-muted">{{ t.division.name }}</h3>
+                <StandingsTable :rows="t.rows.slice(0, 3)" :cutoff="0" :caption="t.division ? `Top 3 teams in ${t.division.name}` : 'Top 3 teams'" compact />
+              </div>
+            </div>
           </section>
           <section v-if="leaders.length" aria-labelledby="leaders-title">
             <h2 id="leaders-title" class="mb-4 font-heading text-2xl">Season leaders</h2>
