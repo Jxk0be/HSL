@@ -3,6 +3,10 @@
 **BUILT Dec 19, 2026** (how it works: "Map veto" in `CLAUDE.md`). Off for Season 1 and every older season, on for new ones.
 Only the rulebook text at the end is still waiting: it goes in with the rest of `season2-rulebook-draft.md`.
 
+**Regular season since Dec 22, 2026:** the veto opens with the match time instead of at check-in and has a cutoff. See
+`season2-match-week-plan.md`, part 3; the rule text there replaces 7.7 to 7.12 below. This page still describes the preseason
+and the playoffs.
+
 Two things settled while building:
 - A playoff match after round 1 has no fixed start, so its veto waits until both teams have checked in or Staff start it.
 - Staff can start a veto by hand for any match that hasn't got one.

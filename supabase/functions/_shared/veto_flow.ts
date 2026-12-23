@@ -5,12 +5,13 @@
  * overlap: posts are claimed in bot_events, and a run that drew an old version draws again.
  *   veto:<start>           the live post (match channel, else one per team channel)
  *   veto_turn:<start>:<n>  the ping for turn n
+ *   veto_remind:<start>:<n>, veto_cut24|veto_cut2:<start>:<cutoff>  reminders of an early veto (scheduler)
  *   veto_maps:<start>      the lineup in a team channel, when the live post is in a match channel
  */
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { deleteMessage, discordErrorCode, editMessage, sendMessage, UNKNOWN_CHANNEL, UNKNOWN_MESSAGE, type MessagePayload } from './discord.ts'
 import { claimEvent, findEvent, loadMatch, recordEvent, releaseEvent } from './match_data.ts'
-import { stoppedMessage, turnPing, turnTeam, vetoMessage, type BotVeto } from './veto_messages.ts'
+import { cutoffPing, dueNotices, movedMessage, stoppedMessage, turnPing, turnTeam, vetoMessage, type BotVeto } from './veto_messages.ts'
 
 /** The message or its channel was deleted. */
 export const isGone = (err: unknown) => [UNKNOWN_CHANNEL, UNKNOWN_MESSAGE].includes(discordErrorCode(err) ?? -1)
@@ -57,6 +58,16 @@ export async function loadBotVeto(db: SupabaseClient, matchId: string): Promise<
     position: v.position,
     endsAt: v.step_ends_at,
     paused: v.paused_at !== null,
+    early: v.cutoff_at
+      ? {
+        cutoffAt: v.cutoff_at,
+        randomAt: v.random_at,
+        homeSeconds: v.home_seconds,
+        awaySeconds: v.away_seconds,
+        turnStartedAt: v.turn_started_at,
+        controlTeamId: v.control_team_id,
+      }
+      : null,
     lineup: v.lineup,
     played: steps ?? [],
     startedAt: v.started_at,
@@ -103,19 +114,19 @@ export async function putPost(db: SupabaseClient, matchId: string, teamId: strin
  * Old turn pings are deleted, posts of earlier vetoes of this match lose their buttons. `old` only
  * picks what is older than this run's view: an overlapping run may already be a turn or a veto ahead.
  */
-async function tidy(db: SupabaseClient, matchId: string, old: (kind: string, sentAt: string) => boolean) {
+async function tidy(db: SupabaseClient, matchId: string, old: (kind: string, sentAt: string, teamId: string | null) => boolean, movedTo?: string | null) {
   const { data, error } = await db
     .from('bot_events')
-    .select('id, kind, sent_at, discord_channel_id, discord_message_id')
+    .select('id, team_id, kind, sent_at, discord_channel_id, discord_message_id')
     .eq('match_id', matchId)
     .like('kind', 'veto%')
     .not('discord_message_id', 'is', null)
   if (error) throw error
   for (const ev of data ?? []) {
-    if (!old(ev.kind, ev.sent_at)) continue
+    if (!old(ev.kind, ev.sent_at, ev.team_id)) continue
     try {
-      if (ev.kind.startsWith('veto_turn:')) await deleteMessage(ev.discord_channel_id, ev.discord_message_id)
-      else await editMessage(ev.discord_channel_id, ev.discord_message_id, stoppedMessage())
+      if (/^veto_(turn|remind|cut)/.test(ev.kind)) await deleteMessage(ev.discord_channel_id, ev.discord_message_id)
+      else await editMessage(ev.discord_channel_id, ev.discord_message_id, movedTo ? movedMessage(movedTo) : stoppedMessage())
     } catch (err) {
       if (!isGone(err)) throw err
     }
@@ -138,7 +149,9 @@ export async function syncVeto(db: SupabaseClient, matchId: string, siteUrl: str
     await Promise.all(targets.map((t) => putPost(db, matchId, t.teamId, `veto:${key}`, t.channelId, post)))
 
     const turn = `veto_turn:${key}:${v.position}`
-    if (v.status === 'running' && !v.paused) {
+    // After the cutoff one team plays every turn: it hears about the first one only.
+    const goesOn = Boolean(v.early?.controlTeamId) && v.played.at(-1)?.action !== 'control'
+    if (v.status === 'running' && !v.paused && !goesOn) {
       const ping = turnPing(v, siteUrl)
       // Without a shared channel only the team on the clock hears about it.
       const mine = shared ? targets : targets.filter((t) => t.teamId === turnTeam(v).id)
@@ -150,8 +163,11 @@ export async function syncVeto(db: SupabaseClient, matchId: string, siteUrl: str
     await tidy(db, matchId, (kind) => {
       const [what, start, n] = kind.split(':')
       if (Number(start) !== key) return Number(start) < key
-      return what === 'veto_turn' && (v.status === 'done' || Number(n) < v.position)
+      if (what.startsWith('veto_cut')) return v.status === 'done' || Boolean(v.early?.controlTeamId)
+      return (what === 'veto_turn' || what === 'veto_remind') && (v.status === 'done' || Number(n) < v.position)
     })
+    // The match got its own channel after the veto opened in the team channels.
+    if (shared) await tidy(db, matchId, (kind, _, teamId) => teamId !== null && (kind === `veto:${key}` || kind.startsWith(`veto_turn:${key}:`)), shared)
 
     const { data: now, error } = await db.from('map_vetoes').select('version').eq('match_id', matchId).maybeSingle()
     if (error) throw error
@@ -159,11 +175,32 @@ export async function syncVeto(db: SupabaseClient, matchId: string, siteUrl: str
   }
 }
 
-/** Scheduler safety net: running vetoes, and ones that changed in the last 15 minutes. */
+/** The reminders of an early veto that are due (dueNotices). */
+async function sendNotices(db: SupabaseClient, matchId: string, siteUrl: string): Promise<void> {
+  const v = await loadBotVeto(db, matchId)
+  if (!v) return
+  const due = dueNotices(v, Date.now())
+  if (!due.length) return
+  const shared = await sharedChannel(db, matchId)
+  for (const n of due) {
+    const teams = n.to === 'turn' ? [turnTeam(v)] : [v.home, v.away]
+    const targets = shared ? [{ teamId: null, channelId: shared }] : teams.filter((t) => t.channelId).map((t) => ({ teamId: t.id, channelId: t.channelId! }))
+    const payload = n.to === 'turn' ? turnPing(v, siteUrl, true) : cutoffPing(v, siteUrl)
+    for (const t of targets) await putPost(db, matchId, t.teamId, n.kind, t.channelId, payload, false)
+  }
+}
+
+/** Scheduler: a safety net for running vetoes and ones that changed in the last 15 minutes, and the reminders. */
 export async function runVetoPosts(db: SupabaseClient, siteUrl: string, onError: (matchId: string, err: unknown) => Promise<void>): Promise<number> {
   const since = new Date(Date.now() - 15 * 60_000).toISOString()
   const { data, error } = await db.from('map_vetoes').select('match_id').or(`status.eq.running,updated_at.gte.${since}`)
   if (error) throw error
-  for (const r of data ?? []) await syncVeto(db, r.match_id, siteUrl).catch((err) => onError(r.match_id, err))
+  const rows = data ?? []
+  // Early vetoes run for days, so there can be one per match of the week: a few at a time.
+  for (let i = 0; i < rows.length; i += 4) {
+    await Promise.all(rows.slice(i, i + 4).map((r) =>
+      syncVeto(db, r.match_id, siteUrl).then(() => sendNotices(db, r.match_id, siteUrl)).catch((err) => onError(r.match_id, err))
+    ))
+  }
   return data?.length ?? 0
 }

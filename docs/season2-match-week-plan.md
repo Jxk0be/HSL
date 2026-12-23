@@ -38,7 +38,7 @@ within 2 hours, which is always refused. The rule text (section 6) isn't publish
 - Teams under 4 are reminded 24 hours and 1 hour before.
 - The caster's stat sheet flags a player who didn't check in and tells Staff.
 
-## 3. Map veto
+## 3. Map veto: BUILT Dec 22, 2026
 
 - Opens as soon as the match has a time. It doesn't wait for check-in.
 - **Team A or B:** the higher seed in the division chooses, once both teams have played a counted match. Before that a coin
@@ -52,11 +52,16 @@ within 2 hours, which is always refused. The rule text (section 6) isn't publish
 - **Stalling:** each team's total turn time is counted and shown. At the cutoff the team that used more loses control. The
   other captain picks every map and side that's left. Remaining bans are skipped, finished steps stay, and banned or already
   picked maps can't be chosen again in that mode. An exact tie goes against the team whose turn it is.
+- Settled while building: a time set less than an hour ahead leaves until halfway to the match for everything, and a veto that
+  Staff start over in the last hour has a short clock per turn.
 - Both captains are warned 24 hours and 2 hours before the cutoff, when there's that much time.
 - Anything still open **30 minutes before the match** is random.
 - If the match moves, the veto is kept and the cutoff follows the new time, unless control has already passed.
 
-## 4. No-shows
+## 4. No-shows: BUILT Dec 22, 2026
+
+Added while building: reports close 1 hour after the start (later no-shows go to Staff), and an overturned no-show can't be
+reported again for the same match time.
 
 - From 15 minutes after the start, a captain with 4 players checked in can report the other team as a no-show: a button in the
   matchup channel, a bot command, or the match page. Refused once anything is scored.
@@ -92,8 +97,8 @@ one release means one @everyone.
 - **7.2** Check-in opens as soon as a match has a time. Every player checks in for themselves, and each team needs at least 4.
   Check-in closes at the match time; after that only staff can add a player. Only players who checked in can play. If the match
   moves, players check in again. An approved emergency sub counts as checked in.
-- **7.3** If a team isn't ready 15 minutes after the match time, the other team may report a no-show and wins the series by
-  forfeit. Staff can overturn it. In the playoffs, staff record no-shows.
+- **7.3** If a team isn't ready 15 minutes after the match time, the other team, with 4 players checked in, may report a no-show
+  until 1 hour after the match time and wins the series by forfeit. After that, staff decide. Staff can overturn it. In the playoffs, staff record no-shows.
 - **7.7** Map veto. It opens as soon as a match has a time and is run by each team's captain, co-captain or manager on the website
   or in Discord.
 - **7.8** The higher seed chooses to be Team A or Team B. Until both teams have played a match that counts, a coin flip decides
@@ -116,9 +121,9 @@ site, and `CLAUDE.md`.
 ## 7. Build order
 
 1. **Done:** best of 5, the overlap rule, 5 hours' notice, the Wednesday deadline, the Staff lock, the desk and the overview
-2. **Done:** player check-in. Until step 3 the veto starts in the last 15 minutes, once both teams have 4 in
-3. Veto: early start, Hijack order, cutoff and turn time
-4. No-show reports
+2. **Done:** player check-in.
+3. **Done:** the early veto, the Hijack order, the cutoff and turn time
+4. **Done:** no-show reports
 5. The bot-run #rules summary (rule-change posts are built)
 6. Publish all the rule text at once, then play one full test match in Discord before week 1
 

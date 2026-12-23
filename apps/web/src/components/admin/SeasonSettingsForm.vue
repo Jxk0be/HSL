@@ -158,7 +158,7 @@ function submit() {
       <UiCheckbox
         v-model="form.mapVeto"
         label="Map veto"
-        description="Once both teams check in, their captains ban and pick maps and choose sides before the match. Set the order, timer and maps under Modes & maps. Off for Season 1."
+        description="The captains ban and pick maps and choose sides. In the regular season it opens as soon as a match has a time and must be finished 8 hours before it; preseason and playoff vetoes start at check-in. Set the orders and maps under Modes & maps. Off for Season 1."
         :disabled="readonly"
       />
       <UiCheckbox

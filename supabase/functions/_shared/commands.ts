@@ -86,6 +86,7 @@ export const COMMANDS: CommandDefinition[] = [
       { type: 3, name: 'match', description: 'Which match (not needed inside its matchup channel)', required: false, autocomplete: true },
     ],
   },
+  { name: 'noshow', description: "The other team didn't show up: 15 to 60 minutes after the match time (captains)", type: 1, dm_permission: false },
   {
     name: 'reschedule',
     description: 'Ask the other team to move a fixed-time match (captains, 24h before the default time)',

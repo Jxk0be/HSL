@@ -21,7 +21,7 @@ const other = (id: string) => tag(Object.keys(props.tags).find((k) => k !== id) 
       <p class="text-xs text-text/80"><span class="tnum">{{ m.number }}</span> · {{ m.mode }}</p>
       <p class="font-heading text-2xl leading-tight">{{ m.map }}</p>
       <p class="mt-1 text-xs">
-        <span class="text-text/80">Picked by {{ tag(m.pickedBy) }}</span>
+        <span class="text-text/80">{{ m.pickedBy ? `Picked by ${tag(m.pickedBy)}` : 'The last map left' }}</span>
         <template v-if="m.team1Id"><br />Team 1: <strong>{{ tag(m.team1Id) }}</strong> · Team 2: <strong>{{ other(m.team1Id) }}</strong></template>
         <template v-else><br /><span class="text-muted">Sides not chosen yet</span></template>
       </p>

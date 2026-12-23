@@ -289,6 +289,9 @@ const roleWord = (p: { isCaptain: boolean; isCoCaptain: boolean; role: string })
                     <span class="block text-muted">Before {{ formatLeagueTime(m.scheduledAt) }}</span>
                   </RouterLink>
                 </li>
+                <li v-for="m in d.toVetoTurn.value" :key="`v-${m.id}`" class="py-3">
+                  <RouterLink :to="{ path: `/matches/${m.id}`, hash: '#veto' }" class="link-hover">Your turn in the map veto: {{ m.home.tag }} vs {{ m.away.tag }}</RouterLink>
+                </li>
                 <li v-for="m in d.toReport.value" :key="m.id" class="py-3">
                   <RouterLink :to="`/report/${m.id}`" class="link-hover">Report {{ m.home.tag }} vs {{ m.away.tag }}</RouterLink>
                 </li>

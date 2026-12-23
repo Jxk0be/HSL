@@ -338,7 +338,7 @@ export async function announceStaffAction(db: SupabaseClient, outboxId: number, 
 }
 
 /** Claim in bot_events, post, record; a refused post releases the claim so a retry can post it. */
-async function postClaimed(db: SupabaseClient, matchId: string, teamId: string | null, kind: string, channelId: string, payload: MessagePayload) {
+export async function postClaimed(db: SupabaseClient, matchId: string, teamId: string | null, kind: string, channelId: string, payload: MessagePayload) {
   const id = await claimEvent(db, matchId, teamId, kind)
   if (id === null) return
   try {

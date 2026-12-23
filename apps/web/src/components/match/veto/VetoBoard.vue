@@ -3,7 +3,8 @@ import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import MapRowArt from '@/components/maps/MapRowArt.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import VetoLineup from './VetoLineup.vue'
-import { currentAction, currentTurn, modeBoard, playedText, sideSummary, turnTeamId, turnText, type Veto } from '@/lib/veto'
+import LeagueTime from '@/components/match/LeagueTime.vue'
+import { clockText, currentAction, currentTurn, modeBoard, playedText, sideSummary, turnTeamId, turnText, turnTime, type Veto } from '@/lib/veto'
 
 /**
  * The map veto, live: whose turn it is, the countdown, the choice (two taps: choose, then confirm)
@@ -68,14 +69,26 @@ const timer = setInterval(() => {
   }
 }, 250)
 onBeforeUnmount(() => clearInterval(timer))
-const clock = computed(() => (left.value === null ? '' : `${Math.floor(left.value / 60)}:${String(left.value % 60).padStart(2, '0')}`))
+const clock = computed(() => (left.value === null ? '' : clockText(left.value)))
+/** Regular season: how long each team has taken, to the minute. */
+const early = computed(() => props.veto.early)
+const spent = computed(() => {
+  const t = turnTime(props.veto, now.value + props.skew)
+  return [
+    { ...props.home, seconds: t.home, more: t.home > t.away },
+    { ...props.away, seconds: t.away, more: t.away > t.home },
+  ]
+})
+const minutes = (s: number) => (s < 3600 ? `${Math.floor(s / 60)} min` : clockText(s))
+const other = computed(() => (upId.value === props.home.id ? props.away : props.home))
 const log = computed(() => [...props.veto.played].reverse())
 </script>
 
 <template>
   <section
+    id="veto"
     aria-labelledby="veto-title"
-    class="chamfer relative border bg-surface p-4 sm:p-6"
+    class="chamfer relative scroll-mt-20 border bg-surface p-4 sm:p-6"
     :class="myTurn ? 'card-accent border-accent [--chamfer-line:var(--color-accent)]' : 'border-line'"
   >
     <div class="flex items-start justify-between gap-4">
@@ -91,10 +104,31 @@ const log = computed(() => [...props.veto.played].reverse())
           <template v-if="!myTurn">{{ up.tag }}: {{ turnText(turn, veto.lineup) }}. </template>
           <template v-if="action === 'choose'">{{ veto.coinFlip ? `${up.tag} won the coin flip.` : `${up.tag} is the higher seed.` }}</template>
           <template v-else>Turn <span class="tnum">{{ veto.position }}</span> of <span class="tnum">{{ veto.turns.length }}</span>.</template>
-          <template v-if="myTurn"> When time runs out, the choice is random.</template>
+          <template v-if="myTurn && !early"> When time runs out, the choice is random.</template>
         </p>
       </div>
-      <p v-if="running && clock" class="tnum shrink-0 text-4xl font-bold sm:text-5xl" :class="(left ?? 0) <= 10 ? 'text-accent' : 'text-text'" role="timer" :aria-label="`${left} seconds left`">{{ clock }}</p>
+      <p v-if="running && clock" class="tnum shrink-0 text-4xl font-bold" :class="[early ? 'sm:text-4xl' : 'sm:text-5xl', (left ?? 0) <= (early ? 7200 : 10) ? 'text-accent' : 'text-text']" role="timer" :aria-label="early ? `${clock} left` : `${left} seconds left`">{{ clock }}</p>
+    </div>
+
+    <!-- Regular season: the cutoff and each team's turn time -->
+    <div v-if="running && early && !veto.paused" class="mt-4 border border-line bg-bg/40 px-4 py-3 text-sm">
+      <p v-if="early.controlTeamId" class="text-muted">
+        Time ran out and {{ other.tag }} had used more of it, so <strong class="text-text">{{ up.tag }} chooses every map and side that’s left</strong>.
+        Anything not chosen by <LeagueTime :iso="early.randomAt" class="text-text" /> is random.
+      </p>
+      <template v-else>
+        <p class="text-muted">
+          Finish by <LeagueTime :iso="early.cutoffAt" class="font-semibold text-text" />. If it isn’t done then, the team that used more turn time
+          loses its turns, and the other team chooses the rest.
+        </p>
+        <dl class="mt-3 flex flex-wrap gap-x-8 gap-y-2" aria-label="Turn time used">
+          <div v-for="t in spent" :key="t.id" class="flex items-baseline gap-2">
+            <dt class="eyebrow text-muted">{{ t.tag }}</dt>
+            <dd class="tnum text-lg" :class="t.more ? 'text-text' : 'text-muted'">{{ minutes(t.seconds) }}</dd>
+            <dd v-if="t.more" class="text-xs text-muted">more so far</dd>
+          </div>
+        </dl>
+      </template>
     </div>
 
     <!-- The choice -->
@@ -115,7 +149,7 @@ const log = computed(() => [...props.veto.played].reverse())
             <MapRowArt :name="m.map" :image-url="art?.get(m.mapId)" :dim="Boolean(m.used)" />
             <span class="truncate font-heading text-lg leading-tight sm:text-xl" :class="m.used ? 'text-muted' : ''" :style="m.used?.action === 'ban' ? 'text-decoration: line-through' : undefined">{{ m.map }}</span>
             <span v-if="m.used" class="text-xs" :class="m.used.action === 'ban' ? 'text-loss' : 'text-win'">
-              {{ m.used.action === 'ban' ? 'Banned' : `Map ${m.used.mapNumber}` }} · {{ tags[m.used.teamId] }}
+              {{ m.used.action === 'ban' ? 'Banned' : `Map ${m.used.mapNumber}` }}<template v-if="m.used.teamId"> · {{ tags[m.used.teamId] }}</template>
             </span>
             <span v-else-if="chosen === m.mapId && myTurn" class="text-xs">Chosen</span>
           </component>
@@ -144,7 +178,7 @@ const log = computed(() => [...props.veto.played].reverse())
       <summary class="link inline-block cursor-pointer">Every turn</summary>
       <ol class="mt-2 flex flex-col gap-1" reversed>
         <li v-for="p in log" :key="p.position" class="flex flex-wrap gap-x-2">
-          <span class="font-semibold">{{ tags[p.teamId] }}</span>
+          <span v-if="p.teamId" class="font-semibold">{{ tags[p.teamId] }}</span>
           <span class="text-muted">
             <template v-if="letter(p.teamId) && p.action !== 'choose'">({{ letter(p.teamId) }}) </template>{{ playedText(p) }}<template v-if="p.auto"> (random)</template><template v-else-if="p.byStaff"> (League Staff)</template>
           </span>

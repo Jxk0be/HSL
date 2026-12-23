@@ -10,7 +10,8 @@
  *             a second channel.
  *  - archive: once the match is confirmed, forfeited or canceled, the teams lose access, the
  *             channel moves to a "Match Archive" category (a new one each 50 channels) and stays
- *             for audit. matches.discord_match_channel_closed_at marks it done.
+ *             for audit. matches.discord_match_channel_closed_at marks it done. A reported no-show
+ *             waits a day first (withoutFreshNoShows).
  *  - #playoff-general (syncPlayoffGeneral): one channel per bracket for its playoff teams; the id is
  *    in discord_boards `playoffgen:<season>[:<division>]` and the season cleanup deletes it.
  */
@@ -28,6 +29,7 @@ import {
   shouldOpenPlayoff,
 } from './playoff_channels.ts'
 import { loadRosterDiscordIds } from './match_data.ts'
+import { KEEP_CHANNEL } from './no_show_messages.ts'
 import { withMentions } from './match_messages.ts'
 import { matchupIntro, shouldOpenMatchup } from './matchup_messages.ts'
 import {
@@ -151,7 +153,7 @@ export async function syncMatchdayChannels(
     ...((weekly ?? []) as unknown as Row[]).filter((m) => m.play_by && shouldOpenMatchup(m.play_by, now)),
     ...((playoff ?? []) as unknown as Row[]).filter((m) => shouldOpenPlayoff(m.scheduled_at, now)),
   ]
-  const toArchive = (done ?? []) as unknown as Row[]
+  const toArchive = await withoutFreshNoShows(db, (done ?? []) as unknown as Row[], now)
   const openPlayoff = (livePlayoff ?? []) as unknown as Row[]
   if (!toOpen.length && !toArchive.length && !openPlayoff.length) return { opened: 0, archived: 0, repaired: 0 }
 
@@ -264,6 +266,21 @@ export async function syncMatchdayChannels(
     }
   }
   return { opened, archived, repaired }
+}
+
+/** A reported no-show keeps its channel for a day: the teams may still be sorting it out, and Staff can overturn it. */
+async function withoutFreshNoShows(db: SupabaseClient, rows: Row[], now: number): Promise<Row[]> {
+  const forfeits = rows.filter((m) => m.status === 'forfeit').map((m) => m.id)
+  if (!forfeits.length) return rows
+  const { data, error } = await db
+    .from('no_show_reports')
+    .select('match_id')
+    .in('match_id', forfeits)
+    .is('overturned_at', null)
+    .gt('created_at', new Date(now - KEEP_CHANNEL).toISOString())
+  if (error) throw error
+  const fresh = new Set((data ?? []).map((r) => r.match_id))
+  return rows.filter((m) => !fresh.has(m.id))
 }
 
 /** series_slot → mode name, active modes only. */

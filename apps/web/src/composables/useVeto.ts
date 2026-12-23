@@ -1,7 +1,7 @@
 import { computed, effectScope, onScopeDispose, ref, toValue, watch, type MaybeRefOrGetter } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { dbErrorMessage } from '@/lib/errors'
-import { toLineup, toSteps, toVeto, type LineupMap, type OrderStep, type Veto, type VetoTemplate } from '@/lib/veto'
+import { toLineup, toSteps, toVeto, turnTeamId, type LineupMap, type OrderStep, type Veto, type VetoTemplate } from '@/lib/veto'
 import { useAuthStore } from '@/stores/auth'
 import type { Json } from '@/types/database'
 import type { MatchCardData } from './useMatches'
@@ -91,7 +91,11 @@ export function useMatchVeto(matchId: MaybeRefOrGetter<string | null | undefined
   const running = computed(() => veto.value?.status === 'running')
   watch(running, (on) => on && void touch(), { immediate: true })
   // A missed live update must not leave a captain looking at an old turn.
-  const poll = setInterval(() => running.value && document.visibilityState === 'visible' && void load(), 5000)
+  // Early vetoes run for days, so those are checked less often.
+  let ticks = 0
+  const poll = setInterval(() => {
+    if (running.value && document.visibilityState === 'visible' && (!veto.value?.early || ++ticks % 6 === 0)) void load()
+  }, 5000)
   onScopeDispose(() => clearInterval(poll))
   useRealtime('veto', [{ table: 'map_vetoes' }], () => void load(), 100)
 
@@ -124,14 +128,14 @@ async function loadLineups() {
     .from('map_vetoes')
     .select('match_id, lineup')
     .eq('status', 'done')
-    .gte('completed_at', new Date(Date.now() - 2 * 24 * 3600_000).toISOString())
+    .gte('completed_at', new Date(Date.now() - 14 * 24 * 3600_000).toISOString())
   lineups.value = new Map((data ?? []).map((r) => [r.match_id, toLineup(r.lineup)]))
 }
-/** The vetoed maps of a match that's about to be played or being played; null otherwise. */
+/** The vetoed maps of a match still to be played: from the end of an early veto on, else from 15 minutes before. */
 export function useVetoLineup(match: () => MatchCardData) {
   const soon = computed(() => {
     const m = match()
-    return !m.timeTbd && !['confirmed', 'forfeit', 'cancelled'].includes(m.status) && new Date(m.scheduledAt).getTime() <= Date.now() + 15 * 60_000
+    return !m.timeTbd && !['confirmed', 'forfeit', 'cancelled'].includes(m.status) && (m.scheduleBy !== null || new Date(m.scheduledAt).getTime() <= Date.now() + 15 * 60_000)
   })
   watch(
     soon,
@@ -144,6 +148,23 @@ export function useVetoLineup(match: () => MatchCardData) {
     { immediate: true },
   )
   return computed(() => (soon.value ? (lineups.value.get(match().id) ?? null) : null))
+}
+
+/** Matches whose map veto waits for the viewer's team. Captain, co-captain and manager only. */
+export function useVetoTurns() {
+  const auth = useAuthStore()
+  const mine = ref(new Set<string>())
+  const teamId = computed(() => (auth.team && (auth.team.isCaptain || auth.team.isCoCaptain || auth.team.role === 'manager') ? auth.team.id : null))
+  async function load() {
+    const id = teamId.value
+    const { data } = id
+      ? await supabase.from('map_vetoes').select('*').eq('status', 'running').is('paused_at', null).or(`home_team_id.eq.${id},away_team_id.eq.${id}`)
+      : { data: [] }
+    if (data && id === teamId.value) mine.value = new Set(data.filter((r) => turnTeamId(toVeto(r, [])) === id).map((r) => r.match_id))
+  }
+  watch(teamId, load, { immediate: true })
+  useRealtime('my-vetoes', [{ table: 'map_vetoes' }], () => void load())
+  return mine
 }
 
 // ---- Orders and pool (Control center, Map pool page) ---------------------------------------------

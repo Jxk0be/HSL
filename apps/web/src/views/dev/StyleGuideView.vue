@@ -29,8 +29,10 @@ import UiCheckbox from '@/components/ui/UiCheckbox.vue'
 import UiPagination from '@/components/ui/UiPagination.vue'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
 import type { TableSort } from '@/components/ui/types'
+import NoShowCard from '@/components/match/NoShowCard.vue'
 import PlayerCheckInCard from '@/components/match/PlayerCheckInCard.vue'
 import type { CheckinState } from '@/lib/checkin'
+import type { NoShowState } from '@/lib/noShow'
 import AvailabilityGrid from '@/components/match/AvailabilityGrid.vue'
 import MatchCard from '@/components/match/MatchCard.vue'
 import { withAnswer, type Poll } from '@/lib/availability'
@@ -285,6 +287,8 @@ const sgCheckinPeople = [
 const sgCheckin = ref<CheckinState>({ open: true, people: sgCheckinPeople, mayPlay: new Set() })
 const sgSetCheckin = (isIn: boolean) => (sgCheckin.value = { ...sgCheckin.value, people: sgCheckin.value.people.map((p) => (p.id === 'me' ? { ...p, checkedIn: isIn } : p)) })
 
+const sgNoShow: NoShowState = { mayReport: false, problem: null, report: { teamId: 'h', absentTeamId: 'a', at: sgPast, overturned: null, stands: true } }
+
 // Map veto: your turn to ban, then the finished lineup.
 const sgVetoTeams = { home: { id: 'h', tag: 'ALP', name: 'Alpha Squad' }, away: { id: 'a', tag: 'BRV', name: 'Bravo Nation' } }
 const sgVetoPool = ['Sentry', 'Lotus', 'Munition', 'Lithium', 'Rooftops', 'Reactor'].map((map, i) => ({ mode_id: 'hp', map_id: String(i), map }))
@@ -298,8 +302,16 @@ const sgVetoSteps = [
   { position: 1, team_id: 'a', action: 'ban', mode_id: 'hp', map_number: null, map_id: '0', value: 'Sentry', auto: true, by_staff: false },
 ]
 const sgVeto = toVeto(sgVetoRow, sgVetoSteps)
+// Regular season: no clock per turn, a cutoff and each team's turn time; then one team choosing the rest.
+const sgHours = (h: number) => new Date(Date.now() + h * 3600_000).toISOString()
+const sgEarlyRow = { ...sgVetoRow, step_ends_at: sgHours(43), cutoff_at: sgHours(43), random_at: sgHours(50.5), home_seconds: 1500, away_seconds: 11400, turn_started_at: sgHours(-0.7), control_team_id: null }
+const sgEarly = toVeto(sgEarlyRow, sgVetoSteps)
+const sgEarlyControl = toVeto(
+  { ...sgEarlyRow, step_ends_at: sgHours(7.4), turn_started_at: sgHours(0), control_team_id: 'h', position: 3, steps: [sgVetoRow.steps[0], { team: null, action: 'control', mode_id: null, mode: null, map: null }, sgVetoRow.steps[2]] },
+  [...sgVetoSteps, { position: 2, team_id: 'h', action: 'control', mode_id: null, map_number: null, map_id: null, value: 'cutoff', auto: false, by_staff: false }],
+)
 const sgVetoDone = toVeto(
-  { ...sgVetoRow, status: 'done', step_ends_at: null, lineup: ['Lotus', 'Lithium', 'Coal'].map((map, i) => ({ number: i + 1, mode_id: 'x', mode: ['Hardpoint', 'Hijack', 'Search & Destroy'][i], map_id: 'x' + i, map, picked_by: i ? 'h' : 'a', team1_id: i ? 'a' : 'h' })) },
+  { ...sgVetoRow, status: 'done', step_ends_at: null, lineup: ['Lotus', 'Lithium', 'Coal'].map((map, i) => ({ number: i + 1, mode_id: 'x', mode: ['Hardpoint', 'Hijack', 'Search & Destroy'][i], map_id: 'x' + i, map, picked_by: i === 1 ? null : i ? 'h' : 'a', team1_id: i ? 'a' : 'h' })) },
   sgVetoSteps,
 )
 
@@ -670,9 +682,17 @@ const sgBan: TeamBan = {
           <PlayerCheckInCard :state="sgCheckin" :match="{ ...sgVetoTeams, scheduledAt: sgSoon }" me="me" on-team @set="sgSetCheckin" />
           <PlayerCheckInCard :state="{ ...sgCheckin, open: false }" :match="{ ...sgVetoTeams, scheduledAt: sgPast }" :me="null" staff @staff-set="(c) => c.done()" />
         </div>
+        <h3 class="eyebrow mt-8 mb-3 text-muted">No-show</h3>
+        <div class="grid grid-cols-1 items-start gap-4 md:grid-cols-3">
+          <NoShowCard :state="{ mayReport: true, problem: null, report: null }" phase="open" :match="{ ...sgVetoTeams, scheduledAt: sgPast, bestOf: 5 }" captain-of="h" @report="(done) => done()" />
+          <NoShowCard :state="sgNoShow" :phase="null" :match="{ ...sgVetoTeams, scheduledAt: sgPast, bestOf: 5 }" :captain-of="null" staff @overturn="(c) => c.done()" />
+          <NoShowCard :state="{ mayReport: false, problem: null, report: { ...sgNoShow.report!, stands: false, overturned: { at: sgPast, reason: 'They were in the lobby' } } }" :phase="null" :match="{ ...sgVetoTeams, scheduledAt: sgPast, bestOf: 5 }" :captain-of="null" />
+        </div>
         <h3 class="eyebrow mt-8 mb-3 text-muted">Map veto</h3>
         <div class="flex flex-col gap-4">
           <VetoBoard :veto="sgVeto" v-bind="sgVetoTeams" captain-of="h" />
+          <VetoBoard :veto="sgEarly" v-bind="sgVetoTeams" captain-of="a" />
+          <VetoBoard :veto="sgEarlyControl" v-bind="sgVetoTeams" captain-of="h" />
           <VetoBoard :veto="sgVetoDone" v-bind="sgVetoTeams" />
         </div>
         <div class="mt-6 grid grid-cols-1 gap-4 md:grid-cols-2">

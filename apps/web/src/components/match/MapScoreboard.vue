@@ -68,7 +68,7 @@ const titleId = computed(() => `map-${props.map.number}`)
           {{ map.map }}
         </h3>
         <p v-if="veto && veto.map === map.map" class="mt-1 text-xs text-text/80 [text-shadow:0_1px_6px_rgb(0_0_0/0.8)]">
-          Picked by {{ tagOf(veto.pickedBy) }}<template v-if="veto.team1Id"> · Team 1: {{ tagOf(veto.team1Id) }}</template>
+          {{ veto.pickedBy ? `Picked by ${tagOf(veto.pickedBy)}` : 'The last map left' }}<template v-if="veto.team1Id"> · Team 1: {{ tagOf(veto.team1Id) }}</template>
         </p>
       </div>
       <p v-if="scored" class="flex items-end gap-3 [text-shadow:0_2px_12px_rgb(0_0_0/0.85)]" :aria-label="`${home.tag} ${map.homeScore}, ${away.tag} ${map.awayScore}`">

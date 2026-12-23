@@ -2515,7 +2515,7 @@ export type Database = {
           match_id: string
           mode_id: string | null
           position: number
-          team_id: string
+          team_id: string | null
           value: string
         }
         ComputedFields: never
@@ -2530,7 +2530,7 @@ export type Database = {
           match_id: string
           mode_id?: string | null
           position: number
-          team_id: string
+          team_id?: string | null
           value: string
         }
         Update: {
@@ -2544,7 +2544,7 @@ export type Database = {
           match_id?: string
           mode_id?: string | null
           position?: number
-          team_id?: string
+          team_id?: string | null
           value?: string
         }
         Relationships: [
@@ -2559,10 +2559,14 @@ export type Database = {
       }
       map_vetoes: {
         Row: {
+          away_seconds: number
           away_team_id: string
           chooser_team_id: string
           coin_flip: boolean
           completed_at: string | null
+          control_team_id: string | null
+          cutoff_at: string | null
+          home_seconds: number
           home_team_id: string
           lineup: NonNullable<Json>
           manual_start: boolean
@@ -2571,6 +2575,7 @@ export type Database = {
           paused_seconds: number | null
           pool: NonNullable<Json>
           position: number
+          random_at: string | null
           seconds: number
           started_at: string
           status: string
@@ -2578,16 +2583,21 @@ export type Database = {
           steps: NonNullable<Json>
           team_a_id: string | null
           template: string
+          turn_started_at: string | null
           updated_at: string
           version: number
           veto_turn_team: string | null
         }
         ComputedFields: "veto_turn_team"
         Insert: {
+          away_seconds?: number
           away_team_id: string
           chooser_team_id: string
           coin_flip: boolean
           completed_at?: string | null
+          control_team_id?: string | null
+          cutoff_at?: string | null
+          home_seconds?: number
           home_team_id: string
           lineup?: NonNullable<Json>
           manual_start?: boolean
@@ -2596,6 +2606,7 @@ export type Database = {
           paused_seconds?: number | null
           pool: NonNullable<Json>
           position?: number
+          random_at?: string | null
           seconds: number
           started_at?: string
           status?: string
@@ -2603,14 +2614,19 @@ export type Database = {
           steps: NonNullable<Json>
           team_a_id?: string | null
           template: string
+          turn_started_at?: string | null
           updated_at?: string
           version?: number
         }
         Update: {
+          away_seconds?: number
           away_team_id?: string
           chooser_team_id?: string
           coin_flip?: boolean
           completed_at?: string | null
+          control_team_id?: string | null
+          cutoff_at?: string | null
+          home_seconds?: number
           home_team_id?: string
           lineup?: NonNullable<Json>
           manual_start?: boolean
@@ -2619,6 +2635,7 @@ export type Database = {
           paused_seconds?: number | null
           pool?: NonNullable<Json>
           position?: number
+          random_at?: string | null
           seconds?: number
           started_at?: string
           status?: string
@@ -2626,6 +2643,7 @@ export type Database = {
           steps?: NonNullable<Json>
           team_a_id?: string | null
           template?: string
+          turn_started_at?: string | null
           updated_at?: string
           version?: number
         }
@@ -3459,6 +3477,88 @@ export type Database = {
           {
             foreignKeyName: "matches_winner_team_id_fkey"
             columns: ["winner_team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      no_show_reports: {
+        Row: {
+          absent_team_id: string
+          created_at: string
+          id: string
+          match_id: string
+          match_time: string
+          overturn_reason: string | null
+          overturned_at: string | null
+          overturned_by: string | null
+          reported_by: string | null
+          source: Database["public"]["Enums"]["submission_source"]
+          status_before: Database["public"]["Enums"]["match_status"]
+          team_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          absent_team_id: string
+          created_at?: string
+          id?: string
+          match_id: string
+          match_time: string
+          overturn_reason?: string | null
+          overturned_at?: string | null
+          overturned_by?: string | null
+          reported_by?: string | null
+          source?: Database["public"]["Enums"]["submission_source"]
+          status_before: Database["public"]["Enums"]["match_status"]
+          team_id: string
+        }
+        Update: {
+          absent_team_id?: string
+          created_at?: string
+          id?: string
+          match_id?: string
+          match_time?: string
+          overturn_reason?: string | null
+          overturned_at?: string | null
+          overturned_by?: string | null
+          reported_by?: string | null
+          source?: Database["public"]["Enums"]["submission_source"]
+          status_before?: Database["public"]["Enums"]["match_status"]
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "no_show_reports_absent_team_id_fkey"
+            columns: ["absent_team_id"]
+            isOneToOne: false
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "no_show_reports_match_id_fkey"
+            columns: ["match_id"]
+            isOneToOne: false
+            referencedRelation: "matches"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "no_show_reports_overturned_by_fkey"
+            columns: ["overturned_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "no_show_reports_reported_by_fkey"
+            columns: ["reported_by"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "no_show_reports_team_id_fkey"
+            columns: ["team_id"]
             isOneToOne: false
             referencedRelation: "teams"
             referencedColumns: ["id"]
@@ -7077,6 +7177,10 @@ export type Database = {
         Args: { p_confirm: string; p_reason: string; p_team_id: string }
         Returns: Json
       }
+      admin_overturn_no_show: {
+        Args: { p_match_id: string; p_reason: string }
+        Returns: Json
+      }
       admin_overview: { Args: Record<PropertyKey, never>; Returns: Json }
       admin_place_player: {
         Args: { p_division: string; p_reason?: string; p_user: string }
@@ -8363,6 +8467,7 @@ export type Database = {
         Returns: string
       }
       match_mode_slots: { Args: { p_match_id: string }; Returns: number[] }
+      match_no_show: { Args: { p_match_id: string }; Returns: Json }
       match_mvps: {
         Args: Record<PropertyKey, never>
         Returns: {
@@ -8429,6 +8534,14 @@ export type Database = {
       my_returning_team: { Args: Record<PropertyKey, never>; Returns: Json }
       my_team_application: { Args: Record<PropertyKey, never>; Returns: Json }
       my_team_ids: { Args: { p_season_id: string }; Returns: string[] }
+      no_show_changed: {
+        Args: { p_event: string; p_match_id: string; p_report_id: string }
+        Returns: undefined
+      }
+      no_show_check: {
+        Args: { p_actor: string; p_match_id?: string }
+        Returns: Json
+      }
       notice_dm_claim: {
         Args: { p_min_age?: string; p_people?: number }
         Returns: {
@@ -8836,6 +8949,15 @@ export type Database = {
       report_int: {
         Args: { p: Json; p_key: string; p_label: string; p_max: number }
         Returns: number
+      }
+      report_no_show: { Args: { p_match_id: string }; Returns: Json }
+      report_no_show_as: {
+        Args: {
+          p_actor: string
+          p_match_id: string
+          p_source?: Database["public"]["Enums"]["submission_source"]
+        }
+        Returns: Json
       }
       reportable_matches_for: {
         Args: { p_actor: string }

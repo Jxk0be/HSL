@@ -24,9 +24,10 @@ import { postAnnouncementNow, postCustomAnnouncement, previewAnnouncements } fro
 import type { AnnouncementKey } from '../_shared/announcements.ts'
 import { banTeamFromDiscord, emptyStats, ensureSettings, fullResync, kickFromDiscord, logError, removeTeamDiscord, stripLeagueRoles, syncChampions, syncDivisions, syncTeam, syncUser, type SyncEnv } from './sync.ts'
 import { advanceMatch, bumpQueueBoard, postMissingMatches } from '../_shared/eights_flow.ts'
-import { loadChannels } from '../_shared/match_data.ts'
+import { loadChannels, loadStaffRoleId } from '../_shared/match_data.ts'
 import { syncPoll } from '../_shared/availability_flow.ts'
 import { syncCheckin } from '../_shared/checkin_flow.ts'
+import { announceNoShow } from '../_shared/no_show_flow.ts'
 import { handleInviteEvent } from '../_shared/invite_flow.ts'
 import { syncVeto } from '../_shared/veto_flow.ts'
 import { syncServerMembers } from '../_shared/members_sync.ts'
@@ -302,6 +303,12 @@ Deno.serve(async (req) => {
           // A player checked in or took it back, or the match got a new time.
           await syncCheckin(env.db, String(body.match_id), siteUrl())
           break
+        case 'no_show_changed': {
+          // A captain reported a no-show, or Staff overturned it (the scheduler retries from the outbox).
+          const [channels, staffRole] = await Promise.all([loadChannels(env.db), loadStaffRoleId(env.db)])
+          await announceNoShow(env.db, String(body.report_id), String(body.event), siteUrl(), channels.admin, staffRole)
+          break
+        }
         case 'veto_changed':
           // A map veto started, moved on or was changed by staff: redraw its posts.
           await syncVeto(env.db, String(body.match_id), siteUrl())

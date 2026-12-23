@@ -72,6 +72,7 @@ import { runRuleUpdates } from '../_shared/rule_updates.ts'
 import { runNoticeDms } from '../_shared/notice_dm_flow.ts'
 import { discordIdsOf, loadCheckin, runCheckins, syncCheckin, syncUnchecked } from '../_shared/checkin_flow.ts'
 import { adminShortAtStart, checkedIn, checkinReminder, isReady, shortAtStart } from '../_shared/checkin_messages.ts'
+import { announceNoShow, runNoShowPrompts } from '../_shared/no_show_flow.ts'
 import { runPolls } from '../_shared/availability_flow.ts'
 import { runVetoPosts } from '../_shared/veto_flow.ts'
 import { runUnlockPosts } from '../_shared/unlock_flow.ts'
@@ -117,6 +118,7 @@ const HANDLED = [
   'imported_claim_opened',
   'imported_claim_reviewed',
   'sheet_unchecked',
+  'no_show',
 ]
 const MAX_ATTEMPTS = 5
 
@@ -485,6 +487,10 @@ async function handleOutbox(ctx: Ctx, row: { id: number; type: string; payload: 
       await announceStaffAction(ctx.db, row.id, p, ctx.siteUrl)
       bump(ctx, 'staff_action')
       return
+    case 'no_show':
+      await announceNoShow(ctx.db, String(p.report_id), String(p.event), ctx.siteUrl, ctx.channels.admin, ctx.staffRole)
+      bump(ctx, 'no_show')
+      return
     case 'sheet_unchecked':
       await syncUnchecked(ctx.db, matchId, ctx.siteUrl, ctx.channels.admin, ctx.staffRole)
       return
@@ -694,6 +700,13 @@ Deno.serve(async (req) => {
     if (n) ctx.stats.checkins = n
   } catch (err) {
     await logError(ctx, 'checkin', {}, err)
+  }
+  try {
+    // "Is the other team missing?" in matches that started without a score (no_show_flow.ts).
+    const n = await runNoShowPrompts(ctx.db, ctx.siteUrl, Date.now(), (matchId, err) => logError(ctx, 'no_show_prompt', { match_id: matchId }, err))
+    if (n) ctx.stats.no_show_prompts = n
+  } catch (err) {
+    await logError(ctx, 'no_show_prompt', {}, err)
   }
   try {
     // Map vetoes: every change already redraws the post; this catches one that failed.

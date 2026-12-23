@@ -137,7 +137,7 @@ export function shortAtStart(m: MsgMatch, teamId: string, count: number, captain
           title: `Only ${count} of ${NEEDED} players checked in`,
           url: matchUrl(siteUrl, m.id),
           color: HAL_LOSS,
-          description: `Your match vs **${opp.name}** has started and check-in is closed. Only Staff can add a player now, so ask them right away. They've been told.`,
+          description: `Your match vs **${opp.name}** has started and check-in is closed. Only Staff can add a player now, so ask them right away. They've been told. From 15 minutes after the match time the other captain can report a no-show, which is a series forfeit.`,
         }),
       ],
     },
@@ -156,7 +156,7 @@ export function adminShortAtStart(m: MsgMatch, teams: { team: MsgTeam; count: nu
           color: HAL_LOSS,
           description: [
             ...teams.map((t) => `**${t.team.name}** has ${t.count} of ${NEEDED} players checked in.`),
-            'If someone is there and ready, add them under **Check-in** on the match page. Forfeits are a Staff decision.',
+            'If someone is there and ready, add them under **Check-in** on the match page. From 15 minutes after the start the other captain can report a no-show, which you can overturn there.',
           ].join('\n'),
         }),
       ],

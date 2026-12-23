@@ -53,10 +53,14 @@ function guideParts(kind: ChannelKind, siteUrl: string): { title: string; descri
               'Reminders 24h and 1h before each match (7.1).\n' +
               'Regular season: check-in opens in the matchup channel as soon as the match has a time. Every player presses **Check in** for themselves, at least 4 per team, and only they can play. It closes when the match starts.\n' +
               'Preseason and playoffs: from 15 minutes before, the captain or co-captain presses **Check in** and picks exactly 4 players.\n' +
-              'If the season has a map veto, it starts once both teams are in, in the last 15 minutes before the match.\n' +
-              '15 minutes late loses map 1; 30 minutes late loses the series (7.3).',
+              'Map veto, if the season has one. Regular season: it opens in the matchup channel as soon as the match has a time. Finish it 8 hours before the match, or the team that used more turn time loses its turns and the other captain chooses the rest. Preseason and playoffs: it starts once both teams are checked in.\n' +
+              'Preseason and playoffs: 15 minutes late loses map 1; 30 minutes late loses the series (7.3).',
           },
           { name: 'Captains and co-captains', value: CAPTAIN_COMMANDS },
+          {
+            name: 'Other team missing?',
+            value: "Regular season: 15 to 60 minutes after the match time, a captain with 4 players checked in can use `/noshow`. The other team forfeits the series right away; Staff can overturn it.",
+          },
           {
             name: 'Roster',
             value: `Invites, removals and team settings are on [My team](${siteUrl}/my-team). No limit on adds and drops until rosters lock (3.10).`,
@@ -145,6 +149,10 @@ function guideParts(kind: ChannelKind, siteUrl: string): { title: string; descri
             value: `[Admin → Scheduling](${siteUrl}/admin/scheduling) lists every match time, proposal and reschedule request. Set a time (it shows the open slots), give teams more time to agree or record a forfeit there (a reason is required); the bot posts the decision in the matchup channel and both team channels.`,
           },
           {
+            name: 'No-shows',
+            value: 'Captains report these themselves, and each one is posted here. Wrong? Press **Overturn the no-show** on the match page (a reason is required).',
+          },
+          {
             name: 'Recusal',
             value: 'Never act on a match or team you are rostered on. Another admin handles it; the database enforces this (13.3–13.4).',
           },
@@ -158,7 +166,7 @@ function guideParts(kind: ChannelKind, siteUrl: string): { title: string; descri
         description: 'Commands by channel:',
         fields: [
           { name: 'Your team channel (captains)', value: '`/report` · `/dispute`' },
-          { name: 'Matchup channels', value: '**Check in** button (every player) · Captains: `/schedule` propose a time · **Accept** / **Decline** buttons' },
+          { name: 'Matchup channels', value: '**Check in** button (every player) · Captains: `/schedule` propose a time · `/noshow` the other team is missing · **Accept** / **Decline** buttons' },
           { name: '#free-agents', value: '**Post as free agent** button or `/lfg post` · `/lfg remove` · **Invite to team** button (captains)' },
           ANYWHERE,
         ],

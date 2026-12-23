@@ -13,6 +13,7 @@ import { useTeamDiscordPresence } from './useDiscordPresence'
 import { usePlayerStats, useStandings } from './useStats'
 import { useMyFreeAgentPost } from './useFreeAgentPost'
 import { useMyCheckins } from './useCheckins'
+import { useVetoTurns } from './useVeto'
 import { needsMyCheckin } from '@/lib/checkin'
 import { canPickTime } from '@/lib/matchTime'
 import { getSeasonPhase, nextMilestone, seasonSteps } from '@/lib/seasonPhase'
@@ -82,6 +83,8 @@ export function useDashboard() {
     const done = checkedInFor.value
     return done && auth.team?.role !== 'manager' ? myMatches.value.filter((m) => needsMyCheckin(m, done, now)) : []
   })
+  const vetoTurns = useVetoTurns()
+  const toVetoTurn = computed(() => myMatches.value.filter((m) => vetoTurns.value.has(m.id)))
   const disputed = computed(() => myMatches.value.filter((m) => m.status === 'disputed'))
   /** Captains: this week's (and next week's) matches they still have to set a time for (rule 6). */
   const toSchedule = computed(() =>
@@ -121,6 +124,7 @@ export function useDashboard() {
       reschedulesForMe.value.length +
       toSchedule.value.length +
       toCheckIn.value.length +
+      toVetoTurn.value.length +
       toReport.value.length +
       disputed.value.length +
       (awardsVote.value ? 1 : 0) +
@@ -144,6 +148,7 @@ export function useDashboard() {
     reschedulesForMe,
     toSchedule,
     toCheckIn,
+    toVetoTurn,
     toReport,
     disputed,
     awardsVote,

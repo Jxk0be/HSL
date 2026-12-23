@@ -66,13 +66,15 @@ const turnOptions = computed(() => [
   ...[...new Set<number>(current.value.order)].sort((a, b) => a - b).map((slot) => ({ value: `ban:${slot}`, label: `Ban a ${modeName(slot)} map` })),
   ...current.value.order.flatMap((slot, i) => [
     { value: `pick:${i + 1}`, label: `Pick map ${i + 1} (${modeName(slot)})` },
+    { value: `last:${i + 1}`, label: `The last ${modeName(slot)} map is map ${i + 1}` },
     { value: `side:${i + 1}`, label: `Choose the side on map ${i + 1}` },
   ]),
 ])
 const turnValue = (s: OrderStep) => `${s.action}:${s.slot ?? s.map}`
 function setTurn(i: number, value: string) {
   const [action, n] = value.split(':')
-  const team = steps.value[i]!.team
+  if (action === 'last') return void (steps.value[i] = { team: null, action, map: Number(n) })
+  const team = steps.value[i]!.team ?? 'A'
   steps.value[i] = action === 'ban' ? { team, action, slot: Number(n) } : { team, action: action as 'pick' | 'side', map: Number(n) }
 }
 function move(i: number, dir: -1 | 1) {
@@ -114,11 +116,12 @@ const selectClass = 'h-9 min-w-0 border border-line-strong bg-surface-2 px-2 tex
       <h3 id="veto-order" class="mb-3 font-heading text-xl">Order and timer</h3>
       <UiTabs v-model="format" variant="pill" label="Series format" :tabs="VETO_FORMATS.map((f) => ({ value: f.key, label: f.label }))">
         <form class="flex flex-col gap-4 pt-3" @submit.prevent="save">
-          <p class="text-sm text-muted">{{ current.hint }}. Team A and Team B are chosen first: by the coin flip’s winner, or by the higher seed in the playoffs.</p>
+          <p class="text-sm text-muted">{{ current.hint }}. Team A and Team B are chosen first: by the higher seed, or by a coin flip’s winner while a team hasn’t played yet.</p>
           <ol class="flex flex-col divide-y divide-line border border-line">
             <li v-for="(s, i) in steps" :key="i" class="flex flex-wrap items-center gap-2 px-3 py-2">
               <span class="tnum w-6 text-sm text-muted">{{ i + 1 }}</span>
-              <select v-model="s.team" :aria-label="`Turn ${i + 1}: team`" :class="selectClass">
+              <span v-if="s.action === 'last'" class="text-sm text-muted">Nobody</span>
+              <select v-else v-model="s.team" :aria-label="`Turn ${i + 1}: team`" :class="selectClass">
                 <option value="A">Team A</option>
                 <option value="B">Team B</option>
               </select>
@@ -134,6 +137,7 @@ const selectClass = 'h-9 min-w-0 border border-line-strong bg-surface-2 px-2 tex
           </ol>
           <UiButton class="self-start" size="sm" variant="secondary" @click="steps.push({ team: 'A', action: 'ban', slot: current.order[0] })">Add a turn</UiButton>
           <UiInput v-model="seconds" class="max-w-48" inputmode="numeric" label="Seconds per turn" />
+          <p v-if="format === 'bo5_regular'" class="-mt-2 text-sm text-muted">Only used in the preseason. Regular-season vetoes have no clock per turn: they have to be finished 8 hours before the match.</p>
           <p v-if="problem" class="border border-loss/50 bg-loss-soft px-4 py-3 text-sm text-loss" role="status">{{ problem }}</p>
           <PublicLogNotice />
           <div class="flex flex-wrap gap-2">

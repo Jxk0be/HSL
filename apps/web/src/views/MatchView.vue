@@ -22,6 +22,7 @@ import RescheduleCard from '@/components/match/RescheduleCard.vue'
 import AvailabilityCard from '@/components/match/AvailabilityCard.vue'
 import MatchTimeCard from '@/components/match/MatchTimeCard.vue'
 import CheckInCard from '@/components/match/CheckInCard.vue'
+import NoShowCard from '@/components/match/NoShowCard.vue'
 import PlayerCheckInCard from '@/components/match/PlayerCheckInCard.vue'
 import EmergencySubCard from '@/components/match/EmergencySubCard.vue'
 import MatchVodReview from '@/components/match/MatchVodReview.vue'
@@ -36,6 +37,7 @@ import { canPickTime } from '@/lib/matchTime'
 import { forfeitScore, winsNeeded } from '@/lib/reporting'
 import { mapArt } from '@/lib/mapArt'
 import { useMatchCheckins } from '@/composables/useCheckins'
+import { useNoShow } from '@/composables/useNoShow'
 import { useMatchDetail } from '@/composables/useMatches'
 import { useReportStatus } from '@/composables/useReport'
 import { useMatchVeto } from '@/composables/useVeto'
@@ -137,6 +139,30 @@ async function staffCheckin(c: { userId: string; isIn: boolean; reason: string; 
   const r = await playerCheckins.staffSet(match.value.id, c.userId, c.isIn, c.reason)
   c.done(r.ok ? undefined : r.message)
   if (r.ok) toast.success(c.isIn ? 'Player checked in' : 'Check-in taken back')
+}
+// A no-show: the captain's button from 15 minutes after the start, then what was reported.
+const noShow = useNoShow(match, () => `${playerCheckins.state.value?.people.filter((p) => p.checkedIn).length}:${maps.value.length}:${auth.team?.id}`)
+const showNoShow = computed(() => {
+  const s = noShow.state.value
+  if (!s) return false
+  return s.report ? s.report.stands || Boolean(s.report.overturned && !final.value) : Boolean(captainOf.value && noShow.phase.value && !played.value)
+})
+async function reportNoShow(done: (error?: string) => void) {
+  if (!match.value) return
+  const r = await noShow.report(match.value.id)
+  done(r.ok ? undefined : r.message)
+  if (r.ok) toast.success('No-show reported. Your team wins by forfeit.')
+  await reload()
+}
+async function overturnNoShow(c: { reason: string; done: (error?: string) => void }) {
+  if (!match.value) return
+  const r = await noShow.overturn(match.value.id, c.reason)
+  c.done(r.ok ? undefined : r.message)
+  if (r.ok) {
+    toast.success('No-show overturned. The match is open again.')
+    if (r.bracketExists) toast.error('The playoff bracket was already made. Check its seeds once this match has a result.')
+  }
+  await reload()
 }
 const upcoming = computed(() => Boolean(match.value && new Date(match.value.scheduledAt).getTime() > Date.now()))
 const series = (side: 'home' | 'away') => {
@@ -298,8 +324,7 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
           @expired="vetoExpired"
         />
         <p v-else class="chamfer relative border border-line bg-surface px-4 py-3 text-sm text-muted">
-          <strong class="text-text">Map veto:</strong> it starts here and in Discord {{ match.scheduleBy ? 'in the last 15 minutes before the match, once both teams have 4 players checked in' : 'as soon as both teams have checked in' }}. Each turn is short, so
-          have a captain, co-captain or manager ready. <RouterLink to="/maps" class="link">See the order</RouterLink>
+          <strong class="text-text">Map veto:</strong> <template v-if="match.scheduleBy">it opens here and in Discord within a minute of the match getting its time.</template><template v-else>it starts here and in Discord as soon as both teams have checked in. Each turn is short, so have a captain, co-captain or manager ready.</template> <RouterLink to="/maps" class="link">See the order</RouterLink>
         </p>
       </div>
 
@@ -378,7 +403,7 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
             <ResultEditorModal v-model="overrideOpen" :match="match" @saved="reload()" />
           </UiCard>
 
-          <VetoStaffCard v-if="vetoStaff" :player-checkin="!!match.scheduleBy" :source="vetoSource" :home="match.home" :away="match.away" />
+          <VetoStaffCard v-if="vetoStaff" :early="!!match.scheduleBy" :source="vetoSource" :home="match.home" :away="match.away" />
 
           <DisputePanel v-if="auth.isSignedIn" :class="{ 'order-last basis-full!': !dispute && !played }" :match="match" :captain-of="captainOf" :staff="neutralStaff" @changed="reload()" />
           <UiCard v-else-if="dispute" eyebrow="Dispute" :title="dispute.status === 'open' ? 'Under review' : 'Resolved'">
@@ -404,6 +429,11 @@ function tileArt(m: { map: string; mapImageUrl: string | null }) {
             :class="{ '-order-1': schedulingFirst }"
             :match="match" :my-side="mySide" :captain-of="captainOf" @changed="reload()" />
 
+          <NoShowCard
+            v-if="showNoShow && noShow.state.value"
+            class="-order-1"
+            :state="noShow.state.value" :phase="noShow.phase.value" :match="match" :captain-of="captainOf" :staff="neutralStaff" :busy="noShow.busy.value"
+            @report="reportNoShow" @overturn="overturnNoShow" />
           <PlayerCheckInCard
             v-if="playerCheckins.state.value"
             :class="{ '-order-1': needsMyCheckin }"

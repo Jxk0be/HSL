@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lineupText, modeBoard, modeShort, playedText, sideSummary, templateProblem, toVeto, turnTeamId, turnText, VETO_FORMATS, type OrderStep } from '../veto'
+import { clockText, lineupText, modeBoard, modeShort, playedText, sideSummary, templateProblem, toVeto, turnTeamId, turnText, turnTime, VETO_FORMATS, type OrderStep } from '../veto'
 
 const turn = (team: string, action: string, mode: string, map: number | null = null) => ({ team, action, mode_id: mode, mode: mode === 'sd' ? 'Search & Destroy' : 'Hardpoint', map })
 const row = {
@@ -50,5 +50,45 @@ describe('templateProblem', () => {
     expect(templateProblem(order, [good[0]!, { team: 'A', action: 'side', map: 1 }], modes)).toContain('didn’t pick it')
     expect(templateProblem(order, [...good, ...[1, 2, 3].map(() => ({ team: 'A', action: 'ban', slot: 2 }) as OrderStep)], modes)).toBe('Hijack needs 4 maps in the veto pool and has 3.')
     expect(templateProblem(order, good, new Map())).toBe('No active mode is set as series map 1.')
+  })
+})
+
+describe('an early veto', () => {
+  const now = Date.parse('2027-01-01T12:00:00Z')
+  const early = { ...row, cutoff_at: '2027-01-02T00:00:00Z', random_at: '2027-01-02T07:30:00Z', home_seconds: 60, away_seconds: 600, turn_started_at: '2027-01-01T11:00:00Z', control_team_id: null }
+  it('counts the running turn for the team on it', () => {
+    expect(turnTime(toVeto(early, steps), now)).toEqual({ home: 3660, away: 600 })
+    expect(turnTime(toVeto({ ...early, turn_started_at: null }, steps), now)).toEqual({ home: 60, away: 600 })
+    expect(toVeto(row, steps).early).toBeNull()
+  })
+  it('gives every turn to one team after the cutoff, and stops counting', () => {
+    const v = toVeto({ ...early, control_team_id: 'a' }, steps)
+    expect(turnTeamId(v)).toBe('a')
+    expect(turnTime(v, now)).toEqual({ home: 60, away: 600 })
+  })
+  it('counts down over days', () => {
+    expect(clockText(2 * 86_400 + 4 * 3600)).toBe('2d 4h')
+    expect(clockText(3 * 3600 + 12 * 60)).toBe('3h 12m')
+    expect(clockText(65)).toBe('1:05')
+  })
+})
+
+describe('the last map of a mode', () => {
+  const order = VETO_FORMATS.find((f) => f.key === 'bo5_regular')!.order
+  const side = (map: number): OrderStep => ({ team: 'B', action: 'side', map })
+  const good: OrderStep[] = [
+    ...[1, 2, 4, 5].flatMap((map) => [{ team: 'A', action: 'pick', map }, side(map)] as OrderStep[]),
+    { team: 'A', action: 'ban', slot: 2 }, { team: 'B', action: 'ban', slot: 2 }, { team: null, action: 'last', map: 3 }, side(3),
+  ]
+  const modes = (hijack: number) => new Map([[1, { name: 'Hardpoint', pool: 6 }], [2, { name: 'Hijack', pool: hijack }], [3, { name: 'S&D', pool: 6 }]])
+  it('needs exactly the maps that are left', () => {
+    expect(templateProblem(order, good, modes(3))).toBeNull()
+    expect(templateProblem(order, good, modes(4))).toContain('needs exactly 3 maps')
+    expect(templateProblem(order, [...good, { team: 'A', action: 'ban', slot: 2 }], modes(5))).toContain('already set')
+  })
+  it('belongs to nobody', () => {
+    const v = toVeto({ ...row, steps: [{ team: null, action: 'last', mode_id: 'hp', mode: 'Hardpoint', map: 3 }] }, [{ position: 1, team_id: null, action: 'last', mode_id: 'hp', map_number: 3, map_id: '2', value: 'Lotus', auto: false, by_staff: false }])
+    expect(v.turns[0]!.team).toBeNull()
+    expect(playedText(v.played[0]!)).toBe('Lotus is map 3, the last one left')
   })
 })

@@ -261,24 +261,16 @@ begin
   if not public.team_checked_in(v_old, v_a) or public.team_checked_in(v_old, v_b) then raise exception 'FAIL: older check-in'; end if;
   v_checks := v_checks + 2;
 
-  -- 11. The veto waits for the last 15 minutes, then for both teams, then for nobody.
+  -- 11. Nobody has to check in for the veto to open (early_veto_test covers the rest).
   delete from public.map_vetoes;
   perform set_config('hal.internal', 'on', true);
   delete from public.match_maps where match_id = v_m;
   update public.seasons set map_veto_enabled = true where id = v_season;
   if public.veto_problem(v_m) is null then
     update public.matches set scheduled_at = now() + interval '1 day', status = 'scheduled' where id = v_m;
-    perform public.player_check_in_as(u[k.n], v_m, true) from unnest(array[1, 2, 3, 4, 7, 8, 9]) k(n);
     perform public.veto_tick();
-    if exists (select 1 from public.map_vetoes where match_id = v_m) then raise exception 'FAIL: the veto started a day early'; end if;
-    update public.matches set scheduled_at = now() + interval '10 minutes' where id = v_m;
-    perform public.player_check_in_as(u[k.n], v_m, true) from unnest(array[1, 2, 3, 4, 7, 8]) k(n);
-    perform public.veto_tick();
-    if exists (select 1 from public.map_vetoes where match_id = v_m) then raise exception 'FAIL: the veto started without team B'; end if;
-    perform public.player_check_in_as(u[9], v_m, true);
-    perform public.veto_tick();
-    if not exists (select 1 from public.map_vetoes where match_id = v_m) then raise exception 'FAIL: the veto did not start'; end if;
-    v_checks := v_checks + 3;
+    if not exists (select 1 from public.map_vetoes where match_id = v_m and cutoff_at is not null) then raise exception 'FAIL: the veto did not open'; end if;
+    v_checks := v_checks + 1;
   end if;
 
   raise exception 'ALL TESTS PASSED (% checks)', v_checks;

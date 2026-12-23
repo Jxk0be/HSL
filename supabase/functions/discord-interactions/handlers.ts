@@ -4,6 +4,7 @@ import { checkinHandler } from './checkin.ts'
 import { lfgButton, lfgCommand, lfgModalHandler } from './lfg.ts'
 import { availabilityComponent } from './availability.ts'
 import { vetoButton } from './veto.ts'
+import { noShowButton, noShowCommand } from './noshow.ts'
 import { recruitButton } from './recruit.ts'
 import { rescheduleAutocomplete, rescheduleButton, rescheduleCommand } from './reschedule.ts'
 import { reportAutocomplete, reportCommand, reportModal } from './report.ts'
@@ -60,6 +61,7 @@ export const registry: Registry = {
     '8s': eightsCommand,
     preseason: preseasonCommand,
     schedule: scheduleCommand,
+    noshow: noShowCommand,
     stats: statsCommand,
     standings: standingsCommand,
     team: teamCommand,
@@ -79,6 +81,7 @@ export const registry: Registry = {
     mtime: scheduleButton,
     recruit: recruitButton,
     veto: vetoButton,
+    noshow: noShowButton,
     avail: availabilityComponent,
   },
   modals: {

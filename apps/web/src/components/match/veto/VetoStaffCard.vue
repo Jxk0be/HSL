@@ -8,6 +8,7 @@ import UiSelect from '@/components/ui/UiSelect.vue'
 import { useGameData } from '@/composables/useGameData'
 import { useToast } from '@/composables/useToast'
 import type { useMatchVeto } from '@/composables/useVeto'
+import { formatLeagueTime } from '@/lib/time'
 import { playedText, turnTeamId, turnText, type Veto, type VetoTurn } from '@/lib/veto'
 
 /** Staff controls for one match's veto. Every action needs a reason and is publicly logged. */
@@ -15,8 +16,8 @@ const props = defineProps<{
   source: ReturnType<typeof useMatchVeto>
   home: { id: string; tag: string }
   away: { id: string; tag: string }
-  /** Every player checks in for themselves, days ahead. */
-  playerCheckin?: boolean
+  /** The veto opens with the match time, days ahead. */
+  early?: boolean
 }>()
 const toast = useToast()
 const game = useGameData()
@@ -36,6 +37,13 @@ const TEXT: Record<Action, { title: string; description: string; button: string;
   override: { title: 'Change a map or side', description: 'Use this when a choice was wrong or something else was played. Reports already sent follow the change.', button: 'Save the change', done: 'Veto changed' },
   complete: { title: 'Finish the veto for the teams', description: 'Enter the choices you know. Anything left empty is chosen at random.', button: 'Finish the veto', done: 'Veto finished' },
 }
+const EARLY_TEXT: Partial<Record<Action, string>> = {
+  start: 'Both teams get their turns. In the last hour before the match, every turn has a short clock.',
+  pause: 'Neither team’s turn time counts until you resume.',
+  resume: 'The teams get the paused time back before the cutoff, but never later than 30 minutes before the match.',
+  reset: 'Every choice is thrown away and a new veto starts now. In the last hour before the match, every turn has a short clock.',
+}
+const description = computed(() => (props.early && EARLY_TEXT[action.value]) || TEXT[action.value].description)
 const action = ref<Action>('start')
 const open = ref(false)
 const reason = ref('')
@@ -54,14 +62,14 @@ function show(a: Action) {
 watch(position, () => (choice.value = ''))
 
 const changeable = computed(() =>
-  (veto.value?.played ?? []).filter((p) => p.action !== 'choose').map((p) => ({ value: String(p.position), label: `${tag(p.teamId)} ${playedText(p)}` })),
+  (veto.value?.played ?? []).filter((p) => p.action !== 'choose' && p.action !== 'control').map((p) => ({ value: String(p.position), label: p.teamId ? `${tag(p.teamId)} ${playedText(p)}` : playedText(p) })),
 )
 const SIDES = [{ value: '1', label: 'Team 1' }, { value: '2', label: 'Team 2' }]
 const newChoices = computed(() => {
   const p = veto.value?.played.find((x) => String(x.position) === position.value)
   if (!p) return []
   if (p.action === 'side') return SIDES.filter((s) => s.value !== p.value)
-  const taken = new Set(veto.value!.played.filter((x) => x.modeId === p.modeId && x.action === 'pick').map((x) => x.mapId))
+  const taken = new Set(veto.value!.played.filter((x) => x.modeId === p.modeId && (x.action === 'pick' || x.action === 'last')).map((x) => x.mapId))
   return game.maps.value
     .filter((m) => game.legal.value.has(`${m.id}:${p.modeId}`) && m.id !== p.mapId && !taken.has(m.id))
     .map((m) => ({ value: m.id, label: m.name }))
@@ -71,7 +79,8 @@ const remaining = computed(() => {
   if (!v || v.status !== 'running') return []
   const turns: { position: number; turn: VetoTurn | null }[] = []
   for (let i = v.position; i <= v.turns.length; i++) turns.push({ position: i, turn: i === 0 ? null : v.turns[i - 1]! })
-  return turns.map(({ position: n, turn }) => ({
+  // A mode's last map isn't chosen by anyone.
+  return turns.filter((t) => t.turn?.action !== 'last').map(({ position: n, turn }) => ({
     key: String(n),
     label: `${turnTeamId(v, n) ? tag(turnTeamId(v, n)) : `Team ${turn?.team}`}: ${turnText(turn, v.lineup)}`,
     options: !turn
@@ -98,11 +107,15 @@ async function submit() {
   <UiCard accent="neutral" eyebrow="Staff only" title="Map veto">
     <template v-if="!veto">
       <p class="text-sm text-muted">
-        {{ problem ? `No veto: ${problem}.` : playerCheckin ? 'It starts by itself in the last 15 minutes before the match once both teams have 4 players checked in, or at match time.' : 'It starts by itself once both teams check in, or at match time. Later playoff rounds wait for both check-ins or for you.' }}
+        {{ problem ? `No veto: ${problem}.` : early ? 'It opens by itself within a minute of the match getting its time.' : 'It starts by itself once both teams check in, or at match time. Later playoff rounds wait for both check-ins or for you.' }}
       </p>
       <UiButton v-if="!problem" class="mt-4" size="sm" variant="secondary" @click="show('start')">Start the veto now</UiButton>
     </template>
-    <div v-else class="flex flex-wrap gap-2">
+    <p v-if="veto?.early && veto.status === 'running' && !veto.paused" class="mb-4 text-sm text-muted">
+      {{ veto.early.controlTeamId ? `${tag(veto.early.controlTeamId)} chooses the rest. Random from` : 'Has to be finished by' }}
+      {{ formatLeagueTime(veto.early.controlTeamId ? veto.early.randomAt : veto.early.cutoffAt) }}.
+    </p>
+    <div v-if="veto" class="flex flex-wrap gap-2">
       <template v-if="veto.status === 'running'">
         <UiButton v-if="veto.paused" size="sm" @click="show('resume')">Resume</UiButton>
         <UiButton v-else size="sm" variant="secondary" @click="show('pause')">Pause</UiButton>
@@ -112,7 +125,7 @@ async function submit() {
       <UiButton size="sm" variant="danger" @click="show('reset')">Start over</UiButton>
     </div>
 
-    <UiModal v-model="open" :title="TEXT[action].title" :description="TEXT[action].description">
+    <UiModal v-model="open" :title="TEXT[action].title" :description="description">
       <form class="flex flex-col gap-4" @submit.prevent="submit">
         <template v-if="action === 'override'">
           <UiSelect v-model="position" label="Change" placeholder="Choose a turn" :options="changeable" required />
