@@ -39,7 +39,7 @@ Still by hand:
 
 - **#start-here** (pasted by hand), second line:
 
-  > A free-entry, NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to Iridescent** players, in two divisions by rank. Best-of-5 matches twice a week, and it costs nothing to play.
+  > An NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to Iridescent** players, in two divisions by rank. Best-of-5 matches twice a week. Entry is $25 per team, due once your team is approved.
 
   And its "Match times" line: "every Monday the bot opens a matchup channel for each match. Captains agree on a time by Wednesday 5 PM
   ET with `/schedule` or on the match page, or Staff set it."

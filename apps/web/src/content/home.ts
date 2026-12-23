@@ -1,3 +1,5 @@
+import { site } from '@/config/site'
+
 /** Home page copy. Keep league facts in step with CLAUDE.md and rules/rulebook.md. */
 export const homeContent = {
   eyebrow: 'Call of Duty · NA · Gold to Iridescent',
@@ -6,14 +8,14 @@ export const homeContent = {
   /** Between seasons (the season's own name and status show while there's one). */
   status: 'Next season · Signups open soon',
   facts: [
-    { label: 'Entry', value: 'Free' },
+    { label: 'Entry', value: site.entryFee },
     { label: 'Ranks', value: 'Gold – Iridescent' },
     { label: 'Format', value: 'Best of 5' },
     { label: 'Match times', value: 'You pick · by Sun 7 PM ET' },
   ],
   /** Logged-out landing hero. */
   hero: {
-    eyebrow: 'Invite-only · NA · Free entry',
+    eyebrow: `Invite-only · NA · ${site.entryFee}`,
     headline: ['One league.', 'Every map matters.'],
     intro: 'Follow the standings, match results, and player performances as the HSL season unfolds.',
   },
@@ -29,7 +31,7 @@ export const homeContent = {
   ],
   cta: {
     title: 'Gold to Iridescent. Prove it.',
-    body: 'Free to enter, a real season, and every map on the record. Sign in with Discord to get started.',
+    body: 'A real season, and every map on the record. Entry is $25 per team, paid by the captain once the team is approved. Sign in with Discord to get started.',
   },
   pillars: [
     {

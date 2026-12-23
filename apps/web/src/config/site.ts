@@ -15,9 +15,11 @@ export const site = {
   game: 'Call of Duty: Modern Warfare 4',
   gameShort: 'MW4',
   teamSize: '4v4',
+  /** Due once Staff approve the team (rule 1.5). Season 1 was free. */
+  entryFee: '$25 per team',
   seriesFormat: 'Best of 5',
   seasonAbout: [
-    'An invite-only Call of Duty league for North American players ranked Gold to Iridescent. Entry is free.',
+    'An invite-only Call of Duty league for North American players ranked Gold to Iridescent.',
     'Teams of four starters and up to three subs play two best-of-five series a week (Hardpoint, Search & Destroy and Hijack) under the CDL ruleset and our Gentlemen\'s Agreements. Both captains report every match, and the top teams go to the playoffs.',
   ],
 } as const

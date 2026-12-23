@@ -1,11 +1,12 @@
 # Hell Sent League Official Rulebook
 
-These rules govern Season 2 of Hell Sent League (HSL), a free-entry, NA-only Call of Duty: Modern Warfare 4 league. By registering, every player and captain agrees to them.
+These rules govern Season 2 of Hell Sent League (HSL), an NA-only Call of Duty: Modern Warfare 4 league. By registering, every player and captain agrees to them.
 
 Effective: December 22, 2026
 
 Recent changes:
 
+- **Dec 23, 2026** Entry is now $25 per team, due once Staff approve the team, to stay in the league. The captain is responsible for paying it and for managing the team by these rules (1.5, 3.3, 3.5).
 - **Dec 22, 2026** Playoff quarterfinals are best-of-5 instead of best-of-3, in the same mode order as the semifinals (5.3, 8.2).
 - **Dec 22, 2026** Season 2 has two divisions set by rank, HSL Ascension and HSL Genesis, each with its own standings and playoffs. Crimson is split into Crimson 1, 2 and 3, and Iridescent players no longer need an exception (2.8, 2.9, 2.10, 5.1, 5.4, 5.7, 5.8).
 - **Dec 22, 2026** The regular season is 6 weeks, and every regular-season match is best-of-5: Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy (5.2, 5.3, 8.2).
@@ -39,7 +40,7 @@ Recent changes:
 
 **1.4** Official league business happens on the HSL website and in the HSL Discord server. Agreements made anywhere else (private messages, other servers) do not count unless they are recorded on the site or with the bot.
 
-**1.5** Entry is free. There are no fees at any point in the season.
+**1.5** Entry is $25 per team. The fee is due once Staff approve the team (3.5), and a team must pay it to stay in the league. The captain is responsible for paying it. Signing up, applying and joining as a free agent cost nothing.
 
 ## 2. Eligibility
 
@@ -79,7 +80,7 @@ You may play in your own division or a higher one, never a lower one, so a team'
 
 **3.2** A roster has up to 4 starters and up to 3 subs, for a maximum of 7 players. The captain counts as one of the starters, unless the captain is the team's manager (3.14). A manager doesn't count toward any of these limits.
 
-**3.3** Every team has one captain and may have one co-captain. The co-captain must be on the roster.
+**3.3** Every team has one captain and may have one co-captain. The co-captain must be on the roster. The captain is responsible for managing the team by these rules and for paying its entry fee (1.5).
 
 **3.4** Teams can only be created while season signups are open. The player who creates a team becomes its captain and first starter, or its captain and manager if they choose to manage instead of playing (3.14). The captain picks the team's division (2.9). Staff check every roster when they approve a team and may move it to the right division. A team's division is fixed once the regular season starts.
 
@@ -92,6 +93,7 @@ You may play in your own division or a higher one, never a lower one, so a team'
 - Once it has 4, the captain or manager fills out one team application on the website, in their own words.
 - Every player with no HSL stats needs proof of rank in the application: a screenshot of their rank in the current Call of Duty, or in their most recent one. A player with neither can send a screenshot of, and a link to, their CMG record or Console Kings page.
 - Staff usually answer within 24 to 48 hours. They may ask for more, or deny a team.
+- Once approved, the captain pays the team's $25 entry fee to keep its spot (1.5). A team that isn't approved owes nothing.
 - Applications and screenshots are private to Staff.
 
 **3.6** Every player who logs in is listed as a free agent until they join a team. Captains add players by inviting them from the website. A player joins the roster only by accepting an invite. Invites expire after 7 days, and accepting one invite cancels all of that player's other invites for the season.

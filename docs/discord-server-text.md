@@ -228,7 +228,7 @@ Then the restrictions:
 
 ```
 # Welcome to the Hell Sent League 🕶️
-A free-entry, NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to Crimson** players. Best-of-3 series (Hardpoint, Hijack, Search & Destroy) twice a week, and it costs nothing to play.
+An NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to Crimson** players. Best-of-3 series (Hardpoint, Hijack, Search & Destroy) twice a week. Entry is $25 per team, due once your team is approved.
 
 ## Get set up (2 minutes)
 **1.** Log in on the site with Discord: https://thehellsentleague.netlify.app/login

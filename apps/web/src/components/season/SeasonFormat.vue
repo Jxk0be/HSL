@@ -28,7 +28,8 @@ const facts = computed(() => {
       : ['Match nights', `${s.match_nights.map((n) => nightNames[n] ?? n).join(' & ')} · ${to12h(s.match_time)}`],
     ['Playoffs', `Top ${s.playoff_teams}, one night`],
     ['Region', 'North America'],
-    ['Entry', 'Free'],
+    // Season 1 (best of 3) was free.
+    ['Entry', s.regular_best_of === 3 ? 'Free' : `${site.entryFee}, once approved`],
   ] as const
 })
 const now = Date.now()

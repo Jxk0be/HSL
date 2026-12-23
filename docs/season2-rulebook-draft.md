@@ -19,7 +19,7 @@ Open owner questions this text depends on:
 
 ## Header
 
-> These rules govern Season 2 of Hell Sent League (HSL), a free-entry, NA-only Call of Duty: Modern Warfare 4 league. By registering, every player and captain agrees to them.
+> These rules govern Season 2 of Hell Sent League (HSL), an NA-only Call of Duty: Modern Warfare 4 league. By registering, every player and captain agrees to them.
 
 `Effective:` the date Season 2 signups open.
 
@@ -88,7 +88,7 @@ The exact text is at the end of `docs/map-veto-plan.md` ("Rulebook text"). Its 5
 
 Replace these lines when the rulebook changes:
 
-- Intro (line ~226): "A free-entry, NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to Iridescent** players, in two divisions by rank. Best-of-3 series (Hardpoint, Hijack, Search & Destroy) twice a week, and it costs nothing to play"
+- Intro (line ~226): "An NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to Iridescent** players, in two divisions by rank. Best-of-3 series (Hardpoint, Hijack, Search & Destroy) twice a week. Entry is $25 per team, due once your team is approved"
 - Eligibility (line ~273): "• Gold to Iridescent: the higher of your peak rank last CoD and your current rank. **HSL Ascension** is Crimson 2, Crimson 3 and Iridescent; **HSL Genesis** is Gold to Crimson 1. Play in your division or a higher one; Staff may place a player by hand. Bronze, Silver and Top 250 can't play. 8s are open to everyone (2.8–2.10)."
 - Format (line ~290): "• Each division ranks by series win %. The top 8 of each division make its own single-elimination playoff, both played in one night (1v8, 4v5, 2v7, 3v6): …" (rest unchanged).
 

@@ -126,9 +126,10 @@ export function buildAnnouncement(key: AnnouncementKey, s: AnnouncementSeason, n
     case 'signups_open':
       title = `${s.name}: signups are open`
       lines = [
-        `Signups ${at.getTime() <= now.getTime() ? 'are open' : `open ${ts(at)} (${ts(at, 'R')})`}. Free entry, NA only, Gold to Iridescent.`,
+        `Signups ${at.getTime() <= now.getTime() ? 'are open' : `open ${ts(at)} (${ts(at, 'R')})`}. NA only, Gold to Iridescent.`,
         `**Join:** log in on the site with Discord and finish your profile: ${siteUrl}/login`,
         `**Build a team:** create one on the site and invite players. Rosters are up to ${s.maxStarters} starters and ${s.maxSubs} subs (3.2). A team needs **4 players** before admins can approve it (3.5).`,
+        `**Entry:** $25 per team, paid by the captain once the team is approved, to keep its spot in the league (1.5).`,
         `**Need a team?** Press **Post as free agent** in the free agents channel.`,
         s.startsOn ? `The regular season starts ${ts(eventTime('season_countdown', s)!)}. Matches are ${nights(s)}.` : '',
         s.prize ? `**Prize:** ${s.prize}` : '',

@@ -28,6 +28,7 @@ Every staff action is public on the audit log: {site}/audit-log
 **Rosters**
 • Up to 4 starters + 3 subs. One team per player per season (3.1–3.2).
 • New teams need 4 players and an application from the captain or manager, with proof of rank for players new to HSL (3.5).
+• Entry is $25 per team, due once Staff approve the team, to stay in the league. The captain pays it and manages the team by these rules (1.5, 3.3).
 • Add and drop players any time until rosters lock, about 2 weeks before playoffs (3.9–3.10).
 • Every rostered player, starters and subs, must stay in this Discord server (3.13).
 • A team may have one manager who runs it but isn't a player; they play only as their own team's emergency sub (3.14).
