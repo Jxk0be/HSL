@@ -1,13 +1,17 @@
 import { onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
+import { LOADER_SCENES, type LoaderSceneName } from '@/lib/loaderScene'
 
 /**
  * One clock for every loader on screen. When one loader hands over to the next (app splash → page →
- * panel), the animation carries on instead of starting over; after a pause it starts from zero.
+ * panel), the animation carries on instead of starting over; after a pause it starts from zero
+ * with a scene picked at random.
  */
 const HANDOVER_MS = 500
 
 const elapsed = ref(0)
 const seed = shallowRef(Math.floor(Math.random() * 1000))
+const randomScene = () => LOADER_SCENES[Math.floor(Math.random() * LOADER_SCENES.length)] ?? 'gunfight'
+const sceneName = shallowRef<LoaderSceneName>(randomScene())
 let users = 0
 let frame = 0
 let epoch = 0
@@ -28,6 +32,7 @@ export function useLoaderClock(run: boolean) {
     epoch = now
     elapsed.value = 0
     seed.value = Math.floor(Math.random() * 1000)
+    sceneName.value = randomScene()
   }
   let mounted = false
   onMounted(() => {
@@ -39,5 +44,5 @@ export function useLoaderClock(run: boolean) {
     if (!mounted) return
     if (--users === 0) cancelAnimationFrame(frame)
   })
-  return { elapsed, seed, handover }
+  return { elapsed, seed, sceneName, handover }
 }

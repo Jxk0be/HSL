@@ -1,5 +1,5 @@
 /**
- * The loading cartoon's timeline (UiLoader): a looping gunfight between our operator (left) and a
+ * The first loading cartoon's timeline (the other is tankScene.ts): a looping gunfight between our operator (left) and a
  * rival (right). Pure, so the component only draws it. One loop:
  *   0.0s  our guy sprays while the rival pops up over his crate
  *   0.8s  the rival is hit: helmet off, +100
@@ -8,6 +8,9 @@
  *   3.2s  our guy pops back up, and around again
  * Coordinates are SVG units in a 320 × 190 box; angles are degrees (negative = gun up).
  */
+export const LOADER_SCENES = ['gunfight', 'tank'] as const
+export type LoaderSceneName = (typeof LOADER_SCENES)[number]
+
 export const LOOP_MS = 3600
 export const LINE_MS = 2400
 export const MAG = 30
@@ -36,6 +39,8 @@ export interface SoldierPose {
   helmet: { x: number; y: number; spin: number }
   /** How far the magazine has dropped out of the gun; null = no magazine in it. */
   mag: number | null
+  /** Rifle slung on his back, one arm free: the arm's angle and whether there's a grenade in the hand. */
+  arm?: { angle: number; grenade: boolean }
 }
 export interface SceneFrame {
   hero: SoldierPose
@@ -50,11 +55,11 @@ export interface SceneFrame {
   alarm: boolean
 }
 
-const ramp = (t: number, from: number, to: number) => Math.min(1, Math.max(0, (t - from) / (to - from)))
-const ease = (p: number) => 1 - (1 - p) ** 3
-const during = (t: number, from: number, to: number) => (t >= from && t < to ? (t - from) / (to - from) : null)
+export const ramp = (t: number, from: number, to: number) => Math.min(1, Math.max(0, (t - from) / (to - from)))
+export const ease = (p: number) => 1 - (1 - p) ** 3
+export const during = (t: number, from: number, to: number) => (t >= from && t < to ? (t - from) / (to - from) : null)
 /** Up at 1, down at 0: rises over [a, b] and drops over [c, d]. */
-const upBetween = (t: number, a: number, b: number, c: number, d: number) => ease(ramp(t, a, b)) * (1 - ease(ramp(t, c, d)))
+export const upBetween = (t: number, a: number, b: number, c: number, d: number) => ease(ramp(t, a, b)) * (1 - ease(ramp(t, c, d)))
 
 function sinceShot(t: number, shots: number[]) {
   let since = Infinity

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import UiLoader from '@/components/ui/UiLoader.vue'
+import LoaderCartoon from '@/components/ui/LoaderCartoon.vue'
 import { ref } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import BrandLogo from '@/components/brand/BrandLogo.vue'
@@ -642,8 +642,9 @@ const sgBan: TeamBan = {
               </li>
             </ul>
           </UiCard>
-          <UiCard eyebrow="Loading" title="Loader (panel size)">
-            <UiLoader size="panel" />
+          <UiCard eyebrow="Loading" title="Loader (panel size, both scenes)">
+            <LoaderCartoon size="panel" only="gunfight" />
+            <LoaderCartoon size="panel" only="tank" />
             <div class="mt-6 flex flex-wrap gap-2">
               <UiButton size="sm" variant="secondary" @click="toast.success('Invite sent to Lumen.')">Success toast</UiButton>
               <UiButton size="sm" variant="secondary" @click="toast.error('Your roster is full (max 7 players).')">Error toast</UiButton>

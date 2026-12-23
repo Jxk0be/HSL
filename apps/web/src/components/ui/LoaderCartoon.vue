@@ -1,16 +1,19 @@
 <script setup lang="ts">
-import { computed, useId } from 'vue'
+import { computed } from 'vue'
 import { usePreferredReducedMotion } from '@vueuse/core'
 import emblem from '@/assets/brand/emblem-192.webp'
 import { useLoaderClock } from '@/composables/useLoaderClock'
 import { loadingLines } from '@/content/loading'
-import { GROUND, HERO_X, MAG, RIVAL_X, lineIndex, sceneAt } from '@/lib/loaderScene'
-import LoaderSoldier from './LoaderSoldier.vue'
+import { MAG, lineIndex, sceneAt, type LoaderSceneName } from '@/lib/loaderScene'
+import { GRENADES, tankSceneAt } from '@/lib/tankScene'
+import LoaderGunfight from './LoaderGunfight.vue'
+import LoaderTank from './LoaderTank.vue'
 
 /**
- * The loading animation (shown by UiLoader and AppSplash): a looping cartoon gunfight in front of the (still) HSL emblem, with an ammo
- * counter and a one-liner underneath. Every loader shares one clock, so going from the page loader
- * to a panel's carries on mid-fight. In a page it waits a moment before fading in, so quick
+ * The loading animation (shown by UiLoader and AppSplash): a looping cartoon in front of the
+ * (still) HSL emblem, with an ammo counter and a one-liner underneath. Each load picks one of two
+ * scenes at random: the gunfight, or a grenade against a tank. Every loader shares one clock, so going from the page loader
+ * to a panel's carries on mid-scene. In a page it waits a moment before fading in, so quick
  * loads don't flash it. Reduced motion gets one still frame and the plain label.
  *  - screen: the whole window (AppSplash)
  *  - page:   the body of a page
@@ -21,17 +24,22 @@ const props = withDefaults(
     size?: 'screen' | 'page' | 'panel'
     /** Screen reader text (also shown under reduced motion). */
     label?: string
+    /** Always play this scene instead of a random one (/dev/ui). */
+    only?: LoaderSceneName
   }>(),
-  { size: 'page', label: 'Loading…' },
+  { size: 'page', label: 'Loading…', only: undefined },
 )
 
-/** Mid-spray, for reduced motion. */
-const STILL_MS = 590
-const clipId = useId()
+/** For reduced motion: mid-spray, and the grenade in the air. */
+const STILL_MS = { gunfight: 590, tank: 640 }
 const still = usePreferredReducedMotion().value === 'reduce'
-const { elapsed, seed, handover } = useLoaderClock(!still)
+const { elapsed, seed, sceneName, handover } = useLoaderClock(!still)
 
-const scene = computed(() => sceneAt(still ? STILL_MS : elapsed.value))
+const shown = computed(() => {
+  const name = props.only ?? sceneName.value
+  const at = still ? STILL_MS[name] : elapsed.value
+  return name === 'tank' ? { name, frame: tankSceneAt(at), max: GRENADES } : { name, frame: sceneAt(at), max: MAG }
+})
 const line = computed(() => (still ? props.label : loadingLines[lineIndex(elapsed.value, seed.value, loadingLines.length)]))
 
 // Fixed pseudo-random ash, every third flake a gold ember.
@@ -68,75 +76,18 @@ const ash = Array.from({ length: 14 }, (_, i) => {
 
     <div class="flex w-full flex-col items-center" aria-hidden="true">
       <svg viewBox="0 0 320 190" class="h-auto max-w-full overflow-visible" :class="size === 'panel' ? 'w-56' : 'w-80 sm:w-[30rem]'" fill="none">
-        <clipPath :id="clipId"><rect x="-40" y="-60" width="400" :height="GROUND + 60" /></clipPath>
-
         <!-- Backdrop: a pale disc with the emblem, and a block skyline -->
         <circle cx="160" cy="88" r="84" class="fill-surface-2" />
         <image :href="emblem" x="122" y="18" width="76" height="76" opacity="0.28" />
         <path d="M22 165v-38h20v-16h22v30h18v-46h26v28h14v42zM198 165v-34h16v-22h24v-18h20v40h18v-14h20v48z" class="fill-surface-3" />
         <path d="M32 135h5v6h-5zM50 119h5v6h-5zM92 103h5v6h-5zM92 117h5v6h-5zM222 117h5v6h-5zM246 99h5v6h-5zM282 125h5v6h-5z" class="fill-line-strong" />
 
-        <g :clip-path="`url(#${clipId})`">
-          <g :transform="`translate(${HERO_X} ${GROUND})`"><LoaderSoldier :pose="scene.hero" /></g>
-          <g :transform="`translate(${RIVAL_X} ${GROUND}) scale(-1 1)`"><LoaderSoldier :pose="scene.rival" rival :alarmed="scene.alarm" /></g>
-        </g>
-
-        <!-- Cover: sandbags for us, a crate for him -->
-        <g class="fill-muted stroke-bg" stroke-width="2.5">
-          <rect x="42" y="148" width="24" height="17" rx="7" /><rect x="64" y="148" width="24" height="17" rx="7" /><rect x="86" y="148" width="24" height="17" rx="7" />
-          <rect x="52" y="133" width="24" height="17" rx="7" /><rect x="74" y="133" width="24" height="17" rx="7" />
-        </g>
-        <g class="stroke-bg" stroke-width="2.5" stroke-linejoin="round">
-          <path d="M218 131h62v34h-62z" class="fill-accent-dim" />
-          <path d="M224 137h50v22h-50zM224 159l50-22" />
-        </g>
-        <path d="M14 165h292" class="stroke-line-strong" stroke-width="2" stroke-linecap="round" />
-
-        <!-- Rounds and shell casings -->
-        <path
-          v-for="(b, i) in scene.tracers"
-          :key="`b${i}`"
-          d="M-9 0h18"
-          :transform="`translate(${b.x.toFixed(1)} ${b.y.toFixed(1)}) rotate(${b.angle})`"
-          :class="b.ours ? 'stroke-accent-strong' : 'stroke-text'"
-          stroke-width="2.5"
-          stroke-linecap="round"
-        />
-        <rect
-          v-for="(c, i) in scene.shells"
-          :key="`c${i}`"
-          x="-3"
-          y="-1.3"
-          width="6"
-          height="2.6"
-          rx="0.8"
-          class="fill-accent"
-          :transform="`translate(${c.x.toFixed(1)} ${c.y.toFixed(1)}) rotate(${c.spin.toFixed(0)})`"
-        />
-
-        <path v-if="scene.alarm" d="M247 48h7l-2 16h-3zM248 67h5v5h-5z" class="fill-text" />
-        <path
-          v-if="scene.hit !== null"
-          d="M-15-15l9 9M15-15l-9 9M-15 15l9-9M15 15l-9-9"
-          class="stroke-text"
-          stroke-width="3"
-          stroke-linecap="round"
-          :transform="`translate(${RIVAL_X} 106) scale(${(1.35 - scene.hit * 0.45).toFixed(2)})`"
-        />
-        <text
-          v-if="scene.score !== null"
-          :x="RIVAL_X - 25"
-          :y="66 - scene.score * 22"
-          :opacity="Math.min(1, (1 - scene.score) * 2.5)"
-          text-anchor="middle"
-          class="fill-accent font-heading text-2xl"
-        >
-          +100
-        </text>
+        <LoaderTank v-if="shown.name === 'tank'" :scene="shown.frame" />
+        <LoaderGunfight v-else :scene="shown.frame" />
       </svg>
 
       <p v-if="!still" class="tnum leading-none" :class="size === 'panel' ? 'mt-2 text-base' : 'mt-4 text-3xl'">
-        <span class="font-bold text-text">{{ String(scene.ammo).padStart(2, '0') }}</span><span class="text-faint">/{{ MAG }}</span>
+        <span class="font-bold text-text">{{ String(shown.frame.ammo).padStart(2, '0') }}</span><span class="text-faint">/{{ String(shown.max).padStart(2, '0') }}</span>
       </p>
       <Transition name="loader-line" mode="out-in">
         <p :key="line" class="mt-3 text-center text-muted" :class="size === 'panel' ? 'text-sm' : 'font-heading text-xl sm:text-2xl'">{{ line }}</p>

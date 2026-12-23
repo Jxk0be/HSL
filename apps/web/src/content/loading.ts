@@ -12,4 +12,6 @@ export const loadingLines = [
   'Throwing a stun at a teammate',
   'Rotating early, for once',
   'Watching the killcam in disbelief',
+  'Cooking it a little too long',
+  'Bringing a grenade to a tank fight',
 ] as const
