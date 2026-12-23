@@ -40,7 +40,7 @@ export interface ApplicationPost {
 
 export const QUESTION_TEXT: [key: string, text: string][] = [
   ['why', 'Why do you want to run a team in HSL, and how did this roster come together?'],
-  ['no_reply', "It's Saturday, your match is due Sunday at 7 PM ET, and the other captain hasn't answered you. What do you do?"],
+  ['no_reply', "It's Tuesday, you have to agree on a match time by Wednesday at 5 PM ET, and the other captain hasn't answered you. What do you do?"],
   ['conduct', "Your best player is trash talking in match chat and it's getting personal. How do you handle it?"],
   ['close_loss', 'You lost a close map 3 and think the other team broke a rule. Walk us through your next hour.'],
   ['roster_loss', "Two of your starters quit in week 3. What's your plan?"],

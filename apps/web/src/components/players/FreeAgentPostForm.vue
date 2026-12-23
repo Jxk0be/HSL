@@ -43,7 +43,7 @@ function submit() {
       v-model="form.availability"
       label="Availability"
       placeholder="Weeknights after 8 PM ET, weekends any time"
-      hint="Teams pick their own match times each week (by Sunday 7 PM ET), so say when you're usually free."
+      hint="Teams agree on their match times by Wednesday each week and play by Sunday 7 PM ET, so say when you're usually free."
     />
     <div class="flex flex-col gap-1.5">
       <label :for="noteId" class="eyebrow text-muted">About you</label>

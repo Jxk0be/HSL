@@ -466,7 +466,7 @@ const sgBan: TeamBan = {
           </div>
           <div class="texture-crack-ink chamfer relative bg-brand p-5 text-on-brand [--chamfer-line:var(--color-brand)] md:col-span-2">
             <p class="eyebrow">texture-crack-ink · bone band</p>
-            <p class="mt-2 font-heading text-3xl">Gold to Crimson. Prove it.</p>
+            <p class="mt-2 font-heading text-3xl">Gold to Iridescent. Prove it.</p>
           </div>
           <div class="flex flex-col gap-3 border border-line bg-rail p-5">
             <p class="eyebrow text-faint">rail · chip · track</p>

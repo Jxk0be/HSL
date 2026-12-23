@@ -119,7 +119,7 @@ async function submit() {
         placeholder="Choose your rank"
         :options="RANK_OPTIONS"
         required
-        hint="The higher of your peak rank in the previous Call of Duty and your current rank. HSL is for Gold to Crimson; Iridescent needs an admin-approved exception (rules 2.8–2.9)."
+        hint="The higher of your peak rank in the previous Call of Duty and your current rank. HSL is for Gold to Iridescent, and your rank decides which division you can play in (rules 2.8–2.9)."
         :error="show('rank')"
       />
       <p v-if="legacyCrimson && !form.rank" class="text-sm text-muted" role="status">

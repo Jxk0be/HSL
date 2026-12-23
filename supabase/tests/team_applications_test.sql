@@ -212,6 +212,11 @@ begin
   if not exists (select 1 from public.notifications_outbox where type = 'team_application_submitted' and payload ->> 'team_id' = v_team::text) then
     raise exception 'FAIL: the bot was not told';
   end if;
+  -- The question's new right answer, the old one (applications sent before it changed) and a wrong one.
+  if public.application_quiz_score('{"checkin": "each_player"}') <> 1 or public.application_quiz_score('{"checkin": "4_players"}') <> 1
+     or public.application_quiz_score('{"checkin": "captain"}') <> 0 then
+    raise exception 'FAIL: check-in question score';
+  end if;
   v_json := public.team_application_post(v_team);
   if (v_json ->> 'quiz_score')::int <> 2 or jsonb_array_length(v_json -> 'players') <> 4 or v_json ->> 'writer_role' <> 'manager' then
     raise exception 'FAIL: wrong post data: %', v_json;

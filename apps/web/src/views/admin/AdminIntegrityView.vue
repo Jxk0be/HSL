@@ -277,7 +277,7 @@ async function submit() {
           <aside class="text-xs text-muted">
             How flags work: each rostered player with enough maps is compared with the other players of their team's division this season (65% K/D
             percentile, 35% map win % percentile, from caster stats). A score of 90 or more is "far above" (95 in the top or only division, since the
-            league is for Gold to Crimson); 10 or less is "far below", only when a lower division exists. A player is flagged once per season.
+            league is for Gold to Iridescent); 10 or less is "far below", only when a lower division exists. A player is flagged once per season.
           </aside>
           </template>
 

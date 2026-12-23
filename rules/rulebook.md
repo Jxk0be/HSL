@@ -1,11 +1,19 @@
 # Hell Sent League Official Rulebook
 
-These rules govern Season 1 of Hell Sent League (HSL), a free-entry, NA-only Call of Duty: Modern Warfare 4 league. By registering, every player and captain agrees to them.
+These rules govern Season 2 of Hell Sent League (HSL), a free-entry, NA-only Call of Duty: Modern Warfare 4 league. By registering, every player and captain agrees to them.
 
-Effective: December 3, 2026
+Effective: December 22, 2026
 
 Recent changes:
 
+- **Dec 22, 2026** Season 2 has two divisions set by rank, HSL Ascension and HSL Genesis, each with its own standings and playoffs. Crimson is split into Crimson 1, 2 and 3, and Iridescent players no longer need an exception (2.8, 2.9, 2.10, 5.1, 5.4, 5.7, 5.8).
+- **Dec 22, 2026** The regular season is 6 weeks, and every regular-season match is best-of-5: Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy (5.2, 5.3, 8.2).
+- **Dec 22, 2026** Teams must agree on a match time by Wednesday at 5:00 PM Eastern, or Staff set it. A time must be at least 5 hours away and 2 hours from every other league match. Not agreeing on a time is no longer a forfeit (6.1, 6.2, 6.4, 6.5, 6.6, 6.7).
+- **Dec 22, 2026** In the regular season every player checks in for themselves, and only players who checked in can play. Each team needs at least 4 (4.1, 7.2).
+- **Dec 22, 2026** In the regular season a captain can report a team that isn't ready 15 minutes after the match time as a no-show, which is a series forfeit (7.3, 12.2).
+- **Dec 22, 2026** Added the map veto: teams ban and pick the maps and choose sides, then report only the scores (5.3, 7.7, 7.8, 7.9, 7.10, 7.11, 7.12, 7.13, 9.1).
+- **Dec 22, 2026** New teams fill out an application, with proof of rank for players new to HSL. Last season's captains can bring their team back. A manager's rank doesn't count toward the team's division (3.4, 3.5, 3.14).
+- **Dec 22, 2026** Rule changes are now announced to everyone in Discord (14.1, 14.2).
 - **Dec 16, 2026** Added team managers: a team may have one manager who runs it but isn't a player, and who plays only as the team's own emergency sub (3.2, 3.4, 3.14, 4.4).
 - **Dec 14, 2026** Playoff eligibility: a player must be on their team's roster on the website and have played at least 1 regular-season match for that team (was 2) (5.6).
 - **Dec 14, 2026** Removed the 24-hour roster rule: anyone on the roster can play as soon as they join (4.2, 4.3).
@@ -35,7 +43,7 @@ Recent changes:
 ## 2. Eligibility
 
 > [!IMPORTANT]
-> HSL is for players in North America ranked Gold to Crimson (2.8–2.9). Set up your player profile before you join or create a team.
+> HSL is for players in North America ranked Gold to Iridescent (2.8–2.9). Set up your player profile before you join or create a team.
 
 **2.1** HSL is open to players in North America only.
 
@@ -51,11 +59,16 @@ Recent changes:
 
 **2.7** Players who are banned may not play, captain or join a team until the ban ends.
 
-**2.8** HSL is for Gold to Crimson players. Your rank is the higher of your peak ranked-play rank in the previous Call of Duty and your current rank. Bronze, Silver and Top 250 players can't play in the league. 8s are open to everyone.
+**2.8** HSL is for Gold to Iridescent players. Your rank is the higher of your peak ranked-play rank in the previous Call of Duty and your current rank. Crimson players choose their tier (Crimson 1, 2 or 3) on their profile. Bronze, Silver and Top 250 players can't play in the league. 8s are open to everyone.
 
-**2.9** Iridescent players can play only in extenuating circumstances, with an exception approved by an admin. Admins decide each case; approvals are recorded in the public audit log. An exception ends if the player's rank changes.
+**2.9** The league has two divisions, set by rank:
 
-**2.10** Keep your rank up to date on your profile. Entering a lower rank than your real one to get into the league is treated as cheating under Section 11, and staff may ask for proof of rank at any time.
+- **HSL Ascension:** Crimson 2, Crimson 3 and Iridescent
+- **HSL Genesis:** Gold, Platinum, Diamond and Crimson 1
+
+You may play in your own division or a higher one, never a lower one, so a team's division must be high enough for its highest-ranked player. League Staff may place a player in another division when their rank doesn't show how they play. The placement and its reason are public in the audit log.
+
+**2.10** Keep your rank up to date on your profile. Entering a lower rank than your real one, to get into the league or into a lower division, is treated as cheating under Section 11. Staff may ask for proof of rank at any time.
 
 ## 3. Teams and Rosters
 
@@ -67,9 +80,18 @@ Recent changes:
 
 **3.3** Every team has one captain and may have one co-captain. The co-captain must be on the roster.
 
-**3.4** Teams can only be created while season signups are open. The player who creates a team becomes its captain and first starter, or its captain and manager if they choose to manage instead of playing (3.14).
+**3.4** Teams can only be created while season signups are open. The player who creates a team becomes its captain and first starter, or its captain and manager if they choose to manage instead of playing (3.14). The captain picks the team's division (2.9). Staff check every roster when they approve a team and may move it to the right division. A team's division is fixed once the regular season starts.
 
-**3.5** New teams are listed as pending until an admin approves them. A team needs at least 4 players on its roster before it can be approved. Only approved teams are scheduled.
+- Last season's captain can bring their team back with the same name, tag and logo. Players rejoin by accepting a new invite.
+- For the first 7 days of signups, the names and tags of last season's approved teams are held for their captains. After that, the co-captain can bring the team back too, and the name is open to anyone.
+
+**3.5** New teams are listed as pending until Staff approve them. Only approved teams are scheduled.
+
+- A team needs at least 4 players on its roster before it can be approved. A manager doesn't count (3.14).
+- Once it has 4, the captain or manager fills out one team application on the website, in their own words.
+- Every player with no HSL stats needs proof of rank in the application: a screenshot of their rank in the current Call of Duty, or in their most recent one. A player with neither can send a screenshot of, and a link to, their CMG record or Console Kings page.
+- Staff usually answer within 24 to 48 hours. They may ask for more, or deny a team.
+- Applications and screenshots are private to Staff.
 
 **3.6** Every player who logs in is listed as a free agent until they join a team. Captains add players by inviting them from the website. A player joins the roster only by accepting an invite. Invites expire after 7 days, and accepting one invite cancels all of that player's other invites for the season.
 
@@ -79,7 +101,7 @@ Recent changes:
 
 **3.9** Teams can add and drop players at any time until rosters lock (3.10).
 
-**3.10** Rosters lock before the playoffs. League staff publish the exact lock date for each season (Season 1: Sunday, December 13, 2026, at 11:59 PM ET). After the lock, no players can be added or dropped except by staff, and there are no emergency subs (4.3).
+**3.10** Rosters lock before the playoffs. League staff publish the exact lock date for each season on the website and in Discord. After the lock, no players can be added or dropped except by staff, and there are no emergency subs (4.3).
 
 **3.11** A player who is dropped or leaves a team cannot join or create another team in the same division for 24 hours.
 
@@ -87,13 +109,13 @@ Recent changes:
 
 **3.13** Every player on a roster, starters and subs alike, must be in the HSL Discord server for as long as they are on the team. Match reminders, check-in, team channels and staff contact all happen there. Players who aren't in the server are flagged on their team's page, and staff may hold a team's approval until everyone has joined.
 
-**3.14** A team may have one manager: someone who runs the team but isn't one of its players. The manager can do everything a co-captain can, but doesn't take a roster spot and can't be checked in as a player. The only way a manager plays is as their own team's emergency sub (4.3), never another team's. A manager is on that team for the season, so they can't play for, captain or manage any other team that season. Only the captain (by invite, or by switching a rostered player, themselves included) or league staff can make someone the manager. After rosters lock (3.10), the manager can still be added, removed or replaced, but nobody can switch between player and manager.
+**3.14** A team may have one manager: someone who runs the team but isn't one of its players. The manager can do everything a co-captain can, but doesn't take a roster spot and can't be checked in as a player. The only way a manager plays is as their own team's emergency sub (4.3), never another team's. A manager is on that team for the season, so they can't play for, captain or manage any other team that season. Only the captain (by invite, or by switching a rostered player, themselves included) or league staff can make someone the manager. After rosters lock (3.10), the manager can still be added, removed or replaced, but nobody can switch between player and manager. The manager's rank doesn't count toward the team's division (2.9), but a manager ranked above the division can't play in it, not even as an emergency sub.
 
 ## 4. Substitutes
 
-**4.1** Subs can be swapped in only between maps, never during one.
+**4.1** Subs can be swapped in only between maps, never during one. In the regular season, only players who checked in for the match can play in it (7.2).
 
-**4.2** Anyone on a team's roster, starter or sub, can play in its matches as soon as they join. There is no waiting period.
+**4.2** Anyone on a team's roster, starter or sub, can play in its matches as soon as they join, once they have checked in (7.2). There is no waiting period.
 
 **4.3** Emergency sub: if a team has fewer than 4 players available for a match (on the roster and able to play), the captain marks which players are out and may request a free agent for that match only, on the match page. A team may use at most 2 emergency subs in a match, and no more than it is short. The free agent must accept the request, and then an admin must approve it. Players marked out cannot play in that match once an emergency sub is approved. The emergency sub does not join the roster and stays a free agent. Emergency subs are not allowed once rosters lock (3.10), so there are none in the playoffs.
 
@@ -101,13 +123,13 @@ Recent changes:
 
 ## 5. Season Format
 
-**5.1** The league has one division of up to 16 teams.
+**5.1** The league has two divisions, HSL Ascension and HSL Genesis (2.9), each with up to 16 teams. Teams play only teams in their own division. Each division has its own standings and its own playoffs.
 
-**5.2** A season has a 2-week preseason, an 8-week regular season with 2 matches per week, and a single-elimination playoff for the top 8 teams played in one night (5.8), followed by the offseason. Season 1's regular season ends after week 4; its playoffs are on Saturday, December 19, 2026.
+**5.2** A season has a 2-week preseason, a 6-week regular season with 2 matches per week, and a single-elimination playoff in each division, played in one night (5.8), followed by the offseason.
 
-**5.3** Every regular-season match and playoff quarterfinal is a best-of-3 series: the first team to win 2 maps wins. Playoff semifinals are best-of-5 (first to 3 map wins) and the playoff final is best-of-7 (first to 4 map wins). The modes are played in a fixed order (8.2). The higher seed picks the first map, and picks alternate after that.
+**5.3** Every regular-season and preseason match is a best-of-5 series: the first team to win 3 maps wins. Playoff quarterfinals are best-of-3 (first to 2 map wins), semifinals are best-of-5 and the final is best-of-7 (first to 4 map wins). The modes are played in a fixed order (8.2). The maps and sides are chosen in the map veto (7.7).
 
-**5.4** Standings are ranked by series win percentage: series won divided by series played. Teams can play different numbers of matches in a season, so the percentage keeps the table fair. A forfeit counts as a series played.
+**5.4** Standings are ranked by series win percentage: series won divided by series played. Teams can play different numbers of matches in a season, so the percentage keeps the table fair. A forfeit counts as a series played. Each division has its own standings.
 
 **5.5** Ties in the standings are broken in this order:
 
@@ -118,44 +140,93 @@ Recent changes:
 
 **5.6** To play in a playoff match, a player must be on their team's roster on the website and must have played in at least 1 regular-season match for that team.
 
-**5.7** Preseason matches are optional. Teams that sign up are paired for 1 or 2 matches, and the two captains agree on each time. They are played and reported like league matches (Sections 7 to 10), but they don't count toward standings, stats, leaderboards or the forfeit limit in 12.2. Each preseason match must be at least 2 hours apart from any other match, so league casters can cover it.
+**5.7** Preseason matches are optional. Teams that sign up are paired with teams in their own division for 1 or 2 matches, and the two captains agree on each time. They are played and reported like league matches (Sections 7 to 10), but they don't count toward standings, stats, leaderboards or the forfeit limit in 12.2. Each preseason match must be at least 2 hours apart from any other match, so league casters can cover it.
 
-**5.8** The playoffs are single elimination: lose once and your team is out. The top 8 teams in the final standings are seeded 1 to 8 and meet 1 v 8, 4 v 5, 2 v 7 and 3 v 6 in the quarterfinals. The winners of 1 v 8 and 4 v 5 meet in one semifinal, the winners of 2 v 7 and 3 v 6 in the other, and the two semifinal winners play the final. Quarterfinals are best-of-3, semifinals best-of-5 and the final best-of-7 (5.3, 8.2). The higher seed is the home team and picks first in every playoff match. The bracket is made automatically from the final standings as soon as every regular-season match has a result (a score or a forfeit). The winner of the final is the season champion.
+**5.8** The playoffs are single elimination: lose once and your team is out. Each division has its own bracket.
+
+- **Seeding:** the top 8 teams in a division's final standings are seeded 1 to 8 and meet 1 v 8, 4 v 5, 2 v 7 and 3 v 6 in the quarterfinals.
+- **Later rounds:** the winners of 1 v 8 and 4 v 5 meet in one semifinal and the winners of 2 v 7 and 3 v 6 in the other. The two semifinal winners play the final.
+- **Smaller divisions:** in a division with 4 to 7 teams, a top seed without an opponent goes straight to the semifinals. A division with fewer than 4 teams has no playoffs.
+- **Home team:** the higher seed is the home team and chooses to be Team A or Team B in the map veto (7.8).
+- **Making the bracket:** it is made automatically as soon as every regular-season match in the division has a result (a score or a forfeit).
+- **Champions:** the winner of each division's final is that division's champion.
+
+Series lengths are in 5.3. Both divisions play on the same night unless Staff announce otherwise.
 
 ## 6. Scheduling
 
-**6.1** The league schedule sets who plays whom each week; the two teams pick the time. A league week runs from Monday 12:00 AM to Sunday 11:59 PM Eastern, and every regular-season match must **start by Sunday at 7:00 PM Eastern** of its week (the deadline). In the playoffs, teams can agree on the time of their first-round and second-round matches (6.8).
+**6.1** The league schedule sets who plays whom each week; the two teams pick the time. A league week runs from Monday 12:00 AM to Sunday 11:59 PM Eastern. For every regular-season match:
 
-**6.2** Every Monday at 12:00 AM Eastern the bot opens a private matchup channel for each of that week's matches, shared by both teams, league admins and casters. Use it to agree on a time.
+- The teams must agree on a time by **Wednesday at 5:00 PM Eastern** of its week.
+- The match must **start by Sunday at 7:00 PM Eastern** of its week.
+
+Playoff times are covered in 6.8, preseason times in 5.7.
+
+**6.2** Every Monday at 12:00 AM Eastern the bot opens a private matchup channel for each of that week's matches, shared by both teams, league staff and casters. Use it to agree on a time. The bot may also ask when each player can play. Answering helps, but it isn't required and doesn't count as proposing a time.
 
 **6.3** To set the time, a captain or co-captain proposes it with `/schedule` in the matchup channel or on the match page. The time is set when the other team's captain or co-captain accepts it. Times agreed anywhere else don't count (1.4).
 
-**6.4** A proposed time must be at least 1 hour away, in the match's week and no later than the deadline. A team's own matches must be at least 1 hour apart. A new proposal replaces one that hasn't been answered yet. If another match of one of the teams is set within 1 hour of a time still waiting for an answer, that proposal is closed and the teams propose a new time.
+**6.4** A proposed time must be:
 
-**6.5** An agreed time can be moved the same way, with a new proposal the other team accepts, until 1 hour before it starts. Otherwise the agreed time stands.
+- at least 5 hours away, both when it is proposed and when it is accepted
+- in the match's week, and no later than Sunday at 7:00 PM Eastern
+- at least 2 hours from the start of every other league match, in both divisions
 
-**6.6** If no time is agreed by the deadline, the match is not played and is recorded as a forfeit:
-- If only one team proposed a time at least 24 hours before the deadline, the other team forfeits and the proposing team wins 2–0.
-- If neither team did, or both did, both teams forfeit and each takes a 0–2 loss.
-- Every team that forfeits this way gets a forfeit toward the limit in 12.2.
+The first time that both teams accept gets the slot. Other proposals too close to it are closed, and those teams propose a new time. A new proposal replaces one that hasn't been answered yet.
 
-**6.7** Staff may set or change a match time when both captains ask, or when something outside the teams' control (such as a game or server outage) gets in the way.
+**6.5** Until Wednesday at 5:00 PM Eastern, an agreed time can be moved with a new proposal that the other team accepts, but not within 1 hour of the match. After that, only Staff can move it.
 
-**6.8** The playoffs are played in one night. Staff publish the start time and the time the first round must start by (Season 1: round 1 starts Saturday, December 19, 2026 at 8:30 PM Eastern and must start by 10:00 PM Eastern). The two teams in a first-round or second-round match (a quarterfinal or a semifinal) may agree on another time as soon as both teams are known: a captain or co-captain proposes it and the other team's captain or co-captain accepts it, as in 6.3, until 1 hour before the match starts. It must be at least 1 hour away, in the same league week, and no later than 6:00 PM Eastern on the day of the playoffs. If they don't agree, the match is played on the playoff night as published; nobody forfeits for not agreeing on a time. The final can't be moved, and no match is played before the published start time unless its two teams agreed to it. On the playoff night, each later round is played straight after the round before it, as soon as both teams are known; for those matches the late rules in 7.3 count from when staff call the match. Staff enter each score and the player stats as the night goes, and the bracket on the website updates as they do.
+**6.6** If no time is agreed by Wednesday at 5:00 PM Eastern, Staff set the time and both teams must play then. Not agreeing on a time is not a forfeit.
+
+**6.7** Only Staff can change a time that Staff set. Staff may also move any match when something outside the teams' control (such as a game or server outage) gets in the way, and may allow exceptions to 6.4.
+
+**6.8** The playoffs are played in one night. Staff publish the start time and the time the first round must start by.
+
+- **Moving a match:** the two teams in a quarterfinal or semifinal may agree on another time once both teams are known, as in 6.3, until 1 hour before the match starts. The new time must be at least 1 hour away, in the same league week, no later than 6:00 PM Eastern on the day of the playoffs, and at least 1 hour from either team's other matches. The rules in 6.4 to 6.6 don't apply.
+- **No agreement:** the match is played on the playoff night as published. Nobody forfeits for not agreeing on a time.
+- **The final** can't be moved, and no match is played before the published start time unless its two teams agreed to it.
+- **On the night:** each later round is played straight after the round before it, as soon as both teams are known. For those matches the late rules in 7.3 count from when Staff call the match.
+- **Scores:** Staff enter each score and the player stats as the night goes, and the bracket on the website updates as they do.
 
 ## 7. Match Day
 
 **7.1** The bot posts match reminders in each team's private channel 24 hours and 1 hour before the match.
 
-**7.2** Check-in opens 15 minutes before the match. The captain checks in exactly 4 players from the roster (or an approved emergency sub). Admins can review every check-in.
+**7.2** Check-in is on the website and in the match's Discord channel.
 
-**7.3** A team that is 15 minutes late forfeits the first map. A team that is 30 minutes late forfeits the series.
+- **Regular season:** check-in opens as soon as a match has a time. Every player checks in for themselves, and each team needs at least 4. Check-in closes at the match time; after that only Staff can add a player. Only players who checked in can play. If the match moves, everyone checks in again. An approved emergency sub counts as checked in.
+- **Preseason and playoffs:** check-in opens 15 minutes before the match. The captain checks in exactly 4 players from the roster (or an approved emergency sub).
+
+Staff can review every check-in.
+
+**7.3** Late teams:
+
+- **Regular season:** if a team isn't ready 15 minutes after the match time, a captain of the other team can report a no-show, as long as their own team has 4 players checked in and no score has been entered. The team that didn't show up forfeits the series right away. A no-show can be reported until 1 hour after the match time; after that, Staff decide. Staff can overturn a no-show.
+- **Preseason and playoffs:** a team that is 15 minutes late forfeits the first map. A team that is 30 minutes late forfeits the series. Staff record these.
 
 **7.4** If a player disconnects in the first 30 seconds of a map, or before the first kill, the map is restarted. Otherwise play continues.
 
 **7.5** Each team may call one tactical pause per series, of up to 5 minutes.
 
 **7.6** The higher seed hosts the lobby unless both captains agree otherwise.
+
+**7.7** Map veto. The maps and sides of every match are chosen in a map veto, on the website or in Discord. Each team's captain, co-captain or manager makes its choices. In the regular season the veto opens as soon as the match has a time. In the preseason and playoffs it opens at check-in (7.13).
+
+**7.8** Team A and Team B. One team first chooses whether to be Team A or Team B.
+
+- **Regular season:** the team that is higher in the standings chooses. Until both teams have played a match that counts, a coin flip decides who chooses.
+- **Preseason:** a coin flip decides who chooses.
+- **Playoffs:** the higher seed chooses.
+
+**7.9** The teams then take turns banning maps, picking maps and choosing sides, in the order on the [Map pool](/maps) page. A side is Team 1 or Team 2 in the lobby.
+
+**7.10** Regular season: the veto must be finished 8 hours before the match. If the time was set less than 16 hours ahead, it must be finished by halfway between then and the match. There is no time limit on a single turn, but the time each team takes is counted.
+
+**7.11** Regular season: if the veto isn't finished in time, the team that has used more time on its turns loses the rest of its turns. The other team chooses every map and side that is left. Anything still not chosen 30 minutes before the match is chosen at random. If the match was set less than an hour ahead, that happens halfway between then and the match.
+
+**7.12** The result of the veto is final: those maps and sides are the ones played and reported (9.1). Only Staff can pause, restart or change a veto, and every change is in the public audit log.
+
+**7.13** Preseason and playoffs: the veto starts once both teams have checked in. Each turn has a time limit, shown on the [Map pool](/maps) page. If a team runs out of time, the choice is made at random from what's left. In the preseason and the first round of the playoffs, the veto starts at the match time even if a team hasn't checked in, and that team's turns are random until it does. Time spent in the veto doesn't change the late rules in 7.3.
 
 > [!NOTE]
 > Lobby settings, modes, maps and Gentlemen's Agreements are covered in Section 8.
@@ -164,7 +235,11 @@ Recent changes:
 
 **8.1** HSL follows the current CDL ruleset and Gentlemen's Agreement (GA) list for Modern Warfare 4, as updated during the season.
 
-**8.2** Mode order. Regular season: map 1 is Hardpoint, map 2 is Hijack and map 3 is Search and Destroy. Playoff quarterfinals (best-of-3): Hardpoint, Search and Destroy, Hijack. Playoff semifinals (best-of-5, CDL order): Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy. Playoff final (best-of-7, CDL order): Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy, Hijack, Search and Destroy. A map is played only while neither team has won the series.
+**8.2** Mode order. A map is played only while neither team has won the series.
+
+- **Regular season, preseason and playoff semifinals (best-of-5):** Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy
+- **Playoff quarterfinals (best-of-3):** Hardpoint, Search and Destroy, Hijack
+- **Playoff final (best-of-7):** Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy, Hijack, Search and Destroy
 
 **8.3** The modes are Hardpoint, Search and Destroy and Hijack. The maps played in each mode are listed on the [Map pool](/maps) page, which league staff keep up to date. 8s use the same pool.
 
@@ -216,7 +291,7 @@ Recent changes:
 
 ## 9. Reporting and Stats
 
-**9.1** HSL uses double-entry reporting. After every match, both captains report the result on the website or with the bot's `/report`: for every map played, the mode, the map and the final score. The site works out the series winner from the maps. Captains don't report player stats.
+**9.1** HSL uses double-entry reporting. After every match, both captains report the result on the website or with the bot's `/report`: the final score of every map played. The modes and maps come from the map veto (7.7). The site works out the series winner from the maps. Captains don't report player stats.
 
 **9.2** The series result is confirmed when both captains' reports agree on every map. Standings update when a result is confirmed.
 
@@ -253,7 +328,7 @@ Recent changes:
 
 **11.4** Admins may ask any team for VODs or recordings when investigating a report.
 
-**11.5** Playing on someone else's account, or letting someone else play on yours, is cheating and is penalised under 11.1.
+**11.5** Playing on someone else's account, or letting someone else play on yours, is cheating and is penalized under 11.1.
 
 **11.6** During the regular season and playoffs, the league reviews players whose results are far above or far below the division they play in. The Integrity Director may contact a flagged player and ask them to show their previous Call of Duty rank or other accounts, for example on a screen share. A player found to be misplaced may be restricted from the season: they come off their team and can't join a team until an Admin places them in the right division. A flag on its own is not a penalty.
 
@@ -261,7 +336,7 @@ Recent changes:
 
 **12.1** Penalties include warnings, map forfeits, series forfeits, suspensions, bans and removal from the league. Every penalty is recorded in the public audit log.
 
-**12.2** A team that forfeits 2 series in a season is removed from the league, and its remaining matches are recorded as losses. Forfeits for not scheduling a match (6.6) count.
+**12.2** A team that forfeits 2 series in a season is removed from the league, and its remaining matches are recorded as losses. No-shows (7.3) count.
 
 **12.3** A suspended or banned player may not play, captain or join a team until the suspension or ban ends.
 
@@ -279,8 +354,8 @@ Recent changes:
 
 ## 14. Changes to These Rules
 
-**14.1** League staff may change these rules during the season. Changes are announced in Discord.
+**14.1** League staff may change these rules during the season.
 
-**14.2** Every change is announced in Discord, and the website shows the date of the latest change.
+**14.2** Every change is announced in Discord to everyone, and the website shows the date of the latest change.
 
 **14.3** A rule change does not apply to a match that was played before the change.

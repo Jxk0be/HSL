@@ -4,7 +4,7 @@ export const site = {
   shortName: 'HSL',
   /** The two lines of the logo lockup. */
   wordmark: ['Hell Sent', 'League'],
-  tagline: 'Competitive Call of Duty for NA players, Gold to Crimson.',
+  tagline: 'Competitive Call of Duty for NA players, Gold to Iridescent.',
   discordInviteUrl: import.meta.env.VITE_DISCORD_INVITE_URL,
   /** #lf-8s channel link for the /8s page (falls back to the invite). */
   discordEightsUrl: import.meta.env.VITE_DISCORD_EIGHTS_URL || import.meta.env.VITE_DISCORD_INVITE_URL,
@@ -17,7 +17,7 @@ export const site = {
   teamSize: '4v4',
   seriesFormat: 'Best of 5',
   seasonAbout: [
-    'An invite-only Call of Duty league for North American players ranked Gold to Crimson. Entry is free.',
+    'An invite-only Call of Duty league for North American players ranked Gold to Iridescent. Entry is free.',
     'Teams of four starters and up to three subs play two best-of-five series a week (Hardpoint, Search & Destroy and Hijack) under the CDL ruleset and our Gentlemen\'s Agreements. Both captains report every match, and the top teams go to the playoffs.',
   ],
 } as const

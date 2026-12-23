@@ -1,13 +1,13 @@
 /** Home page copy. Keep league facts in step with CLAUDE.md and rules/rulebook.md. */
 export const homeContent = {
-  eyebrow: 'Call of Duty · NA · Gold to Crimson',
+  eyebrow: 'Call of Duty · NA · Gold to Iridescent',
   headline: 'One league. Every map matters.',
   intro: 'Follow the standings, match results, and player performances as the HSL season unfolds.',
   /** Between seasons (the season's own name and status show while there's one). */
   status: 'Next season · Signups open soon',
   facts: [
     { label: 'Entry', value: 'Free' },
-    { label: 'Ranks', value: 'Gold – Crimson' },
+    { label: 'Ranks', value: 'Gold – Iridescent' },
     { label: 'Format', value: 'Best of 5' },
     { label: 'Match times', value: 'You pick · by Sun 7 PM ET' },
   ],
@@ -19,7 +19,7 @@ export const homeContent = {
   },
   /** "How the league works" grid; `to` is a site path, `discord` links to the invite. */
   features: [
-    { icon: 'season', title: 'Season format', body: 'Preseason, a regular season of two best-of-5 series a week, then a one-night, top-8 single-elimination playoff.', to: '/season' },
+    { icon: 'season', title: 'Season format', body: 'Preseason, a regular season of two best-of-5 series a week, then a one-night, top-8 single-elimination playoff in each division.', to: '/season' },
     { icon: 'teams', title: 'Teams & free agents', body: 'Build a squad of four starters and three subs, or get scouted off the free agent board.', to: '/teams' },
     { icon: 'matches', title: 'Your schedule', body: 'Each week you get a channel with your opponent and agree on a time by Wednesday. Play by Sunday night, and check in before the match.', to: '/rules#6' },
     { icon: 'leaderboard', title: 'Verified results', body: 'Both captains report every map. Results count when the two reports agree, and casters record the player stats.', to: '/leaderboard' },
@@ -28,13 +28,13 @@ export const homeContent = {
     { icon: 'discord', title: 'Discord bot', body: 'Reminders, check-in, results and team channels run straight from the league Discord.', discord: true },
   ],
   cta: {
-    title: 'Gold to Crimson. Prove it.',
+    title: 'Gold to Iridescent. Prove it.',
     body: 'Free to enter, a real season, and every map on the record. Sign in with Discord to get started.',
   },
   pillars: [
     {
       title: 'Real season structure',
-      body: 'Two preseason weeks, a regular season with two matches a week, then a one-night, top-8 single-elimination playoff.',
+      body: 'Two preseason weeks, a regular season with two matches a week, then a one-night, top-8 single-elimination playoff in each division.',
     },
     {
       title: 'Verified results',

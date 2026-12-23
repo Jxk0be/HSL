@@ -22,26 +22,38 @@ Every staff action is public on the audit log: {site}/audit-log
 • North America only. PlayStation, Xbox or PC (2.1–2.2).
 • One account per Activision ID. Cheating devices = player banned permanently, team banned for the season (2.6, 11.1).
 • Players far above or below their division may be asked to show their previous rank; a misplaced player can be restricted from the season until an Admin places them (11.6).
-• Gold to Crimson only: the higher of your peak rank last CoD and your current rank. Iridescent needs an admin-approved exception; Bronze, Silver and Top 250 can't play. 8s are open to everyone (2.8–2.10).
+• Gold to Iridescent: the higher of your peak rank last CoD and your current rank. Bronze, Silver and Top 250 can't play. 8s are open to everyone (2.8).
+• Two divisions: **HSL Ascension** is Crimson 2, Crimson 3 and Iridescent; **HSL Genesis** is Gold to Crimson 1. Play in your own or a higher one. Staff may place a player by hand (2.9).
 
 **Rosters**
-• Up to 4 starters + 3 subs. One team per player per season. Teams need 4 players to be approved (3.1–3.5).
+• Up to 4 starters + 3 subs. One team per player per season (3.1–3.2).
+• New teams need 4 players and an application from the captain or manager, with proof of rank for players new to HSL (3.5).
 • Add and drop players any time until rosters lock, about 2 weeks before playoffs (3.9–3.10).
 • Every rostered player, starters and subs, must stay in this Discord server (3.13).
 • A team may have one manager who runs it but isn't a player; they play only as their own team's emergency sub (3.14).
-• Anyone on the roster can play as soon as they join (4.2).
+• Anyone on the roster can play as soon as they join, once they've checked in (4.1–4.2).
 • Short-handed? Mark who's out on the match page and request up to 2 emergency subs who aren't on a team (4.3). No emergency subs after the roster lock or in the playoffs.
 
 # League rules: matches
-**Matches**
-• You pick the time. Every Monday the bot opens a matchup channel with your opponent; a captain proposes a time with `/schedule` and the other captain accepts. Every match is a best-of-3: Hardpoint, Hijack, then Search & Destroy if it’s 1–1 (5.3, 8.2, 6.1–6.3).
-• Standings rank by series win %. The top 8 make a single-elimination playoff played in one night (1v8, 4v5, 2v7, 3v6): quarterfinals best-of-3 (HP, S&D, Hijack), semifinals best-of-5 and the final best-of-7 in CDL order (5.4, 5.8, 8.2).
-• To play in a playoff match you must be on your team's roster on the site and have played at least 1 regular-season match for that team (5.6).
-• Deadline: the match has to start by Sunday 7:00 PM Eastern. No agreed time = forfeit: the team that never proposed one loses 2–0, or both teams forfeit if neither (or both) did. Playoffs are played in one night from the time staff publish, each round straight after the last; the two teams in a round 1 or 2 match can agree on another time, no later than 6 PM Eastern on the playoff day, with /schedule or on the match page (6.6, 6.8).
-• Check in 15 minutes before: the captain picks exactly 4 players. 15 min late = lose map 1, 30 min late = lose the series (7.2–7.3).
+**Setting the time**
+• Every Monday the bot opens a matchup channel with your opponent. A captain proposes a time with `/schedule` and the other captain accepts (6.2–6.3).
+• Agree by **Wednesday 5:00 PM Eastern**, or Staff set the time and you play then. The match has to start by **Sunday 7:00 PM Eastern** (6.1, 6.6).
+• A time must be at least 5 hours away and 2 hours from every other league match, in both divisions. First accepted gets the slot (6.4).
+
+**Match day (regular season)**
+• Every match is best of 5: Hardpoint, S&D, Hijack, Hardpoint, S&D (5.3, 8.2).
+• Every player checks in for themselves as soon as the match has a time, and until it starts. A team needs 4, and only players who checked in can play (7.2).
+• Map veto: captains ban and pick maps and choose sides once the match has a time. Finish it 8 hours before the match, or the team that took longer loses its remaining turns (7.7–7.11).
+• Other team not ready after 15 minutes? A captain can report a no-show until 1 hour after the match time: a series forfeit. Staff can overturn it (7.3).
+
+**Playoffs**
+• Each division ranks by series win %. Its top 8 play a single-elimination bracket in one night: quarterfinals best of 3, semifinals best of 5, final best of 7 (5.3–5.8).
+• To play, be on the team's roster and have played at least 1 regular-season match for it (5.6).
+• The captain checks in exactly 4 players, from 15 minutes before. 15 min late = lose map 1, 30 min late = lose the series. Preseason works the same way (7.2–7.3).
+• The two teams in a quarterfinal or semifinal can agree on another time, no later than 6 PM Eastern that day (6.8).
 
 **After the match**
-• Both captains report each map's mode, map and score, on the site or with `/report`. Confirmed when both agree; screenshots are optional but recommended (9.1–9.4). Casters record player stats (9.6).
+• Both captains report the score of each map, on the site or with `/report`. Confirmed when both agree; screenshots are optional but recommended (9.1–9.4). Casters record player stats (9.6).
 • Disputes: captains only, within 24 hours, with evidence. `/dispute` opens a private thread with the admins (10.1–10.3).
 • 2 forfeits in a season = removed from the league (12.2).
 

@@ -14,7 +14,7 @@ export type QuestionKey = 'why' | 'no_reply' | 'conduct' | 'close_loss' | 'roste
 export const QUESTIONS: Record<QuestionKey, { label: string; short: string }> = {
   why: { label: 'Why do you want to run a team in HSL, and how did this roster come together?', short: 'Why run a team' },
   no_reply: {
-    label: "It's Saturday, your match is due Sunday at 7 PM ET, and the other captain hasn't answered you. What do you do?",
+    label: "It's Tuesday, you have to agree on a match time by Wednesday at 5 PM ET, and the other captain hasn't answered you. What do you do?",
     short: 'The other captain is silent',
   },
   conduct: {
@@ -41,11 +41,11 @@ export type QuizKey = 'checkin' | 'late' | 'forfeits'
 export const QUIZ: { key: QuizKey; label: string; options: { value: string; label: string }[] }[] = [
   {
     key: 'checkin',
-    label: 'How many players does the captain check in for a match?',
+    label: 'Who checks in for a regular-season match?',
     options: [
-      { value: 'everyone', label: 'Everyone on the roster' },
-      { value: '4_players', label: 'Exactly 4' },
-      { value: 'any', label: 'As many as show up' },
+      { value: 'captain', label: 'The captain, for the whole team' },
+      { value: 'each_player', label: 'Every player, for themselves' },
+      { value: 'nobody', label: 'Nobody, you just show up' },
     ],
   },
   {
