@@ -1,5 +1,7 @@
 # Season 2 match week: scheduling, check-in, veto, no-shows (plan)
 
+> **Published Dec 22, 2026.** The live rules are in `rules/rulebook.md`; the rule text here is history. See `docs/season2-release/README.md`.
+
 Planned with the owner on Dec 22, 2026. **Sections 1 (scheduling) and 5 (rule-change posts) are built.** Regular season only; playoff items are parked at the end.
 "Staff" means Admin and Staff. All times are Eastern. Items marked *(suggested)* were proposed to the owner and not objected to.
 

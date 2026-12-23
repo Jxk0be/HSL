@@ -50,7 +50,7 @@ still uses, or only makes sense once Season 1 is over. Full background: `docs/se
   seasons (Season settings → Team applications). Fill one out with a test team before opening signups.
 - Open signups, and post the announcement.
 
-## 5. Rulebook (plan step 8)
+## 5. Rulebook (plan step 8): PUBLISHED Dec 22, 2026
 - Copy `docs/season2-rulebook-draft.md` into `rules/rulebook.md` (header, 2.8–2.10, the team-creation rule, 5.1, 5.2,
   5.4, 5.8, and the team application and manager lines in 3.5 and 3.14) with dated Recent changes entries, and update the #rules summary in `docs/discord-server-text.md`.
 - Don't publish the new 5.8 before step 2 above is live. The rulebook goes live with the next Netlify deploy.

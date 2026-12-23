@@ -1,5 +1,7 @@
 # Season 2 rulebook draft (two divisions)
 
+> **Published Dec 22, 2026.** The live rules are in `rules/rulebook.md`; the rule text here is history. See `docs/season2-release/README.md`.
+
 Step 8 of `docs/season2-divisions-plan.md`. **Draft only: nothing here is live.** The site renders `rules/rulebook.md`,
 which goes live with the next Netlify deploy, so these changes are copied in only once Season 2 is announced (after
 Season 1's playoffs on Dec 19, 2026). Each block below replaces the rule with the same number; text that isn't listed

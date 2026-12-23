@@ -1,5 +1,7 @@
 # Map veto (plan)
 
+> **Published Dec 22, 2026.** The live rules are in `rules/rulebook.md`; the rule text here is history. See `docs/season2-release/README.md`.
+
 **BUILT Dec 19, 2026** (how it works: "Map veto" in `CLAUDE.md`). Off for Season 1 and every older season, on for new ones.
 Only the rulebook text at the end is still waiting: it goes in with the rest of `season2-rulebook-draft.md`.
 
