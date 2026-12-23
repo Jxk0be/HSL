@@ -1,0 +1,14 @@
+{
+  "name": "guide-videos",
+  "private": true,
+  "type": "module",
+  "description": "Records the videos on /guides. Its own package on purpose: not part of the pnpm workspace, so CI and Netlify never install a browser. See README.md.",
+  "dependencies": {
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6"
+  },
+  "scripts": {
+    "build-site": "node build-site.mjs",
+    "record": "node record.mjs"
+  }
+}

@@ -180,6 +180,18 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Rules' },
   },
   {
+    path: '/guides',
+    name: 'guides',
+    component: () => import('@/views/GuidesView.vue'),
+    meta: { title: 'Guides' },
+  },
+  {
+    path: '/guides/:slug',
+    name: 'guide',
+    component: () => import('@/views/GuideView.vue'),
+    meta: { title: 'Guide' },
+  },
+  {
     path: '/maps',
     name: 'maps',
     component: () => import('@/views/MapsView.vue'),

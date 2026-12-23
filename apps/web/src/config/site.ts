@@ -34,6 +34,7 @@ export type NavIcon =
   | 'players'
   | 'maps'
   | 'rules'
+  | 'guides'
   | 'audit'
   | 'standings'
   | 'eights'
@@ -88,6 +89,7 @@ export const navGroups: readonly NavGroup[] = [
       { label: 'Awards', hint: 'The season awards, voted by the players', to: '/awards', icon: 'awards' },
       { label: 'Maps', hint: 'The map pool for each mode', to: '/maps', icon: 'maps' },
       { label: 'Rules', hint: 'The full rulebook', to: '/rules', icon: 'rules' },
+      { label: 'Guides', hint: 'Short videos: teams, match times, scores', to: '/guides', icon: 'guides' },
       { label: 'Audit Log', hint: 'Every staff action, in public', to: '/audit-log', icon: 'audit' },
     ],
   },
