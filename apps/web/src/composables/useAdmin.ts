@@ -3,6 +3,7 @@ import { supabase } from '@/lib/supabase'
 import { dbErrorMessage } from '@/lib/errors'
 import { playerName } from '@/lib/players'
 import { removePublicFiles } from '@/lib/publicFiles'
+import type { BanSpot } from '@/lib/teamBans'
 import { useAuthStore } from '@/stores/auth'
 import type { Database, Json } from '@/types/database'
 import type { MemberRole } from '@/lib/teams'
@@ -605,7 +606,8 @@ export interface ContentPlayer {
   name: string
   activisionId: string | null
   bannedUntil: string | null
-  team: { id: string; tag: string } | null
+  /** Their team in the running season. */
+  team: BanSpot | null
   /** Admin "incomplete data" flag on this season's leaderboard (note may be empty). */
   statsFlag: { note: string | null } | null
 }
@@ -635,7 +637,7 @@ export function useContentPlayers() {
     await loadFlags()
     let query = supabase
       .from('profiles')
-      .select('id, discord_username, activision_id, banned_until, members:team_members(left_at, is_emergency, team:teams(id, tag))')
+      .select('id, discord_username, activision_id, banned_until, members:team_members(left_at, is_emergency, team:teams(id, name, tag, captain_id, co_captain_id, banned_at, season:seasons(status)))')
       .order('discord_username')
       .limit(30)
     const flagged = [...flags.value.keys()]
@@ -646,13 +648,22 @@ export function useContentPlayers() {
         : query.not('banned_until', 'is', null)
     const { data } = await query
     players.value = (data ?? []).map((p) => {
-      const m = p.members.find((x) => !x.left_at && !x.is_emergency)
+      const team = p.members.find((x) => !x.left_at && !x.is_emergency && ['signups', 'regular', 'playoffs'].includes(x.team?.season?.status ?? ''))?.team
       return {
         id: p.id,
         name: playerName({ discordUsername: p.discord_username, activisionId: p.activision_id }),
         activisionId: p.activision_id,
         bannedUntil: p.banned_until,
-        team: m?.team ? { id: m.team.id, tag: m.team.tag } : null,
+        team: team
+          ? {
+              id: team.id,
+              name: team.name,
+              tag: team.tag,
+              banned: Boolean(team.banned_at),
+              spot: team.captain_id === p.id ? 'captain' : 'member',
+              hasCoCaptain: Boolean(team.co_captain_id),
+            }
+          : null,
         statsFlag: flags.value.has(p.id) ? { note: flags.value.get(p.id) ?? null } : null,
       }
     })

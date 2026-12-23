@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { banLine, buildBanLookup, tagMatches, toTeamBan, type TeamBan } from '../teamBans'
+import { banLine, buildBanLookup, playerBanEffect, tagMatches, toTeamBan, type BanSpot, type TeamBan } from '../teamBans'
 
 const ban = (over: Partial<TeamBan> = {}): TeamBan => ({
   teamId: 't1',
@@ -38,5 +38,14 @@ describe('team bans', () => {
   it('confirms with the tag, case and outer spaces ignored', () => {
     expect(tagMatches(' one ', 'ONE')).toBe(true)
     expect(tagMatches('on', 'ONE')).toBe(false)
+  })
+
+  it('says what banning one player does to their team', () => {
+    const spot: BanSpot = { id: 't', name: 'Team One', tag: 'ONE', banned: false, spot: 'member', hasCoCaptain: true }
+    expect(playerBanEffect(null)).toBe("They aren't on a team this season.")
+    expect(playerBanEffect(spot)).toBe("They're taken off Team One [ONE] right away, and lifting the ban won't put them back.")
+    expect(playerBanEffect({ ...spot, spot: 'captain' })).toContain('The co-captain becomes captain.')
+    expect(playerBanEffect({ ...spot, spot: 'captain', hasCoCaptain: false })).toContain('no captain until Staff pick one')
+    expect(playerBanEffect({ ...spot, banned: true, spot: 'captain' })).toContain('stay listed')
   })
 })

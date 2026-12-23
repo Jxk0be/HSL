@@ -16,6 +16,7 @@ import { useActionsMenu, type RowAction } from '@/composables/useActionsMenu'
 import { useContentPlayers, useRecusal, type ContentPlayer } from '@/composables/useAdmin'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
+import { playerBanEffect } from '@/lib/teamBans'
 import { zonedToUtc } from '@/lib/time'
 
 const auth = useAuthStore()
@@ -121,11 +122,11 @@ function actionsFor(p: ContentPlayer): RowAction<Action>[] {
       : { key: 'flag', label: 'Mark stats incomplete', hint: 'Shows "Incomplete data" on the leaderboard' },
   ]
   if (p.statsFlag) list.push({ key: 'unflag', label: 'Clear the stats mark', hint: 'Takes "Incomplete data" off the leaderboard' })
-  if (banned(p)) list.push({ key: 'lift', label: 'Lift the ban', hint: 'They can play again right away' })
+  if (banned(p)) list.push({ key: 'lift', label: 'Lift the ban', hint: "They can join a team again; it doesn't put them back on one" })
   list.push(
     banned(p)
       ? { key: 'ban', label: 'Change the ban', hint: 'Set a new end date and reason', danger: true }
-      : { key: 'ban', label: 'Ban the player', hint: "They can't join or play for a team until it ends", danger: true },
+      : { key: 'ban', label: 'Ban the player', hint: "Takes them off their team; they can't join or play for one until it ends", danger: true },
     { key: 'kick', label: 'Kick from Discord', hint: 'They can rejoin with an invite; their account stays', danger: true },
     { key: 'remove', label: 'Remove the account', hint: 'Deletes it for good; not for anyone with league history', danger: true },
   )
@@ -185,7 +186,11 @@ async function run(p: ContentPlayer, a: Action) {
           <span class="font-medium">Reason (rule number and what happened)</span>
           <textarea v-model="form.reason" rows="3" class="border border-line-strong bg-surface-2 px-3 py-2 focus-visible:outline-2 focus-visible:outline-accent" />
         </label>
-        <p class="text-xs text-muted">A banned player can’t join or play for a team. The reason is recorded as a public penalty.</p>
+        <p v-if="form.lift" class="text-sm text-muted">They can join a team again right away. Lifting the ban doesn’t put them back on their old team.</p>
+        <p v-else-if="target" class="text-sm text-muted">{{ playerBanEffect(target.team) }}</p>
+        <p class="text-xs text-muted">
+          <template v-if="!form.lift">A banned player can’t join or play for a team. Their free agent post, invites and emergency sub spots close too. </template>The reason is recorded as a public penalty.
+        </p>
         <PublicLogNotice />
         <div class="flex justify-end gap-2">
           <UiButton variant="ghost" @click="open = false">Cancel</UiButton>

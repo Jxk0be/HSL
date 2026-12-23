@@ -61,3 +61,23 @@ export function banLine(ban: TeamBan, forPlayer = false): string {
 export function tagMatches(typed: string, tag: string): boolean {
   return typed.trim().toLowerCase() === tag.toLowerCase()
 }
+
+export interface BanSpot {
+  id: string
+  name: string
+  tag: string
+  /** The whole team is banned: its roster stays as it is. */
+  banned: boolean
+  spot: 'captain' | 'member'
+  hasCoCaptain: boolean
+}
+
+/** What banning this one player (ban_player) does to their team in the running season. */
+export function playerBanEffect(spot: BanSpot | null): string {
+  if (!spot) return "They aren't on a team this season."
+  const team = `${spot.name} [${spot.tag}]`
+  if (spot.banned) return `${team} is banned as a team, so they stay listed on its roster.`
+  const off = `They're taken off ${team} right away, and lifting the ban won't put them back.`
+  if (spot.spot !== 'captain') return off
+  return `${off} ${spot.hasCoCaptain ? 'The co-captain becomes captain.' : 'The team has no co-captain, so it has no captain until Staff pick one.'}`
+}
