@@ -25,7 +25,7 @@ Write all copy (site, bot messages, docs, database error messages) in American E
   - `src/types/database.ts`: generated Supabase types.
 - `supabase/`: Supabase CLI project. Migrations in `supabase/migrations`, Edge Functions in `supabase/functions` (shared code in `supabase/functions/_shared`), seed in `supabase/seed.sql`.
 - `rules/rulebook.md`: the league rulebook, the source of truth for rule text, rendered by the site's Rules page. `rules/discord-summary.md`: its short version, which the bot keeps posted in #rules.
-- `scripts/`: one-off Node/TS scripts (for example, Discord slash command registration). Run with `tsx`.
+- `scripts/`: one-off Node/TS scripts (for example, Discord slash command registration). Run with `tsx`. `scripts/guide-videos` records the videos on /guides.
 - `netlify/` (workspace package `netlify-og`): link previews on Netlify (see "Link previews"). `functions/og-image.mts`, `edge-functions/og-meta.ts`, shared code in `og/`.
 - `.env.example` (root: scripts, CLI, Discord secrets) and `apps/web/.env.example` (browser-safe `VITE_*` values). No real secrets in git.
 
@@ -422,6 +422,8 @@ Stored `staff_roles` values stay owner / admin / integrity / caster (and `audit_
   - `preferred_role` is one of `AR`, `SMG`, `Flex`. Posting needs a complete profile and no team, and lists you as a free agent (`free_agent_posts_guard`).
   - Joining a team deactivates your post. Staff can take down or delete any post (audited).
   - Use `useMyFreeAgentPost`, `useFreeAgentModeration` and `useOpenSpots`. Captains see "Invite to team" on board cards while `team_open_spots` reports an open spot.
+- Guides (Dec 22, 2026; no migration): `/guides` (League menu, linked from the bot's channel guides and `/help`) lists 8 short silent videos; `/guides/:slug` plays one beside its written steps. Texts are in `src/content/guides.ts` (tested), videos and preview pictures in `apps/web/public/guides/<slug>.mp4|webp`, lengths in `src/content/guideLengths.json` (whole seconds, filled in by hand).
+  - **When a rule, page or bot message that a guide shows changes, update its steps and record it again.** `scripts/guide-videos` (own package, usage at the top of `record.mjs`) films a build of the site with made-up teams, a fake backend (it can't reach the live one) and the bot's own message builders; build the site first with `npm run build-site`. Scenes and captions are in `scenes.mjs`, the list in `guides.mjs`. Check the frames with `sheet.sh`. Never show the answers to the team application's rules check.
 - Rules page (`/rules`, step 9):
   - `useRulebook()` uses only the copy of `rules/rulebook.md` bundled at build time (`?raw` import); rule changes go live with the next Netlify deploy. The "last updated" date is `__RULEBOOK_COMMIT__` (date only), read from git in `vite.config.ts`. The site never links to or fetches from GitHub: the owner doesn't want their GitHub account associated with the league.
   - While the repo is private, visitors get the bundled copy and the history link 404s.

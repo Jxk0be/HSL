@@ -36,7 +36,7 @@ const CAPTAIN_COMMANDS =
   '`/preseason` propose a time for a preseason match (in your shared PRESEASON channel); the other captain accepts.'
 
 function rulesLine(siteUrl: string) {
-  return `[Full rulebook](${siteUrl}/rules) · [Schedule](${siteUrl}/matches) · [Standings](${siteUrl}/standings)`
+  return `[Full rulebook](${siteUrl}/rules) · [Video guides](${siteUrl}/guides) · [Schedule](${siteUrl}/matches) · [Standings](${siteUrl}/standings)`
 }
 
 function guideParts(kind: ChannelKind, siteUrl: string): { title: string; description: string; fields: Field[] } {
