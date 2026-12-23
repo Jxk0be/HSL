@@ -7,6 +7,7 @@ import UiLoadGate from '@/components/ui/UiLoadGate.vue'
 import { useReady } from '@/composables/useReady'
 import StandingsTable from '@/components/stats/StandingsTable.vue'
 import LeaderCard from './LeaderCard.vue'
+import { site } from '@/config/site'
 import { formatKd, formatWinPct, type LeaderboardRow } from '@/lib/leaderboard'
 import { useDivisions, useLeaderboards, useStandings } from '@/composables/useStats'
 
@@ -44,7 +45,7 @@ const anyTies = computed(() => rows.value.some((r) => r.needs_admin_decision))
       <UiLoader v-if="loading" size="panel" />
       <UiEmptyState v-else-if="rows.length === 0" title="No teams yet" description="Approved teams appear here once signups close." />
       <template v-else>
-        <StandingsTable :rows="rows" :cutoff="!playoffsStarted && playoffTeams < rows.length ? playoffTeams : 0" :caption="`${seasonName} standings`" />
+        <StandingsTable :rows="rows" :cutoff="!site.playoffsTbd && !playoffsStarted && playoffTeams < rows.length ? playoffTeams : 0" :caption="`${seasonName} standings`" />
         <p class="mt-3 text-sm text-muted">
           Ranked by series win %, then map differential, head-to-head and deciding-map rounds
           (<RouterLink to="/rules#5.4" class="link">rules 5.4 and 5.5</RouterLink>).

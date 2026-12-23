@@ -26,7 +26,7 @@ const facts = computed(() => {
     s.team_scheduling
       ? ['Match times', `Set by the teams${s.regular_best_of === 5 ? ' by Wed 5:00 PM ET' : ''}, start by Sun ${to12h(s.play_by_time)}`]
       : ['Match nights', `${s.match_nights.map((n) => nightNames[n] ?? n).join(' & ')} · ${to12h(s.match_time)}`],
-    ['Playoffs', `Top ${s.playoff_teams}, one night`],
+    ['Playoffs', site.playoffsTbd && s.status !== 'complete' ? 'TBD' : `Top ${s.playoff_teams}, one night`],
     ['Region', 'North America'],
     // Season 1 (best of 3) was free.
     ['Entry', s.regular_best_of === 3 ? 'Free' : `${site.entryFee}, once approved`],
@@ -40,10 +40,11 @@ const dates = computed(() => {
   if (s.starts_on) {
     out.push({ label: 'Season starts', iso: zonedToUtc(s.starts_on, s.team_scheduling ? '00:00' : s.match_time.slice(0, 5), s.timezone).toISOString() })
   }
+  if (s.roster_lock_at) out.push({ label: 'Roster lock', iso: s.roster_lock_at })
   const playoffs = playoffsStart(s)
   if (playoffs) out.push({ label: 'Playoffs', iso: playoffs.toISOString() })
-  if (s.roster_lock_at) out.push({ label: 'Roster lock', iso: s.roster_lock_at })
-  return out.sort((a, b) => Date.parse(a.iso) - Date.parse(b.iso)).map((d) => ({ ...d, past: Date.parse(d.iso) < now }))
+  const known = out.sort((a, b) => Date.parse(a.iso) - Date.parse(b.iso)).map((d) => ({ ...d, past: Date.parse(d.iso) < now }))
+  return playoffs ? known : [...known, { label: 'Playoffs', iso: null, past: false }]
 })
 </script>
 
@@ -63,7 +64,7 @@ const dates = computed(() => {
           <li v-for="d in dates" :key="d.label" class="relative py-1.5 pl-5" :class="d.past ? 'text-muted' : ''">
             <span class="absolute top-1/2 -left-1 size-2 -translate-y-1/2 rotate-45" :class="d.past ? 'bg-line-strong' : 'bg-text'" aria-hidden="true" />
             <span class="flex flex-wrap justify-between gap-x-4 text-sm">
-              <span class="font-semibold">{{ d.label }}</span><LeagueTime :iso="d.iso" />
+              <span class="font-semibold">{{ d.label }}</span><LeagueTime v-if="d.iso" :iso="d.iso" /><span v-else>TBD</span>
             </span>
           </li>
         </ol>

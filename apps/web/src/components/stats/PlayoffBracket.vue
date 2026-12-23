@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { site } from '@/config/site'
 import { computed, ref } from 'vue'
 import UiEmptyState from '@/components/ui/UiEmptyState.vue'
 import UiLoader from '@/components/ui/UiLoader.vue'
@@ -78,8 +79,8 @@ function openScore(m: BracketMatchIn) {
     <UiLoader v-if="loading" size="panel" />
     <UiEmptyState
       v-else-if="!seeds.length"
-      title="The bracket isn't set yet"
-      :description="`The top 8 teams${division ? ' of the division' : ''} make the playoffs once the regular season ends. Check the standings to see who's in.`"
+      :title="site.playoffsTbd ? 'Playoffs: TBD' : 'The bracket isn\'t set yet'"
+      :description="site.playoffsTbd ? 'The format, dates and who qualifies will be announced here and in Discord.' : `The top 8 teams${division ? ' of the division' : ''} make the playoffs once the regular season ends. Check the standings to see who's in.`"
     >
       <UiButton to="/standings" variant="secondary">Standings</UiButton>
     </UiEmptyState>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { site } from '@/config/site'
 import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { tabFromHash } from '@/components/ui/tabsHash'
@@ -150,7 +151,7 @@ const { rows: standings, playoffsStarted, loading: standingsLoading } = useStand
 // The standings order (series win %, then the rule 5.5 tiebreaks).
 const teamRows = computed(() => [...standings.value].sort((a, b) => a.rank - b.rank))
 const teamPodium = computed(() => teamRows.value.filter((t) => t.played > 0).slice(0, 3).map((row) => ({ key: row.team_id, row })))
-const playoffTeams = computed(() => (active.value?.id === seasonId.value && !playoffsStarted.value ? active.value.playoff_teams : 0))
+const playoffTeams = computed(() => (!site.playoffsTbd && active.value?.id === seasonId.value && !playoffsStarted.value ? active.value.playoff_teams : 0))
 
 // ---- Hall of Champions -------------------------------------------------------------
 const { champions, loading: championsLoading } = useHallOfChampions()

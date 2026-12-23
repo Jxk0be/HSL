@@ -2,6 +2,7 @@
  * /team, /next, /bracket and /compare: public, answered in the channel. Builders and rules in
  * _shared/league_messages.ts; the numbers come from the same functions the site reads.
  */
+import { PLAYOFFS_TBD } from '../_shared/playoffs_tbd.ts'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import type { MessagePayload } from '../_shared/discord.ts'
 import { noticeEmbed } from '../_shared/embeds.ts'
@@ -240,6 +241,8 @@ export const bracketCommand: Handler = {
           })
           return { ...messages[0]!, embeds: messages.flatMap((m) => m.embeds ?? []) }
         }
+
+        if (PLAYOFFS_TBD) return notice(`${season.name} playoffs: TBD. The format, dates and who qualifies will be announced.`)
 
         const groups = await Promise.all(
           (several ? divisions : [{ id: null, name: null }]).map(async (d) => {

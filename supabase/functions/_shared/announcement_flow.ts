@@ -3,6 +3,7 @@
  * page), and post automatic ones when due (scheduler). Texts are in announcements.ts.
  * announcement_posts makes each automatic post happen once (unique season + key + occurrence).
  */
+import { PLAYOFFS_TBD } from './playoffs_tbd.ts'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { sendMessage } from './discord.ts'
 import { loadChannels } from './match_data.ts'
@@ -157,6 +158,7 @@ export async function runAutoAnnouncements(db: SupabaseClient, siteUrl: string, 
   if (!channel || !season) return 0
   let posted = 0
   for (const { key } of settings as { key: AnnouncementKey }[]) {
+    if (key === 'playoffs' && PLAYOFFS_TBD) continue
     const at = eventTime(key, season)
     if (!at) continue
     for (const days of dueOffsets(key, at, now)) {

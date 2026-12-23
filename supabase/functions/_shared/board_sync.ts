@@ -6,6 +6,7 @@
  * discord_boards) and deletes ones that are no longer wanted. A family whose channel isn't set in
  * Admin -> Discord is skipped and its old messages are left alone.
  */
+import { PLAYOFFS_TBD } from './playoffs_tbd.ts'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import { deleteMessage, discordErrorCode, editMessage, sendMessage, UNKNOWN_CHANNEL, UNKNOWN_MESSAGE, type MessagePayload } from './discord.ts'
 import {
@@ -147,7 +148,7 @@ async function standingsBoards(db: SupabaseClient, channelId: string, siteUrl: s
   const out: Desired[] = []
   for (const s of seasons) {
     const { data: divisions } = await db.from('divisions').select('id, name').eq('season_id', s.id).order('tier').order('name')
-    const playoffTeams = (await playoffsStarted(db, s.id)) ? null : s.playoff_teams
+    const playoffTeams = PLAYOFFS_TBD || (await playoffsStarted(db, s.id)) ? null : s.playoff_teams
     for (const d of divisions ?? []) {
       const { data: rows, error } = await db.rpc('division_standings', { p_season_id: s.id, p_division_id: d.id })
       if (error) throw error

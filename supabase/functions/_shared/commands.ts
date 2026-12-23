@@ -43,7 +43,7 @@ export const COMMANDS: CommandDefinition[] = [
     dm_permission: false,
     options: [{ type: 3, name: 'team', description: 'Which team (leave empty for your own)', required: false, autocomplete: true }],
   },
-  { name: 'bracket', description: 'The playoff bracket, or who would be in if the playoffs started today', type: 1, dm_permission: false },
+  { name: 'bracket', description: 'The playoff bracket', type: 1, dm_permission: false },
   {
     name: 'compare',
     description: 'Two players side by side: K/D, kills, maps, win % and head to head',

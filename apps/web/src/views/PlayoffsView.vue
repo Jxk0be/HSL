@@ -6,6 +6,7 @@ import UiLoader from '@/components/ui/UiLoader.vue'
 import { useReady } from '@/composables/useReady'
 import UiButton from '@/components/ui/UiButton.vue'
 import BracketPanel from '@/components/season/BracketPanel.vue'
+import { site } from '@/config/site'
 import { usePlayoffSeason } from '@/composables/usePlayoffs'
 import { useDivisions } from '@/composables/useStats'
 
@@ -14,6 +15,11 @@ const { season, loading } = usePlayoffSeason()
 const ready = useReady(() => loading.value)
 const size = computed(() => season.value?.playoffTeams ?? 8)
 const { multi } = useDivisions(() => season.value?.id)
+const description = computed(() =>
+  site.playoffsTbd && season.value?.status !== 'complete'
+    ? 'TBD. The format, dates and who qualifies will be announced.'
+    : `Top ${size.value} ${multi.value ? 'of each division' : 'by regular-season standings'}, single elimination in one night: lose once and you're out. The bracket fills in as each match is scored.`,
+)
 </script>
 
 <template>
@@ -21,7 +27,8 @@ const { multi } = useDivisions(() => season.value?.id)
     <PageHeader
       eyebrow="Postseason"
       title="Playoffs"
-      :description="`Top ${size} ${multi ? 'of each division' : 'by regular-season standings'}, single elimination in one night: lose once and you're out. The bracket fills in as each match is scored.`"
+      :description="description"
+      :pending="!ready"
     >
       <template #actions>
         <UiButton to="/standings" variant="secondary">Standings</UiButton>

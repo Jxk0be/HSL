@@ -95,7 +95,7 @@ export const scheduleCommand: Handler = {
         if (!time) return { embeds: [noticeEmbed('Pick a time from the list, or type one like `9pm` or `21:30` (Eastern).', 'error')] }
         const matches = await schedulable(profile.id)
         if (!matches.length) {
-          return { embeds: [noticeEmbed("You don't have a match that needs a time. Only captains and co-captains can schedule, and only this week's matches. In the playoffs that means rounds 1 and 2, for times up to 6 PM ET on the playoff day.", 'error')] }
+          return { embeds: [noticeEmbed("You don't have a match that needs a time. Only captains and co-captains can schedule, and only this week's matches.", 'error')] }
         }
         const m = pickMatch(matches, picked, interaction.channel_id)
         if (!m) return { embeds: [noticeEmbed('Which match? Run `/schedule` in its matchup channel, or pick it in the `match` option.', 'error')] }

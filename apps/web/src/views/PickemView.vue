@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { site } from '@/config/site'
 import { computed, ref, watch } from 'vue'
 import { useIntervalFn } from '@vueuse/core'
 import { useRouter } from 'vue-router'
@@ -167,7 +168,7 @@ watch(tabs, (list) => {
           <UiEmptyState
             v-if="!seeds.length"
             title="Bracket picks aren't open yet"
-            description="They open as soon as the regular season ends and the top 8 are set."
+            :description="site.playoffsTbd ? 'The playoffs are TBD. Bracket picks open once there\'s a bracket.' : 'They open as soon as the regular season ends and the top 8 are set.'"
           />
           <div v-else class="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,1fr)_20rem]">
             <section aria-labelledby="pk-bracket" class="flex min-w-0 flex-col gap-4">

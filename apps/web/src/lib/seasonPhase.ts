@@ -2,7 +2,6 @@
  * Where a season is (signups, preseason, week N, playoffs, complete) and what's next. Pure, so the
  * dashboard, the season hub and the matches page agree. League dates follow the season time zone.
  */
-import { defaultPlayoffNight } from './bracket'
 import { LEAGUE_TZ, NIGHTS, addDays, mondayOf, toZoned, zonedToUtc } from './time'
 
 export type SeasonStatus = 'draft' | 'signups' | 'regular' | 'playoffs' | 'complete'
@@ -22,7 +21,7 @@ export interface PhaseSeason {
   /** 5 = Season 2's match week: the teams agree on their times by Wednesday 5 PM. */
   regular_best_of?: number
   playoff_teams?: number | null
-  /** Playoff night, set on Control center → Season → Playoffs. Empty = the default night. */
+  /** Playoff night, set on Control center → Season → Playoffs. Empty = TBD. */
   playoffs_start_at?: string | null
 }
 
@@ -54,21 +53,12 @@ export function weekOneMonday(season: Pick<PhaseSeason, 'starts_on'>): string | 
   return season.starts_on ? mondayOf(season.starts_on) : null
 }
 
-/**
- * When the playoffs start: the night saved on Control center → Season → Playoffs, else the default
- * one (the Saturday after the regular season, 8:30 PM league time). Null without a start date.
- */
-export function playoffsStart(
-  season: Pick<PhaseSeason, 'starts_on' | 'regular_weeks' | 'timezone' | 'playoffs_start_at'>,
-): Date | null {
-  if (season.playoffs_start_at) return new Date(season.playoffs_start_at)
-  const monday = weekOneMonday(season)
-  if (!monday) return null
-  const night = defaultPlayoffNight(addDays(monday, season.regular_weeks * 7), addDays)
-  return zonedToUtc(night.date, night.start, season.timezone ?? LEAGUE_TZ)
+/** When the playoffs start: the night saved on Control center → Season → Playoffs. Null (TBD) until then. */
+export function playoffsStart(season: Pick<PhaseSeason, 'playoffs_start_at'>): Date | null {
+  return season.playoffs_start_at ? new Date(season.playoffs_start_at) : null
 }
 
-/** Short league dates for the season's steps: "Nov 16–22" per week, "Dec 19" for the playoffs. */
+/** Short league dates for the season's steps: "Nov 16–22" per week, "Dec 19" (or "TBD") for the playoffs. */
 export function stepDates(
   season: Pick<PhaseSeason, 'starts_on' | 'regular_weeks' | 'timezone' | 'playoffs_start_at'>,
 ): Record<string, string> {
@@ -82,7 +72,7 @@ export function stepDates(
     const to = addDays(from, 6)
     out[weekKey(n)] = `${day(from)}–${day(to, from.slice(0, 7) !== to.slice(0, 7))}`
   }
-  if (playoffs) out.playoffs = day(toZoned(playoffs.toISOString(), season.timezone ?? LEAGUE_TZ).date)
+  out.playoffs = playoffs ? day(toZoned(playoffs.toISOString(), season.timezone ?? LEAGUE_TZ).date) : 'TBD'
   return out
 }
 

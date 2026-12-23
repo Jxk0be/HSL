@@ -3,6 +3,7 @@
  * _shared/stats_messages.ts; stats come from the same functions the site reads
  * (season_leaderboard, player_breakdown, division_standings).
  */
+import { PLAYOFFS_TBD } from '../_shared/playoffs_tbd.ts'
 import type { SupabaseClient } from 'npm:@supabase/supabase-js@2'
 import type { Handler } from '../_shared/interactions.ts'
 import { adminClient } from '../_shared/supabase.ts'
@@ -131,7 +132,7 @@ export const standingsCommand: Handler = {
           // deno-lint-ignore no-explicit-any
           out.push({ name: d.name, rows: ((rows ?? []) as any[]).map((r) => ({ rank: r.rank, tag: r.tag, name: r.name, wins: r.wins, losses: r.losses, mapsWon: r.maps_won, mapsLost: r.maps_lost })) })
         }
-        return standingsMessage({ seasonName: season.name, playoffTeams: (await playoffsStarted(db, season.id)) ? null : season.playoff_teams, divisions: out }, deps.siteUrl)
+        return standingsMessage({ seasonName: season.name, playoffTeams: PLAYOFFS_TBD || (await playoffsStarted(db, season.id)) ? null : season.playoff_teams, divisions: out }, deps.siteUrl)
       },
     }
   },

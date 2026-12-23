@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { site } from '@/config/site'
 import { computed, ref, watch } from 'vue'
 import AwardWinnerCard from '@/components/awards/AwardWinnerCard.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -49,7 +50,7 @@ const leaders = computed(() => [
   { title: 'Map wins', rows: boards.value.win_pct, value: (r: { win_pct: number | null }) => formatWinPct(r.win_pct) },
 ])
 /** The playoff line only means something when some teams miss out, and until playoff results count too. */
-const cutoff = computed(() => (!playoffsStarted.value && rows.value.length > props.playoffTeams ? props.playoffTeams : 0))
+const cutoff = computed(() => (!site.playoffsTbd && !playoffsStarted.value && rows.value.length > props.playoffTeams ? props.playoffTeams : 0))
 </script>
 
 <template>

@@ -29,11 +29,11 @@ Every staff action is public on the audit log: {site}/audit-log
 • Up to 4 starters + 3 subs. One team per player per season (3.1–3.2).
 • New teams need 4 players and an application from the captain or manager, with proof of rank for players new to HSL (3.5).
 • Entry is $25 per team, due once Staff approve the team, to stay in the league. The captain pays it and manages the team by these rules (1.5, 3.3).
-• Add and drop players any time until rosters lock, about 2 weeks before playoffs (3.9–3.10).
+• Add and drop players any time until rosters lock (3.9–3.10).
 • Every rostered player, starters and subs, must stay in this Discord server (3.13).
 • A team may have one manager who runs it but isn't a player; they play only as their own team's emergency sub (3.14).
 • Anyone on the roster can play as soon as they join, once they've checked in (4.1–4.2).
-• Short-handed? Mark who's out on the match page and request up to 2 emergency subs who aren't on a team (4.3). No emergency subs after the roster lock or in the playoffs.
+• Short-handed? Mark who's out on the match page and request up to 2 emergency subs who aren't on a team (4.3). No emergency subs after the roster lock.
 
 # League rules: matches
 **Setting the time**
@@ -47,11 +47,11 @@ Every staff action is public on the audit log: {site}/audit-log
 • Map veto: captains ban and pick maps and choose sides once the match has a time. Finish it 8 hours before the match, or the team that took longer loses its remaining turns (7.7–7.11).
 • Other team not ready after 15 minutes? A captain can report a no-show until 1 hour after the match time: a series forfeit. Staff can overturn it (7.3).
 
+**Preseason**
+• The captain checks in exactly 4 players, from 15 minutes before. 15 min late = lose map 1, 30 min late = lose the series (7.2–7.3).
+
 **Playoffs**
-• Each division ranks by series win %. Its top 8 play a single-elimination bracket in one night: quarterfinals and semifinals best of 5, final best of 7 (5.3–5.8).
-• To play, be on the team's roster and have played at least 1 regular-season match for it (5.6).
-• The captain checks in exactly 4 players, from 15 minutes before. 15 min late = lose map 1, 30 min late = lose the series. Preseason works the same way (7.2–7.3).
-• The two teams in a quarterfinal or semifinal can agree on another time, no later than 6 PM Eastern that day (6.8).
+• **TBD.** The format, dates and who can play will be announced here in Discord (5.8).
 
 **After the match**
 • Both captains report the score of each map, on the site or with `/report`. Confirmed when both agree; screenshots are optional but recommended (9.1–9.4). Casters record player stats (9.6).

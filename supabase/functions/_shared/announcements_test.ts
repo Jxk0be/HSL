@@ -1,3 +1,4 @@
+import { PLAYOFFS_TBD } from './playoffs_tbd.ts'
 import { assertEquals } from 'jsr:@std/assert@1'
 import {
   ANNOUNCEMENTS,
@@ -59,7 +60,13 @@ Deno.test('missing settings explain what to set', () => {
 
 Deno.test('every announcement fits Discord embed limits', () => {
   for (const { key } of ANNOUNCEMENTS) {
-    const e = buildAnnouncement(key, season, new Date('2027-01-10T00:00:00Z'), SITE).payload!.embeds![0]!
+    const a = buildAnnouncement(key, season, new Date('2027-01-10T00:00:00Z'), SITE)
+    // Nothing to post about the playoffs while they're TBD.
+    if (key === 'playoffs' && PLAYOFFS_TBD) {
+      assertEquals(a.payload, null)
+      continue
+    }
+    const e = a.payload!.embeds![0]!
     assertEquals((e.title ?? '').length <= 256 && (e.description ?? '').length <= 4096, true, key)
   }
 })

@@ -5,6 +5,7 @@
  *
  * Keep the wording in step with rules/rulebook.md (section numbers are quoted).
  */
+import { PLAYOFFS_TBD } from './playoffs_tbd.ts'
 import type { MessagePayload } from './discord.ts'
 import { halEmbed } from './embeds.ts'
 import { addDays, mondayOf, zonedToUtc } from './time.ts'
@@ -107,6 +108,7 @@ export interface AnnouncementPreview {
 
 export function buildAnnouncement(key: AnnouncementKey, s: AnnouncementSeason, now: Date, siteUrl: string): AnnouncementPreview {
   const label = ANNOUNCEMENTS.find((a) => a.key === key)?.label ?? key
+  if (key === 'playoffs' && PLAYOFFS_TBD) return { key, label, unavailable: 'The playoffs are TBD.', at: null, payload: null }
   const at = eventTime(key, s)
   if (!at) {
     const missing: Record<AnnouncementKey, string> = {
@@ -149,7 +151,7 @@ export function buildAnnouncement(key: AnnouncementKey, s: AnnouncementSeason, n
       lines = [
         `Rosters lock ${ts(at, 'F')} (${ts(at, 'R')}). After that, no players can be added or dropped except by league staff (3.10).`,
         `Make any last moves before then.`,
-        `There are **no emergency subs** after the lock, including the playoffs (4.3).`,
+        `There are **no emergency subs** after the lock (4.3).`,
       ]
       break
     case 'playoffs':

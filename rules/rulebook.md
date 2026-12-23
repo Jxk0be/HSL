@@ -6,6 +6,7 @@ Effective: December 22, 2026
 
 Recent changes:
 
+- **Dec 23, 2026** The Season 2 playoffs are TBD: the format, dates, series lengths, seeding and who can play haven't been decided yet. This replaces the earlier playoff rules (5.1, 5.2, 5.3, 5.6, 5.8, 6.8, 7.2, 7.3, 7.7, 7.8, 7.13, 8.2).
 - **Dec 23, 2026** Entry is now $25 per team, due once Staff approve the team, to stay in the league. The captain is responsible for paying it and for managing the team by these rules (1.5, 3.3, 3.5).
 - **Dec 22, 2026** Playoff quarterfinals are best-of-5 instead of best-of-3, in the same mode order as the semifinals (5.3, 8.2).
 - **Dec 22, 2026** Season 2 has two divisions set by rank, HSL Ascension and HSL Genesis, each with its own standings and playoffs. Crimson is split into Crimson 1, 2 and 3, and Iridescent players no longer need an exception (2.8, 2.9, 2.10, 5.1, 5.4, 5.7, 5.8).
@@ -120,17 +121,17 @@ You may play in your own division or a higher one, never a lower one, so a team'
 
 **4.2** Anyone on a team's roster, starter or sub, can play in its matches as soon as they join, once they have checked in (7.2). There is no waiting period.
 
-**4.3** Emergency sub: if a team has fewer than 4 players available for a match (on the roster and able to play), the captain marks which players are out and may request a free agent for that match only, on the match page. A team may use at most 2 emergency subs in a match, and no more than it is short. The free agent must accept the request, and then an admin must approve it. Players marked out cannot play in that match once an emergency sub is approved. The emergency sub does not join the roster and stays a free agent. Emergency subs are not allowed once rosters lock (3.10), so there are none in the playoffs.
+**4.3** Emergency sub: if a team has fewer than 4 players available for a match (on the roster and able to play), the captain marks which players are out and may request a free agent for that match only, on the match page. A team may use at most 2 emergency subs in a match, and no more than it is short. The free agent must accept the request, and then an admin must approve it. Players marked out cannot play in that match once an emergency sub is approved. The emergency sub does not join the roster and stays a free agent. Emergency subs are not allowed once rosters lock (3.10).
 
 **4.4** Emergency subs must be free agents (not on any team this season) and meet every rule in Section 2. The one exception is a team's own manager, who may be that team's emergency sub (3.14).
 
 ## 5. Season Format
 
-**5.1** The league has two divisions, HSL Ascension and HSL Genesis (2.9), each with up to 16 teams. Teams play only teams in their own division. Each division has its own standings and its own playoffs.
+**5.1** The league has two divisions, HSL Ascension and HSL Genesis (2.9), each with up to 16 teams. Teams play only teams in their own division. Each division has its own standings.
 
-**5.2** A season has a 2-week preseason, a 6-week regular season with 2 matches per week, and a single-elimination playoff in each division, played in one night (5.8), followed by the offseason.
+**5.2** A season has a 2-week preseason, a 6-week regular season with 2 matches per week, and playoffs (TBD, 5.8), followed by the offseason.
 
-**5.3** Every regular-season and preseason match is a best-of-5 series: the first team to win 3 maps wins. Playoff quarterfinals and semifinals are also best-of-5, and the final is best-of-7 (first to 4 map wins). The modes are played in a fixed order (8.2). The maps and sides are chosen in the map veto (7.7).
+**5.3** Every regular-season and preseason match is a best-of-5 series: the first team to win 3 maps wins. Playoff series lengths are TBD (5.8). The modes are played in a fixed order (8.2). The maps and sides are chosen in the map veto (7.7).
 
 **5.4** Standings are ranked by series win percentage: series won divided by series played. Teams can play different numbers of matches in a season, so the percentage keeps the table fair. A forfeit counts as a series played. Each division has its own standings.
 
@@ -141,20 +142,11 @@ You may play in your own division or a higher one, never a lower one, so a team'
 3. Round differential on deciding maps
 4. Admin decision
 
-**5.6** To play in a playoff match, a player must be on their team's roster on the website and must have played in at least 1 regular-season match for that team.
+**5.6** Who can play in the playoffs is TBD (5.8).
 
 **5.7** Preseason matches are optional. Teams that sign up are paired with teams in their own division for 1 or 2 matches, and the two captains agree on each time. They are played and reported like league matches (Sections 7 to 10), but they don't count toward standings, stats, leaderboards or the forfeit limit in 12.2. Each preseason match must be at least 2 hours apart from any other match, so league casters can cover it.
 
-**5.8** The playoffs are single elimination: lose once and your team is out. Each division has its own bracket.
-
-- **Seeding:** the top 8 teams in a division's final standings are seeded 1 to 8 and meet 1 v 8, 4 v 5, 2 v 7 and 3 v 6 in the quarterfinals.
-- **Later rounds:** the winners of 1 v 8 and 4 v 5 meet in one semifinal and the winners of 2 v 7 and 3 v 6 in the other. The two semifinal winners play the final.
-- **Smaller divisions:** in a division with 4 to 7 teams, a top seed without an opponent goes straight to the semifinals. A division with fewer than 4 teams has no playoffs.
-- **Home team:** the higher seed is the home team and chooses to be Team A or Team B in the map veto (7.8).
-- **Making the bracket:** it is made automatically as soon as every regular-season match in the division has a result (a score or a forfeit).
-- **Champions:** the winner of each division's final is that division's champion.
-
-Series lengths are in 5.3. Both divisions play on the same night unless Staff announce otherwise.
+**5.8** The playoffs are TBD. Staff will publish the format, dates, series lengths, seeding and who can play here, and announce them in Discord, before the playoffs start.
 
 ## 6. Scheduling
 
@@ -183,13 +175,7 @@ The first time that both teams accept gets the slot. Other proposals too close t
 
 **6.7** Only Staff can change a time that Staff set. Staff may also move any match when something outside the teams' control (such as a game or server outage) gets in the way, and may allow exceptions to 6.4.
 
-**6.8** The playoffs are played in one night. Staff publish the start time and the time the first round must start by.
-
-- **Moving a match:** the two teams in a quarterfinal or semifinal may agree on another time once both teams are known, as in 6.3, until 1 hour before the match starts. The new time must be at least 1 hour away, in the same league week, no later than 6:00 PM Eastern on the day of the playoffs, and at least 1 hour from either team's other matches. The rules in 6.4 to 6.6 don't apply.
-- **No agreement:** the match is played on the playoff night as published. Nobody forfeits for not agreeing on a time.
-- **The final** can't be moved, and no match is played before the published start time unless its two teams agreed to it.
-- **On the night:** each later round is played straight after the round before it, as soon as both teams are known. For those matches the late rules in 7.3 count from when Staff call the match.
-- **Scores:** Staff enter each score and the player stats as the night goes, and the bracket on the website updates as they do.
+**6.8** Playoff dates and start times are TBD (5.8).
 
 ## 7. Match Day
 
@@ -198,14 +184,16 @@ The first time that both teams accept gets the slot. Other proposals too close t
 **7.2** Check-in is on the website and in the match's Discord channel.
 
 - **Regular season:** check-in opens as soon as a match has a time. Every player checks in for themselves, and each team needs at least 4. Check-in closes at the match time; after that only Staff can add a player. Only players who checked in can play. If the match moves, everyone checks in again. An approved emergency sub counts as checked in.
-- **Preseason and playoffs:** check-in opens 15 minutes before the match. The captain checks in exactly 4 players from the roster (or an approved emergency sub).
+- **Preseason:** check-in opens 15 minutes before the match. The captain checks in exactly 4 players from the roster (or an approved emergency sub).
+- **Playoffs:** TBD (5.8).
 
 Staff can review every check-in.
 
 **7.3** Late teams:
 
 - **Regular season:** if a team isn't ready 15 minutes after the match time, a captain of the other team can report a no-show, as long as their own team has 4 players checked in and no score has been entered. The team that didn't show up forfeits the series right away. A no-show can be reported until 1 hour after the match time; after that, Staff decide. Staff can overturn a no-show.
-- **Preseason and playoffs:** a team that is 15 minutes late forfeits the first map. A team that is 30 minutes late forfeits the series. Staff record these.
+- **Preseason:** a team that is 15 minutes late forfeits the first map. A team that is 30 minutes late forfeits the series. Staff record these.
+- **Playoffs:** TBD (5.8).
 
 **7.4** If a player disconnects in the first 30 seconds of a map, or before the first kill, the map is restarted. Otherwise play continues.
 
@@ -213,13 +201,13 @@ Staff can review every check-in.
 
 **7.6** The higher seed hosts the lobby unless both captains agree otherwise.
 
-**7.7** Map veto. The maps and sides of every match are chosen in a map veto, on the website or in Discord. Each team's captain, co-captain or manager makes its choices. In the regular season the veto opens as soon as the match has a time. In the preseason and playoffs it opens at check-in (7.13).
+**7.7** Map veto. The maps and sides of every match are chosen in a map veto, on the website or in Discord. Each team's captain, co-captain or manager makes its choices. In the regular season the veto opens as soon as the match has a time. In the preseason it opens at check-in (7.13). Playoffs are TBD (5.8).
 
 **7.8** Team A and Team B. One team first chooses whether to be Team A or Team B.
 
 - **Regular season:** the team that is higher in the standings chooses. Until both teams have played a match that counts, a coin flip decides who chooses.
 - **Preseason:** a coin flip decides who chooses.
-- **Playoffs:** the higher seed chooses.
+- **Playoffs:** TBD (5.8).
 
 **7.9** The teams then take turns banning maps, picking maps and choosing sides, in the order on the [Map pool](/maps) page. A side is Team 1 or Team 2 in the lobby.
 
@@ -229,7 +217,7 @@ Staff can review every check-in.
 
 **7.12** The result of the veto is final: those maps and sides are the ones played and reported (9.1). Only Staff can pause, restart or change a veto, and every change is in the public audit log.
 
-**7.13** Preseason and playoffs: the veto starts once both teams have checked in. Each turn has a time limit, shown on the [Map pool](/maps) page. If a team runs out of time, the choice is made at random from what's left. In the preseason and the first round of the playoffs, the veto starts at the match time even if a team hasn't checked in, and that team's turns are random until it does. Time spent in the veto doesn't change the late rules in 7.3.
+**7.13** Preseason: the veto starts once both teams have checked in. Each turn has a time limit, shown on the [Map pool](/maps) page. If a team runs out of time, the choice is made at random from what's left. The veto starts at the match time even if a team hasn't checked in, and that team's turns are random until it does. Time spent in the veto doesn't change the late rules in 7.3.
 
 > [!NOTE]
 > Lobby settings, modes, maps and Gentlemen's Agreements are covered in Section 8.
@@ -240,8 +228,8 @@ Staff can review every check-in.
 
 **8.2** Mode order. A map is played only while neither team has won the series.
 
-- **Regular season, preseason, quarterfinals and semifinals (best-of-5):** Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy
-- **Playoff final (best-of-7):** Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy, Hijack, Search and Destroy
+- **Regular season and preseason (best-of-5):** Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy
+- **Playoffs:** TBD (5.8)
 
 **8.3** The modes are Hardpoint, Search and Destroy and Hijack. The maps played in each mode are listed on the [Map pool](/maps) page, which league staff keep up to date. 8s use the same pool.
 

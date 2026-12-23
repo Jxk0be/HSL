@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useVetoTemplates } from '@/composables/useVeto'
+import { site } from '@/config/site'
 import { stepText, VETO_FORMATS } from '@/lib/veto'
 
 /** The public explanation of the map veto, with each format's order. Shown only while the running season uses it. */
@@ -7,6 +8,7 @@ const props = defineProps<{ modeNames: ReadonlyMap<number, string> }>()
 const t = useVetoTemplates()
 const name = (slot: number) => props.modeNames.get(slot) ?? 'mode'
 const formats = () => VETO_FORMATS.flatMap((f) => {
+  if (site.playoffsTbd && (f.key === 'bo5' || f.key === 'bo7')) return []
   const saved = t.templates.value.find((x) => x.key === f.key)
   return saved ? [{ ...f, ...saved }] : []
 })
@@ -26,9 +28,10 @@ const formats = () => VETO_FORMATS.flatMap((f) => {
       left. Anything not chosen 30 minutes before the match is random.
     </p>
     <p class="mt-3 max-w-3xl text-sm text-muted">
-      <strong class="text-text">Preseason and playoffs:</strong> it starts once both teams check in, with a short clock for every turn. When
+      <strong class="text-text">{{ site.playoffsTbd ? 'Preseason' : 'Preseason and playoffs' }}:</strong> it starts once both teams check in, with a short clock for every turn. When
       a turn’s time runs out, the choice is random.
     </p>
+    <p v-if="site.playoffsTbd" class="mt-3 text-sm text-muted"><strong class="text-text">Playoffs:</strong> TBD.</p>
     <div class="mt-4 grid grid-cols-1 items-start gap-3 md:grid-cols-2">
       <details v-for="f in formats()" :key="f.key" class="chamfer relative border border-line bg-surface px-4 py-3">
         <summary class="cursor-pointer font-heading text-lg">{{ f.label }} <span class="font-sans text-sm font-normal text-muted normal-case">· {{ f.hint }}<template v-if="f.key !== 'bo5_regular'"> · <span class="tnum">{{ f.seconds }}</span> seconds a turn</template></span></summary>

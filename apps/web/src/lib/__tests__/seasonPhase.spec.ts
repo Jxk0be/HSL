@@ -39,8 +39,9 @@ describe('stepDates', () => {
     const d = stepDates(base)
     expect(d['week-1']).toBe('Jan 5–11')
     expect(d['week-4']).toBe('Jan 26–Feb 1')
-    expect(d.playoffs).toBe('Mar 7')
-    expect(stepDates({ ...base, starts_on: null })).toEqual({})
+    expect(d.playoffs).toBe('TBD')
+    expect(stepDates({ ...base, playoffs_start_at: '2026-03-08T01:30:00Z' }).playoffs).toBe('Mar 7')
+    expect(stepDates({ ...base, starts_on: null })).toEqual({ playoffs: 'TBD' })
   })
 })
 
@@ -68,9 +69,8 @@ describe('playoffsStart', () => {
   it('is the saved playoff night', () => {
     expect(playoffsStart({ ...base, playoffs_start_at: '2026-03-08T01:00:00Z' })?.toISOString()).toBe('2026-03-08T01:00:00.000Z')
   })
-  it('defaults to the Saturday after the regular season, 8:30 PM Eastern', () => {
-    expect(playoffsStart(base)?.toISOString()).toBe('2026-03-08T01:30:00.000Z') // Sat Mar 7
-    expect(playoffsStart({ ...base, starts_on: null })).toBeNull()
+  it('is null (TBD) until a night is saved', () => {
+    expect(playoffsStart({ ...base, playoffs_start_at: null })).toBeNull()
   })
   it('is what the countdown uses once the weeks are over', () => {
     const m = nextMilestone({ ...base, playoffs_start_at: '2026-03-08T01:00:00Z' }, new Date('2026-03-04T12:00:00Z'))

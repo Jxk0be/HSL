@@ -15,12 +15,17 @@ export const site = {
   game: 'Call of Duty: Modern Warfare 4',
   gameShort: 'MW4',
   teamSize: '4v4',
+  /**
+   * The running season's playoffs aren't decided (rule 5.8): show TBD instead of a format or who's in.
+   * The bot's switch is PLAYOFFS_TBD (supabase/functions/_shared/playoffs_tbd.ts).
+   */
+  playoffsTbd: true as boolean,
   /** Due once Staff approve the team (rule 1.5). Season 1 was free. */
   entryFee: '$25 per team',
   seriesFormat: 'Best of 5',
   seasonAbout: [
     'An invite-only Call of Duty league for North American players ranked Gold to Iridescent.',
-    'Teams of four starters and up to three subs play two best-of-five series a week (Hardpoint, Search & Destroy and Hijack) under the CDL ruleset and our Gentlemen\'s Agreements. Both captains report every match, and the top teams go to the playoffs.',
+    'Teams of four starters and up to three subs play two best-of-five series a week (Hardpoint, Search & Destroy and Hijack) under the CDL ruleset and our Gentlemen\'s Agreements. Both captains report every match.',
   ],
 } as const
 
