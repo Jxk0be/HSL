@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import PageHeader from '@/components/layout/PageHeader.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -9,6 +9,7 @@ import { useReady } from '@/composables/useReady'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
 import PostBody from '@/components/players/PostBody.vue'
 import RecruitingTabs from '@/components/players/RecruitingTabs.vue'
+import TakeDownModal from '@/components/players/TakeDownModal.vue'
 import { removeRecruitPost, useMyRecruitInterest, useRecruitBoard, type RecruitCard } from '@/composables/useRecruiting'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
@@ -34,9 +35,17 @@ async function interested(p: RecruitCard) {
   toast.success(`${p.teamName}'s captains will get a ping in their team channel. Invites show up on your profile.`)
 }
 
-async function takeDown(p: RecruitCard) {
+// Staff taking down a team's post: asked to confirm first.
+const removing = ref<RecruitCard | null>(null)
+const removeBusy = ref(false)
+async function takeDown() {
+  const p = removing.value
+  if (!p || removeBusy.value) return
+  removeBusy.value = true
   const r = await removeRecruitPost(p.postId)
+  removeBusy.value = false
   if (!r.ok) return toast.error(r.message)
+  removing.value = null
   toast.show(`${p.teamName}'s post was taken down.`)
   await reload()
 }
@@ -109,7 +118,7 @@ async function takeDown(p: RecruitCard) {
               </div>
             </dl>
             <template #actions>
-              <UiButton v-if="auth.isAdmin" size="sm" variant="ghost" @click="takeDown(p)">
+              <UiButton v-if="auth.isAdmin" size="sm" variant="ghost" @click="removing = p">
                 Take down<span class="sr-only"> {{ p.teamName }}'s post</span>
               </UiButton>
               <UiBadge v-if="myTeamId === p.teamId" variant="outline">Your team</UiBadge>
@@ -125,5 +134,13 @@ async function takeDown(p: RecruitCard) {
         </li>
       </ul>
     </div>
+    <TakeDownModal
+      :model-value="removing !== null"
+      :name="removing?.teamName ?? ''"
+      channel="#teams-recruiting"
+      :busy="removeBusy"
+      @update:model-value="(v) => v || (removing = null)"
+      @confirm="takeDown"
+    />
   </div>
 </template>

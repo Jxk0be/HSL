@@ -18,6 +18,7 @@ import UiTabs from '@/components/ui/UiTabs.vue'
 import FreeAgentPost from '@/components/players/FreeAgentPost.vue'
 import PlayerRow from '@/components/players/PlayerRow.vue'
 import RecruitingTabs from '@/components/players/RecruitingTabs.vue'
+import TakeDownModal from '@/components/players/TakeDownModal.vue'
 import { useFreeAgentBoard, type FreeAgentCard } from '@/composables/useDirectory'
 import { usePlayerFacts } from '@/composables/usePlayerFacts'
 import { useFreeAgentModeration, useMyFreeAgentPost, useOpenSpots, type PostInput } from '@/composables/useFreeAgentPost'
@@ -88,12 +89,15 @@ async function invite(p: FreeAgentCard) {
   await sent.reload()
 }
 
-// Staff moderation
+// Staff moderation: asked to confirm first
 const mod = useFreeAgentModeration()
-async function hide(p: FreeAgentCard) {
-  if (!p.postId) return
+const removing = ref<FreeAgentCard | null>(null)
+async function hide() {
+  const p = removing.value
+  if (!p?.postId || mod.busy.value) return
   const r = await mod.hide(p.postId)
   if (!r.ok) return toast.error(r.message)
+  removing.value = null
   toast.show(`${p.name}'s post was taken down.`)
   await board.reload()
 }
@@ -174,7 +178,7 @@ const roleOptions = FREE_AGENT_ROLES.map((r) => ({ value: r, label: r }))
             <li v-for="p in posts" :key="p.id" class="min-w-0">
               <FreeAgentPost :player="p" :facts="facts.get(p.id)">
                 <template #actions>
-                  <UiButton v-if="auth.isAdmin" size="sm" variant="ghost" :disabled="mod.busy.value" @click="hide(p)">
+                  <UiButton v-if="auth.isAdmin" size="sm" variant="ghost" :disabled="mod.busy.value" @click="removing = p">
                     Take down<span class="sr-only"> {{ p.name }}'s post</span>
                   </UiButton>
                   <template v-if="isCaptain && p.id !== auth.user?.id">
@@ -206,6 +210,15 @@ const roleOptions = FREE_AGENT_ROLES.map((r) => ({ value: r, label: r }))
       <UiPagination v-model="page" :pages="pages" :total="total" label="Free agent pages" />
       </UiLoadGate>
     </div>
+
+    <TakeDownModal
+      :model-value="removing !== null"
+      :name="removing?.name ?? ''"
+      channel="#free-agents"
+      :busy="mod.busy.value"
+      @update:model-value="(v) => v || (removing = null)"
+      @confirm="hide"
+    />
 
     <UiModal
       v-model="postOpen"
