@@ -33,7 +33,7 @@ Deno.test('only the expected file shape is read', () => {
 })
 
 /** Runs one pass against a fake site, database and Discord. */
-async function pass(o: { claim?: unknown; html?: boolean; discordFails?: boolean; channel?: string | null }) {
+async function pass(o: { claim?: unknown; html?: boolean; discordFails?: boolean; channel?: string | null; updates?: string }) {
   const sent: { url: string; body: string }[] = []
   const rpcs: string[] = []
   const real = globalThis.fetch
@@ -57,7 +57,7 @@ async function pass(o: { claim?: unknown; html?: boolean; discordFails?: boolean
     },
   } as unknown as SupabaseClient
   try {
-    const n = await runRuleUpdates(db, { announcements: o.channel === undefined ? 'news' : o.channel, admin: 'staff' }, '9', SITE)
+    const n = await runRuleUpdates(db, { rule_updates: o.updates ?? null, announcements: o.channel === undefined ? 'news' : o.channel, admin: 'staff' }, '9', SITE)
     return { n, sent, rpcs, failed: false }
   } catch {
     return { n: 0, sent, rpcs, failed: true }
@@ -72,6 +72,12 @@ Deno.test('posts only the new entries, in #announcements', async () => {
   assertStringIncludes(r.sent[0]!.url, '/channels/news/')
   assertStringIncludes(r.sent[0]!.body, 'New')
   assert(!r.sent[0]!.body.includes('Old'))
+})
+
+Deno.test('#rule-updates comes before #announcements when it is set', async () => {
+  const r = await pass({ claim: { new: ['n'], text_changed: true }, updates: 'updates' })
+  assertEquals(r.sent.length, 1)
+  assertStringIncludes(r.sent[0]!.url, '/channels/updates/')
 })
 
 Deno.test('nothing new posts nothing; rule text without an entry only tells Staff', async () => {

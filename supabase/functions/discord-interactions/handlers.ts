@@ -4,6 +4,7 @@ import { checkinHandler } from './checkin.ts'
 import { lfgButton, lfgCommand, lfgModalHandler } from './lfg.ts'
 import { availabilityComponent } from './availability.ts'
 import { vetoButton } from './veto.ts'
+import { castButton } from './cast.ts'
 import { noShowButton, noShowCommand } from './noshow.ts'
 import { recruitButton } from './recruit.ts'
 import { rescheduleAutocomplete, rescheduleButton, rescheduleCommand } from './reschedule.ts'
@@ -82,6 +83,7 @@ export const registry: Registry = {
     recruit: recruitButton,
     veto: vetoButton,
     noshow: noShowButton,
+    cast: castButton,
     avail: availabilityComponent,
   },
   modals: {

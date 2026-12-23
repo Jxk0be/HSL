@@ -74,6 +74,7 @@ bot makes those in step 8.
 | **INFO**            | #start-here 🔒                   | ✍️                                                                                 | —                     |
 |                     | #rules 🔒                        | 🤖 server rules and the short version of the league rules                          | #rules                |
 |                     | #announcements 🔒                | staff + 🤖 season posts, "Now live", Monday recap                                  | #announcements        |
+|                     | #rule-updates 🔒                 | 🤖 every rule change on the site, pinging @everyone (else in #announcements)       | #rule-updates         |
 | **LEAGUE**          | #team-rosters 🔒                 | 🤖 one post per approved team                                                      | #team-rosters         |
 |                     | #standings 🔒                    | 🤖 the league table                                                                | #standings            |
 |                     | #match-schedule 🔒               | 🤖 one post per week                                                               | #match-schedule       |
@@ -90,6 +91,7 @@ bot makes those in step 8.
 | **SUPPORT**         | #disputes 🔒                     | 🤖 private threads from `/dispute`                                                 | #disputes             |
 | **STAFF** (private) | #admin-only                      | 🤖 alerts that ping HSL Staff                                                       | #admin-only           |
 |                     | #team-applications (optional)    | 🤖 team applications to read before approving a team; pings HSL Staff               | #team-applications    |
+|                     | #caster-claims 🔒                | 🤖 matches to cast with a **Claim this match** button (casters and staff only)     | #caster-claims        |
 |                     | #audit-log                       | 🤖 every manual staff action (the full log is public on the site)                  | #audit-log            |
 | **VOICE**           | 🔊 Lobby                         | everyone                                                                           | —                     |
 |                     | 🔊 Waiting Room                  | players waiting on staff (check-in or dispute help)                                | —                     |
@@ -186,6 +188,8 @@ Then the restrictions:
   Delete old Match Archive categories between seasons if the server gets near Discord's 500-channel limit.
 - **STAFF category and 🔊 Admin:** @everyone → **View Channel ✗**; HSL Staff → **View Channel ✓**.
   Sync the channels inside to the category.
+- **#rule-updates:** the bot's role needs Send Messages, Embed Links and Mention @everyone there.
+- **#caster-claims:** the bot makes it next to #admin-only when no channel is set. HSL Caster, HSL Staff and HSL Admin can read; only the bot posts.
 - **🔊 Casting Stage:** a Stage channel; add HSL Caster (and HSL Staff) as **Stage Moderators**.
 - **Team Channels category:** leave it alone. The bot sets each team channel so only that team,
   HSL Staff and the bot can see it.

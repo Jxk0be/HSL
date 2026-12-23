@@ -76,7 +76,7 @@ export async function loadBotVeto(db: SupabaseClient, matchId: string): Promise<
 }
 
 /** The channel both teams share for this match: its own, or the preseason pair's. */
-async function sharedChannel(db: SupabaseClient, matchId: string): Promise<string | null> {
+export async function sharedChannel(db: SupabaseClient, matchId: string): Promise<string | null> {
   const [m, p] = await Promise.all([
     db.from('matches').select('discord_match_channel_id, discord_match_channel_closed_at').eq('id', matchId).maybeSingle(),
     db.from('preseason_pairings').select('discord_channel_id').eq('match_id', matchId).maybeSingle(),

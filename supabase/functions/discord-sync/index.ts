@@ -30,6 +30,7 @@ import { syncCheckin } from '../_shared/checkin_flow.ts'
 import { announceNoShow } from '../_shared/no_show_flow.ts'
 import { handleInviteEvent } from '../_shared/invite_flow.ts'
 import { syncVeto } from '../_shared/veto_flow.ts'
+import { syncCaster } from '../_shared/caster_flow.ts'
 import { syncServerMembers } from '../_shared/members_sync.ts'
 import { runSeasonCleanup } from './season_cleanup.ts'
 
@@ -312,6 +313,10 @@ Deno.serve(async (req) => {
         case 'veto_changed':
           // A map veto started, moved on or was changed by staff: redraw its posts.
           await syncVeto(env.db, String(body.match_id), siteUrl())
+          break
+        case 'caster_changed':
+          // A caster claimed or dropped a match: its claim post and the teams' match channel.
+          await syncCaster(env.db, String(body.match_id), siteUrl())
           break
         case 'audit_log':
           // Posting audit entries to #audit-log is a later step.

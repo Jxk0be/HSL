@@ -100,12 +100,13 @@ export function unlistedChangeMessage(staffRole: string | null, siteUrl: string,
 
 export async function runRuleUpdates(
   db: SupabaseClient,
-  channels: { announcements: string | null; admin: string | null },
+  channels: { rule_updates: string | null; announcements: string | null; admin: string | null },
   staffRole: string | null,
   siteUrl: string,
 ): Promise<number> {
   // Without a channel nothing may be marked as announced.
-  if (!channels.announcements) return 0
+  const channel = channels.rule_updates ?? channels.announcements
+  if (!channel) return 0
   const file = await loadRuleFile(siteUrl)
   if (!file) return 0
 
@@ -115,7 +116,7 @@ export async function runRuleUpdates(
   const fresh = file.changes.filter((c) => claimed.new.includes(c.id))
   if (fresh.length) {
     try {
-      await sendMessage(channels.announcements, ruleUpdateMessage(fresh, siteUrl))
+      await sendMessage(channel, ruleUpdateMessage(fresh, siteUrl))
     } catch (err) {
       const { error: releaseError } = await db.rpc('rule_updates_release', { p_ids: claimed.new })
       if (releaseError) console.error('rule_updates_release', releaseError.message)

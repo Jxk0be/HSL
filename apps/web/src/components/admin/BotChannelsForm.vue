@@ -16,6 +16,7 @@ const GROUPS: { title: string; fields: { key: keyof BotChannels; label: string; 
     title: 'Posts',
     fields: [
       { key: 'announcements', label: '#announcements', hint: 'Season announcements and "Now live" posts when a caster goes live.' },
+      { key: 'rule_updates', label: '#rule-updates', hint: 'Every rule change on the site, pinging @everyone. Without a channel here they go to #announcements.' },
       { key: 'results', label: '#results', hint: 'Final scores, map by map, and the top performer.' },
       { key: 'lfg', label: '#free-agents', hint: 'Free agent cards with an Invite to team button. Players post with the buttons on the pinned guide.' },
       { key: 'recruiting', label: '#teams-recruiting', hint: "Teams' recruiting posts from My team, with an I'm interested button. Removed when the spot fills." },
@@ -25,6 +26,7 @@ const GROUPS: { title: string; fields: { key: keyof BotChannels; label: string; 
       { key: 'disputes', label: '#disputes', hint: 'A private thread per dispute with both captains and the non-recused admins.' },
       { key: 'admin', label: '#admin-only', hint: 'Everything waiting on an admin, with a HSL Staff ping.' },
       { key: 'applications', label: '#team-applications', hint: 'Private to Admin and Staff: every team application with its answers, pinging HSL Staff. Without a channel here they go to #admin-only.' },
+      { key: 'caster_claims', label: '#caster-claims', hint: 'Private to casters and Staff: upcoming matches with a Claim button. Both teams are told who casts them. The bot creates it next to #admin-only; set another channel here to move it.' },
       { key: 'audit', label: '#audit-log', hint: 'Every manual action by an Admin, Staff member or caster (the public audit log’s wording), posted within 5 minutes. No pings.' },
       { key: 'integrity', label: '#integrity', hint: 'Player Integrity flags, pinging the Integrity Director role. The bot creates it (private, next to #admin-only) once someone has that role; set another channel here to move it.' },
     ],

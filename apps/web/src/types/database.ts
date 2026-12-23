@@ -7677,6 +7677,10 @@ export type Database = {
         Args: { p_claim: boolean; p_match_id: string }
         Returns: undefined
       }
+      claim_broadcast_as: {
+        Args: { p_actor: string; p_claim: boolean; p_match_id: string }
+        Returns: undefined
+      }
       claim_imported_player: {
         Args: { p_imported_id: string; p_note?: string }
         Returns: string

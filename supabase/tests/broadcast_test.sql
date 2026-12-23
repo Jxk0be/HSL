@@ -127,6 +127,44 @@ begin
   end if;
   v_checks := v_checks + 2;
 
+  -- The bot claims with the same rules as the site, and the public log names the caster.
+  begin
+    perform public.claim_broadcast_as(u[1], v_m2, true);
+    raise exception 'FAIL: a player claimed through the bot';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform public.claim_broadcast_as(v_caster2, v_m2, true);
+    raise exception 'FAIL: the bot took another caster''s match';
+  exception when sqlstate 'P0001' then null;
+  end;
+  perform public.claim_broadcast_as(v_caster, v_m2, false);
+  if (select broadcast_by from public.matches where id = v_m2) is not null then
+    raise exception 'FAIL: dropping through the bot';
+  end if;
+  perform public.claim_broadcast_as(v_caster2, v_m2, true);
+  if (select broadcast_by from public.matches where id = v_m2) is distinct from v_caster2 then
+    raise exception 'FAIL: claiming through the bot';
+  end if;
+  if not exists (select 1 from public.audit_log where actor_id = v_caster2 and actor_role = 'caster' and row_id = v_m2::text) then
+    raise exception 'FAIL: the bot claim is not in the audit log as the caster';
+  end if;
+  if coalesce(current_setting('request.jwt.claims', true), '') <> '' then
+    raise exception 'FAIL: the caster''s claims stayed set';
+  end if;
+  if has_function_privilege('authenticated', 'public.claim_broadcast_as(uuid, uuid, boolean)', 'execute') then
+    raise exception 'FAIL: players can claim as someone else';
+  end if;
+  -- Your own team's match, unless you're an Admin.
+  insert into public.staff_roles (user_id, role) values (u[2], 'caster');
+  perform public.claim_broadcast_as(v_caster2, v_m2, false);
+  begin
+    perform public.claim_broadcast_as(u[2], v_m2, true);
+    raise exception 'FAIL: cast their own team''s match';
+  exception when insufficient_privilege then null;
+  end;
+  v_checks := v_checks + 8;
+
   raise exception 'ALL TESTS PASSED (% checks)', v_checks;
 end;
 $test$;

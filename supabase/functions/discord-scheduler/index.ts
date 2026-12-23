@@ -76,6 +76,7 @@ import { adminShortAtStart, checkedIn, checkinReminder, isReady, shortAtStart } 
 import { announceNoShow, runNoShowPrompts } from '../_shared/no_show_flow.ts'
 import { runPolls } from '../_shared/availability_flow.ts'
 import { runVetoPosts } from '../_shared/veto_flow.ts'
+import { runCasterClaims } from '../_shared/caster_flow.ts'
 import { runUnlockPosts } from '../_shared/unlock_flow.ts'
 import { disputeAlert, mismatchAlert, rankExceptionAlert, teamPendingAlert, unreportedAlert, withAdminPing } from '../_shared/admin_alerts.ts'
 
@@ -717,6 +718,13 @@ Deno.serve(async (req) => {
     await logError(ctx, 'veto', {}, err)
   }
   try {
+    // #caster-claims, and telling both teams who casts their match (caster_flow.ts).
+    const n = await runCasterClaims(ctx.db, ctx.channels, ctx.siteUrl, Date.now(), (matchId, err) => logError(ctx, 'caster_claims', { match_id: matchId }, err))
+    if (n) ctx.stats.caster_claims = n
+  } catch (err) {
+    await logError(ctx, 'caster_claims', {}, err)
+  }
+  try {
     // Season awards: voting open, last day, winners (award_messages.ts decides what's due).
     const n = await runAwardPosts(ctx.db, ctx.channels.announcements, ctx.siteUrl)
     if (n) ctx.stats.awards = n
@@ -731,7 +739,7 @@ Deno.serve(async (req) => {
     await logError(ctx, 'recap', {}, err)
   }
   try {
-    // Rule changes that went live on the site: one @everyone post in #announcements (rule_updates.ts).
+    // Rule changes that went live on the site: one @everyone post in #rule-updates, else #announcements (rule_updates.ts).
     const n = await runRuleUpdates(ctx.db, ctx.channels, ctx.staffRole, ctx.siteUrl)
     if (n) ctx.stats.rule_updates = n
   } catch (err) {
