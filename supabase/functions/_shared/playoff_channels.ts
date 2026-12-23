@@ -139,7 +139,7 @@ export function generalIntro(
           (pairs.length ? `**Quarterfinals:** ${pairs.map(pairLine).join(', ')}\n` : '') +
           (byes.length ? `**Straight to the semifinals:** ${byes.join(', ')}\n` : '') +
           `${night}\n\n` +
-          'Each series gets its own matchup channel when both teams are known; later rounds are played straight after the round before. Quarterfinals are best of 3, semifinals best of 5 and the final best of 7.\n\n' +
+          'Each series gets its own matchup channel when both teams are known; later rounds are played straight after the round before. Quarterfinals and semifinals are best of 5, the final best of 7.\n\n' +
           "**Who can play:** only players on their team's roster on the site who played at least 1 regular-season match for that team (5.6).\n\n" +
           `[Live bracket](${siteUrl}/playoffs)`,
       }),

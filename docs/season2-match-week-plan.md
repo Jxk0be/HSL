@@ -133,7 +133,7 @@ site, and `CLAUDE.md`.
 
 Decide these before Season 2's playoffs. Until then the playoff rules and code stay as they are.
 
-- **Quarterfinals become best of 5** (owner decision, not built). Needs 5.3, 5.8, 8.2, the bracket slots and the veto order.
+- **Quarterfinals are best of 5: BUILT Dec 22, 2026** (migration `quarterfinals_best_of_5`).
 - The 8-hour cutoff can't work for semifinals and finals, which start right after the round before. Suggested: a live veto with
   60 seconds a turn for those rounds, and the regular-season system for quarterfinals.
 - Best of 5, best of 5, then best of 7 is roughly 6 hours. From 8:30 PM it could end around 2:30 AM. Suggested: start around

@@ -115,7 +115,7 @@ function openScore(m: BracketMatchIn) {
                 >
                   <p class="flex items-center justify-between border-b border-line px-3 py-1 text-[0.7rem] text-faint">
                     <span>{{ slot.def.short }}</span>
-                    <span>{{ isBye(slot.def, seeds) ? 'Through to the semifinals' : `Best of ${slot.def.bestOf}` }}</span>
+                    <span>{{ isBye(slot.def, seeds) ? 'Through to the semifinals' : `Best of ${slot.match?.bestOf ?? slot.def.bestOf}` }}</span>
                   </p>
                   <template v-if="slot.match">
                     <div

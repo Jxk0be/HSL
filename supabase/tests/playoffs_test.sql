@@ -74,7 +74,7 @@ begin
     raise exception 'FAIL: quarterfinal pairings';
   end if;
   if exists (select 1 from public.matches where season_id = v_season and bracket_slot like 'QF%'
-              and (best_of <> 3 or time_tbd or play_by is distinct from public.playoff_time_limit((v_dl ->> 'start')::timestamptz, (v_dl ->> 'start_by')::timestamptz, 'America/New_York') or scheduled_at <> (v_dl ->> 'start')::timestamptz
+              and (best_of <> 5 or time_tbd or play_by is distinct from public.playoff_time_limit((v_dl ->> 'start')::timestamptz, (v_dl ->> 'start_by')::timestamptz, 'America/New_York') or scheduled_at <> (v_dl ->> 'start')::timestamptz
                    or playoff_round <> 1 or stage <> 'playoff')) then
     raise exception 'FAIL: quarterfinal time / best-of';
   end if;
@@ -139,13 +139,23 @@ begin
   v_checks := v_checks + 4;
   perform set_config('hal.internal', '', true);
 
-  -- Mode orders: quarterfinals HP, S&D, Hijack; semifinals and final follow the CDL order.
-  if (select public.match_mode_slots(id) from public.matches where season_id = v_season and bracket_slot = 'QF1') <> '{1,3,2}'
+  -- Mode orders: every round follows the CDL order. A best-of-3 quarterfinal (Season 1) keeps its 3 maps and its veto.
+  if (select public.match_mode_slots(id) from public.matches where season_id = v_season and bracket_slot = 'QF1') <> '{1,3,2,1,3}'
      or (select public.match_mode_slots(id) from public.matches where season_id = v_season and bracket_slot = 'SF1' and status <> 'cancelled') <> '{1,3,2,1,3}'
      or public.match_mode_slots(x.id) <> '{1,3,2,1,3,2,3}' then
     raise exception 'FAIL: playoff mode orders';
   end if;
-  v_checks := v_checks + 1;
+  if (select public.veto_template_for(m) from public.matches m where season_id = v_season and bracket_slot = 'QF1') <> 'bo5' then
+    raise exception 'FAIL: quarterfinal veto order';
+  end if;
+  perform set_config('hal.internal', 'on', true);
+  update public.matches set best_of = 3 where season_id = v_season and bracket_slot = 'QF4';
+  perform set_config('hal.internal', '', true);
+  if (select public.match_mode_slots(id) from public.matches where season_id = v_season and bracket_slot = 'QF4') <> '{1,3,2}'
+     or (select public.veto_template_for(m) from public.matches m where season_id = v_season and bracket_slot = 'QF4') <> 'bo3_quarterfinal' then
+    raise exception 'FAIL: an older best-of-3 quarterfinal changed';
+  end if;
+  v_checks := v_checks + 3;
 
   -- 6. The final as a best-of-7: 3 maps is too short; 4-1 confirms and names the champion.
   for i in 1 .. 5 loop

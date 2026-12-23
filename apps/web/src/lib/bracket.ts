@@ -16,10 +16,11 @@ export interface SlotDef {
   short: string
   home: string
   away: string
-  bestOf: 3 | 5 | 7
+  /** For a match that doesn't exist yet; a match has its own (Season 1's quarterfinals were best of 3). */
+  bestOf: 5 | 7
 }
 
-const s = (slot: string, round: BracketRound, name: string, short: string, home: string, away: string, bestOf: 3 | 5 | 7 = 3): SlotDef => ({
+const s = (slot: string, round: BracketRound, name: string, short: string, home: string, away: string, bestOf: 5 | 7 = 5): SlotDef => ({
   slot,
   round,
   name,
@@ -34,8 +35,8 @@ export const SLOTS: SlotDef[] = [
   s('QF2', 1, 'Quarterfinal 2', 'QF 2', 'seed:4', 'seed:5'),
   s('QF3', 1, 'Quarterfinal 3', 'QF 3', 'seed:2', 'seed:7'),
   s('QF4', 1, 'Quarterfinal 4', 'QF 4', 'seed:3', 'seed:6'),
-  s('SF1', 2, 'Semifinal 1', 'SF 1', 'W:QF1', 'W:QF2', 5),
-  s('SF2', 2, 'Semifinal 2', 'SF 2', 'W:QF3', 'W:QF4', 5),
+  s('SF1', 2, 'Semifinal 1', 'SF 1', 'W:QF1', 'W:QF2'),
+  s('SF2', 2, 'Semifinal 2', 'SF 2', 'W:QF3', 'W:QF4'),
   s('F', 3, 'Final', 'Final', 'W:SF1', 'W:SF2', 7),
 ]
 

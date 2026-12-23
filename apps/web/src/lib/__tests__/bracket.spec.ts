@@ -20,7 +20,7 @@ const match = (slot: string, home: number, away: number, winner: number | null, 
 })
 
 describe('single-elimination layout', () => {
-  it('has 7 matches, 1v8 4v5 2v7 3v6, and only the final is best of 5', () => {
+  it('has 7 matches, 1v8 4v5 2v7 3v6, best of 5 until a best-of-7 final', () => {
     expect(SLOTS).toHaveLength(7)
     expect(SLOTS.filter((s) => s.round === 1).map((s) => `${s.home}-${s.away}`)).toEqual([
       'seed:1-seed:8',
@@ -28,7 +28,7 @@ describe('single-elimination layout', () => {
       'seed:2-seed:7',
       'seed:3-seed:6',
     ])
-    expect(SLOTS.filter((s) => s.bestOf === 5).map((s) => s.slot)).toEqual(['SF1', 'SF2'])
+    expect(SLOTS.filter((s) => s.bestOf === 5).map((s) => s.slot)).toEqual(['QF1', 'QF2', 'QF3', 'QF4', 'SF1', 'SF2'])
     expect(SLOTS.filter((s) => s.bestOf === 7).map((s) => s.slot)).toEqual(['F'])
     expect(slotName('SF2')).toBe('Semifinal 2')
     expect(slotName('F')).toBe('Final')

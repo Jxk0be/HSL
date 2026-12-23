@@ -21,6 +21,7 @@ const rounds = computed(() =>
     slots: SLOTS.filter((d) => d.round === i + 1).map((def) => ({
       def,
       bye: isBye(def, props.seeds),
+      bestOf: props.matches.find((m) => m.slot === def.slot && m.status !== 'cancelled')?.bestOf ?? def.bestOf,
       result: props.open || isBye(def, props.seeds) ? 'pending' : verdict(def.slot, picks.value[def.slot], props.matches),
       teams: sides(def, props.seeds, picks.value).map((team, side) => ({
         key: team?.id ?? `${def.slot}-${side}`,
@@ -50,12 +51,12 @@ function choose(slot: string, team: BracketTeam | null) {
           v-for="s in r.slots"
           :key="s.def.slot"
           role="group"
-          :aria-label="s.bye ? `${s.def.name}, a bye` : `${s.def.name}, best of ${s.def.bestOf}`"
+          :aria-label="s.bye ? `${s.def.name}, a bye` : `${s.def.name}, best of ${s.bestOf}`"
           class="chamfer chamfer-sm relative border bg-surface"
           :class="s.result === 'right' ? 'border-win/50 [--chamfer-line:var(--color-win)]' : 'border-line'"
         >
           <p class="flex items-center justify-between gap-2 border-b border-line py-1 pr-4 pl-3 text-xs text-muted">
-            <span>{{ s.def.short }} · {{ s.bye ? 'No match to pick' : `Best of ${s.def.bestOf}` }}</span>
+            <span>{{ s.def.short }} · {{ s.bye ? 'No match to pick' : `Best of ${s.bestOf}` }}</span>
             <span v-if="s.result === 'right'" class="tnum flex items-center gap-1 font-semibold text-win">
               <Check class="size-3.5" aria-hidden="true" />+{{ slotPoints(s.def) }}<span class="sr-only"> points</span>
             </span>

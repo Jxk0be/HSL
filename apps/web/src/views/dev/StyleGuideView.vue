@@ -328,9 +328,9 @@ const sgStandings: StandingRow[] = sgTeams.map((t, i) => ({
 }))
 const sgTeam = (i: number) => ({ id: sgTeams[i]!.id, tag: sgTeams[i]!.tag, name: sgTeams[i]!.name, logoUrl: null })
 const sgSeeds = [0, 1, 2, 3, 0, 1, 2, 3].map((i, n) => ({ ...sgTeam(i), id: `seed${n + 1}`, name: `${sgTeams[i]!.name} ${n + 1}` }))
-const sgPo = (id: string, slot: string, h: number, a: number, done: boolean, bestOf = 3): BracketMatchIn => ({
+const sgPo = (id: string, slot: string, h: number, a: number, done: boolean, bestOf = 5): BracketMatchIn => ({
   id, slot, scheduledAt: done ? sgPast : sgSoon, timeTbd: false, status: done ? 'confirmed' : 'scheduled', bestOf,
-  home: sgSeeds[h]!, away: sgSeeds[a]!, homeSeries: done ? 2 : null, awaySeries: done ? 1 : null,
+  home: sgSeeds[h]!, away: sgSeeds[a]!, homeSeries: done ? 3 : null, awaySeries: done ? 1 : null,
   winnerTeamId: done ? sgSeeds[h]!.id : null, forfeitTeamId: null,
 })
 const sgBracket: BracketMatchIn[] = [

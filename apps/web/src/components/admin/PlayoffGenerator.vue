@@ -126,7 +126,7 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
   <div class="flex flex-col gap-6">
     <p class="text-sm text-muted">
       Top 8{{ divisionName ? ' of each division' : '' }}, single elimination, played in one night: 1 v 8, 4 v 5, 2 v 7 and 3 v 6, then the semifinals and the final.
-      Quarterfinals are best of 3 (Hardpoint, S&D, Hijack), semifinals best of 5 and the final best of 7 (CDL order). The better seed is home and picks the first map.
+      Quarterfinals and semifinals are best of 5 and the final is best of 7, in CDL order (Hardpoint, S&D, Hijack, Hardpoint, S&D). The better seed is home and picks the first map.
       {{ divisionName ? "Each division's bracket" : 'The bracket' }} is made automatically the moment its last regular-season match is settled; score each match (and enter
       its stats) on the bracket as it ends.
     </p>
@@ -182,7 +182,7 @@ const loading = computed(() => standingsLoading.value || bracketLoading.value)
           <h3 id="po-matches" class="font-heading text-xl">Matches</h3>
           <ul class="chamfer relative flex flex-col divide-y divide-line border border-line bg-surface">
             <li v-for="r in slotRows" :key="r.def.slot" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-2.5 text-sm">
-              <span class="w-44 shrink-0 text-muted">{{ r.def.name }}<template v-if="r.def.bestOf !== 3"> (Bo{{ r.def.bestOf }})</template></span>
+              <span class="w-44 shrink-0 text-muted">{{ r.def.name }} (Bo{{ r.match?.bestOf ?? r.def.bestOf }})</span>
               <template v-if="r.match">
                 <RouterLink :to="`/matches/${r.match.id}`" class="min-w-0 flex-1 link-hover">{{ r.match.home.name }} <span class="text-muted">vs</span> {{ r.match.away.name }}</RouterLink>
                 <UiBadge v-if="r.match.winnerTeamId" variant="win">{{ r.match.winnerTeamId === r.match.home.id ? r.match.home.tag : r.match.away.tag }} won</UiBadge>

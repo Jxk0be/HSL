@@ -47,7 +47,7 @@ Every staff action is public on the audit log: {site}/audit-log
 • Other team not ready after 15 minutes? A captain can report a no-show until 1 hour after the match time: a series forfeit. Staff can overturn it (7.3).
 
 **Playoffs**
-• Each division ranks by series win %. Its top 8 play a single-elimination bracket in one night: quarterfinals best of 3, semifinals best of 5, final best of 7 (5.3–5.8).
+• Each division ranks by series win %. Its top 8 play a single-elimination bracket in one night: quarterfinals and semifinals best of 5, final best of 7 (5.3–5.8).
 • To play, be on the team's roster and have played at least 1 regular-season match for it (5.6).
 • The captain checks in exactly 4 players, from 15 minutes before. 15 min late = lose map 1, 30 min late = lose the series. Preseason works the same way (7.2–7.3).
 • The two teams in a quarterfinal or semifinal can agree on another time, no later than 6 PM Eastern that day (6.8).

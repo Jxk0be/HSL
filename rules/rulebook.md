@@ -6,6 +6,7 @@ Effective: December 22, 2026
 
 Recent changes:
 
+- **Dec 22, 2026** Playoff quarterfinals are best-of-5 instead of best-of-3, in the same mode order as the semifinals (5.3, 8.2).
 - **Dec 22, 2026** Season 2 has two divisions set by rank, HSL Ascension and HSL Genesis, each with its own standings and playoffs. Crimson is split into Crimson 1, 2 and 3, and Iridescent players no longer need an exception (2.8, 2.9, 2.10, 5.1, 5.4, 5.7, 5.8).
 - **Dec 22, 2026** The regular season is 6 weeks, and every regular-season match is best-of-5: Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy (5.2, 5.3, 8.2).
 - **Dec 22, 2026** Teams must agree on a match time by Wednesday at 5:00 PM Eastern, or Staff set it. A time must be at least 5 hours away and 2 hours from every other league match. Not agreeing on a time is no longer a forfeit (6.1, 6.2, 6.4, 6.5, 6.6, 6.7).
@@ -127,7 +128,7 @@ You may play in your own division or a higher one, never a lower one, so a team'
 
 **5.2** A season has a 2-week preseason, a 6-week regular season with 2 matches per week, and a single-elimination playoff in each division, played in one night (5.8), followed by the offseason.
 
-**5.3** Every regular-season and preseason match is a best-of-5 series: the first team to win 3 maps wins. Playoff quarterfinals are best-of-3 (first to 2 map wins), semifinals are best-of-5 and the final is best-of-7 (first to 4 map wins). The modes are played in a fixed order (8.2). The maps and sides are chosen in the map veto (7.7).
+**5.3** Every regular-season and preseason match is a best-of-5 series: the first team to win 3 maps wins. Playoff quarterfinals and semifinals are also best-of-5, and the final is best-of-7 (first to 4 map wins). The modes are played in a fixed order (8.2). The maps and sides are chosen in the map veto (7.7).
 
 **5.4** Standings are ranked by series win percentage: series won divided by series played. Teams can play different numbers of matches in a season, so the percentage keeps the table fair. A forfeit counts as a series played. Each division has its own standings.
 
@@ -237,8 +238,7 @@ Staff can review every check-in.
 
 **8.2** Mode order. A map is played only while neither team has won the series.
 
-- **Regular season, preseason and playoff semifinals (best-of-5):** Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy
-- **Playoff quarterfinals (best-of-3):** Hardpoint, Search and Destroy, Hijack
+- **Regular season, preseason, quarterfinals and semifinals (best-of-5):** Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy
 - **Playoff final (best-of-7):** Hardpoint, Search and Destroy, Hijack, Hardpoint, Search and Destroy, Hijack, Search and Destroy
 
 **8.3** The modes are Hardpoint, Search and Destroy and Hijack. The maps played in each mode are listed on the [Map pool](/maps) page, which league staff keep up to date. 8s use the same pool.

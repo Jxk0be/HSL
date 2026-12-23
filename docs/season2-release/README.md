@@ -6,9 +6,9 @@ release. The rule text in `season2-rulebook-draft.md`, `map-veto-plan.md` and `s
 ## Decisions
 
 - The regular season is 6 weeks (owner, Dec 22, 2026).
-- Published as the site works today: preseason is best of 5, quarterfinals are best of 3, and no-shows close 1 hour after the match
+- Published as the site works today: preseason is best of 5, and no-shows close 1 hour after the match
   time.
-- **Still to do before the playoffs:** the owner decided on best-of-5 quarterfinals. Build it, then change 5.3 and 8.2.
+- Quarterfinals became best of 5 right after the release (migration `quarterfinals_best_of_5`).
 
 ## What changes for players
 
