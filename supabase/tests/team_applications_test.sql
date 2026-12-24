@@ -278,6 +278,7 @@ begin
 
   -- Approved: the captain is told.
   perform set_config('request.jwt.claims', json_build_object('sub', v_staff, 'role', 'authenticated')::text, true);
+  perform public.admin_set_team_paid(v_team, true);
   update public.teams set status = 'approved' where id = v_team;
   reset role;
   if (select status from public.teams where id = v_team) <> 'approved'
@@ -319,6 +320,7 @@ begin
     (v_team2, v_season, v_p2, 'starter'), (v_team2, v_season, v_p3, 'starter'), (v_team2, v_season, v_p4, 'starter'), (v_team2, v_season, v_mgr, 'starter');
   perform set_config('request.jwt.claims', json_build_object('sub', v_owner, 'role', 'authenticated')::text, true);
   set local role authenticated;
+  perform public.admin_set_team_paid(v_team2, true);
   perform public.admin_approve_without_application(v_team2, v_gen, 'Known team');
   reset role;
   if (select status from public.teams where id = v_team2) <> 'approved'

@@ -43,6 +43,7 @@ begin
   -- Now an admin can approve.
   perform set_config('request.jwt.claims', json_build_object('sub', v_admin, 'role', 'authenticated')::text, true);
   set local role authenticated;
+  perform public.admin_set_team_paid(v_ta, true);
   update public.teams set status = 'approved' where id = v_ta;
   reset role;
   perform set_config('request.jwt.claims', '', true);

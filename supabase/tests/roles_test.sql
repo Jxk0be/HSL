@@ -114,6 +114,7 @@ begin
 
   -- ===== Staff MUST =====
   -- 7. Roster approvals (team approval) and content edits.
+  perform public.admin_set_team_paid(v_a, true);
   update public.teams set status = 'approved' where id = v_a;
   if not found then raise exception 'FAIL: Staff could not approve a team'; end if;
   v_checks := v_checks + 1;

@@ -103,6 +103,7 @@ begin
   perform set_config('hal.internal', '', true);
   perform set_config('request.jwt.claims', json_build_object('sub', st, 'role', 'authenticated')::text, true);
   set local role authenticated;
+  perform public.admin_set_team_paid(v_ta, true);
   update public.teams set status = 'approved' where id = v_ta;
   reset role;
   select count(*) into v_n from public.team_transactions where id > v_max and team_id = v_ta;

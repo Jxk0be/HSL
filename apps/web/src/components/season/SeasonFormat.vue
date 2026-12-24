@@ -29,7 +29,7 @@ const facts = computed(() => {
     ['Playoffs', site.playoffsTbd && s.status !== 'complete' ? 'TBD' : `Top ${s.playoff_teams}, one night`],
     ['Region', 'North America'],
     // Season 1 (best of 3) was free.
-    ['Entry', s.regular_best_of === 3 ? 'Free' : `${site.entryFee}, once approved`],
+    ['Entry', s.regular_best_of === 3 ? 'Free' : `${site.entryFee}, paid before approval`],
   ] as const
 })
 const now = Date.now()

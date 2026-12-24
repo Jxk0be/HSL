@@ -110,6 +110,10 @@ The Integrity Director (`staff_roles` value `integrity`) gets only this; give th
 - Enter a team, invite, take players off, withdraw and report a score: that team's captain. Accepting an invite or leaving: the player.
 - Anyone can read a tournament once registration opens; drafts are for Admin and Staff.
 
+## Entry fee (Dec 23, 2026)
+
+- Marking a team as paid, changing its comment and taking the mark back (`admin_set_team_paid`), and the list (`admin_team_payments`): Admin + Staff, recused from their own team (Admins exempt; recused Staff see that it's paid, not the comment). Nobody can approve an unpaid team, Admins included (`teams_approval_guard`; tested in `team_payments_test.sql`).
+
 ## Audit log labels
 
 `actor_role` values stay `owner` / `admin` / `caster` / `system`, plus `integrity` on Player Integrity rows ("Integrity Director jake …"). `audit_summary` and `audit_row_label` now use

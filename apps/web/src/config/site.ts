@@ -20,7 +20,7 @@ export const site = {
    * The bot's switch is PLAYOFFS_TBD (supabase/functions/_shared/playoffs_tbd.ts).
    */
   playoffsTbd: true as boolean,
-  /** Due once Staff approve the team (rule 1.5). Season 1 was free. */
+  /** Paid before Staff approve the team (rule 1.5). Season 1 was free. */
   entryFee: '$25 per team',
   /** Tournament entries and prizes are settled by hand; the site only shows the text Staff typed. */
   tournamentMoney: 'Face, the league owner, handles entries and prizes on Discord.',

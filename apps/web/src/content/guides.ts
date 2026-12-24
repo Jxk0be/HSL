@@ -38,7 +38,7 @@ export const guideGroups: readonly { label: string; guides: readonly Guide[] }[]
           { title: 'Add a name, tag and logo', text: 'The logo is optional, and you can change all of it later.' },
           { title: 'Invite at least 3 players', text: 'They accept on the website or in their Discord DMs. Invites last 7 days.' },
           { title: 'Send your team application', text: 'It opens once you have 4 players. Answer in your own words, and add proof of rank for players with no HSL stats.' },
-          { title: 'Wait for Staff', text: 'You usually hear back within 24 to 48 hours. Did you captain a team last season? My Team offers to bring it back.' },
+          { title: 'Wait for Staff', text: 'Your team’s entry fee has to be paid before they can approve it. You usually hear back within 24 to 48 hours. Did you captain a team last season? My Team offers to bring it back.' },
         ],
         action: { label: 'Go to My Team', to: '/my-team' },
         rules: ['3'],

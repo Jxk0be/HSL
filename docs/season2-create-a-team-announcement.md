@@ -28,4 +28,4 @@ Staff usually answer within 24 to 48 hours. Once you're approved, your team gets
 
 **No team yet?** Post on [Free Agents](https://thehellsentleague.netlify.app/free-agents) or see [who's recruiting](https://thehellsentleague.netlify.app/teams-recruiting).
 
-**Entry** is $25 per team, paid by the captain once the team is approved, to keep its spot in the league. The captain is also responsible for managing the team by the [rules](https://thehellsentleague.netlify.app/rules). Questions? Ask Staff.
+**Entry** is $25 per team, paid by the captain before Staff can approve the team. The captain is also responsible for managing the team by the [rules](https://thehellsentleague.netlify.app/rules). Questions? Ask Staff.

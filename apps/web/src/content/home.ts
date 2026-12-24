@@ -31,7 +31,7 @@ export const homeContent = {
   ],
   cta: {
     title: 'Gold to Iridescent. Prove it.',
-    body: 'A real season, and every map on the record. Entry is $25 per team, paid by the captain once the team is approved. Sign in with Discord to get started.',
+    body: 'A real season, and every map on the record. Entry is $25 per team, paid by the captain before the team is approved. Sign in with Discord to get started.',
   },
   pillars: [
     {

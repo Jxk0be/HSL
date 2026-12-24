@@ -6196,6 +6196,36 @@ export type Database = {
           },
         ]
       }
+      team_payments: {
+        Row: {
+          marked_by: string | null
+          note: string | null
+          paid_at: string
+          team_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          marked_by?: string | null
+          note?: string | null
+          paid_at?: string
+          team_id: string
+        }
+        Update: {
+          marked_by?: string | null
+          note?: string | null
+          paid_at?: string
+          team_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "team_payments_team_id_fkey"
+            columns: ["team_id"]
+            isOneToOne: true
+            referencedRelation: "teams"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       team_rank_proofs: {
         Row: {
           added_at: string
@@ -7294,11 +7324,24 @@ export type Database = {
         Args: { p_team_id: string; p_user_id: string }
         Returns: undefined
       }
+      admin_set_team_paid: {
+        Args: { p_note?: string; p_paid: boolean; p_team_id: string }
+        Returns: undefined
+      }
       admin_set_xp_rule: {
         Args: { p_key: string; p_points: number }
         Returns: undefined
       }
       admin_team_applications: { Args: { p_season_id: string }; Returns: Json }
+      admin_team_payments: {
+        Args: { p_season_id: string }
+        Returns: {
+          marked_by: string | null
+          note: string | null
+          paid_at: string
+          team_id: string
+        }[]
+      }
       admin_team_ban_preview: { Args: { p_team_id: string }; Returns: Json }
       admin_tournament_build: {
         Args: { p_seeds: string[]; p_tournament: string }

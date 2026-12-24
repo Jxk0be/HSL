@@ -174,6 +174,7 @@ const review = (teamId: string, approve: boolean, note: string | null, divisionI
           <TeamApprovalQueue
             v-else-if="active === 'teams'"
             :pending="pending"
+            :approved="approved"
             :divisions="divisions"
             :busy="busy"
             :season-id="season.id"

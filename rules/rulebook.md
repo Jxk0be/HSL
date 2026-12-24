@@ -6,6 +6,7 @@ Effective: December 22, 2026
 
 Recent changes:
 
+- **Dec 23, 2026** The $25 entry fee is now paid before a team is approved: Staff can't approve a team until its fee is paid. A team that is denied gets its fee back (1.5, 3.5).
 - **Dec 23, 2026** The Season 2 playoffs are TBD: the format, dates, series lengths, seeding and who can play haven't been decided yet. This replaces the earlier playoff rules (5.1, 5.2, 5.3, 5.6, 5.8, 6.8, 7.2, 7.3, 7.7, 7.8, 7.13, 8.2).
 - **Dec 23, 2026** Entry is now $25 per team, due once Staff approve the team, to stay in the league. The captain is responsible for paying it and for managing the team by these rules (1.5, 3.3, 3.5).
 - **Dec 22, 2026** Playoff quarterfinals are best-of-5 instead of best-of-3, in the same mode order as the semifinals (5.3, 8.2).
@@ -41,7 +42,7 @@ Recent changes:
 
 **1.4** Official league business happens on the HSL website and in the HSL Discord server. Agreements made anywhere else (private messages, other servers) do not count unless they are recorded on the site or with the bot.
 
-**1.5** Entry is $25 per team. The fee is due once Staff approve the team (3.5), and a team must pay it to stay in the league. The captain is responsible for paying it. Signing up, applying and joining as a free agent cost nothing.
+**1.5** Entry is $25 per team. Staff can't approve a team until its fee is paid (3.5), and a team that Staff deny gets it back. The captain is responsible for paying it. Signing up, applying and joining as a free agent cost nothing.
 
 ## 2. Eligibility
 
@@ -94,7 +95,7 @@ You may play in your own division or a higher one, never a lower one, so a team'
 - Once it has 4, the captain or manager fills out one team application on the website, in their own words.
 - Every player with no HSL stats needs proof of rank in the application: a screenshot of their rank in the current Call of Duty, or in their most recent one. A player with neither can send a screenshot of, and a link to, their CMG record or Console Kings page.
 - Staff usually answer within 24 to 48 hours. They may ask for more, or deny a team.
-- Once approved, the captain pays the team's $25 entry fee to keep its spot (1.5). A team that isn't approved owes nothing.
+- The captain pays the team's $25 entry fee before Staff approve the team. If Staff deny the team, the fee is refunded (1.5).
 - Applications and screenshots are private to Staff.
 
 **3.6** Every player who logs in is listed as a free agent until they join a team. Captains add players by inviting them from the website. A player joins the roster only by accepting an invite. Invites expire after 7 days, and accepting one invite cancels all of that player's other invites for the season.

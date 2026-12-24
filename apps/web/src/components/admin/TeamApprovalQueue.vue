@@ -17,6 +17,8 @@ import AnalysisTierBadge from '@/components/admin/analysis/AnalysisTierBadge.vue
 import { usePlayerAnalysis } from '@/composables/useAnalysis'
 import TeamApplicationPanel from '@/components/admin/TeamApplicationPanel.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
+import TeamPaymentStatus from '@/components/admin/TeamPaymentStatus.vue'
+import { useTeamPayments } from '@/composables/useTeamPayments'
 import { useApplicationReviews } from '@/composables/useTeamApplication'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
@@ -24,6 +26,8 @@ import type { ApplicationReview } from '@/lib/teamApplication'
 
 const props = defineProps<{
   pending: AdminTeam[]
+  /** Approved teams, listed below with whether they've paid. */
+  approved: AdminTeam[]
   divisions: Division[]
   busy: boolean
   seasonId: string
@@ -85,15 +89,41 @@ const APPLICATION_BADGE = {
   submitted: { label: 'Ready to review', variant: 'win' },
 } as const
 const badgeFor = (t: AdminTeam) => APPLICATION_BADGE[reviewFor(t.id)?.status ?? 'none']
-const isReady = (t: AdminTeam) => t.rosterSize >= MIN_PLAYERS && (!props.applicationsRequired || reviewFor(t.id)?.status === 'submitted')
+
+// Entry fee: the database refuses to approve a team that isn't marked as paid.
+const fees = useTeamPayments(() => props.seasonId)
+const isPaid = (t: AdminTeam) => fees.payments.value.has(t.id)
+const unpaidApproved = computed(() => props.approved.filter((t) => !isPaid(t)).length)
+const payTeam = ref<AdminTeam | null>(null)
+const payOpen = ref(false)
+const payNote = ref('')
+function editPayment(t: AdminTeam) {
+  payTeam.value = t
+  payNote.value = fees.payments.value.get(t.id)?.note ?? ''
+  payOpen.value = true
+}
+async function savePayment(paid: boolean) {
+  const t = payTeam.value
+  if (!t) return
+  const wasPaid = isPaid(t)
+  const r = await fees.setPaid(t.id, paid, payNote.value)
+  if (!r.ok) return toast.error(r.message)
+  payOpen.value = false
+  toast.success(!paid ? `${t.name} is marked as not paid.` : wasPaid ? 'Comment saved.' : `${t.name} is marked as paid.`)
+}
+
+const hasApplication = (t: AdminTeam) => !props.applicationsRequired || reviewFor(t.id)?.status === 'submitted'
+const isReady = (t: AdminTeam) => t.rosterSize >= MIN_PLAYERS && hasApplication(t) && isPaid(t)
 const approveHint = (t: AdminTeam) =>
   t.rosterSize < MIN_PLAYERS
     ? `Needs ${MIN_PLAYERS} players to be approved`
-    : !isReady(t)
+    : !hasApplication(t)
       ? 'Needs a submitted application'
-      : withDivisions.value && !chosen(t)
-        ? 'Pick a division first'
-        : undefined
+      : !isPaid(t)
+        ? 'Mark the team as paid first'
+        : withDivisions.value && !chosen(t)
+          ? 'Pick a division first'
+          : undefined
 
 /** Ask for more (a private note) or approve without an application (Admins, a public reason). */
 const asking = ref<{ team: AdminTeam; kind: 'more' | 'skip' } | null>(null)
@@ -125,6 +155,9 @@ const created = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
 
 <template>
   <div>
+    <p v-if="fees.failed.value" role="alert" class="mb-3 text-sm text-loss">
+      The payments didn't load, so teams can't be approved. <button type="button" class="link" @click="fees.reload()">Try again</button>
+    </p>
     <UiEmptyState v-if="pending.length === 0" title="No teams waiting" :description="applicationsRequired ? 'New teams show up here. Staff are pinged in Discord when a team sends its application.' : 'New teams show up here. Staff are pinged in #admin-only once a team has 4 players.'" />
     <ul v-else class="flex flex-col gap-3">
       <li v-for="t in pending" :key="t.id" class="overflow-hidden chamfer relative border border-line bg-surface">
@@ -157,7 +190,8 @@ const created = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
             v-if="applicationsRequired && auth.isOwner && t.rosterSize >= MIN_PLAYERS && !applications.loading.value && reviewFor(t.id)?.status !== 'submitted'"
             size="sm"
             variant="ghost"
-            :disabled="busy || (withDivisions && !chosen(t))"
+            :disabled="busy || !isPaid(t) || (withDivisions && !chosen(t))"
+            :title="isPaid(t) ? undefined : 'Mark the team as paid first'"
             @click="ask(t, 'skip')"
           >
             Approve without it<span class="sr-only">: {{ t.name }}</span>
@@ -171,6 +205,10 @@ const created = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
             Approve<span class="sr-only"> {{ t.name }}</span>
           </UiButton>
         </div>
+        </div>
+        <div v-if="!fees.loading.value && !fees.failed.value" class="border-t border-line px-4 py-3">
+          <p class="eyebrow mb-2 text-faint">Entry fee · needed before approval</p>
+          <TeamPaymentStatus :team-name="t.name" :payment="fees.payments.value.get(t.id)" :can-edit="!isRecused(t.id)" :disabled="fees.busy.value" @edit="editPayment(t)" />
         </div>
         <div v-if="withDivisions" class="grid grid-cols-1 gap-3 border-t border-line px-4 py-3 sm:grid-cols-[1fr_16rem] sm:items-start">
           <div class="min-w-0 text-sm">
@@ -229,7 +267,49 @@ const created = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
       </li>
     </ul>
 
+    <section v-if="approved.length && !fees.loading.value && !fees.failed.value" class="mt-8" aria-labelledby="approved-fees">
+      <h2 id="approved-fees" class="eyebrow-line text-muted">Approved teams · entry fee</h2>
+      <p v-if="unpaidApproved" class="mt-2 text-sm text-muted">
+        <span class="tnum">{{ unpaidApproved }}</span> {{ unpaidApproved === 1 ? "approved team isn't" : "approved teams aren't" }} marked as paid.
+      </p>
+      <ul class="chamfer relative mt-3 divide-y divide-line border border-line bg-surface">
+        <li v-for="t in approved" :key="t.id" class="grid grid-cols-1 gap-2 px-4 py-3 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
+          <RouterLink :to="`/teams/${t.id}`" class="truncate font-medium link-hover">{{ t.name }}</RouterLink>
+          <TeamPaymentStatus :team-name="t.name" :payment="fees.payments.value.get(t.id)" :can-edit="!isRecused(t.id)" :disabled="fees.busy.value" @edit="editPayment(t)" />
+        </li>
+      </ul>
+    </section>
+
+    <UiModal
+      v-model="payOpen"
+      :title="payTeam && isPaid(payTeam) ? `${payTeam.name}'s payment` : `Mark ${payTeam?.name ?? 'the team'} as paid?`"
+      :description="payTeam && isPaid(payTeam) ? 'The date stays when you change the comment. Marking the team as not paid removes both.' : `Saved with today's date.`"
+      size="sm"
+    >
+      <div class="flex flex-col gap-3">
+        <label for="pay-note" class="eyebrow text-muted">Comment (optional, only Staff see it)</label>
+        <textarea
+          id="pay-note"
+          v-model="payNote"
+          rows="3"
+          maxlength="500"
+          placeholder="Who paid, and how"
+          class="w-full border border-line-strong bg-surface-2 px-3 py-2 text-sm leading-6 text-text hover:border-muted focus:border-accent focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1"
+        />
+        <PublicLogNotice />
+      </div>
+      <template #footer>
+        <UiButton v-if="payTeam && isPaid(payTeam)" variant="danger" :disabled="fees.busy.value" @click="savePayment(false)">Not paid</UiButton>
+        <UiButton v-else variant="ghost" @click="payOpen = false">Cancel</UiButton>
+        <UiButton :loading="fees.busy.value" @click="savePayment(true)">{{ payTeam && isPaid(payTeam) ? 'Save comment' : 'Mark as paid' }}</UiButton>
+      </template>
+    </UiModal>
+
     <UiModal v-model="open" :title="`Deny ${denying?.name ?? 'team'}?`" description="The team is removed from the season. The note is shown to the captain." size="sm">
+      <p v-if="denying && isPaid(denying)" class="card-accent mb-4 border border-line bg-surface-2 px-3 py-2 text-sm">
+        This team has paid, so its entry fee has to be refunded (rule 1.5).
+        <template v-if="fees.payments.value.get(denying.id)?.note"> Payment comment: {{ fees.payments.value.get(denying.id)?.note }}</template>
+      </p>
       <UiInput v-model="note" label="Note to the captain" placeholder="Reason (optional)" />
       <template #footer>
         <UiButton variant="ghost" @click="open = false">Cancel</UiButton>

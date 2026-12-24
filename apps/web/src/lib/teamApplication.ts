@@ -210,7 +210,7 @@ export function applicationState(a: Pick<MyApplication, 'status' | 'mine' | 'wri
   if (a.status === 'submitted') {
     return {
       title: 'Application sent',
-      text: 'League Staff are reading it. They usually answer within 24 to 48 hours.',
+      text: 'League Staff are reading it. They usually answer within 24 to 48 hours. Your team’s entry fee has to be paid before they can approve it.',
       action: 'View status',
       todo: false,
     }

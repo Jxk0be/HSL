@@ -6,7 +6,7 @@ A complete description of the website and Discord bot as copied from the BIL app
 
 ## 1. What it is
 
-Hell Sent League (HSL, casually "HSL"; formerly Hell Sent League, HSL) is an invite-style competitive **Call of Duty: Modern Warfare 4** league for **North American players ranked Gold to Crimson**. Entry is $25 per team, due once Staff approve it (Season 1 was free), and there is no prize money.
+Hell Sent League (HSL, casually "HSL"; formerly Hell Sent League, HSL) is an invite-style competitive **Call of Duty: Modern Warfare 4** league for **North American players ranked Gold to Crimson**. Entry is $25 per team, paid before Staff approve it (Season 1 was free), and there is no prize money.
 
 The product has two halves that share one database:
 
