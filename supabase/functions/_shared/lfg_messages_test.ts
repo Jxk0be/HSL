@@ -13,10 +13,10 @@ const post = {
   note: 'Ex-Challengers',
 }
 
-Deno.test('lfg post shows the player, never pings, and has the invite button', () => {
+Deno.test('lfg post shows the player, pings only them, and has the invite button', () => {
   const msg = lfgPostMessage(post, 'https://hsl.example')
-  assertEquals(msg.allowed_mentions, { parse: [] })
-  // The plain name comes first: a non-pinging mention can show as @unknown-user.
+  assertEquals(msg.allowed_mentions, { parse: [], users: ['42'] })
+  assertEquals(lfgPostMessage({ ...post, discordId: '' }, 'https://hsl.example').allowed_mentions, { parse: [], users: [] })
   assertEquals(msg.content, '**kairo** (<@42>) is looking for a team')
   assertEquals(msg.embeds![0]!.title, 'Kairo#1234567')
   assertEquals(msg.embeds![0]!.fields![0], { name: 'Platform', value: 'PlayStation', inline: true })
