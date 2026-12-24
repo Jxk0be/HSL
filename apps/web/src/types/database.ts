@@ -6526,6 +6526,7 @@ export type Database = {
           banned_reason: string | null
           banner_url: string | null
           captain_id: string | null
+          co_captain_2_id: string | null
           co_captain_id: string | null
           created_as_manager: boolean
           created_at: string
@@ -6555,6 +6556,7 @@ export type Database = {
           banned_reason?: string | null
           banner_url?: string | null
           captain_id?: string | null
+          co_captain_2_id?: string | null
           co_captain_id?: string | null
           created_as_manager?: boolean
           created_at?: string
@@ -6583,6 +6585,7 @@ export type Database = {
           banned_reason?: string | null
           banner_url?: string | null
           captain_id?: string | null
+          co_captain_2_id?: string | null
           co_captain_id?: string | null
           created_as_manager?: boolean
           created_at?: string
@@ -6623,6 +6626,27 @@ export type Database = {
           {
             foreignKeyName: "teams_captain_id_fkey"
             columns: ["captain_id"]
+            isOneToOne: false
+            referencedRelation: "profiles_public"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teams_co_captain_2_id_fkey"
+            columns: ["co_captain_2_id"]
+            isOneToOne: false
+            referencedRelation: "free_agents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teams_co_captain_2_id_fkey"
+            columns: ["co_captain_2_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "teams_co_captain_2_id_fkey"
+            columns: ["co_captain_2_id"]
             isOneToOne: false
             referencedRelation: "profiles_public"
             referencedColumns: ["id"]
@@ -8346,6 +8370,16 @@ export type Database = {
           platform: Database["public"]["Enums"]["platform"]
         }[]
       }
+      invite_search_blocked: {
+        Args: { p_limit?: number; p_search: string }
+        Returns: {
+          activision_id: string
+          avatar_url: string
+          discord_username: string
+          id: string
+          reason: string
+        }[]
+      }
       invite_player: {
         Args: {
           p_role?: Database["public"]["Enums"]["member_role"]
@@ -9125,6 +9159,7 @@ export type Database = {
           banned_reason: string | null
           banner_url: string | null
           captain_id: string | null
+          co_captain_2_id: string | null
           co_captain_id: string | null
           created_as_manager: boolean
           created_at: string
@@ -9326,6 +9361,10 @@ export type Database = {
       }
       set_broadcast: {
         Args: { p_live: boolean; p_match_id: string; p_url?: string }
+        Returns: undefined
+      }
+      set_co_captain: {
+        Args: { p_on: boolean; p_team_id: string; p_user_id: string }
         Returns: undefined
       }
       set_pinned_achievements: { Args: { p_ids: string[] }; Returns: undefined }

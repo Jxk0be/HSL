@@ -6,6 +6,7 @@ import UiButton from '@/components/ui/UiButton.vue'
 import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
+import BlockedPlayers from '@/components/team/BlockedPlayers.vue'
 import { useFreeAgentSearch } from '@/composables/useFreeAgentSearch'
 import { useTeamInvites } from '@/composables/useInvites'
 import { useTeamActions } from '@/composables/useTeamActions'
@@ -20,7 +21,7 @@ const props = defineProps<{
 }>()
 
 const query = ref('')
-const { results, loading } = useFreeAgentSearch(query)
+const { results, blocked, loading } = useFreeAgentSearch(query)
 const { invites, reload } = useTeamInvites(() => props.teamId)
 const actions = useTeamActions()
 const toast = useToast()
@@ -70,8 +71,8 @@ const expires = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
 
       <div v-if="query.trim().length >= 2" class="mt-3" aria-live="polite">
         <p v-if="loading" class="text-sm text-muted">Searching…</p>
-        <p v-else-if="results.length === 0" class="text-sm text-muted">No players without a team match “{{ query.trim() }}”.</p>
-        <ul v-else class="chamfer relative divide-y divide-line overflow-hidden border border-line">
+        <p v-else-if="!results.length && !blocked.length" class="text-sm text-muted">No players match “{{ query.trim() }}”.</p>
+        <ul v-else-if="results.length" class="chamfer relative divide-y divide-line overflow-hidden border border-line">
           <CardBackdrop v-for="r in results" :key="r.id" as="li" :card="r.callingCard" still class="flex items-center gap-3 px-3 py-2.5" :class="r.callingCard ? '' : 'bg-surface-2/50'">
             <UiAvatar :src="r.avatarUrl" :name="r.name" size="sm" decorative />
             <div class="min-w-0 flex-1">
@@ -103,6 +104,7 @@ const expires = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
             </template>
           </CardBackdrop>
         </ul>
+        <BlockedPlayers v-if="!loading && blocked.length" :players="blocked" :class="results.length ? 'mt-4' : ''" />
       </div>
     </div>
 

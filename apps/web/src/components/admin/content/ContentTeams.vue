@@ -172,7 +172,7 @@ function actionsFor(t: ContentTeam): RowAction<Action>[] {
     list.push({ key: 'page', label: 'Open the team page', hint: 'Banned from the league: the team and its roster are frozen', to: `/teams/${t.id}` })
     return list
   }
-  if (t.status !== 'removed') list.push({ key: 'roster', label: 'Change the roster', hint: 'Add or remove players, pick the captain and co-captain' })
+  if (t.status !== 'removed') list.push({ key: 'roster', label: 'Change the roster', hint: 'Add or remove players, pick the captain and co-captains' })
   list.push({ key: 'edit', label: 'Edit team details', hint: 'Name, tag, logo, description and banner' })
   if (t.status === 'removed' && t.rosterSize > 0) list.push({ key: 'restore', label: 'Restore the team', hint: 'Make it an approved team again' })
   list.push({ key: 'page', label: 'Open the team page', hint: 'Roster, matches and stats as everyone sees them', to: `/teams/${t.id}` })

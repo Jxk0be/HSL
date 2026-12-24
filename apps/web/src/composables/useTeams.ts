@@ -22,7 +22,8 @@ export interface TeamDetail extends TeamSummary {
   seasonId: string
   seasonName: string
   captainId: string | null
-  coCaptainId: string | null
+  /** Up to two; the first takes over if Staff remove the captain. */
+  coCaptainIds: string[]
   forfeitCount: number
   reviewNote: string | null
   description: string | null
@@ -32,14 +33,14 @@ export interface TeamDetail extends TeamSummary {
 
 // Discord usernames are only readable when signed in, so there are two selects.
 const TEAM_DETAIL_SELECT = `
-  id, name, tag, logo_url, banner_url, description, status, season_id, division_id, forfeit_count, captain_id, co_captain_id, review_note,
+  id, name, tag, logo_url, banner_url, description, status, season_id, division_id, forfeit_count, captain_id, co_captain_id, co_captain_2_id, review_note,
   division:divisions(name),
   season:seasons(name, status, max_roster, max_starters, max_subs, roster_lock_at),
   members:team_members(id, user_id, role, joined_at, left_at, is_emergency,
     profile:profiles(discord_username, avatar_url, activision_id, platform, calling_card))
 `
 const TEAM_DETAIL_SELECT_PUBLIC = `
-  id, name, tag, logo_url, banner_url, description, status, season_id, division_id, forfeit_count, captain_id, co_captain_id, review_note,
+  id, name, tag, logo_url, banner_url, description, status, season_id, division_id, forfeit_count, captain_id, co_captain_id, co_captain_2_id, review_note,
   division:divisions(name),
   season:seasons(name, status, max_roster, max_starters, max_subs, roster_lock_at),
   members:team_members(id, user_id, role, joined_at, left_at, is_emergency,
@@ -116,6 +117,7 @@ export function useTeam(id: MaybeRefOrGetter<string | null | undefined>) {
       return
     }
     error.value = null
+    const coCaptainIds = [data.co_captain_id, data.co_captain_2_id].filter((id): id is string => id !== null)
     const roster = data.members
       .filter((m) => !m.left_at && !m.is_emergency)
       .map<RosterPlayer>((m) => ({
@@ -133,7 +135,7 @@ export function useTeam(id: MaybeRefOrGetter<string | null | undefined>) {
         platform: m.profile?.platform ?? null,
         callingCard: m.profile?.calling_card ?? null,
         isCaptain: m.user_id === data.captain_id,
-        isCoCaptain: m.user_id === data.co_captain_id,
+        isCoCaptain: coCaptainIds.includes(m.user_id),
       }))
     team.value = {
       id: data.id,
@@ -149,7 +151,7 @@ export function useTeam(id: MaybeRefOrGetter<string | null | undefined>) {
       seasonId: data.season_id,
       seasonName: data.season.name,
       captainId: data.captain_id,
-      coCaptainId: data.co_captain_id,
+      coCaptainIds,
       forfeitCount: data.forfeit_count,
       reviewNote: data.review_note,
       description: data.description,

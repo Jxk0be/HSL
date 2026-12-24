@@ -37,7 +37,7 @@ import { useTeam } from '@/composables/useTeams'
 import { useTeamDiscordPresence } from '@/composables/useDiscordPresence'
 import { useTeamActions } from '@/composables/useTeamActions'
 import { useToast } from '@/composables/useToast'
-import { rosterCounts, type RosterPlayer, type TeamIdentity } from '@/lib/teams'
+import { MAX_CO_CAPTAINS, rosterCounts, type RosterPlayer, type TeamIdentity } from '@/lib/teams'
 import { site } from '@/config/site'
 
 const auth = useAuthStore()
@@ -85,7 +85,7 @@ const isCaptain = computed(() => team.value?.captainId === uid.value)
 const canManage = computed(
   () =>
     isCaptain.value ||
-    team.value?.coCaptainId === uid.value ||
+    Boolean(uid.value && team.value?.coCaptainIds.includes(uid.value)) ||
     Boolean(team.value?.roster.some((p) => p.userId === uid.value && p.role === 'manager')),
 )
 // The entry fee, for whoever runs the team: gone from the page once the team is paid and approved.
@@ -420,6 +420,7 @@ const lockDate = computed(() =>
             :subs-full="counts.subs >= (rules?.max_subs ?? 3)"
             :roster-full="counts.total >= (rules?.max_roster ?? 7)"
             :has-manager="hasManager"
+            :co-captains-full="team.coCaptainIds.length >= MAX_CO_CAPTAINS"
             :locked="locked"
             @changed="afterChange"
           />

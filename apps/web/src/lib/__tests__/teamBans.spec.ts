@@ -44,7 +44,7 @@ describe('team bans', () => {
     const spot: BanSpot = { id: 't', name: 'Team One', tag: 'ONE', banned: false, spot: 'member', hasCoCaptain: true }
     expect(playerBanEffect(null)).toBe("They aren't on a team this season.")
     expect(playerBanEffect(spot)).toBe("They're taken off Team One [ONE] right away, and lifting the ban won't put them back.")
-    expect(playerBanEffect({ ...spot, spot: 'captain' })).toContain('The co-captain becomes captain.')
+    expect(playerBanEffect({ ...spot, spot: 'captain' })).toContain('The first co-captain becomes captain.')
     expect(playerBanEffect({ ...spot, spot: 'captain', hasCoCaptain: false })).toContain('no captain until Staff pick one')
     expect(playerBanEffect({ ...spot, banned: true, spot: 'captain' })).toContain('stay listed')
   })

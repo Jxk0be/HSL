@@ -32,8 +32,8 @@ export interface BotMatch extends MsgMatch {
 
 export const MATCH_COLUMNS =
   'id, week, stage, status, scheduled_at, home_series, away_series, winner_team_id, forfeit_team_id, double_forfeit, time_tbd, schedule_by, broadcast_url, broadcast_by, ' +
-  'home:teams!matches_home_team_id_fkey(id, name, tag, discord_channel_id, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id)), ' +
-  'away:teams!matches_away_team_id_fkey(id, name, tag, discord_channel_id, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id))'
+  'home:teams!matches_home_team_id_fkey(id, name, tag, discord_channel_id, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id), co2:profiles!teams_co_captain_2_id_fkey(discord_id)), ' +
+  'away:teams!matches_away_team_id_fkey(id, name, tag, discord_channel_id, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id), co2:profiles!teams_co_captain_2_id_fkey(discord_id))'
 
 // deno-lint-ignore no-explicit-any
 function toTeam(t: any): BotTeam {
@@ -42,7 +42,7 @@ function toTeam(t: any): BotTeam {
     name: t.name,
     tag: t.tag,
     channelId: t.discord_channel_id ?? null,
-    captainDiscordIds: [t.captain?.discord_id, t.co?.discord_id].filter((x): x is string => Boolean(x)),
+    captainDiscordIds: [t.captain?.discord_id, t.co?.discord_id, t.co2?.discord_id].filter((x): x is string => Boolean(x)),
   }
 }
 

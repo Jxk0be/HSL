@@ -6,6 +6,7 @@ Effective: December 22, 2026
 
 Recent changes:
 
+- **Dec 24, 2026** A team may now have two co-captains instead of one (3.3, 3.4).
 - **Dec 23, 2026** The $25 entry fee is now paid before a team is approved: Staff can't approve a team until its fee is paid. A team that is denied gets its fee back (1.5, 3.5).
 - **Dec 23, 2026** The Season 2 playoffs are TBD: the format, dates, series lengths, seeding and who can play haven't been decided yet. This replaces the earlier playoff rules (5.1, 5.2, 5.3, 5.6, 5.8, 6.8, 7.2, 7.3, 7.7, 7.8, 7.13, 8.2).
 - **Dec 23, 2026** Entry is now $25 per team, due once Staff approve the team, to stay in the league. The captain is responsible for paying it and for managing the team by these rules (1.5, 3.3, 3.5).
@@ -82,12 +83,12 @@ You may play in your own division or a higher one, never a lower one, so a team'
 
 **3.2** A roster has up to 4 starters and up to 3 subs, for a maximum of 7 players. The captain counts as one of the starters, unless the captain is the team's manager (3.14). A manager doesn't count toward any of these limits.
 
-**3.3** Every team has one captain and may have one co-captain. The co-captain must be on the roster. The captain is responsible for managing the team by these rules and for paying its entry fee (1.5).
+**3.3** Every team has one captain and may have up to two co-captains. Co-captains must be on the roster. The captain is responsible for managing the team by these rules and for paying its entry fee (1.5).
 
 **3.4** Teams can only be created while season signups are open. The player who creates a team becomes its captain and first starter, or its captain and manager if they choose to manage instead of playing (3.14). The captain picks the team's division (2.9). Staff check every roster when they approve a team and may move it to the right division. A team's division is fixed once the regular season starts.
 
 - Last season's captain can bring their team back with the same name, tag and logo. Players rejoin by accepting a new invite.
-- For the first 7 days of signups, the names and tags of last season's approved teams are held for their captains. After that, the co-captain can bring the team back too, and the name is open to anyone.
+- For the first 7 days of signups, the names and tags of last season's approved teams are held for their captains. After that, a co-captain can bring the team back too, and the name is open to anyone.
 
 **3.5** New teams are listed as pending until Staff approve them. Only approved teams are scheduled.
 

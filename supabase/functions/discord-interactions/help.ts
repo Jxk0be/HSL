@@ -26,13 +26,13 @@ export const helpCommand: Handler = {
     } else if (channelId) {
       const { data: team } = await db
         .from('teams')
-        .select('name, captain_id, co_captain_id')
+        .select('name, captain_id, co_captain_id, co_captain_2_id')
         .eq('discord_channel_id', channelId)
         .maybeSingle()
       if (team) {
         kind = 'team'
         teamName = team.name
-        captain = Boolean(profile && [team.captain_id, team.co_captain_id].includes(profile.id))
+        captain = Boolean(profile && [team.captain_id, team.co_captain_id, team.co_captain_2_id].includes(profile.id))
       }
     }
 

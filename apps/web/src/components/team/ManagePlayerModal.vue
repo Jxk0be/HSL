@@ -17,6 +17,8 @@ const props = defineProps<{
   rosterFull: boolean
   /** The team already has a manager. */
   hasManager: boolean
+  /** Both co-captain spots are taken. */
+  coCaptainsFull: boolean
   /** Rosters are locked: nobody switches between player and manager. */
   locked: boolean
 }>()
@@ -62,8 +64,8 @@ function toggleCoCaptain() {
   const player = p.value
   if (!player) return
   void act(
-    () => actions.setCoCaptain(props.teamId, player.isCoCaptain ? null : player.userId),
-    player.isCoCaptain ? `${player.name} is no longer co-captain.` : `${player.name} is now co-captain.`,
+    () => actions.setCoCaptain(props.teamId, player.userId, !player.isCoCaptain),
+    player.isCoCaptain ? `${player.name} is no longer a co-captain.` : `${player.name} is now a co-captain.`,
   )
 }
 function transfer() {
@@ -115,9 +117,10 @@ function remove() {
       </p>
 
       <template v-if="viewerIsCaptain && !p.isCaptain">
-        <UiButton variant="secondary" block :disabled="actions.busy.value" @click="toggleCoCaptain">
+        <UiButton variant="secondary" block :disabled="actions.busy.value || (!p.isCoCaptain && coCaptainsFull)" @click="toggleCoCaptain">
           {{ p.isCoCaptain ? 'Remove as co-captain' : 'Make co-captain' }}
         </UiButton>
+        <p v-if="!p.isCoCaptain && coCaptainsFull" class="text-xs text-muted">Your team already has two co-captains.</p>
         <UiButton variant="secondary" block :disabled="actions.busy.value" @click="confirming = 'captain'">
           Make captain
         </UiButton>

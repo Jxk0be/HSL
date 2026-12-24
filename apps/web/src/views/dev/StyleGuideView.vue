@@ -47,6 +47,7 @@ import PlayoffBracket from '@/components/stats/PlayoffBracket.vue'
 import TeamCard from '@/components/team/TeamCard.vue'
 import TeamApplicationCard from '@/components/team/TeamApplicationCard.vue'
 import TeamApplicationPanel from '@/components/admin/TeamApplicationPanel.vue'
+import BlockedPlayers from '@/components/team/BlockedPlayers.vue'
 import TeamPaymentCard from '@/components/team/TeamPaymentCard.vue'
 import TeamPaymentStatus from '@/components/admin/TeamPaymentStatus.vue'
 import type { ApplicationReview, MyApplication } from '@/lib/teamApplication'
@@ -674,6 +675,12 @@ const sgBan: TeamBan = {
         <h3 class="eyebrow mt-8 mb-3 text-muted">Team application</h3>
         <div class="flex flex-col gap-3">
           <TeamApplicationCard v-for="a in sgApplications" :key="a.status" :application="a" />
+          <BlockedPlayers
+            :players="[
+              { id: 'b1', name: 'sample', avatarUrl: null, activisionId: 'Sample#1234567', reason: 'Their profile rank is Bronze, which can\'t play in the league (rule 2.8). If that\'s wrong, they can change it on their profile.' },
+              { id: 'b2', name: 'averylongplayername', avatarUrl: null, activisionId: 'AVeryLongPlayerName#7654321', reason: 'Already on Alpha this season.' },
+            ]"
+          />
           <TeamPaymentCard :paid-at="null" :approved="false" />
           <TeamPaymentCard paid-at="2026-12-23T18:00:00Z" :approved="false" />
           <UiCard title="Entry fee">

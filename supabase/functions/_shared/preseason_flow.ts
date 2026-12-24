@@ -51,7 +51,7 @@ interface TeamRow extends PsTeam {
 }
 
 const TEAM_COLS =
-  'id, name, tag, discord_role_id, discord_channel_id, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id)'
+  'id, name, tag, discord_role_id, discord_channel_id, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id), co2:profiles!teams_co_captain_2_id_fkey(discord_id)'
 
 // deno-lint-ignore no-explicit-any
 function toTeam(t: any): TeamRow {
@@ -61,7 +61,7 @@ function toTeam(t: any): TeamRow {
     tag: t.tag,
     discord_role_id: t.discord_role_id ?? null,
     discord_channel_id: t.discord_channel_id ?? null,
-    captainDiscordIds: [t.captain?.discord_id, t.co?.discord_id].filter((x): x is string => Boolean(x)),
+    captainDiscordIds: [t.captain?.discord_id, t.co?.discord_id, t.co2?.discord_id].filter((x): x is string => Boolean(x)),
   }
 }
 

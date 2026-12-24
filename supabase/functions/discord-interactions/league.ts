@@ -159,7 +159,7 @@ export const teamCommand: Handler = {
         if (typeof team === 'string') return notice(team)
 
         const [details, members, divisions, next] = await Promise.all([
-          db.from('teams').select('logo_url, banned_at, captain_id, co_captain_id, division_id').eq('id', team.id).single(),
+          db.from('teams').select('logo_url, banned_at, captain_id, co_captain_id, co_captain_2_id, division_id').eq('id', team.id).single(),
           db
             .from('team_members')
             .select('user_id, role, profile:profiles(activision_id, discord_username)')
@@ -193,7 +193,7 @@ export const teamCommand: Handler = {
               name: m.profile?.activision_id ?? m.profile?.discord_username ?? 'Player',
               role: m.role,
               captain: m.user_id === t.captain_id,
-              coCaptain: m.user_id === t.co_captain_id,
+              coCaptain: m.user_id === t.co_captain_id || m.user_id === t.co_captain_2_id,
             })),
             next,
           },

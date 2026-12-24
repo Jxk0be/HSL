@@ -46,7 +46,7 @@ interface TeamRow extends MuTeam {
 }
 
 const TEAM_COLS =
-  'id, name, tag, discord_channel_id, forfeit_count, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id)'
+  'id, name, tag, discord_channel_id, forfeit_count, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id), co2:profiles!teams_co_captain_2_id_fkey(discord_id)'
 const MATCH_COLS =
   `id, week, stage, status, best_of, play_by, schedule_by, scheduled_at, time_tbd, forfeit_team_id, double_forfeit, discord_match_channel_id, ` +
   `home:teams!matches_home_team_id_fkey(${TEAM_COLS}), away:teams!matches_away_team_id_fkey(${TEAM_COLS})`
@@ -59,7 +59,7 @@ function toTeam(t: any): TeamRow {
     tag: t.tag,
     channelId: t.discord_channel_id ?? null,
     forfeitCount: Number(t.forfeit_count ?? 0),
-    captainDiscordIds: [t.captain?.discord_id, t.co?.discord_id].filter((x): x is string => Boolean(x)),
+    captainDiscordIds: [t.captain?.discord_id, t.co?.discord_id, t.co2?.discord_id].filter((x): x is string => Boolean(x)),
   }
 }
 

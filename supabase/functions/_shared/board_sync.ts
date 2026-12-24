@@ -110,7 +110,7 @@ async function rosterBoards(db: SupabaseClient, channelId: string, siteUrl: stri
   const { data, error } = await db
     .from('teams')
     .select(
-      'id, name, tag, logo_url, captain_id, co_captain_id, division:divisions(name), ' +
+      'id, name, tag, logo_url, captain_id, co_captain_id, co_captain_2_id, division:divisions(name), ' +
         'members:team_members(user_id, role, joined_at, left_at, is_emergency, profile:profiles(activision_id, discord_username, discord_id))',
     )
     .in('season_id', seasons.map((s) => s.id))
@@ -136,7 +136,7 @@ async function rosterBoards(db: SupabaseClient, channelId: string, siteUrl: stri
           discordId: m.profile?.discord_id ?? null,
           role: m.role,
           captain: m.user_id === t.captain_id,
-          coCaptain: m.user_id === t.co_captain_id,
+          coCaptain: m.user_id === t.co_captain_id || m.user_id === t.co_captain_2_id,
         })),
     }
     return { key: `roster:${t.id}`, channelId, payload: rosterBoard(team, siteUrl) }

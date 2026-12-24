@@ -157,8 +157,9 @@ export function useTeamActions() {
   const setRole = (memberId: string, role: MemberRole) =>
     run(() => supabase.from('team_members').update({ role }).eq('id', memberId))
 
-  const setCoCaptain = (teamId: string, userId: string | null) =>
-    run(() => supabase.from('teams').update({ co_captain_id: userId }).eq('id', teamId))
+  /** Up to two co-captains a team (MAX_CO_CAPTAINS). */
+  const setCoCaptain = (teamId: string, userId: string, on: boolean) =>
+    run(() => supabase.rpc('set_co_captain', { p_team_id: teamId, p_user_id: userId, p_on: on }))
 
   const transferCaptaincy = (teamId: string, userId: string) =>
     run(() => supabase.rpc('transfer_captaincy', { p_team_id: teamId, p_new_captain: userId }))

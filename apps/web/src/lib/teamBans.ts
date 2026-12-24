@@ -79,5 +79,5 @@ export function playerBanEffect(spot: BanSpot | null): string {
   if (spot.banned) return `${team} is banned as a team, so they stay listed on its roster.`
   const off = `They're taken off ${team} right away, and lifting the ban won't put them back.`
   if (spot.spot !== 'captain') return off
-  return `${off} ${spot.hasCoCaptain ? 'The co-captain becomes captain.' : 'The team has no co-captain, so it has no captain until Staff pick one.'}`
+  return `${off} ${spot.hasCoCaptain ? 'The first co-captain becomes captain.' : 'The team has no co-captain, so it has no captain until Staff pick one.'}`
 }

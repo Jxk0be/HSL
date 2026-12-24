@@ -10,12 +10,13 @@ import UiInput from '@/components/ui/UiInput.vue'
 import UiModal from '@/components/ui/UiModal.vue'
 import { useActionsMenu, type RowAction } from '@/composables/useActionsMenu'
 import { useStaffRoster } from '@/composables/useAdmin'
+import BlockedPlayers from '@/components/team/BlockedPlayers.vue'
 import { useFreeAgentSearch } from '@/composables/useFreeAgentSearch'
 import { useTeamImportedPlayers } from '@/composables/useImportedPlayers'
 import { useTeam } from '@/composables/useTeams'
 import { useTeamActions } from '@/composables/useTeamActions'
 import { useToast } from '@/composables/useToast'
-import { memberRoleLabel, sortRoster, type MemberRole, type RosterPlayer } from '@/lib/teams'
+import { MAX_CO_CAPTAINS, memberRoleLabel, sortRoster, type MemberRole, type RosterPlayer } from '@/lib/teams'
 
 /**
  * Admin/Staff roster control for one team: add any player, remove anyone (the captain too), pick
@@ -65,11 +66,12 @@ async function remove(p: RosterPlayer) {
   }
   confirming.value = null
   const wasCaptain = p.isCaptain
+  const next = roster.value.find((x) => x.userId === team.value?.coCaptainIds[0])
   const r = await actions.removePlayer(props.teamId!, p.userId)
   await done(
     r,
     wasCaptain
-      ? `${p.name} removed. ${team.value?.coCaptainId ? 'The co-captain is now captain.' : 'Pick a new captain.'}`
+      ? `${p.name} removed. ${next ? `${next.name} is now captain.` : 'Pick a new captain.'}`
       : `${p.name} removed. They're a free agent again.`,
   )
 }
@@ -84,8 +86,8 @@ async function removeHeld(p: { id: string; name: string }) {
 const makeCaptain = async (p: RosterPlayer) => done(await staff.setCaptain(props.teamId!, p.userId), `${p.name} is now captain.`)
 const toggleCoCaptain = async (p: RosterPlayer) =>
   done(
-    await actions.setCoCaptain(props.teamId!, p.isCoCaptain ? null : p.userId),
-    p.isCoCaptain ? `${p.name} is no longer co-captain.` : `${p.name} is now co-captain.`,
+    await actions.setCoCaptain(props.teamId!, p.userId, !p.isCoCaptain),
+    p.isCoCaptain ? `${p.name} is no longer a co-captain.` : `${p.name} is now a co-captain.`,
   )
 const setRole = async (p: RosterPlayer, role: MemberRole) => {
   if (role === p.role) return
@@ -108,12 +110,12 @@ function actionsFor(p: RosterPlayer): RowAction<Action>[] {
   if (p.role !== 'manager' && !hasManager.value)
     list.push({ key: 'manager', label: 'Make manager', hint: 'Runs the team, frees their player spot' })
   if (!p.isCaptain) list.push({ key: 'captain', label: 'Make captain', hint: 'Takes over the team from the captain' })
-  if (!p.isCaptain && team.value?.captainId)
-    list.push({ key: 'cocaptain', label: p.isCoCaptain ? 'Remove co-captain' : 'Make co-captain', hint: p.isCoCaptain ? 'Keeps their roster spot' : 'Can do everything the captain can' })
+  if (!p.isCaptain && team.value?.captainId && (p.isCoCaptain || team.value.coCaptainIds.length < MAX_CO_CAPTAINS))
+    list.push({ key: 'cocaptain', label: p.isCoCaptain ? 'Remove co-captain' : 'Make co-captain', hint: p.isCoCaptain ? 'Keeps their roster spot' : 'Same powers as the captain. Up to two a team' })
   list.push({
     key: 'remove',
     label: confirming.value === p.userId ? 'Click again to remove' : 'Remove from the team',
-    hint: p.isCaptain ? 'The co-captain takes over, if there is one' : 'They become a free agent',
+    hint: p.isCaptain ? 'Their first co-captain takes over, if there is one' : 'They become a free agent',
     danger: true,
   })
   return list
@@ -134,7 +136,7 @@ async function run(p: RosterPlayer, a: Action) {
 
 // Add: anyone signed in with a finished profile who isn't on a team this season.
 const query = ref('')
-const { results, loading: searching } = useFreeAgentSearch(query)
+const { results, blocked, loading: searching } = useFreeAgentSearch(query)
 async function add(id: string, name: string, asManager = false) {
   const r = await staff.addPlayer(props.teamId!, id, asManager ? 'manager' : null)
   if (!r.ok) return toast.error(r.message)
@@ -225,7 +227,8 @@ async function add(id: string, name: string, asManager = false) {
               <UiButton size="sm" :disabled="busy || full" @click="add(r.id, r.name)">Add<span class="sr-only"> {{ r.name }}</span></UiButton>
             </li>
           </ul>
-          <p v-else-if="query.trim().length >= 2" class="text-sm text-muted">No players found who can join.</p>
+          <p v-else-if="query.trim().length >= 2 && !blocked.length" class="text-sm text-muted">No players match “{{ query.trim() }}”.</p>
+          <BlockedPlayers v-if="!searching && blocked.length" :players="blocked" label="Can't be added" />
         </section>
         <PublicLogNotice />
         <div v-if="overhaul" class="flex flex-wrap justify-end gap-2">

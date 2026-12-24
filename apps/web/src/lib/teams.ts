@@ -52,7 +52,10 @@ export function validateTag(tag: string): string | null {
   return TAG_PATTERN.test(tag.trim()) ? null : 'Tag must be 2–4 letters or numbers.'
 }
 
-/** Captain first, then co-captain, starters, subs, then the manager; alphabetical within each group. */
+/** Co-captains a team may have (rule 3.3; set_co_captain()). */
+export const MAX_CO_CAPTAINS = 2
+
+/** Captain first, then co-captains, starters, subs, then the manager; alphabetical within each group. */
 export function sortRoster(players: RosterPlayer[]): RosterPlayer[] {
   const rank = (p: RosterPlayer) =>
     p.isCaptain ? 0 : p.isCoCaptain ? 1 : p.role === 'starter' ? 2 : p.role === 'sub' ? 3 : 4

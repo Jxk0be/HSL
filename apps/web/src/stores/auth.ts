@@ -119,7 +119,7 @@ export const useAuthStore = defineStore('auth', () => {
     const { data, error } = await supabase
       .from('team_members')
       .select(
-        'role, team:teams!inner(id, name, tag, logo_url, status, captain_id, co_captain_id, season_id, division_id, season:seasons!inner(name, status))',
+        'role, team:teams!inner(id, name, tag, logo_url, status, captain_id, co_captain_id, co_captain_2_id, season_id, division_id, season:seasons!inner(name, status))',
       )
       .eq('user_id', uid)
       .is('left_at', null)
@@ -137,7 +137,7 @@ export const useAuthStore = defineStore('auth', () => {
           status: row.team.status,
           role: row.role,
           isCaptain: row.team.captain_id === uid,
-          isCoCaptain: row.team.co_captain_id === uid,
+          isCoCaptain: row.team.co_captain_id === uid || row.team.co_captain_2_id === uid,
           seasonName: row.team.season.name,
           seasonId: row.team.season_id,
           divisionId: row.team.division_id,

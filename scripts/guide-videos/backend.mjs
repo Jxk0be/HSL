@@ -83,7 +83,7 @@ const DIVISIONS = [
 const logo = (n) => `${API}/storage/v1/object/public/team-logos/x/${n}.png`
 const member = (n) => ({ id: id(300 + n), user_id: id(n), role: 'starter', joined_at: now(), left_at: null, is_emergency: false, profile: PEOPLE[n - 1] })
 const team = (n, name, tag, file, first) => ({
-  id: id(n), name, tag, description: null, captain_id: id(first), co_captain_id: null, season_id: id(100), requested_division_id: id(202), division_id: id(202),
+  id: id(n), name, tag, description: null, captain_id: id(first), co_captain_id: null, co_captain_2_id: null, season_id: id(100), requested_division_id: id(202), division_id: id(202),
   logo_url: logo(file), banner_url: null, status: 'approved', forfeit_count: 0, review_note: null, banned_at: null, banned_reason: null,
   division: DIVISIONS[1], members: [0, 1, 2, 3].map((i) => member(first + i)),
 })
@@ -419,7 +419,7 @@ async function answer(route) {
   }
   if (method === 'POST' && table === 'teams') {
     const b = body()
-    S.team = { logo_url: null, banner_url: null, status: 'pending', forfeit_count: 0, co_captain_id: null, review_note: null, division_id: b.requested_division_id, ...b, id: id(500) }
+    S.team = { logo_url: null, banner_url: null, status: 'pending', forfeit_count: 0, co_captain_id: null, co_captain_2_id: null, review_note: null, division_id: b.requested_division_id, ...b, id: id(500) }
     S.roster = [1]
     return json({ id: id(500) }, 201)
   }

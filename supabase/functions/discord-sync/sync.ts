@@ -372,7 +372,7 @@ export async function syncUser(
     db.rpc('champion_role_holders', { p_user_id: userId }),
     db
       .from('team_members')
-      .select('role, team:teams!inner(id, status, banned_at, captain_id, co_captain_id, discord_role_id, division:divisions(discord_role_id), season:seasons!inner(status))')
+      .select('role, team:teams!inner(id, status, banned_at, captain_id, co_captain_id, co_captain_2_id, discord_role_id, division:divisions(discord_role_id), season:seasons!inner(status))')
       .eq('user_id', userId)
       .is('left_at', null)
       .eq('is_emergency', false),
@@ -404,7 +404,7 @@ export async function syncUser(
       teamRoleId: active?.discord_role_id ?? null,
       divisionRoleId,
       championRoleIds,
-      isCaptain: Boolean(active && (isManager || active.captain_id === userId || active.co_captain_id === userId)),
+      isCaptain: Boolean(active && (isManager || active.captain_id === userId || active.co_captain_id === userId || active.co_captain_2_id === userId)),
       isFreeAgent: profile.is_free_agent,
       profileComplete: complete === true,
       banned: Boolean(profile.banned_until && new Date(profile.banned_until) > new Date()),

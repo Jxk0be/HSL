@@ -26,7 +26,7 @@ interface OpenPairing {
 /** The actor's preseason matches that can still get a time (not canceled, not started). */
 async function openPairings(profileId: string): Promise<OpenPairing[]> {
   const db = adminClient()
-  const { data: teams } = await db.from('teams').select('id').or(`captain_id.eq.${profileId},co_captain_id.eq.${profileId}`).neq('status', 'removed')
+  const { data: teams } = await db.from('teams').select('id').or(`captain_id.eq.${profileId},co_captain_id.eq.${profileId},co_captain_2_id.eq.${profileId}`).neq('status', 'removed')
   const ids = (teams ?? []).map((t) => t.id as string)
   if (!ids.length) return []
   const list = ids.join(',')

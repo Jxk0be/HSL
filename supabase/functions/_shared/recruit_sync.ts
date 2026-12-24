@@ -95,7 +95,7 @@ export async function notifyInterest(db: SupabaseClient, postId: string, userId:
 
   const { data: post } = await db
     .from('team_recruit_posts')
-    .select('team:teams(discord_channel_id, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id))')
+    .select('team:teams(discord_channel_id, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id), co2:profiles!teams_co_captain_2_id_fkey(discord_id))')
     .eq('id', postId)
     .maybeSingle()
   // deno-lint-ignore no-explicit-any
@@ -103,7 +103,7 @@ export async function notifyInterest(db: SupabaseClient, postId: string, userId:
   const { data: player } = await db.from('profiles').select('id, discord_id, discord_username, activision_id, main_role').eq('id', userId).maybeSingle()
   if (team?.discord_channel_id && player) {
     const { data: fa } = await db.from('free_agent_posts').select('preferred_role').eq('user_id', userId).eq('active', true).maybeSingle()
-    const captains = [team.captain?.discord_id, team.co?.discord_id].filter((x: unknown): x is string => typeof x === 'string')
+    const captains = [team.captain?.discord_id, team.co?.discord_id, team.co2?.discord_id].filter((x: unknown): x is string => typeof x === 'string')
     await sendMessage(
       team.discord_channel_id,
       interestNotice(

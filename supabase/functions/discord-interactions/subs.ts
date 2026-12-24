@@ -34,13 +34,13 @@ export const subsButton: Handler = {
       try {
         const { data: team } = await db
           .from('teams')
-          .select('discord_channel_id, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id)')
+          .select('discord_channel_id, captain:profiles!teams_captain_id_fkey(discord_id), co:profiles!teams_co_captain_id_fkey(discord_id), co2:profiles!teams_co_captain_2_id_fkey(discord_id)')
           .eq('id', teamId)
           .maybeSingle()
         // deno-lint-ignore no-explicit-any
         const t = team as any
         if (t?.discord_channel_id) {
-          const captains = [t.captain?.discord_id, t.co?.discord_id].filter((x: unknown): x is string => typeof x === 'string')
+          const captains = [t.captain?.discord_id, t.co?.discord_id, t.co2?.discord_id].filter((x: unknown): x is string => typeof x === 'string')
           const name = profile.activisionId ?? profile.discordUsername ?? 'A free agent'
           await sendMessage(t.discord_channel_id, volunteerNotice({ teamId, matchId, opponentName: need.opponentName }, name, captains, deps.siteUrl))
         }
