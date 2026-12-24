@@ -25,6 +25,7 @@ export interface RosterTeam {
   name: string
   tag: string
   logoUrl: string | null
+  /** Shown in large text above the players; null when the season has one division. */
   division: string | null
   players: RosterPlayer[]
 }
@@ -52,6 +53,7 @@ export function rosterBoard(t: RosterTeam, siteUrl: string): MessagePayload {
       halEmbed({
         title: `[${t.tag}] ${t.name}`,
         url: `${siteUrl}/teams/${t.id}`,
+        description: t.division ? `## ${t.division} Division` : undefined,
         thumbnail: t.logoUrl ? { url: t.logoUrl } : undefined,
         fields,
       }),

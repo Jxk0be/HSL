@@ -3,14 +3,14 @@ import { boardHash, potwPost, rosterBoard, scheduleBoard, standingsTable, subBoa
 
 const SITE = 'https://hsl.example'
 
-Deno.test('roster: captain first, starters and subs split, nobody pinged', () => {
+Deno.test('roster: division on top, captain first, starters and subs split, nobody pinged', () => {
   const msg = rosterBoard(
     {
       id: 't1',
       name: 'Vectorize',
       tag: 'tV',
       logoUrl: null,
-      division: 'Premier',
+      division: 'Ascension',
       players: [
         { name: 'ace', discordId: '1', role: 'starter', captain: false, coCaptain: false },
         { name: 'boss', discordId: '2', role: 'starter', captain: true, coCaptain: false },
@@ -24,6 +24,10 @@ Deno.test('roster: captain first, starters and subs split, nobody pinged', () =>
   assertEquals(e.title, '[tV] Vectorize')
   assertEquals(e.fields![0]!.value.split('\n')[0], '**boss** <@2> · **Captain**')
   assertEquals(e.fields![1]!.name, 'Subs (1)')
+  assertEquals(e.description, '## Ascension Division')
+
+  const single = rosterBoard({ id: 't1', name: 'Vectorize', tag: 'tV', logoUrl: null, division: null, players: [] }, SITE)
+  assertEquals(single.embeds![0]!.description, undefined)
 })
 
 Deno.test('standings table: aligned columns and a playoff line', () => {

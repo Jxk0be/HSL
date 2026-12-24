@@ -107,10 +107,12 @@ async function activeSeasons(db: SupabaseClient) {
 async function rosterBoards(db: SupabaseClient, channelId: string, siteUrl: string): Promise<Desired[]> {
   const seasons = await activeSeasons(db)
   if (!seasons.length) return []
+  const divisions = await db.from('divisions').select('season_id').in('season_id', seasons.map((s) => s.id))
+  if (divisions.error) throw divisions.error
   const { data, error } = await db
     .from('teams')
     .select(
-      'id, name, tag, logo_url, captain_id, co_captain_id, co_captain_2_id, division:divisions(name), ' +
+      'id, season_id, name, tag, logo_url, captain_id, co_captain_id, co_captain_2_id, division:divisions(name), ' +
         'members:team_members(user_id, role, joined_at, left_at, is_emergency, profile:profiles(activision_id, discord_username, discord_id))',
     )
     .in('season_id', seasons.map((s) => s.id))
@@ -124,7 +126,8 @@ async function rosterBoards(db: SupabaseClient, channelId: string, siteUrl: stri
       name: t.name,
       tag: t.tag,
       logoUrl: t.logo_url,
-      division: t.division?.name ?? null,
+      // Like everywhere else, a season with one division doesn't name it.
+      division: divisions.data.filter((d) => d.season_id === t.season_id).length > 1 ? (t.division?.name ?? null) : null,
       players: (t.members ?? [])
         // deno-lint-ignore no-explicit-any
         .filter((m: any) => !m.left_at && !m.is_emergency)
