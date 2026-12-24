@@ -47,6 +47,7 @@ import PlayoffBracket from '@/components/stats/PlayoffBracket.vue'
 import TeamCard from '@/components/team/TeamCard.vue'
 import TeamApplicationCard from '@/components/team/TeamApplicationCard.vue'
 import TeamApplicationPanel from '@/components/admin/TeamApplicationPanel.vue'
+import TeamPaymentCard from '@/components/team/TeamPaymentCard.vue'
 import TeamPaymentStatus from '@/components/admin/TeamPaymentStatus.vue'
 import type { ApplicationReview, MyApplication } from '@/lib/teamApplication'
 import CallingCard from '@/components/cards/CallingCard.vue'
@@ -673,6 +674,8 @@ const sgBan: TeamBan = {
         <h3 class="eyebrow mt-8 mb-3 text-muted">Team application</h3>
         <div class="flex flex-col gap-3">
           <TeamApplicationCard v-for="a in sgApplications" :key="a.status" :application="a" />
+          <TeamPaymentCard :paid-at="null" :approved="false" />
+          <TeamPaymentCard paid-at="2026-12-23T18:00:00Z" :approved="false" />
           <UiCard title="Entry fee">
             <div class="flex flex-col gap-4">
               <TeamPaymentStatus team-name="Seraphs" can-edit />

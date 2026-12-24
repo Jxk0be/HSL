@@ -43,6 +43,7 @@ begin
   v_ok := false;
   begin perform 1 from public.team_payments; exception when insufficient_privilege then v_ok := true; end;
   if not v_ok then raise exception 'FAIL: team_payments is readable'; end if;
+  if public.my_team_payment(v_team) is not null then raise exception 'FAIL: the captain sees an unpaid team as paid'; end if;
   v_checks := v_checks + 1;
 
   -- 2. Not approved before it's paid, by Staff or by an Admin, also not with the application skipped.
@@ -95,6 +96,17 @@ begin
   if exists (select 1 from public.audit_log a where a.row_id = v_team::text and (a.new_data::text || coalesce(a.old_data::text, '')) ~ 'Secret note|Cash App') then
     raise exception 'FAIL: the comment is in the audit log';
   end if;
+  v_checks := v_checks + 1;
+
+  -- The captain sees the date; a player doesn't.
+  perform set_config('request.jwt.claims', json_build_object('sub', u[1], 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  if public.my_team_payment(v_team) is null then raise exception 'FAIL: the captain should see it as paid'; end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', u[3], 'role', 'authenticated')::text, true);
+  v_ok := false;
+  begin perform public.my_team_payment(v_team); exception when insufficient_privilege then v_ok := true; end;
+  if not v_ok then raise exception 'FAIL: a player sees the payment'; end if;
+  reset role;
   v_checks := v_checks + 1;
 
   -- 7. Staff on the team: recused, and the comment is hidden. Admins aren't.

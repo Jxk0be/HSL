@@ -9,6 +9,35 @@ export interface TeamPayment {
   markedBy: string | null
 }
 
+/**
+ * My Team: when Staff marked the viewer's team as paid (null = not yet). Pass a team only for its captain,
+ * co-captain or manager; the database refuses everyone else. `known` = the answer is in.
+ */
+export function useMyTeamPayment(teamId: MaybeRefOrGetter<string | null | undefined>) {
+  const paidAt = ref<string | null>(null)
+  const known = ref(false)
+  const loading = ref(true)
+
+  async function load() {
+    const id = toValue(teamId)
+    known.value = false
+    paidAt.value = null
+    if (!id) {
+      loading.value = false
+      return
+    }
+    loading.value = true
+    const { data, error } = await supabase.rpc('my_team_payment', { p_team_id: id })
+    if (toValue(teamId) !== id) return
+    known.value = !error
+    paidAt.value = data ?? null
+    loading.value = false
+  }
+  watch(() => toValue(teamId), load, { immediate: true })
+
+  return { paidAt, known, loading }
+}
+
 /** Control center → Season → Team approvals: which teams have paid their entry fee (no entry = not paid). */
 export function useTeamPayments(seasonId: MaybeRefOrGetter<string>) {
   const payments = ref(new Map<string, TeamPayment>())

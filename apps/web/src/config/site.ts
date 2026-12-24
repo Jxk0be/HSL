@@ -22,6 +22,8 @@ export const site = {
   playoffsTbd: true as boolean,
   /** Paid before Staff approve the team (rule 1.5). Season 1 was free. */
   entryFee: '$25 per team',
+  /** How a captain pays it (My Team). */
+  entryPay: 'Pay Face, the league owner, on Discord.',
   /** Tournament entries and prizes are settled by hand; the site only shows the text Staff typed. */
   tournamentMoney: 'Face, the league owner, handles entries and prizes on Discord.',
   tournamentPay: 'Pay Face, the league owner, on Discord.',

@@ -8610,6 +8610,7 @@ export type Database = {
       my_match_report_status: { Args: { p_match_id: string }; Returns: Json }
       my_returning_team: { Args: Record<PropertyKey, never>; Returns: Json }
       my_team_application: { Args: Record<PropertyKey, never>; Returns: Json }
+      my_team_payment: { Args: { p_team_id: string }; Returns: string }
       my_team_ids: { Args: { p_season_id: string }; Returns: string[] }
       no_show_changed: {
         Args: { p_event: string; p_match_id: string; p_report_id: string }

@@ -23,6 +23,8 @@ import RecruitPostCard from '@/components/team/RecruitPostCard.vue'
 import TeamDiscordAlert from '@/components/team/TeamDiscordAlert.vue'
 import DivisionPicker from '@/components/team/DivisionPicker.vue'
 import TeamApplicationCard from '@/components/team/TeamApplicationCard.vue'
+import TeamPaymentCard from '@/components/team/TeamPaymentCard.vue'
+import { useMyTeamPayment } from '@/composables/useTeamPayments'
 import BringBackCard from '@/components/team/BringBackCard.vue'
 import { useTeamApplication } from '@/composables/useTeamApplication'
 import { useReturningTeam } from '@/composables/useReturningTeam'
@@ -86,6 +88,9 @@ const canManage = computed(
     team.value?.coCaptainId === uid.value ||
     Boolean(team.value?.roster.some((p) => p.userId === uid.value && p.role === 'manager')),
 )
+// The entry fee, for whoever runs the team: gone from the page once the team is paid and approved.
+const { paidAt, known: paymentKnown } = useMyTeamPayment(() => (canManage.value ? team.value?.id : null))
+const showPayment = computed(() => paymentKnown.value && (team.value?.status === 'pending' || (team.value?.status === 'approved' && !paidAt.value)))
 const hasManager = computed(() => Boolean(team.value?.roster.some((p) => p.role === 'manager')))
 
 const counts = computed(() => rosterCounts(team.value?.roster ?? []))
@@ -317,6 +322,8 @@ const lockDate = computed(() =>
           </p>
 
           <TeamApplicationCard v-if="application && team.status === 'pending'" :application="application" />
+
+          <TeamPaymentCard v-if="showPayment" :paid-at="paidAt" :approved="team.status === 'approved'" />
 
           <TeamDiscordAlert :status="discordStatus" :roster="team.roster" :can-manage="canManage" />
 

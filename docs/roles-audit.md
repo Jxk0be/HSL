@@ -113,6 +113,7 @@ The Integrity Director (`staff_roles` value `integrity`) gets only this; give th
 ## Entry fee (Dec 23, 2026)
 
 - Marking a team as paid, changing its comment and taking the mark back (`admin_set_team_paid`), and the list (`admin_team_payments`): Admin + Staff, recused from their own team (Admins exempt; recused Staff see that it's paid, not the comment). Nobody can approve an unpaid team, Admins included (`teams_approval_guard`; tested in `team_payments_test.sql`).
+- Seeing whether their own team is marked as paid (`my_team_payment`, the date only): that team's captain, co-captain and manager.
 
 ## Audit log labels
 
