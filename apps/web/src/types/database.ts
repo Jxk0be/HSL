@@ -7300,6 +7300,36 @@ export type Database = {
       }
       admin_team_applications: { Args: { p_season_id: string }; Returns: Json }
       admin_team_ban_preview: { Args: { p_team_id: string }; Returns: Json }
+      admin_tournament_build: {
+        Args: { p_seeds: string[]; p_tournament: string }
+        Returns: undefined
+      }
+      admin_tournament_cancel: {
+        Args: { p_reason?: string; p_tournament: string }
+        Returns: undefined
+      }
+      admin_tournament_open: {
+        Args: { p_tournament: string }
+        Returns: undefined
+      }
+      admin_tournament_remove_entry: {
+        Args: { p_entry: string; p_reason: string }
+        Returns: undefined
+      }
+      admin_tournament_result: {
+        Args: {
+          p_away?: number
+          p_forfeit?: string
+          p_home?: number
+          p_match: string
+          p_reason?: string
+        }
+        Returns: undefined
+      }
+      admin_tournament_save: {
+        Args: { p_data?: Json; p_tournament?: string }
+        Returns: string
+      }
       admin_unhide_from_leaderboard: {
         Args: { p_player_key: string }
         Returns: undefined
@@ -9507,6 +9537,42 @@ export type Database = {
         Returns: undefined
       }
       try_timestamptz: { Args: { p: string }; Returns: string }
+      tournament_answer: {
+        Args: { p_accept: boolean; p_entry: string }
+        Returns: undefined
+      }
+      tournament_invite: {
+        Args: { p_entry: string; p_user: string }
+        Returns: undefined
+      }
+      tournament_invite_options: {
+        Args: { p_entry: string; p_search: string }
+        Returns: {
+          avatar_url: string
+          id: string
+          name: string
+        }[]
+      }
+      tournament_page: { Args: { p_tournament: string }; Returns: Json }
+      tournament_register: {
+        Args: {
+          p_league_team?: string
+          p_name?: string
+          p_tag?: string
+          p_tournament: string
+        }
+        Returns: string
+      }
+      tournament_remove_player: {
+        Args: { p_entry: string; p_user: string }
+        Returns: undefined
+      }
+      tournament_report: {
+        Args: { p_away: number; p_home: number; p_match: string }
+        Returns: string
+      }
+      tournament_withdraw: { Args: { p_entry: string }; Returns: undefined }
+      tournaments_list: { Args: Record<PropertyKey, never>; Returns: Json }
       try_uuid: { Args: { p: string }; Returns: string }
       undo_forfeit_counts: {
         Args: {

@@ -11,6 +11,9 @@ export type NoticeKind =
   | 'champion'
   | 'team_application'
   | 'team_invite'
+  | 'tournament_invite'
+  | 'tournament_match'
+  | 'tournament_update'
 
 export interface Notice {
   id: string

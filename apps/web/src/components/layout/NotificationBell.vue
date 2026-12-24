@@ -2,7 +2,7 @@
 import { computed, ref, useId, useTemplateRef, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { onClickOutside, onKeyStroke } from '@vueuse/core'
-import { AtSign, Bell, CalendarCheck, CalendarClock, CalendarX, CheckCheck, ClipboardList, Clock, Crown, MessageSquare, Trophy, UserPlus } from 'lucide-vue-next'
+import { AtSign, Bell, CalendarCheck, CalendarClock, CalendarX, CheckCheck, ClipboardList, Clock, Crown, MessageSquare, Network, Swords, Trophy, UserPlus } from 'lucide-vue-next'
 import LeagueTime from '@/components/match/LeagueTime.vue'
 import { useNotifications } from '@/composables/useNotifications'
 import { badgeText, relativeTime, type Notice, type NoticeKind } from '@/lib/notifications'
@@ -36,6 +36,9 @@ const icons: Record<NoticeKind, typeof Bell> = {
   champion: Crown,
   team_application: ClipboardList,
   team_invite: UserPlus,
+  tournament_invite: UserPlus,
+  tournament_match: Swords,
+  tournament_update: Network,
 }
 const label = computed(() => (unread.value ? `Notifications, ${unread.value} unread` : 'Notifications'))
 // Re-read the clock each time the panel opens, so "5m ago" stays right.

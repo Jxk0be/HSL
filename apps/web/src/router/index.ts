@@ -168,6 +168,18 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Teams recruiting', eyebrow: 'Recruiting', description: 'Teams looking for a starter or a sub.' },
   },
   {
+    path: '/tournaments',
+    name: 'tournaments',
+    component: () => import('@/views/TournamentsView.vue'),
+    meta: { title: 'Tournaments' },
+  },
+  {
+    path: '/tournaments/:id',
+    name: 'tournament',
+    component: () => import('@/views/TournamentView.vue'),
+    meta: { title: 'Tournament' },
+  },
+  {
     path: '/8s',
     name: 'eights',
     component: () => import('@/views/EightsView.vue'),
@@ -283,6 +295,8 @@ const routes: RouteRecordRaw[] = [
       { path: 'rosters', name: 'admin-rosters', component: () => import('@/views/admin/AdminRostersView.vue'), meta: { title: 'Roster Approvals', staff: 'admin' } },
       { path: 'season', name: 'admin-season', component: () => import('@/views/admin/AdminSeasonView.vue'), meta: { title: 'Season & Schedule', staff: 'admin', tabHash: true } },
       { path: 'preseason', name: 'admin-preseason', component: () => import('@/views/admin/AdminPreseasonView.vue'), meta: { title: 'Preseason', staff: 'admin' } },
+      { path: 'tournaments', name: 'admin-tournaments', component: () => import('@/views/admin/AdminTournamentsView.vue'), meta: { title: 'Tournaments', staff: 'admin' } },
+      { path: 'tournaments/:id', name: 'admin-tournament', component: () => import('@/views/admin/AdminTournamentView.vue'), meta: { title: 'Run a tournament', staff: 'admin' } },
       { path: 'maps', name: 'admin-maps', component: () => import('@/views/admin/AdminMapsView.vue'), meta: { title: 'Modes & maps', staff: 'admin', tabHash: true } },
       { path: 'calling-cards', name: 'admin-calling-cards', component: () => import('@/views/admin/AdminCallingCardsView.vue'), meta: { title: 'Calling cards', staff: 'admin' } },
       { path: 'achievements', name: 'admin-achievements', component: () => import('@/views/admin/AdminAchievementsView.vue'), meta: { title: 'Achievements', staff: 'admin' } },

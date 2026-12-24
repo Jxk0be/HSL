@@ -10,6 +10,7 @@ import {
   Repeat2,
   House,
   Map,
+  Network,
   Medal,
   Radio,
   ScrollText,
@@ -45,6 +46,7 @@ export const navIcons: Record<NavIcon, Component> = {
   records: Award,
   awards: Medal,
   transactions: Repeat2,
+  tournaments: Network,
 }
 
 export function isNavActive(to: string, path: string): boolean {

@@ -104,6 +104,12 @@ The Integrity Director (`staff_roles` value `integrity`) gets only this; give th
 - Order and timer (`admin_save_veto_template`) and the maps in the veto pool (`map_modes`): Admin + Staff, like the map pool. Turning it on or off for a season: Admin.
 - Anyone can read a veto (`map_vetoes`, `map_veto_steps`), except who pressed the button (`acted_by`).
 
+## Tournaments (Dec 23, 2026)
+
+- Create, edit, open, cancel, remove a team, make the bracket and set, forfeit or clear a score (`admin_tournament_*`): Admin + Staff, recused from a tournament they play in (Admins exempt).
+- Enter a team, invite, take players off, withdraw and report a score: that team's captain. Accepting an invite or leaving: the player.
+- Anyone can read a tournament once registration opens; drafts are for Admin and Staff.
+
 ## Audit log labels
 
 `actor_role` values stay `owner` / `admin` / `caster` / `system`, plus `integrity` on Player Integrity rows ("Integrity Director jake …"). `audit_summary` and `audit_row_label` now use

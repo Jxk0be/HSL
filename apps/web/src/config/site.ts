@@ -22,6 +22,9 @@ export const site = {
   playoffsTbd: true as boolean,
   /** Due once Staff approve the team (rule 1.5). Season 1 was free. */
   entryFee: '$25 per team',
+  /** Tournament entries and prizes are settled by hand; the site only shows the text Staff typed. */
+  tournamentMoney: 'Face, the league owner, handles entries and prizes on Discord.',
+  tournamentPay: 'Pay Face, the league owner, on Discord.',
   seriesFormat: 'Best of 5',
   seasonAbout: [
     'An invite-only Call of Duty league for North American players ranked Gold to Iridescent.',
@@ -50,6 +53,7 @@ export type NavIcon =
   | 'records'
   | 'awards'
   | 'transactions'
+  | 'tournaments'
 
 export interface NavLink {
   label: string
@@ -119,6 +123,7 @@ export const navGroups: readonly NavGroup[] = [
   {
     label: 'Play',
     items: [
+      { label: 'Tournaments', hint: 'Enter a team and play for the bracket', to: '/tournaments', icon: 'tournaments' },
       { label: '8s', hint: 'Casual 4v4 pick-ups with ranks', to: '/8s', icon: 'eights' },
       { label: "Pick'em", hint: 'Call the winners, free to enter', to: '/pickem', icon: 'pickem' },
     ],
