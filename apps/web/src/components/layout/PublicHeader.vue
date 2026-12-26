@@ -1,10 +1,18 @@
 <script setup lang="ts">
+import { ref, watch } from 'vue'
+import { useRoute } from 'vue-router'
 import BrandLogo from '@/components/brand/BrandLogo.vue'
 import UiButton from '@/components/ui/UiButton.vue'
+import NavMenu from './NavMenu.vue'
 import PlayoffsButton from './PlayoffsButton.vue'
 import SiteSearch from './SiteSearch.vue'
 import UserMenu from './UserMenu.vue'
-import { site } from '@/config/site'
+import { navGroups, site } from '@/config/site'
+
+const route = useRoute()
+const rules = navGroups.find((g) => g.label === 'Rules')!
+const rulesOpen = ref(false)
+watch(() => route.fullPath, () => (rulesOpen.value = false))
 </script>
 
 <template>
@@ -13,14 +21,12 @@ import { site } from '@/config/site'
       <RouterLink to="/" class="shrink-0 py-1" :aria-label="`${site.name} home`">
         <BrandLogo :size="38" decorative />
       </RouterLink>
-      <nav aria-label="Main" class="ml-4 hidden self-stretch sm:flex">
+      <nav aria-label="Main" class="public-nav ml-4 hidden self-stretch sm:flex">
         <ul class="flex items-stretch">
           <li class="flex">
-            <RouterLink to="/" class="public-link">Home</RouterLink>
+            <RouterLink to="/" class="nav-link">Home</RouterLink>
           </li>
-          <li class="flex">
-            <RouterLink to="/rules" class="public-link">Rules</RouterLink>
-          </li>
+          <NavMenu v-model:open="rulesOpen" :group="rules" />
         </ul>
       </nav>
       <div class="ml-auto flex items-center gap-2">
@@ -36,7 +42,7 @@ import { site } from '@/config/site'
 </template>
 
 <style scoped>
-.public-link {
+.public-nav :deep(.nav-link) {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -48,14 +54,14 @@ import { site } from '@/config/site'
   text-transform: uppercase;
   color: var(--color-muted);
 }
-.public-link:hover,
-.public-link.router-link-exact-active {
+.public-nav :deep(.nav-link:hover),
+.public-nav :deep(.nav-link.router-link-exact-active) {
   color: var(--color-text);
 }
-.public-link:focus-visible {
+.public-nav :deep(.nav-link:focus-visible) {
   outline-offset: -4px;
 }
-.public-link.router-link-exact-active::after {
+.public-nav :deep(.nav-link.router-link-exact-active::after) {
   content: '';
   position: absolute;
   right: 0.875rem;

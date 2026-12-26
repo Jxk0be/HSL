@@ -48,7 +48,7 @@ import {
 } from '../_shared/match_messages.ts'
 import { dueKinds, scanWindow, type Kind } from './plan.ts'
 import { deleteLfgMessage, publishLfg } from '../_shared/lfg_sync.ts'
-import { deleteRecruitMessage, notifyInterest, publishRecruit } from '../_shared/recruit_sync.ts'
+import { deleteFlyer, deleteRecruitMessage, notifyInterest, publishRecruit } from '../_shared/recruit_sync.ts'
 import { syncMatchdayChannels, syncPlayoffGeneral } from '../_shared/matchday_flow.ts'
 import { announceStaffAction, announceUnplayed, finishTimeProposal, postTimeProposal, runDeadlineReminders, runNeedsTimeAlert } from '../_shared/matchup_flow.ts'
 import { refreshDiscordProfiles } from '../_shared/discord_profile.ts'
@@ -388,6 +388,7 @@ async function handleOutbox(ctx: Ctx, row: { id: number; type: string; payload: 
       return
     case 'recruit_deleted':
       await deleteRecruitMessage(p.channel_id as string | null, p.message_id as string | null)
+      await deleteFlyer(ctx.db, (p.flyer_path as string | undefined) ?? null)
       bump(ctx, 'recruit')
       return
     case 'recruit_interest':

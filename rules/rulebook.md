@@ -6,6 +6,7 @@ Effective: December 22, 2026
 
 Recent changes:
 
+- **Dec 25, 2026** Recruiting posts can have a flyer. Banners and flyers follow the same conduct rules as team names and logos, and Staff may remove a flyer (3.12).
 - **Dec 24, 2026** A team may now have two co-captains instead of one (3.3, 3.4).
 - **Dec 23, 2026** The $25 entry fee is now paid before a team is approved: Staff can't approve a team until its fee is paid. A team that is denied gets its fee back (1.5, 3.5).
 - **Dec 23, 2026** The Season 2 playoffs are TBD: the format, dates, series lengths, seeding and who can play haven't been decided yet. This replaces the earlier playoff rules (5.1, 5.2, 5.3, 5.6, 5.8, 6.8, 7.2, 7.3, 7.7, 7.8, 7.13, 8.2).
@@ -111,7 +112,7 @@ You may play in your own division or a higher one, never a lower one, so a team'
 
 **3.11** A player who is dropped or leaves a team cannot join or create another team in the same division for 24 hours.
 
-**3.12** Team names, tags and logos must follow the conduct rules in Section 11. Staff may require a team to change any of them.
+**3.12** Team names, tags, logos, banners and recruiting flyers must follow the conduct rules in Section 11. Staff may require a team to change any of them, and may remove a flyer themselves.
 
 **3.13** Every player on a roster, starters and subs alike, must be in the HSL Discord server for as long as they are on the team. Match reminders, check-in, team channels and staff contact all happen there. Players who aren't in the server are flagged on their team's page, and staff may hold a team's approval until everyone has joined.
 

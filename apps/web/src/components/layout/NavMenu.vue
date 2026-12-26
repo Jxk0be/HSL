@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onBeforeUnmount, useId, useTemplateRef, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, ref, useId, useTemplateRef, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { onClickOutside, onKeyStroke } from '@vueuse/core'
 import { ChevronDown } from 'lucide-vue-next'
@@ -33,6 +33,21 @@ function links(): HTMLElement[] {
 async function focusFirst() {
   await nextTick()
   links()[0]?.focus()
+}
+/**
+ * Clicking the section that's already in the address doesn't navigate, so scroll back to it here.
+ */
+function onLink(to: string) {
+  close()
+  if (to === route.fullPath && to.includes('#')) document.getElementById(to.split('#')[1]!)?.scrollIntoView({ block: 'start' })
+}
+/** How far the panel moves left to stay on the screen. */
+const shift = ref(0)
+async function keepOnScreen() {
+  await nextTick()
+  if (!root.value || !panel.value) return
+  const right = root.value.getBoundingClientRect().left + panel.value.offsetWidth
+  shift.value = Math.max(0, right + 16 - document.documentElement.clientWidth)
 }
 function close(refocus = false) {
   clearTimeout(timer)
@@ -86,7 +101,8 @@ function onFocusOut(e: FocusEvent) {
 }
 
 watch(open, (v) => {
-  if (!v) hovering = false
+  if (v) void keepOnScreen()
+  else hovering = false
 })
 onClickOutside(root, () => open.value && close())
 onKeyStroke('Escape', () => open.value && close(root.value?.contains(document.activeElement)))
@@ -112,10 +128,12 @@ onBeforeUnmount(() => clearTimeout(timer))
       v-show="open"
       :id="`${id}-panel`"
       ref="panel"
-      class="chamfer absolute top-full left-0 z-40 mt-px w-72 border border-line-strong bg-surface-2 py-1.5 shadow-pop [--chamfer-line:var(--color-line-strong)]"
+      class="chamfer absolute top-full z-40 mt-px border border-line-strong bg-surface-2 py-1.5 shadow-pop [--chamfer-line:var(--color-line-strong)]"
+      :class="group.lists ? 'w-[min(38rem,calc(100vw-2rem))]' : 'w-72'"
+      :style="{ left: `${-shift}px` }"
       @keydown="onPanelKey"
     >
-      <ul :aria-label="group.label">
+      <ul :aria-label="group.label" :class="group.lists ? 'grid grid-cols-3' : ''">
         <li v-for="item in group.items" :key="item.to">
           <RouterLink
             :to="item.to"
@@ -137,6 +155,23 @@ onBeforeUnmount(() => clearTimeout(timer))
           </RouterLink>
         </li>
       </ul>
+      <div v-if="group.lists" class="mt-1.5 grid grid-cols-2 border-t border-line-strong pt-3 pb-1.5">
+        <div v-for="(list, n) in group.lists" :key="list.label">
+          <p :id="`${id}-list-${n}`" class="eyebrow px-4 pb-1 text-faint">{{ list.label }}</p>
+          <ul :aria-labelledby="`${id}-list-${n}`">
+            <li v-for="link in list.links" :key="link.to">
+              <RouterLink
+                :to="link.to"
+                class="block px-4 py-2 text-sm hover:bg-surface-3 hover:text-text focus-visible:bg-surface-3 focus-visible:outline-offset-[-2px]"
+                :class="route.fullPath === link.to ? 'font-semibold text-text' : 'text-muted'"
+                @click="onLink(link.to)"
+              >
+                {{ link.label }}
+              </RouterLink>
+            </li>
+          </ul>
+        </div>
+      </div>
     </div>
   </li>
 </template>

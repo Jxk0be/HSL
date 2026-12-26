@@ -5,6 +5,7 @@ import {
   BookOpen,
   Dices,
   CirclePlay,
+  Compass,
   ClipboardList,
   ListOrdered,
   Repeat2,
@@ -38,6 +39,7 @@ export const navIcons: Record<NavIcon, Component> = {
   maps: Map,
   rules: BookOpen,
   guides: CirclePlay,
+  start: Compass,
   audit: ScrollText,
   standings: ListOrdered,
   eights: Dices,
@@ -53,7 +55,8 @@ export function isNavActive(to: string, path: string): boolean {
   return to === '/' ? path === '/' : path === to || path.startsWith(`${to}/`)
 }
 
-/** A grouped page is active on its own path and on any path listed in `also`. */
+/** A grouped page is active on its own path and on any path listed in `also`, but not on those in `except`. */
 export function isItemActive(item: NavItem, path: string): boolean {
+  if (item.except?.includes(path)) return false
   return [item.to, ...(item.also ?? [])].some((to) => isNavActive(to, path))
 }

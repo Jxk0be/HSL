@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import CardBackdrop from '@/components/cards/CardBackdrop.vue'
 import { computed, reactive, ref, useId, watch } from 'vue'
+import FlyerField from './FlyerField.vue'
+import RecruitFlyer from './RecruitFlyer.vue'
 import UiCard from '@/components/ui/UiCard.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -37,6 +39,7 @@ const actions = useTeamActions()
 const editing = ref(false)
 const error = ref<string | null>(null)
 const noteId = useId()
+const flyer = ref<File | null>()
 const form = reactive({ lookingFor: 'any' as LookingFor | '', roles: [] as string[], availability: '', note: '' })
 
 function fillForm() {
@@ -45,6 +48,7 @@ function fillForm() {
   form.roles = [...(p?.roles ?? [])]
   form.availability = p?.availability ?? ''
   form.note = p?.note ?? ''
+  flyer.value = undefined
 }
 watch([post, spots], () => {
   if (!editing.value) fillForm()
@@ -61,6 +65,8 @@ async function submit() {
     error.value = 'Pick what you are looking for.'
     return
   }
+  // Saving reloads the post, and a new one would refill the form and drop the picked flyer.
+  const picked = flyer.value
   const r = await recruit.save(props.teamId, {
     lookingFor: form.lookingFor,
     roles: form.roles,
@@ -72,6 +78,14 @@ async function submit() {
     return
   }
   const wasEdit = Boolean(editing.value)
+  const f = picked === undefined ? null : await recruit.setFlyer(props.teamId, picked)
+  if (f && !f.ok) {
+    // The text is saved: keep the form open so only the flyer is left to fix.
+    editing.value = true
+    flyer.value = picked
+    error.value = `Your post is up, but the flyer isn't: ${f.message}`
+    return
+  }
   editing.value = false
   toast.success(wasEdit ? 'Post updated, here and in #teams-recruiting.' : 'Your post is up. The bot adds it to #teams-recruiting within a few minutes.')
 }
@@ -120,6 +134,7 @@ defineExpose({ reload: recruit.reload })
 
       <!-- Current post -->
       <div v-if="post && !editing" class="flex flex-col gap-3">
+        <RecruitFlyer v-if="post.flyerUrl" :src="post.flyerUrl" team-name="Your team" class="border border-line" />
         <dl class="grid grid-cols-2 gap-3 text-sm">
           <div>
             <dt class="eyebrow text-muted">Looking for</dt>
@@ -195,6 +210,7 @@ defineExpose({ reload: recruit.reload })
           />
           <p class="tnum text-right text-xs text-muted">{{ form.note.length }}/{{ RECRUIT_NOTE_MAX }}</p>
         </div>
+        <FlyerField v-model="flyer" :current="post?.flyerUrl ?? null" :busy="saving" />
         <p v-if="error" role="alert" class="border border-loss/40 bg-loss-soft px-4 py-3 text-sm text-loss">{{ error }}</p>
         <div class="flex justify-end gap-2">
           <UiButton v-if="editing" variant="ghost" @click="editing = false">Cancel</UiButton>

@@ -6343,6 +6343,7 @@ export type Database = {
           created_by: string | null
           discord_channel_id: string | null
           discord_message_id: string | null
+          flyer_path: string | null
           id: string
           looking_for: string
           note: string | null
@@ -6360,6 +6361,7 @@ export type Database = {
           created_by?: string | null
           discord_channel_id?: string | null
           discord_message_id?: string | null
+          flyer_path?: string | null
           id?: string
           looking_for: string
           note?: string | null
@@ -6376,6 +6378,7 @@ export type Database = {
           created_by?: string | null
           discord_channel_id?: string | null
           discord_message_id?: string | null
+          flyer_path?: string | null
           id?: string
           looking_for?: string
           note?: string | null
@@ -8992,7 +8995,9 @@ export type Database = {
         Returns: {
           above_division: boolean
           availability: string
+          banner_url: string
           division_name: string
+          flyer_path: string
           logo_url: string
           looking_for: string
           note: string
@@ -9027,6 +9032,10 @@ export type Database = {
           p_roles: string[]
           p_team_id: string
         }
+        Returns: string
+      }
+      recruit_set_flyer: {
+        Args: { p_path?: string; p_post_id: string }
         Returns: string
       }
       regular_matches_left: {

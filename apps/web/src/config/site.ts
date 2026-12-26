@@ -47,6 +47,7 @@ export type NavIcon =
   | 'maps'
   | 'rules'
   | 'guides'
+  | 'start'
   | 'audit'
   | 'standings'
   | 'eights'
@@ -74,11 +75,15 @@ export interface NavItem {
   icon: NavIcon
   /** Other paths that count as this page. */
   also?: readonly string[]
+  /** Paths under `to` that have their own item. */
+  except?: readonly string[]
 }
 
 export interface NavGroup {
   label: string
   items: readonly NavItem[]
+  /** Lists of short links under the pages (desktop menu only). */
+  lists?: readonly { label: string; links: readonly { label: string; to: string }[] }[]
 }
 
 /**
@@ -101,8 +106,6 @@ export const navGroups: readonly NavGroup[] = [
       { label: 'Records', hint: 'The best games and runs in league history', to: '/records', icon: 'records' },
       { label: 'Awards', hint: 'The season awards, voted by the players', to: '/awards', icon: 'awards' },
       { label: 'Maps', hint: 'The map pool for each mode', to: '/maps', icon: 'maps' },
-      { label: 'Rules', hint: 'The full rulebook', to: '/rules', icon: 'rules' },
-      { label: 'Guides', hint: 'Short videos: teams, match times, scores', to: '/guides', icon: 'guides' },
       { label: 'Audit Log', hint: 'Every staff action, in public', to: '/audit-log', icon: 'audit' },
     ],
   },
@@ -135,6 +138,41 @@ export const navGroups: readonly NavGroup[] = [
     items: [
       { label: 'Streams & Replays', short: 'Streams', hint: 'Live now and past matches', to: '/watch', icon: 'watch' },
       { label: 'Casters', hint: 'The people behind the mic', to: '/casters', icon: 'casters' },
+    ],
+  },
+  {
+    label: 'Rules',
+    items: [
+      { label: 'New here?', hint: 'How the league and this site work', to: '/guides/start-here', icon: 'start' },
+      { label: 'Rulebook', hint: 'Every rule, with search', to: '/rules', icon: 'rules' },
+      { label: 'Guides', hint: 'How to do things, step by step', to: '/guides', icon: 'guides', except: ['/guides/start-here'] },
+    ],
+    // The sections and questions people need most; the rest are on the two pages above.
+    lists: [
+      {
+        label: 'Rules about',
+        links: [
+          { label: 'Who can play', to: '/rules#2' },
+          { label: 'Teams & rosters', to: '/rules#3' },
+          { label: 'Subs', to: '/rules#4' },
+          { label: 'Match times', to: '/rules#6' },
+          { label: 'Match day', to: '/rules#7' },
+          { label: 'Maps & settings', to: '/rules#8' },
+          { label: 'Conduct & cheating', to: '/rules#11' },
+        ],
+      },
+      {
+        label: 'How do I…',
+        links: [
+          { label: 'Find a team', to: '/guides/find-a-team' },
+          { label: 'Create a team', to: '/guides/create-a-team' },
+          { label: 'Add or remove players', to: '/guides/manage-your-roster' },
+          { label: 'Leave a team', to: '/guides/leave-a-team' },
+          { label: 'Check in for a match', to: '/guides/check-in' },
+          { label: 'Report a score', to: '/guides/report-scores' },
+          { label: 'Report a problem', to: '/guides/no-shows-and-disputes' },
+        ],
+      },
     ],
   },
 ]

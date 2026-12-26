@@ -44,6 +44,8 @@ import type { TeamBan } from '@/lib/teamBans'
 import MapCallingCard from '@/components/maps/MapCallingCard.vue'
 import StandingsTable from '@/components/stats/StandingsTable.vue'
 import PlayoffBracket from '@/components/stats/PlayoffBracket.vue'
+import FlyerField from '@/components/team/FlyerField.vue'
+import RecruitFlyer from '@/components/team/RecruitFlyer.vue'
 import TeamCard from '@/components/team/TeamCard.vue'
 import TeamApplicationCard from '@/components/team/TeamApplicationCard.vue'
 import TeamApplicationPanel from '@/components/admin/TeamApplicationPanel.vue'
@@ -95,6 +97,7 @@ function sendInvite() {
   toast.success('Invite sent.')
 }
 const tab = ref<'standings' | 'kd' | 'score'>('standings')
+const sgFlyer = ref<File | null>()
 const pill = ref<'all' | 'recruiting' | 'premier'>('all')
 const steps = [
   { key: 'signups', label: 'Signups' },
@@ -723,6 +726,12 @@ const sgBan: TeamBan = {
             <TeamCard :team="sgTeamCard" :record="{ rank: 1, wins: 5, losses: 1, last5: ['W', 'W', 'L', 'W', 'W'] }" recruit-post-id="r1" />
             <TeamCard :team="{ ...sgTeamCard, id: 't2', status: 'pending' }" mine />
           </div>
+        </div>
+        <h3 class="eyebrow mt-8 mb-3 text-muted">Recruiting flyer</h3>
+        <div class="grid grid-cols-1 items-start gap-4 sm:grid-cols-3">
+          <RecruitFlyer src="/og.png" team-name="Night Owls" class="border border-line" />
+          <RecruitFlyer src="/apple-touch-icon.png" team-name="Grave Shift" class="border border-line" />
+          <FlyerField v-model="sgFlyer" current="/og.png" :busy="false" />
         </div>
         <div class="mt-6"><PlayoffBracket :matches="sgBracket" :seeds="sgSeeds" season-name="Season 1" :loading="false" /></div>
         <div class="mt-6 flex flex-col items-start gap-4 bg-track p-4">

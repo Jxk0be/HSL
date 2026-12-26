@@ -10,6 +10,8 @@ export interface RecruitPost {
   teamName: string
   teamTag: string
   logoUrl: string | null
+  /** The post's image, shown large under the text. */
+  flyerUrl: string | null
   lookingFor: LookingFor
   /** Empty = any role. */
   roles: string[]
@@ -52,6 +54,7 @@ export function recruitPostMessage(p: RecruitPost, siteUrl: string): MessagePayl
         description: p.note ?? undefined,
         fields,
         thumbnail: p.logoUrl ? { url: p.logoUrl } : undefined,
+        image: p.flyerUrl ? { url: p.flyerUrl } : undefined,
       }),
     ],
     components: [

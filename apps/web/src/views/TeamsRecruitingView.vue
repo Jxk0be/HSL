@@ -10,7 +10,11 @@ import TeamLogo from '@/components/ui/TeamLogo.vue'
 import PostBody from '@/components/players/PostBody.vue'
 import RecruitingTabs from '@/components/players/RecruitingTabs.vue'
 import TakeDownModal from '@/components/players/TakeDownModal.vue'
-import { removeRecruitPost, useMyRecruitInterest, useRecruitBoard, type RecruitCard } from '@/composables/useRecruiting'
+import RecruitFlyer from '@/components/team/RecruitFlyer.vue'
+import TeamBanner from '@/components/team/TeamBanner.vue'
+import UiModal from '@/components/ui/UiModal.vue'
+import { useRecusal } from '@/composables/useAdmin'
+import { removeFlyer, removeRecruitPost, useMyRecruitInterest, useRecruitBoard, type RecruitCard } from '@/composables/useRecruiting'
 import { useToast } from '@/composables/useToast'
 import { useAuthStore } from '@/stores/auth'
 import { LOOKING_FOR_LABEL, spotsSummary } from '@/lib/recruiting'
@@ -33,6 +37,26 @@ async function interested(p: RecruitCard) {
   const r = await mine.interested(p.postId)
   if (!r.ok) return toast.error(r.message)
   toast.success(`${p.teamName}'s captains will get a ping in their team channel. Invites show up on your profile.`)
+}
+
+// With at least one picture on the page every card keeps the space for one, so they line up.
+const pictures = computed(() => posts.value.some((p) => p.flyerUrl || p.bannerUrl))
+
+// Staff taking a flyer off, with the post staying up.
+const { isRecused } = useRecusal()
+const removingFlyer = ref<RecruitCard | null>(null)
+const flyerOpen = computed({ get: () => removingFlyer.value !== null, set: (v) => v || (removingFlyer.value = null) })
+const flyerBusy = ref(false)
+async function takeFlyerOff() {
+  const p = removingFlyer.value
+  if (!p || flyerBusy.value) return
+  flyerBusy.value = true
+  const r = await removeFlyer(p.postId)
+  flyerBusy.value = false
+  if (!r.ok) return toast.error(r.message)
+  removingFlyer.value = null
+  toast.show(`${p.teamName}'s flyer was removed.`)
+  await reload()
 }
 
 // Staff taking down a team's post: asked to confirm first.
@@ -85,55 +109,80 @@ async function takeDown() {
         <UiButton to="/free-agents" variant="secondary">Free agents</UiButton>
       </UiEmptyState>
       <ul v-else class="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        <li v-for="p in posts" :key="p.postId" class="chamfer relative flex flex-col border border-line bg-surface p-5">
-          <div class="flex items-start gap-3">
-            <TeamLogo :tag="p.teamTag" :name="p.teamName" :logo-url="p.logoUrl" size="md" decorative />
-            <div class="min-w-0 flex-1">
-              <RouterLink :to="`/teams/${p.teamId}`" class="block truncate font-medium link-hover">{{ p.teamName }}</RouterLink>
-              <p class="mt-0.5 text-xs text-muted">
-                [{{ p.teamTag }}]<template v-if="p.division"> · {{ p.division }}</template><template v-if="p.pending"> · Awaiting approval</template>
-              </p>
-            </div>
-            <UiBadge variant="accent">{{ LOOKING_FOR_LABEL[p.lookingFor] }}</UiBadge>
-          </div>
-          <PostBody :height="136" :date="`Updated ${updated(p.updatedAt)}`" :name="p.teamName">
-            <dl class="flex flex-col gap-2">
-              <div class="flex gap-6">
-                <div>
-                  <dt class="eyebrow text-muted">{{ p.roles.length > 1 ? 'Roles' : 'Role' }}</dt>
-                  <dd class="mt-0.5">{{ p.roles.length ? p.roles.join(', ') : 'Any' }}</dd>
-                </div>
-                <div>
-                  <dt class="eyebrow text-muted">Open</dt>
-                  <dd class="mt-0.5">{{ spotsSummary(p.spots) }}</dd>
-                </div>
-              </div>
-              <div v-if="p.availability">
-                <dt class="eyebrow text-muted">When they play</dt>
-                <dd class="mt-0.5">{{ p.availability }}</dd>
-              </div>
-              <div v-if="p.note">
-                <dt class="sr-only">About the spot</dt>
-                <dd class="whitespace-pre-line text-muted">{{ p.note }}</dd>
-              </div>
-            </dl>
-            <template #actions>
-              <UiButton v-if="auth.isAdmin" size="sm" variant="ghost" @click="removing = p">
-                Take down<span class="sr-only"> {{ p.teamName }}'s post</span>
-              </UiButton>
-              <UiBadge v-if="myTeamId === p.teamId" variant="outline">Your team</UiBadge>
-              <template v-else-if="canJoin">
-                <UiBadge v-if="mine.postIds.value.has(p.postId)" variant="accent">Interest sent</UiBadge>
-                <span v-else-if="p.aboveDivision" class="text-xs text-muted">Your rank is above {{ p.division ?? 'this division' }}</span>
-                <UiButton v-else size="sm" :loading="mine.busy.value === p.postId" @click="interested(p)">
-                  I'm interested<span class="sr-only"> in {{ p.teamName }}</span>
-                </UiButton>
+        <li v-for="p in posts" :key="p.postId" class="chamfer relative isolate flex flex-col border border-line bg-surface">
+          <!-- Under the card's cut corner, which would lose its line otherwise. -->
+          <div v-if="pictures" class="relative -z-1 border-b border-line" :class="p.flyerUrl || p.bannerUrl ? '' : 'hidden sm:block'">
+            <RecruitFlyer v-if="p.flyerUrl" :src="p.flyerUrl" :team-name="p.teamName">
+              <template v-if="auth.isAdmin && !isRecused(p.teamId)" #actions="{ close }">
+                <UiButton variant="danger" size="sm" @click="(close(), (removingFlyer = p))">Remove flyer</UiButton>
               </template>
-            </template>
-          </PostBody>
+            </RecruitFlyer>
+            <TeamBanner v-else-if="p.bannerUrl" :src="p.bannerUrl" lazy class="aspect-[4/3] w-full" />
+            <div v-else class="texture-crack grid aspect-[4/3] w-full place-items-center">
+              <TeamLogo :tag="p.teamTag" :name="p.teamName" :logo-url="p.logoUrl" size="lg" decorative />
+            </div>
+          </div>
+          <div class="flex flex-col p-5">
+            <div class="flex items-start gap-3">
+              <TeamLogo :tag="p.teamTag" :name="p.teamName" :logo-url="p.logoUrl" size="md" decorative />
+              <div class="min-w-0 flex-1">
+                <RouterLink :to="`/teams/${p.teamId}`" class="block truncate font-medium link-hover">{{ p.teamName }}</RouterLink>
+                <p class="mt-0.5 text-xs text-muted">
+                  [{{ p.teamTag }}]<template v-if="p.division"> · {{ p.division }}</template><template v-if="p.pending"> · Awaiting approval</template>
+                </p>
+              </div>
+              <UiBadge variant="accent">{{ LOOKING_FOR_LABEL[p.lookingFor] }}</UiBadge>
+            </div>
+            <PostBody :height="136" :date="`Updated ${updated(p.updatedAt)}`" :name="p.teamName">
+              <dl class="flex flex-col gap-2">
+                <div class="flex gap-6">
+                  <div>
+                    <dt class="eyebrow text-muted">{{ p.roles.length > 1 ? 'Roles' : 'Role' }}</dt>
+                    <dd class="mt-0.5">{{ p.roles.length ? p.roles.join(', ') : 'Any' }}</dd>
+                  </div>
+                  <div>
+                    <dt class="eyebrow text-muted">Open</dt>
+                    <dd class="mt-0.5">{{ spotsSummary(p.spots) }}</dd>
+                  </div>
+                </div>
+                <div v-if="p.availability">
+                  <dt class="eyebrow text-muted">When they play</dt>
+                  <dd class="mt-0.5">{{ p.availability }}</dd>
+                </div>
+                <div v-if="p.note">
+                  <dt class="sr-only">About the spot</dt>
+                  <dd class="whitespace-pre-line text-muted">{{ p.note }}</dd>
+                </div>
+              </dl>
+              <template #actions>
+                <UiButton v-if="auth.isAdmin" size="sm" variant="ghost" @click="removing = p">
+                  Take down<span class="sr-only"> {{ p.teamName }}'s post</span>
+                </UiButton>
+                <UiBadge v-if="myTeamId === p.teamId" variant="outline">Your team</UiBadge>
+                <template v-else-if="canJoin">
+                  <UiBadge v-if="mine.postIds.value.has(p.postId)" variant="accent">Interest sent</UiBadge>
+                  <span v-else-if="p.aboveDivision" class="text-xs text-muted">Your rank is above {{ p.division ?? 'this division' }}</span>
+                  <UiButton v-else size="sm" :loading="mine.busy.value === p.postId" @click="interested(p)">
+                    I'm interested<span class="sr-only"> in {{ p.teamName }}</span>
+                  </UiButton>
+                </template>
+              </template>
+            </PostBody>
+          </div>
         </li>
       </ul>
     </div>
+    <UiModal
+      v-model="flyerOpen"
+      size="sm"
+      title="Remove this flyer?"
+      :description="`${removingFlyer?.teamName ?? 'The team'}'s post stays up without it, here and in #teams-recruiting. This goes in the public audit log.`"
+    >
+      <template #footer>
+        <UiButton variant="ghost" :disabled="flyerBusy" @click="removingFlyer = null">Keep it</UiButton>
+        <UiButton variant="danger" :loading="flyerBusy" @click="takeFlyerOff">Remove flyer</UiButton>
+      </template>
+    </UiModal>
     <TakeDownModal
       :model-value="removing !== null"
       :name="removing?.teamName ?? ''"

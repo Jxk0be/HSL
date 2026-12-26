@@ -7,6 +7,7 @@ const post: RecruitPost = {
   teamName: 'Night Owls',
   teamTag: 'NO',
   logoUrl: 'https://cdn.example/logo.png',
+  flyerUrl: null,
   lookingFor: 'sub',
   roles: ['SMG'],
   availability: 'Weeknights after 8 PM ET',
@@ -33,6 +34,11 @@ Deno.test('recruiting card names the team, never pings and has the interest butt
 
 Deno.test('the division comes first when there are several', () => {
   assertEquals(recruitPostMessage({ ...post, division: 'Genesis' }, 'https://x').embeds![0]!.fields![0], { name: 'Division', value: 'Genesis', inline: true })
+})
+
+Deno.test('a flyer is the card\'s large image, and only when there is one', () => {
+  assertEquals(recruitPostMessage(post, 'https://x').embeds![0]!.image, undefined)
+  assertEquals(recruitPostMessage({ ...post, flyerUrl: 'https://cdn.example/flyer.webp' }, 'https://x').embeds![0]!.image, { url: 'https://cdn.example/flyer.webp' })
 })
 
 Deno.test('recruiting card without optional bits', () => {

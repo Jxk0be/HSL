@@ -9,6 +9,7 @@ import { deleteLfgMessage } from './lfg_sync.ts'
 import { interestNotice, recruitPostMessage, type LookingFor, type RecruitPost } from './recruit_messages.ts'
 
 interface StoredRecruitPost extends RecruitPost {
+  flyerPath: string | null
   active: boolean
   channelId: string | null
   messageId: string | null
@@ -17,7 +18,7 @@ interface StoredRecruitPost extends RecruitPost {
 async function loadRecruitPost(db: SupabaseClient, postId: string): Promise<StoredRecruitPost | null> {
   const { data, error } = await db
     .from('team_recruit_posts')
-    .select('id, team_id, looking_for, roles, availability, note, active, discord_channel_id, discord_message_id, team:teams(name, tag, logo_url, season_id, division_id)')
+    .select('id, team_id, looking_for, roles, availability, note, flyer_path, active, discord_channel_id, discord_message_id, team:teams(name, tag, logo_url, season_id, division_id)')
     .eq('id', postId)
     .maybeSingle()
   if (error) throw error
@@ -34,6 +35,8 @@ async function loadRecruitPost(db: SupabaseClient, postId: string): Promise<Stor
     teamName: team.name ?? 'A team',
     teamTag: team.tag ?? '',
     logoUrl: team.logo_url ?? null,
+    flyerPath: data.flyer_path,
+    flyerUrl: data.flyer_path ? db.storage.from('team-logos').getPublicUrl(data.flyer_path).data.publicUrl : null,
     lookingFor: data.looking_for as LookingFor,
     roles: (data.roles as string[] | null) ?? [],
     availability: data.availability,
@@ -55,8 +58,15 @@ async function setMessage(db: SupabaseClient, postId: string, channelId: string 
 /** Deletes a #teams-recruiting card, ignoring "already gone". */
 export const deleteRecruitMessage = deleteLfgMessage
 
+/** Deletes the flyer of a post that's gone. A file that's already gone isn't an error. */
+export async function deleteFlyer(db: SupabaseClient, path: string | null): Promise<void> {
+  if (!path) return
+  const { error } = await db.storage.from('team-logos').remove([path])
+  if (error) throw error
+}
+
 /**
- * Makes Discord match the post: posts or edits the card while active, deletes it once inactive.
+ * Makes Discord match the post: posts or edits the card while active, deletes it (and the flyer) once inactive.
  * With no #teams-recruiting channel set, active posts stay site-only.
  */
 export async function publishRecruit(db: SupabaseClient, postId: string, channelId: string | null, siteUrl: string): Promise<void> {
@@ -65,6 +75,10 @@ export async function publishRecruit(db: SupabaseClient, postId: string, channel
   if (!post.active) {
     await deleteRecruitMessage(post.channelId, post.messageId)
     if (post.messageId) await setMessage(db, post.id, null, null)
+    if (post.flyerPath) {
+      await deleteFlyer(db, post.flyerPath)
+      await db.from('team_recruit_posts').update({ flyer_path: null }).eq('id', post.id)
+    }
     return
   }
   const payload = recruitPostMessage(post, siteUrl)

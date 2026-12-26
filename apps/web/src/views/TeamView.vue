@@ -18,6 +18,7 @@ import { useTeamDiscordPresence } from '@/composables/useDiscordPresence'
 import { useTeamImportedPlayers } from '@/composables/useImportedPlayers'
 import { useSeasonSchedule } from '@/composables/useMatches'
 import { useReady } from '@/composables/useReady'
+import RecruitFlyer from '@/components/team/RecruitFlyer.vue'
 import { useRecruitBoard } from '@/composables/useRecruiting'
 import { useTeamMapRecords } from '@/composables/useScoutReport'
 import { useStandings, useTeamPlayerStats, useTeamRecord, useDivisions } from '@/composables/useStats'
@@ -133,6 +134,7 @@ watch(team, (t) => {
           <template #default="{ active }">
             <div v-if="active === 'overview'" class="flex flex-col gap-8">
               <UiCard v-if="recruitPost" accent="neutral" :title="`Looking for ${recruitPost.lookingFor === 'any' ? 'a player' : `a ${recruitPost.lookingFor}`}`">
+                <RecruitFlyer v-if="recruitPost.flyerUrl" :src="recruitPost.flyerUrl" :team-name="team.name" class="mb-4 max-w-md border border-line" />
                 <p class="text-sm text-muted">
                   Roles: {{ recruitPost.roles.length ? recruitPost.roles.join(', ') : 'Any' }}
                   <template v-if="recruitPost.availability"> · {{ recruitPost.availability }}</template>

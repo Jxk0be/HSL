@@ -1,6 +1,7 @@
 import { ref, watch } from 'vue'
 import { supabase } from '@/lib/supabase'
 import { dbErrorMessage } from '@/lib/errors'
+import { ACCEPTED_IMAGE_TYPES, compressToFit } from '@/lib/image'
 import { playerName } from '@/lib/players'
 import type { LookingFor, OpenSpots } from '@/lib/recruiting'
 
@@ -11,12 +12,20 @@ import type { LookingFor, OpenSpots } from '@/lib/recruiting'
  */
 type Result = { ok: true } | { ok: false; message: string }
 
+const BUCKET = 'team-logos'
+const FLYER_MAX_BYTES = 1024 * 1024
+const flyerUrl = (path: string | null) => (path ? supabase.storage.from(BUCKET).getPublicUrl(path).data.publicUrl : null)
+
 export interface RecruitCard {
   postId: string
   teamId: string
   teamName: string
   teamTag: string
   logoUrl: string | null
+  /** The post's own image. */
+  flyerUrl: string | null
+  /** The team's banner, shown when there's no flyer. */
+  bannerUrl: string | null
   pending: boolean
   lookingFor: LookingFor
   /** Empty = any role. */
@@ -51,6 +60,8 @@ export function useRecruitBoard() {
       teamName: r.team_name,
       teamTag: r.team_tag,
       logoUrl: r.logo_url,
+      flyerUrl: flyerUrl(r.flyer_path),
+      bannerUrl: r.banner_url,
       pending: r.team_status === 'pending',
       lookingFor: r.looking_for as LookingFor,
       roles: r.roles ?? [],
@@ -104,6 +115,7 @@ export interface MyRecruitPost {
   roles: string[]
   availability: string | null
   note: string | null
+  flyerUrl: string | null
   updatedAt: string
 }
 
@@ -145,7 +157,7 @@ export function useTeamRecruitPost(teamId: () => string | null | undefined) {
     const [{ data: p }, { data: s }] = await Promise.all([
       supabase
         .from('team_recruit_posts')
-        .select('id, looking_for, roles, availability, note, updated_at')
+        .select('id, looking_for, roles, availability, note, flyer_path, updated_at')
         .eq('team_id', id)
         .eq('active', true)
         .maybeSingle(),
@@ -154,7 +166,7 @@ export function useTeamRecruitPost(teamId: () => string | null | undefined) {
     const sp = Array.isArray(s) ? s[0] : s
     spots.value = { open: sp?.open ?? 0, startersOpen: sp?.starters_open ?? 0, subsOpen: sp?.subs_open ?? 0 }
     post.value = p
-      ? { id: p.id, lookingFor: p.looking_for as LookingFor, roles: p.roles ?? [], availability: p.availability, note: p.note, updatedAt: p.updated_at }
+      ? { id: p.id, lookingFor: p.looking_for as LookingFor, roles: p.roles ?? [], availability: p.availability, note: p.note, flyerUrl: flyerUrl(p.flyer_path), updatedAt: p.updated_at }
       : null
     if (p) {
       const [{ data: rows }, { data: above }] = await Promise.all([
@@ -203,6 +215,17 @@ export function useTeamRecruitPost(teamId: () => string | null | undefined) {
     return { ok: true }
   }
 
+  /** Puts an image on the active post, or takes it off (null). Call it after save(). */
+  async function setFlyer(teamIdValue: string, file: File | null): Promise<Result> {
+    const id = post.value?.id
+    if (!id) return { ok: false, message: 'Post first, then add a flyer.' }
+    saving.value = true
+    const r = file ? await uploadFlyer(id, teamIdValue, file) : await removeFlyer(id)
+    saving.value = false
+    if (r.ok) await load()
+    return r
+  }
+
   async function remove(): Promise<Result> {
     if (!post.value) return { ok: true }
     saving.value = true
@@ -214,7 +237,36 @@ export function useTeamRecruitPost(teamId: () => string | null | undefined) {
   }
 
   watch(teamId, load, { immediate: true })
-  return { post, interested, spots, loading, saving, save, remove, reload: load }
+  return { post, interested, spots, loading, saving, save, setFlyer, remove, reload: load }
+}
+
+async function uploadFlyer(postId: string, teamId: string, file: File): Promise<Result> {
+  if (!ACCEPTED_IMAGE_TYPES.includes(file.type)) return { ok: false, message: 'Use a PNG, JPG or WebP image.' }
+  let image: { blob: Blob; ext: string }
+  try {
+    image = await compressToFit(file, FLYER_MAX_BYTES)
+  } catch {
+    return { ok: false, message: 'Could not read that image. Try a smaller one.' }
+  }
+  const path = `${teamId}/flyer-${Date.now()}.${image.ext}`
+  const { error: uploadError } = await supabase.storage.from(BUCKET).upload(path, image.blob, {
+    contentType: image.blob.type || `image/${image.ext}`,
+    cacheControl: '31536000',
+  })
+  if (uploadError) return { ok: false, message: 'Could not upload the flyer. Try again.' }
+  const { data: old, error } = await supabase.rpc('recruit_set_flyer', { p_post_id: postId, p_path: path })
+  // Whichever file ends up unused goes.
+  const unused = error ? path : old
+  if (unused) await supabase.storage.from(BUCKET).remove([unused])
+  return error ? { ok: false, message: dbErrorMessage(error, 'Could not save the flyer.') } : { ok: true }
+}
+
+/** Takes the flyer off a post and leaves the post up: the team's captains, or Staff who aren't on the team. */
+export async function removeFlyer(postId: string): Promise<Result> {
+  const { data: old, error } = await supabase.rpc('recruit_set_flyer', { p_post_id: postId })
+  if (error) return { ok: false, message: dbErrorMessage(error, 'Could not remove the flyer.') }
+  if (old) await supabase.storage.from(BUCKET).remove([old])
+  return { ok: true }
 }
 
 /** Admins take any post down from the Teams recruiting page. */

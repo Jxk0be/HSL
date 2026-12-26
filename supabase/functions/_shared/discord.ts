@@ -76,6 +76,7 @@ export interface Embed {
   footer?: { text: string; icon_url?: string }
   fields?: { name: string; value: string; inline?: boolean }[]
   thumbnail?: { url: string }
+  image?: { url: string }
 }
 export interface MessagePayload {
   content?: string

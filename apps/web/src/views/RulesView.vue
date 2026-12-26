@@ -170,6 +170,10 @@ function mobileJump(number: string) {
           <p v-html="p.html" />
         </div>
 
+        <p class="mt-4 text-sm text-muted print:hidden">
+          Looking for how to do something? The <RouterLink to="/guides" class="link">guides</RouterLink> show it step by step.
+        </p>
+
         <!-- Recent changes (the "Recent changes:" list at the top of rules/rulebook.md) -->
         <section
           v-if="book.changes.length"

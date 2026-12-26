@@ -6,7 +6,7 @@ import { guideGroups } from '@/content/guides'
 
 <template>
   <div>
-    <PageHeader eyebrow="League" title="Guides" description="Short videos that show how everything works, on the website and in Discord. They have no sound, and every step is written out too." />
+    <PageHeader eyebrow="Rules" title="Guides" description="How everything works, on the website and in Discord. Every step is written out, and most guides have a short video without sound." />
     <div class="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6">
       <section v-for="group in guideGroups" :key="group.label" :aria-label="group.label">
         <h2 class="eyebrow-line text-muted">{{ group.label }}</h2>

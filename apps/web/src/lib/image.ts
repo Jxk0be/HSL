@@ -28,6 +28,18 @@ export async function compressImage(file: File, maxSide = 1920, quality = 0.85):
   return { blob: jpeg, ext: 'jpg' }
 }
 
+/**
+ * Like compressImage, but smaller and rougher until the file fits in `maxBytes` (browsers that can't make
+ * a WebP save a much bigger JPEG).
+ */
+export async function compressToFit(file: File, maxBytes: number): Promise<{ blob: Blob; ext: string }> {
+  for (const [side, quality] of [[1600, 0.85], [1400, 0.75], [1100, 0.65]] as const) {
+    const out = await compressImage(file, side, quality)
+    if (out.blob.size <= maxBytes) return out
+  }
+  throw new Error('The image is too large')
+}
+
 export const ACCEPTED_IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp']
 
 /**

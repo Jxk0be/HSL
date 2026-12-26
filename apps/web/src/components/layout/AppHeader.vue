@@ -92,6 +92,7 @@ async function login() {
   display: inline-flex;
   align-items: center;
   height: var(--spacing-topbar);
+  /* Tight on purpose: signed in with the Playoffs button, wider links don't fit at 1280 or 1440. */
   padding: 0 0.5rem;
   font-family: var(--font-display);
   font-weight: 700;
@@ -119,14 +120,5 @@ async function login() {
   left: 0.5rem;
   height: 2px;
   background: var(--color-text);
-}
-@media (min-width: 80rem) {
-  .main-nav :deep(.nav-link) {
-    padding: 0 1rem;
-  }
-  .main-nav :deep(.nav-link.is-active::after) {
-    right: 1rem;
-    left: 1rem;
-  }
 }
 </style>

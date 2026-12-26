@@ -1,13 +1,18 @@
 /**
  * The guides on /guides. The videos are made by scripts/guide-videos (same slugs) and live in
  * public/guides as <slug>.mp4 with a <slug>.webp preview picture. When a rule or a page changes, change
- * the steps here and record the video again.
+ * the steps here and record the video again. A guide with `written: true` has no video, only its steps.
  */
+import { site } from '@/config/site'
 import lengths from './guideLengths.json'
+
+const DISCORD = site.discordInviteUrl
 
 export interface GuideStep {
   title: string
   text: string
+  /** Where to do it: a site path, or an https link that opens in a new tab. Written guides only. */
+  links?: readonly { label: string; to: string }[]
 }
 
 export interface Guide {
@@ -21,12 +26,31 @@ export interface Guide {
   action: { label: string; to: string }
   /** Rulebook sections or rules it follows. */
   rules: readonly string[]
+  /** No video: the steps are the whole guide. */
+  written?: boolean
 }
 
 export const guideGroups: readonly { label: string; guides: readonly Guide[] }[] = [
   {
     label: 'Get started',
     guides: [
+      {
+        slug: 'start-here',
+        title: 'New here?',
+        audience: 'Everyone',
+        summary: 'What HSL is, how to join, and where to find things.',
+        steps: [
+          { title: 'Know the basics', text: 'HSL is a 4v4 Call of Duty league for North American players ranked Gold to Iridescent. You play for one team each season.', links: [{ label: 'Who can play', to: '/rules#2' }, { label: 'This season', to: '/season' }] },
+          { title: 'Join the Discord', text: 'Match reminders, check-in and your team’s own channel are all there. Every player on a team has to be in the server.', links: [{ label: 'Join the Discord', to: DISCORD }] },
+          { title: 'Sign in and finish your profile', text: 'Sign in here with Discord, then add your Activision ID, platform and rank.', links: [{ label: 'My Profile', to: '/profile' }] },
+          { title: 'Get on a team', text: 'Post as a free agent so captains can invite you, or create your own team while signups are open.', links: [{ label: 'Free Agents', to: '/free-agents' }, { label: 'Teams recruiting', to: '/teams-recruiting' }, { label: 'Create a team', to: '/my-team' }] },
+          { title: 'Start from your Dashboard', text: 'It shows your next match and anything you still have to do. My Team and My Profile are in the menu under your picture, or under More on a phone.', links: [{ label: 'Dashboard', to: '/dashboard' }, { label: 'My Team', to: '/my-team' }] },
+          { title: 'Find everything else in the menu', text: 'League has the standings and stats, Teams has rosters and free agents, Play has 8s and tournaments, Watch has the streams, and Rules has the rulebook and these guides.', links: [{ label: 'Standings', to: '/standings' }, { label: 'Rosters', to: '/teams' }, { label: '8s', to: '/8s' }, { label: 'Tournaments', to: '/tournaments' }, { label: 'Streams', to: '/watch' }, { label: 'Rulebook', to: '/rules' }] },
+        ],
+        action: { label: 'Go to your Dashboard', to: '/dashboard' },
+        rules: ['2', '3'],
+        written: true,
+      },
       {
         slug: 'create-a-team',
         title: 'Create a team',
@@ -56,6 +80,43 @@ export const guideGroups: readonly { label: string; guides: readonly Guide[] }[]
         ],
         action: { label: 'Go to Free Agents', to: '/free-agents' },
         rules: ['3.6'],
+      },
+    ],
+  },
+  {
+    label: 'Your team',
+    guides: [
+      {
+        slug: 'manage-your-roster',
+        title: 'Add or remove players',
+        audience: 'Captains, co-captains and managers',
+        summary: 'Invite players, change roles and hand over the team.',
+        steps: [
+          { title: 'Open My Team', text: 'It’s in the account menu, or under More on a phone.', links: [{ label: 'My Team', to: '/my-team' }] },
+          { title: 'Invite a player', text: 'Search for their name under Invite players. You need an open spot, and they need a finished profile and no team. If you can’t invite someone, it tells you why.', links: [{ label: 'Browse free agents', to: '/free-agents' }] },
+          { title: 'Change someone’s role', text: 'Press Manage next to their name to make them a starter or a sub. Only the captain can pick co-captains (up to two), pick a manager or hand over the captaincy.', links: [{ label: 'Captain and manager rules', to: '/rules#3.3' }] },
+          { title: 'Remove a player', text: 'Press Manage, then Remove from roster. They go back on the free agent list and can’t join another team in the same division for 24 hours.', links: [{ label: 'The 24-hour rule', to: '/rules#3.11' }] },
+          { title: 'Do it before rosters lock', text: 'You can add and drop players as often as you like until then. The lock date is on My Team.', links: [{ label: 'Roster lock rule', to: '/rules#3.10' }] },
+        ],
+        action: { label: 'Go to My Team', to: '/my-team' },
+        rules: ['3.7', '3.8', '3.10'],
+        written: true,
+      },
+      {
+        slug: 'leave-a-team',
+        title: 'Leave a team',
+        audience: 'Every player',
+        summary: 'How to leave, and what happens after.',
+        steps: [
+          { title: 'Open My Team', text: 'It’s in the account menu, or under More on a phone.', links: [{ label: 'My Team', to: '/my-team' }] },
+          { title: 'Press Leave team', text: 'It’s under the roster. You’re off the team as soon as you confirm.', links: [{ label: 'My Team', to: '/my-team' }] },
+          { title: 'Are you the captain?', text: 'Make another player captain first: press Manage next to their name, then Make captain. If Staff haven’t approved your team yet, you can disband it instead.', links: [{ label: 'Captain rules', to: '/rules#3.8' }] },
+          { title: 'Wait 24 hours', text: 'You’re a free agent again right away, but you can’t join or create another team in the same division for 24 hours.', links: [{ label: 'Free Agents', to: '/free-agents' }, { label: 'The 24-hour rule', to: '/rules#3.11' }] },
+          { title: 'After rosters lock', text: 'You can’t leave on your own anymore. Ask Staff in Discord.', links: [{ label: 'Open Discord', to: DISCORD }, { label: 'Roster lock rule', to: '/rules#3.10' }] },
+        ],
+        action: { label: 'Go to My Team', to: '/my-team' },
+        rules: ['3.8', '3.10', '3.11'],
+        written: true,
       },
     ],
   },
