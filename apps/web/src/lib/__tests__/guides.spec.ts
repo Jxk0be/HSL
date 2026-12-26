@@ -1,9 +1,12 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import rulebook from '../../../../../rules/rulebook.md?raw'
 import { navGroups } from '@/config/site'
 import { findGuide, formatLength, guideLength, guidePoster, guides, guideVideo, nextGuide } from '@/content/guides'
 import { parseRulebook } from '@/lib/rulebook'
 import { router } from '@/router'
+
+// The router pulls in the auth store, and CI has no Supabase keys.
+vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 
 const files = Object.keys(import.meta.glob('../../../public/guides/*')).map((f) => f.replace('../../../public', ''))
 

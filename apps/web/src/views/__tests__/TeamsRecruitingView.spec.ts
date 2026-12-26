@@ -14,6 +14,7 @@ vi.mock('@/composables/useRecruiting', () => ({
   useRecruitBoard: () => ({ posts: ref([post]), loading: ref(false), error: ref(null), reload: vi.fn() }),
   useMyRecruitInterest: () => ({ postIds: ref(new Set()), loading: ref(false), busy: ref(null), interested: vi.fn() }),
 }))
+vi.mock('@/lib/supabase', () => ({ supabase: {} }))
 vi.mock('@/stores/auth', () => ({ useAuthStore: () => ({ isAdmin: true, isSignedIn: true, isOnboarded: true, canPlay: false, team: null, user: { id: 'u' } }) }))
 
 // jsdom has no dialogs or resize observers.
