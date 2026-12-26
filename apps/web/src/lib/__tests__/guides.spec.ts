@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import rulebook from '../../../../../rules/rulebook.md?raw'
-import { navGroups } from '@/config/site'
+import { navGroups, site } from '@/config/site'
 import { findGuide, formatLength, guideLength, guidePoster, guides, guideVideo, nextGuide } from '@/content/guides'
 import { parseRulebook } from '@/lib/rulebook'
 import { router } from '@/router'
@@ -42,7 +42,8 @@ describe('guides', () => {
     for (const g of guides.filter((x) => x.written)) {
       for (const s of g.steps) expect(s.links?.length, `${g.slug}: ${s.title}`).toBeGreaterThan(0)
       for (const { to } of g.steps.flatMap((s) => s.links ?? [])) {
-        if (!to.startsWith('/')) continue
+        // The Discord invite isn't a page (and isn't set in CI).
+        if (to === site.discordInviteUrl) continue
         const { matched, hash } = router.resolve(to)
         expect(matched.length > 0 && !matched.some((m) => m.path.includes('(.*)')), to).toBe(true)
         if (hash) expect(rulebook.includes(hash.includes('.') ? `**${hash.slice(1)}**` : `## ${hash.slice(1)}. `), to).toBe(true)
