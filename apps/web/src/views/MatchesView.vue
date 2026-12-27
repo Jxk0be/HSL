@@ -9,7 +9,7 @@ const { season, matches, loading } = useSeasonSchedule()
 <template>
   <div>
     <PageHeader
-      compact
+      art="faceoff"
       eyebrow="Schedule"
       title="Matches"
       :description="`${season?.name ?? 'This season'}. Times are in your time zone.`"

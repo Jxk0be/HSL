@@ -78,6 +78,7 @@ async function takeDown() {
 <template>
   <div>
     <PageHeader
+      art="gap"
       eyebrow="Recruiting"
       title="Teams recruiting"
       description="Teams looking for a starter or a sub. Say you're interested and the captains get a ping."

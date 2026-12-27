@@ -17,7 +17,7 @@ const groups = computed(() => splitTournaments(list.value.filter((t) => t.status
 
 <template>
   <div>
-    <PageHeader eyebrow="Play" title="Tournaments" description="One-off brackets apart from the season. Enter your league team or bring a new one." />
+    <PageHeader art="formation" eyebrow="Play" title="Tournaments" description="One-off brackets apart from the season. Enter your league team or bring a new one." />
     <div class="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6">
       <UiLoader v-if="!ready" />
       <UiEmptyState v-else-if="failed && !list.length" title="The tournaments didn't load" description="Check your connection and try again.">

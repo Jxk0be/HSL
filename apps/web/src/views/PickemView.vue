@@ -148,6 +148,7 @@ watch(tabs, (list) => {
 <template>
   <div>
     <PageHeader
+      art="backs"
       eyebrow="Play along"
       title="Pick'em"
       description="Call the winners and climb the board. It's free, and open to anyone with a Discord account: you don't need a team."

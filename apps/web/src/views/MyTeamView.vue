@@ -225,6 +225,7 @@ const lockDate = computed(() =>
 <template>
   <div>
     <PageHeader
+      art="lineup"
       :eyebrow="team ? team.seasonName : 'Captain'"
       :title="team?.name ?? auth.team?.name ?? 'My Team'"
       :description="auth.team ? undefined : season?.status === 'signups' ? 'Create a team for this season, or wait for a captain to invite you.' : 'Wait for a captain to invite you, or post as a free agent.'"

@@ -67,6 +67,7 @@ async function equip(id: string | null) {
 <template>
   <div>
     <PageHeader
+      art="heads"
       eyebrow="Your profile"
       title="Calling cards"
       description="Banners that show off who you are. Equip one and it shows at the top of your public player page, with your name and team tag."

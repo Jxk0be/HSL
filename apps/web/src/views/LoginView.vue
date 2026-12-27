@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BrandLogo from '@/components/brand/BrandLogo.vue'
+import { scene } from '@/components/brand/scenes'
 import DiscordGlyph from '@/components/brand/DiscordGlyph.vue'
-import { site } from '@/config/site'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import { safeNext } from '@/lib/redirect'
@@ -35,22 +35,25 @@ async function login() {
 <template>
   <div class="relative grid grid-cols-1 min-h-[calc(100dvh-4rem)] lg:grid-cols-2">
     <!-- Pitch (desktop) -->
-    <section class="texture-crack relative hidden overflow-hidden border-r border-line bg-rail lg:flex lg:flex-col lg:justify-center" aria-hidden="true">
-      <div class="px-12 xl:px-20">
-        <p class="eyebrow-line text-faint">{{ site.name }}</p>
-        <p class="title-xl mt-5">Your squad.<br /><span class="text-muted">Your stage.</span></p>
-        <p class="mt-6 max-w-md text-lg text-muted">
+    <section class="relative isolate hidden overflow-hidden border-r border-line bg-bg lg:flex lg:flex-col lg:justify-end" aria-hidden="true">
+      <div class="absolute inset-0 -z-10 bg-cover bg-[50%_20%]" :style="{ backgroundImage: `url(${scene('gate').src})` }" />
+      <div class="absolute inset-0 -z-10 bg-gradient-to-t from-bg from-10% via-bg/70 via-35% to-transparent to-60%" />
+      <div class="px-12 pb-14 xl:px-20 xl:pb-20">
+        <p class="title-xl">Your squad.<br /><span class="text-muted">Your stage.</span></p>
+        <p class="mt-5 max-w-md text-lg text-text/85">
           A competitive Call of Duty league with a real season, verified results and every map on the record.
         </p>
       </div>
-      <svg class="waves absolute inset-x-0 bottom-0 h-40 w-[200%]" viewBox="0 0 1600 160" preserveAspectRatio="none" fill="none">
-        <path d="M0 90 C 200 30, 200 30, 400 90 C 600 150, 600 150, 800 90 C 1000 30, 1000 30, 1200 90 C 1400 150, 1400 150, 1600 90" stroke="var(--color-line-strong)" stroke-width="2" />
-        <path d="M0 110 C 200 150, 200 150, 400 110 C 600 70, 600 70, 800 110 C 1000 150, 1000 150, 1200 110 C 1400 70, 1400 70, 1600 110" stroke="var(--color-text)" stroke-width="1.5" opacity="0.35" />
-      </svg>
     </section>
 
     <!-- Sign-in card -->
-    <section class="flex items-center justify-center px-4 py-12 sm:py-16">
+    <section class="relative isolate flex items-start justify-center overflow-hidden px-4 pt-36 pb-12 sm:pt-56 sm:pb-16 lg:items-center lg:py-16">
+      <!-- Phones and tablets: the squad stands behind the card. -->
+      <div
+        class="absolute inset-x-0 top-0 -z-10 h-48 bg-cover bg-[right_25%] [mask-image:linear-gradient(to_bottom,#000_60%,transparent)] sm:h-72 lg:hidden"
+        :style="{ backgroundImage: `url(${scene('lineup').src})` }"
+        aria-hidden="true"
+      />
       <div class="chamfer relative w-full max-w-md border border-line bg-surface p-6 text-center shadow-panel [--cut:20px] sm:p-10">
         <div class="flex justify-center"><BrandLogo :size="160" variant="full" /></div>
         <h1 class="mt-6 font-heading text-3xl">Welcome back</h1>
@@ -74,19 +77,3 @@ async function login() {
     </section>
   </div>
 </template>
-
-<style scoped>
-.waves {
-  animation: drift 24s linear infinite;
-}
-@keyframes drift {
-  to {
-    transform: translateX(-50%);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .waves {
-    animation: none;
-  }
-}
-</style>

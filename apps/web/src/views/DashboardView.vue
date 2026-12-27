@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import SceneArt from '@/components/brand/SceneArt.vue'
 import CardBackdrop from '@/components/cards/CardBackdrop.vue'
 import DashboardHero from '@/components/dashboard/DashboardHero.vue'
 import UiButton from '@/components/ui/UiButton.vue'
@@ -182,14 +183,16 @@ const roleWord = (p: { isCaptain: boolean; isCoCaptain: boolean; role: string })
                 </div>
               </div>
             </section>
-            <section v-else-if="auth.team" class="chamfer texture-crack relative border border-line bg-surface p-6" aria-labelledby="dash-next">
+            <section v-else-if="auth.team" class="chamfer relative isolate overflow-hidden border border-line bg-bg p-6 sm:py-10" aria-labelledby="dash-next">
+              <SceneArt name="lineup" panel />
               <h2 id="dash-next" class="font-heading text-2xl">No match on the schedule</h2>
-              <p class="mt-1 text-muted">Your next match shows up here once the schedule is out.</p>
+              <p class="mt-1 max-w-sm text-muted">Your next match shows up here once the schedule is out.</p>
               <div class="mt-4"><UiButton to="/matches" variant="secondary">See the schedule</UiButton></div>
             </section>
-            <section v-else class="chamfer texture-crack card-accent relative border border-line bg-surface p-6" aria-labelledby="dash-fa">
+            <section v-else class="chamfer card-accent relative isolate overflow-hidden border border-line bg-bg p-6 sm:py-10" aria-labelledby="dash-fa">
+              <SceneArt name="lone" panel />
               <h2 id="dash-fa" class="font-heading text-2xl">You're a free agent</h2>
-              <p class="mt-1 max-w-2xl text-muted">
+              <p class="mt-1 max-w-sm text-muted">
                 {{
                   d.faPost.value?.active
                     ? 'Your free agent post is live. Captains can invite you from the board.'
@@ -199,7 +202,7 @@ const roleWord = (p: { isCaptain: boolean; isCoCaptain: boolean; role: string })
               <div class="mt-4 flex flex-wrap gap-2">
                 <UiButton :variant="d.faPost.value?.active ? 'primary' : 'accent'" to="/free-agents">{{ d.faPost.value?.active ? 'View the board' : 'Post as a free agent' }}</UiButton>
                 <UiButton to="/teams-recruiting" variant="secondary">Teams recruiting</UiButton>
-                <UiButton v-if="auth.canPlay && d.season.value?.status === 'signups'" to="/my-team" variant="ghost">Create a team</UiButton>
+                <UiButton v-if="auth.canPlay && d.season.value?.status === 'signups'" to="/my-team" variant="secondary">Create a team</UiButton>
               </div>
             </section>
 

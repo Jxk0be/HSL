@@ -380,7 +380,7 @@ const sgBan: TeamBan = {
 
 <template>
   <div>
-    <PageHeader title="Style guide" eyebrow="Dev only" description="Bone & Ash: every UI primitive in one place. Not included in production builds." />
+    <PageHeader title="Style guide" eyebrow="Dev only" description="Bone & Ash: every UI primitive in one place. Not included in production builds." art="lineup" />
 
     <div class="mx-auto flex max-w-7xl flex-col gap-14 px-4 py-10 sm:px-6">
       <section aria-labelledby="sg-brand">

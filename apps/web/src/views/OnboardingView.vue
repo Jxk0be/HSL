@@ -46,6 +46,7 @@ function claimClosed(open: boolean) {
 <template>
   <div>
     <PageHeader
+      art="recruit"
       eyebrow="Step 1 of 1"
       title="Set up your player profile"
       description="Captains use this to find and invite you. You need it before you can join or create a team."

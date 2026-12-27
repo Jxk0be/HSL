@@ -112,7 +112,7 @@ const roleOptions = FREE_AGENT_ROLES.map((r) => ({ value: r, label: r }))
 <template>
   <div>
     <PageHeader
-      compact
+      art="lone"
       eyebrow="Recruiting"
       title="Free Agents"
       description="Players looking for a team. Captains can invite them while they have an open spot."

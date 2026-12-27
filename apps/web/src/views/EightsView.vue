@@ -61,7 +61,7 @@ const steps = computed(() => [
 
 <template>
   <div>
-    <PageHeader compact eyebrow="8s" title="Pick-up 4v4s" description="Casual 4v4s in Discord, any night. Fill the queue, vote, play for Elo.">
+    <PageHeader art="eights" eyebrow="8s" title="Pick-up 4v4s" description="Casual 4v4s in Discord, any night. Fill the queue, vote, play for Elo.">
       <template #actions>
         <a
           :href="site.discordEightsUrl"

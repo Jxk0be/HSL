@@ -76,6 +76,7 @@ async function refreshMembers() {
 <template>
   <div>
     <PageHeader
+      art="mic"
       eyebrow="Caster section"
       title="Caster"
       description="Claim matches, go live with your own stream, and enter player stats: kills and deaths per player per map. Stats count once the match result is confirmed."
