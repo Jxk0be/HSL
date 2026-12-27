@@ -6,17 +6,13 @@ import { bundledMapArt } from '@/lib/mapArt'
 /**
  * The home hero's backdrop, back to front:
  *  1. the league's map screenshots, grayscale and dark, cross-fading with a slow push-in
- *  2. an ink wash, a low bone haze and one faint gold ember-light (the accent)
+ *  2. an ink wash and one faint gold ember-light (the accent) from below
  *  3. the cracked-stone texture
  *  4. ash and a few gold embers drifting up
  *  5. a vignette and a fade into the page
  * Decorative only (aria-hidden). Pauses while the tab is hidden; reduced motion gets one still
  * frame with no movement.
  */
-const props = withDefaults(defineProps<{ /** Where the light sits: behind the centered logo, or to the right. */ focus?: 'center' | 'right' }>(), {
-  focus: 'center',
-})
-
 const SLIDE_MS = 7000
 const art = bundledMapArt()
 const index = ref(0)
@@ -61,8 +57,6 @@ const embers = Array.from({ length: 22 }, (_, i) => {
     opacity: (0.35 + r(6) * 0.5).toFixed(2),
   }
 })
-
-const glowPosition = computed(() => (props.focus === 'right' ? '72% 45%' : '50% 30%'))
 </script>
 
 <template>
@@ -74,9 +68,9 @@ const glowPosition = computed(() => (props.focus === 'right' ? '72% 45%' : '50% 
       </div>
     </Transition>
 
-    <!-- 2. Ink wash + bone haze + gold ember-light -->
-    <div class="absolute inset-0 bg-[linear-gradient(180deg,rgb(10_10_11/0.6),rgb(10_10_11/0.86))]" />
-    <div class="hero-glow absolute inset-0" :style="{ '--glow-at': glowPosition }" />
+    <!-- 2. Ink wash + gold ember-light -->
+    <div class="absolute inset-0 bg-[linear-gradient(180deg,rgb(10_10_11/0.62),rgb(10_10_11/0.9))]" />
+    <div class="hero-glow absolute inset-0" />
 
     <!-- 3. Cracked stone -->
     <div class="texture-crack absolute inset-0 opacity-80" />
@@ -121,7 +115,6 @@ const glowPosition = computed(() => (props.focus === 'right' ? '72% 45%' : '50% 
 
 .hero-glow {
   background:
-    radial-gradient(36rem 24rem at var(--glow-at), rgb(236 231 222 / 0.1), transparent 70%),
     radial-gradient(60rem 26rem at 50% 115%, rgb(213 169 69 / 0.12), transparent 70%);
   animation: hero-breathe 9s ease-in-out infinite alternate;
 }
