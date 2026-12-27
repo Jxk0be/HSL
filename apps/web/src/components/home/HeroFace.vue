@@ -5,7 +5,7 @@ import logo from '@/assets/brand/logo-960.webp'
 /**
  * The stone face at poster size, in the dark: heat glows up through it from below, and a torch
  * lights the stone around the pointer. With no mouse (or before it moves) the torch rests on the eyes.
- * The logo itself never moves, only the light on it does. Decorative.
+ * The logo itself never moves, only the light on it does. Decorative. The parent positions it.
  */
 const REST = { x: '50%', y: '36%' }
 const root = ref<HTMLElement | null>(null)
@@ -63,8 +63,8 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .face {
-  position: relative;
   aspect-ratio: 896 / 1202;
+  container-type: size;
   transition:
     --tx 420ms cubic-bezier(0.22, 1, 0.36, 1),
     --ty 420ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -81,7 +81,7 @@ onBeforeUnmount(() => {
 }
 .lit {
   filter: brightness(1.08) drop-shadow(0 0 1px rgb(236 231 222 / 0.4));
-  mask-image: radial-gradient(circle 24rem at var(--tx) var(--ty), #000 12%, rgb(0 0 0 / 0.55) 48%, transparent 100%);
+  mask-image: radial-gradient(circle min(24rem, 90cqw) at var(--tx) var(--ty), #000 12%, rgb(0 0 0 / 0.55) 48%, transparent 100%);
 }
 /* Gold light on the stone only, strongest at the chin. */
 .heat {
