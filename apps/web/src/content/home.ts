@@ -1,21 +1,22 @@
-/** Home page copy. Keep league facts in step with CLAUDE.md and rules/rulebook.md. */
+/** Home page copy: an ad for the league. Keep league facts in step with CLAUDE.md and rules/rulebook.md. */
 export const homeContent = {
-  headline: ['One league.', 'Every map matters.'],
-  intro: 'Follow the standings, match results, and player performances as the HSL season unfolds.',
-  /** Between seasons (the season's own name and status show while there's one). */
-  status: 'Next season soon',
-  /** "How the league works" grid; `to` is a site path, `discord` links to the invite. */
-  features: [
-    { icon: 'season', title: 'Season format', body: 'Preseason, a regular season of two best-of-5 series a week, then the playoffs (TBD).', to: '/season' },
-    { icon: 'teams', title: 'Teams & free agents', body: 'Build a squad of four starters and three subs, or get scouted off the free agent board.', to: '/teams' },
-    { icon: 'matches', title: 'Your schedule', body: 'Each week you get a channel with your opponent and agree on a time by Wednesday. Play by Sunday night, and check in before the match.', to: '/rules#6' },
-    { icon: 'leaderboard', title: 'Verified results', body: 'Both captains report every map. Results count when the two reports agree, and casters record the player stats.', to: '/leaderboard' },
-    { icon: 'watch', title: 'Broadcasts', body: 'Casters stream the biggest matches live, with replays on the Watch page.', to: '/watch' },
-    { icon: 'eights', title: '8s pick-ups', body: 'Queue for casual 4v4s between league matches. Eight players, a Bo1 or Bo3 vote, and a leaderboard.', to: '/8s' },
-    { icon: 'discord', title: 'Discord bot', body: 'Reminders, check-in, results and team channels run straight from the league Discord.', discord: true },
-  ],
-  cta: {
-    title: 'Gold to Iridescent. Prove it.',
-    body: 'A real season, and every map on the record. Entry is $25 per team, paid by the captain before the team is approved. Sign in with Discord to get started.',
+  /** For screen readers and search: the slides below change. */
+  heading: 'Hell Sent League: 4v4 Modern Warfare 4 for North American players',
+  /** Under the Discord button. */
+  small: "Free to sign up. Your email stays private.",
+  join: {
+    title: 'How to join',
+    steps: [
+      { title: 'Link your Discord', body: 'Press the button and approve it in Discord. No new password to remember.' },
+      { title: 'Add your game details', body: 'Your Activision ID, your platform and your rank. That puts you on the free agent list.' },
+      { title: 'Get on a team', body: 'Captains invite you straight from the list. Got a squad already? Start your own team while signups are open.' },
+    ],
   },
+  answers: [
+    { q: "What if I don't have a team?", a: 'Sign up alone and write a short free agent post. Captains can invite you from it.', link: { label: 'See free agents', to: '/free-agents' } },
+    { q: 'What does it cost?', a: 'Nothing for you. A team pays $25 for the season, and the captain takes care of it.', link: { label: 'Entry rules', to: '/rules#1.5' } },
+    { q: 'When do we play?', a: 'Two matches a week. Your team and your opponent pick the times together, any day up to Sunday evening.', link: { label: 'How match times work', to: '/rules#6' } },
+    { q: 'Who can play?', a: 'North American players ranked Gold to Iridescent, on any platform.', link: { label: 'Who can play', to: '/rules#2' } },
+  ],
+  closing: { title: "You've got Discord. That's all you need.", member: 'Know someone who should be playing?', memberBody: 'Send them the Discord invite. They sign up the same way you did.' },
 } as const

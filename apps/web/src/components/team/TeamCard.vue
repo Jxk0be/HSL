@@ -25,6 +25,8 @@ const props = defineProps<{
   canInterest?: boolean
   interested?: boolean
   busy?: boolean
+  /** Shown in place of the tag while there's no record (Home: the division). */
+  caption?: string | null
 }>()
 defineEmits<{ interest: [postId: string] }>()
 
@@ -91,7 +93,7 @@ watch(() => props.team.logoUrl, () => (failed.value = false))
         <span v-for="(x, i) in [...record.last5].reverse()" :key="i" class="h-3 w-1.5" :class="x === 'W' ? 'bg-win' : 'bg-loss/60'" />
       </p>
     </div>
-    <p v-else class="mt-2 text-center text-sm text-muted">{{ team.tag }}</p>
+    <p v-else class="mt-2 text-center text-sm text-muted">{{ caption || team.tag }}</p>
 
     <!-- Phones leave the faces to the team page, to keep the list short. -->
     <div class="mt-auto hidden items-center justify-between gap-2 pt-3 sm:flex">

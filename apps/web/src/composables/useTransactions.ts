@@ -5,7 +5,7 @@ import { toTransaction, type Transaction } from '@/lib/transactions'
 const PAGE = 100
 
 /** The public transactions feed (newest first), for one season or all, optionally one team; "Load more" pages back. */
-export function useTransactions(seasonId: MaybeRefOrGetter<string | null | undefined>, teamId?: MaybeRefOrGetter<string | null | undefined>) {
+export function useTransactions(seasonId: MaybeRefOrGetter<string | null | undefined>, teamId?: MaybeRefOrGetter<string | null | undefined>, pageSize = PAGE) {
   const rows = ref<Transaction[]>([])
   const loading = ref(true)
   const loadingMore = ref(false)
@@ -17,7 +17,7 @@ export function useTransactions(seasonId: MaybeRefOrGetter<string | null | undef
     const { data, error } = await supabase.rpc('team_transactions_feed', {
       p_season_id: toValue(seasonId) ?? undefined,
       p_team_id: (teamId ? toValue(teamId) : null) ?? undefined,
-      p_limit: PAGE,
+      p_limit: pageSize,
       p_before: before ?? undefined,
     })
     if (error) throw error
@@ -31,7 +31,7 @@ export function useTransactions(seasonId: MaybeRefOrGetter<string | null | undef
       const page = await fetchPage(null)
       if (gen !== generation) return
       rows.value = page
-      hasMore.value = page.length === PAGE
+      hasMore.value = page.length === pageSize
       failed.value = false
     } catch {
       if (gen !== generation) return
@@ -51,7 +51,7 @@ export function useTransactions(seasonId: MaybeRefOrGetter<string | null | undef
       const page = await fetchPage(last.id)
       if (gen === generation) {
         rows.value = [...rows.value, ...page]
-        hasMore.value = page.length === PAGE
+        hasMore.value = page.length === pageSize
       }
     } catch {
       if (gen === generation) failed.value = true

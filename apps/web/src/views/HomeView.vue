@@ -1,93 +1,141 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import mask from '@/assets/home/mask.avif'
+import maskFallback from '@/assets/home/mask.webp'
+import DiscordJoinButton from '@/components/home/DiscordJoinButton.vue'
+import HomeHero from '@/components/home/HomeHero.vue'
+import HomePanel from '@/components/home/HomePanel.vue'
+import HomeRow from '@/components/home/HomeRow.vue'
+import RecordTile from '@/components/home/RecordTile.vue'
+import MatchCard from '@/components/match/MatchCard.vue'
+import TeamCard from '@/components/team/TeamCard.vue'
+import TeamLogo from '@/components/ui/TeamLogo.vue'
+import UiAvatar from '@/components/ui/UiAvatar.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import UiCountdown from '@/components/ui/UiCountdown.vue'
 import UiLoadGate from '@/components/ui/UiLoadGate.vue'
+import { useActiveSeason } from '@/composables/useActiveSeason'
+import { useFreeAgentBoard } from '@/composables/useDirectory'
+import { useSeasonSchedule } from '@/composables/useMatches'
 import { useReady } from '@/composables/useReady'
-import MatchCard from '@/components/match/MatchCard.vue'
+import { useTeamHub } from '@/composables/useTeamHub'
+import { useTeamList } from '@/composables/useTeams'
+import { useDivisions, useHallOfChampions, useLeagueRecords, useSiteCounts } from '@/composables/useStats'
+import { useToast } from '@/composables/useToast'
+import { useTransactions } from '@/composables/useTransactions'
 import { site } from '@/config/site'
 import { homeContent as c } from '@/content/home'
-import { useSeasonSchedule } from '@/composables/useMatches'
-import { useDivisionTables, useLeaderboards } from '@/composables/useStats'
-import { formatWinPct } from '@/lib/leaderboard'
+import { copyText } from '@/lib/clipboard'
+import { rangeLabel } from '@/lib/divisionRanks'
+import { heroSlides, shortSeason } from '@/lib/homeSlides'
 import { byPlay } from '@/lib/matchGroups'
-import { useLiveBroadcasts } from '@/composables/useBroadcasts'
-import { streamPlatform } from '@/lib/broadcast'
+import { shortGamertag } from '@/lib/players'
+import { recordBoards, teamBoards } from '@/lib/records'
+import { timeAgo } from '@/lib/schedulingDesk'
+import { nextMilestone } from '@/lib/seasonPhase'
 import { formatLeagueTime, toZoned } from '@/lib/time'
-import { ArrowRight } from 'lucide-vue-next'
-import DiscordGlyph from '@/components/brand/DiscordGlyph.vue'
-import ResultsTicker from '@/components/layout/ResultsTicker.vue'
-import HomeHero from '@/components/home/HomeHero.vue'
-import TeamLineup from '@/components/home/TeamLineup.vue'
-import SeasonTrack from '@/components/season/SeasonTrack.vue'
-import { useActiveSeason } from '@/composables/useActiveSeason'
-import { getSeasonPhase, nextMilestone, phaseLabel, seasonSteps, stepDates } from '@/lib/seasonPhase'
-import { navIcons } from '@/components/layout/navIcons'
-import { useSiteCounts } from '@/composables/useStats'
-import { useRecentResults } from '@/composables/useRecentResults'
+import { isArrival, transactionSentence } from '@/lib/transactions'
 import { useAuthStore } from '@/stores/auth'
-import type { NavIcon } from '@/config/site'
 
+/** The league's ad: everything leads to linking a Discord account. Members get matches in place of the pitch. */
 const auth = useAuthStore()
-const { counts, loading: countsLoading } = useSiteCounts()
-const { results: recentResults, loaded: resultsLoaded } = useRecentResults()
-const plural = (n: number, one: string, many: string) => (n === 1 ? one : many)
-const featureIcon = (icon: string) => (icon === 'discord' ? DiscordGlyph : navIcons[icon as NavIcon])
-
+const toast = useToast()
+const { season: activeSeason, loading: seasonLoading } = useActiveSeason()
 const { season, matches, loading } = useSeasonSchedule()
 const seasonId = computed(() => season.value?.id)
-const { tables, loading: standingsLoading } = useDivisionTables(seasonId)
-// Season 2 on: each division has its own lineup, since they never play each other.
-const topTables = computed(() => tables.value.filter((t) => t.rows.length))
-const { boards, loading: boardsLoading } = useLeaderboards(seasonId, 1)
-const { season: activeSeason, loading: seasonLoading } = useActiveSeason()
-const { live, loaded: liveLoaded } = useLiveBroadcasts()
+const { teams, loading: teamsLoading } = useTeamList()
+const hub = useTeamHub(seasonId)
+const { divisions, multi, loading: divisionsLoading } = useDivisions(seasonId)
+const { records, loading: recordsLoading } = useLeagueRecords(null)
+const { champions, loading: championsLoading } = useHallOfChampions()
+const { counts, loading: countsLoading } = useSiteCounts()
+const { total: freeAgents, loading: agentsLoading } = useFreeAgentBoard()
+const { rows: moves, loading: movesLoading } = useTransactions(null, null, 20)
 
-// Render the page only once everything on it has arrived, so sections never pop in or swap.
-const ready = useReady(
-  () =>
-    loading.value ||
-    seasonLoading.value ||
-    standingsLoading.value ||
-    boardsLoading.value ||
-    !liveLoaded.value ||
-    (!auth.isSignedIn && (countsLoading.value || !resultsLoaded.value)),
+const ready = useReady(() =>
+  [seasonLoading, loading, teamsLoading, hub.loading, divisionsLoading, recordsLoading, championsLoading, countsLoading, agentsLoading, movesLoading].some((l) => l.value),
 )
 
 const now = Date.now()
-const inSeason = computed(() => season.value?.status === 'regular' || season.value?.status === 'playoffs')
-
-const signups = computed(() => season.value?.status === 'signups')
-const played = computed(() => topTables.value.some((t) => t.rows.some((r) => r.played > 0)))
-
-// Where the season is, for the hero and the road.
-const hasPreseason = computed(() => matches.value.some((m) => m.stage === 'preseason'))
-const phase = computed(() => (activeSeason.value ? getSeasonPhase(activeSeason.value, new Date(now), hasPreseason.value) : null))
-const steps = computed(() => (activeSeason.value ? seasonSteps(activeSeason.value, hasPreseason.value) : []))
-const stepNotes = computed(() => (activeSeason.value ? { signups: signups.value ? 'Open now' : 'Closed', ...stepDates(activeSeason.value), complete: 'To be decided' } : {}))
+const signups = computed(() => activeSeason.value?.status === 'signups')
+const seasonName = computed(() => (activeSeason.value ? shortSeason(activeSeason.value.name) : null))
 const milestone = computed(() => (activeSeason.value ? nextMilestone(activeSeason.value, new Date(now)) : null))
-const status = computed(() => {
-  if (!activeSeason.value || !phase.value) return c.status
-  return `${activeSeason.value.name}, ${phase.value === 'signups' ? 'signups open' : phaseLabel(phase.value).toLowerCase()}`
+const settled = computed(() => Boolean(auth.team) || !auth.isPlayer)
+
+const slides = computed(() =>
+  heroSlides({
+    season: activeSeason.value,
+    champion: champions.value[0] ?? null,
+    freeAgents: freeAgents.value,
+    recruiting: hub.postByTeam.value.size,
+    settled: settled.value,
+  }),
+)
+
+const stats = computed(() => [
+  { label: 'Players signed up', value: counts.value?.players ?? 0 },
+  { label: seasonName.value ? `Teams in ${seasonName.value}` : 'Teams', value: counts.value?.teams ?? 0 },
+  { label: 'Matches played', value: counts.value?.matches ?? 0 },
+  ...(milestone.value ? [] : [{ label: 'Free agents', value: freeAgents.value }]),
+])
+
+/** The season in short, like a spec sheet. */
+const facts = computed(() => {
+  const s = activeSeason.value
+  const rows = divisions.value.length > 1
+    // An open end stops at the league's own limits (rule 2.8).
+    ? divisions.value.map((d) => ({ label: d.name, value: rangeLabel({ minRank: d.minRank ?? 'gold', maxRank: d.maxRank ?? 'iridescent' }) }))
+    : [{ label: 'Ranks', value: 'Gold – Iridescent' }]
+  return [
+    ...rows.map((r) => ({ ...r, strong: true })),
+    { label: 'Format', value: `${site.teamSize}, best of ${s?.regular_best_of ?? 5}`, strong: false },
+    { label: 'Regular season', value: `${s?.regular_weeks ?? 6} weeks, 2 matches a week`, strong: false },
+    { label: 'Roster', value: `${s?.max_starters ?? 4} starters, up to ${s?.max_subs ?? 3} subs`, strong: false },
+    { label: 'Entry', value: site.entryFee, strong: false },
+  ]
 })
 
-// Tonight (league date) or the next match night.
-const upcoming = computed(() =>
-  matches.value
-    // Matches without an agreed time yet (team-scheduled) only show once they have one.
-    .filter((m) => !m.timeTbd && new Date(m.scheduledAt).getTime() > now - 3 * 3600_000 && !['confirmed', 'forfeit', 'cancelled'].includes(m.status))
-    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt)),
-)
+// Best team first once series are played; before that approved teams, then by division and name.
+const lineup = computed(() => {
+  const tier = new Map(divisions.value.map((d) => [d.id, d.tier]))
+  const place = (id: string) => hub.records.value.get(id)?.rank ?? 99
+  return [...teams.value].sort(
+    (a, b) => place(a.id) - place(b.id) || Number(a.status === 'pending') - Number(b.status === 'pending') || (tier.get(a.divisionId ?? '') ?? 99) - (tier.get(b.divisionId ?? '') ?? 99) || a.name.localeCompare(b.name),
+  )
+})
+
+/** League records, each held by someone else, so it isn't one name four times. A team's record closes the row. */
+const toBeat = computed(() => {
+  const seen = new Set<string>()
+  const players = recordBoards(records.value, true)
+    .flatMap((b) => {
+      const line = b.lines.find((l) => !seen.has(l.name))
+      // Only a first place is a record.
+      if (!line || line.rank !== 1) return []
+      seen.add(line.name)
+      return [{ key: b.key, title: b.title, line }]
+    })
+    .slice(0, 3)
+  const team = teamBoards(records.value, true).find((b) => b.lines.length)
+  return team ? [...players, { key: team.key, title: team.title, line: team.lines[0]! }] : players
+})
+
+const signings = computed(() => {
+  const seen = new Set<string>()
+  return moves.value
+    .filter((t) => isArrival(t) && !seen.has(t.player?.id ?? t.team.id) && seen.add(t.player?.id ?? t.team.id))
+    .slice(0, 5)
+})
+
+// The next league day with matches that have a time.
 const nextNight = computed(() => {
-  const first = upcoming.value[0]
+  const upcoming = matches.value
+    .filter((m) => !m.timeTbd && new Date(m.scheduledAt).getTime() > now - 3 * 3600_000 && !['confirmed', 'forfeit', 'cancelled'].includes(m.status))
+    .sort((a, b) => a.scheduledAt.localeCompare(b.scheduledAt))
+  const first = upcoming[0]
   if (!first) return null
-  const date = toZoned(first.scheduledAt, season.value?.timezone).date
-  return {
-    date,
-    isTonight: date === toZoned(new Date(now).toISOString(), season.value?.timezone).date,
-    startsAt: first.scheduledAt,
-    matches: upcoming.value.filter((m) => toZoned(m.scheduledAt, season.value?.timezone).date === date).sort(byPlay),
-  }
+  const day = (at: string) => toZoned(at, season.value?.timezone).date
+  return { startsAt: first.scheduledAt, matches: upcoming.filter((m) => day(m.scheduledAt) === day(first.scheduledAt)).sort(byPlay).slice(0, 4) }
 })
 const latest = computed(() =>
   matches.value
@@ -95,170 +143,157 @@ const latest = computed(() =>
     .sort((a, b) => b.scheduledAt.localeCompare(a.scheduledAt))
     .slice(0, 5),
 )
-const leaders = computed(() =>
-  [
-    { label: 'K/D', row: boards.value.kd[0], value: (boards.value.kd[0]?.kd ?? 0).toFixed(2) },
-    { label: 'Kills', row: boards.value.kills[0], value: String(boards.value.kills[0]?.kills ?? 0) },
-    { label: 'Map win %', row: boards.value.win_pct[0], value: formatWinPct(boards.value.win_pct[0]?.win_pct ?? 0) },
-  ].filter((l) => l.row),
-)
+
+async function copyInvite() {
+  if (await copyText(site.discordInviteUrl)) toast.success('Invite link copied')
+  else toast.error(`Couldn't copy. The link is ${site.discordInviteUrl}`)
+}
 </script>
 
 <template>
-  <UiLoadGate :ready="ready" label="Loading the home page…">
-    <div v-if="!auth.isSignedIn && recentResults.length" class="h-11 border-b border-line bg-rail print:hidden"><div class="mx-auto flex h-full max-w-7xl px-2"><ResultsTicker /></div></div>
-    <HomeHero :status="status" :next="milestone">
-      <template v-if="auth.isSignedIn" #actions>
-        <UiButton :to="inSeason ? '/matches' : '/season'" variant="accent" size="lg">{{ inSeason ? 'See the schedule' : 'Season hub' }}</UiButton>
-        <UiButton to="/dashboard" variant="secondary" size="lg">Your dashboard</UiButton>
-      </template>
-      <template v-else #actions>
-        <UiButton to="/login" variant="accent" size="lg">Join the league</UiButton>
-        <UiButton to="/watch" variant="secondary" size="lg">Watch matches</UiButton>
-      </template>
-    </HomeHero>
+  <UiLoadGate :ready="ready" label="Loading the home page…" class="overflow-x-clip">
+    <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-4 sm:px-6 sm:pt-6">
+      <h1 class="sr-only">{{ c.heading }}</h1>
 
-    <div class="mx-auto flex max-w-7xl flex-col gap-14 px-4 pt-4 pb-14 sm:gap-20 sm:px-6 sm:pb-20">
-      <!-- Live now -->
-      <section v-if="live.length" v-reveal aria-labelledby="live-title">
-        <h2 id="live-title" class="mb-4 flex items-center gap-2 font-heading text-2xl">
-          <span class="size-2.5 animate-pulse rounded-full bg-live motion-reduce:animate-none" aria-hidden="true" />
-          Live now
-        </h2>
-        <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <li v-for="b in live" :key="b.matchId" class="chamfer card-accent relative flex items-center gap-3 border border-accent-dim bg-surface p-4 [--chamfer-line:var(--color-accent-dim)]">
-            <span class="min-w-0 flex-1">
-              <RouterLink :to="`/matches/${b.matchId}`" class="block truncate font-heading text-lg link-hover">{{ b.homeTag }} vs {{ b.awayTag }}</RouterLink>
-              <span class="block truncate text-xs text-muted">Cast by {{ b.caster }} on {{ streamPlatform(b.url) }}</span>
-            </span>
-            <UiButton :to="{ path: '/watch', query: { match: b.matchId } }" variant="accent" size="sm">Watch<span class="sr-only"> {{ b.homeName }} vs {{ b.awayName }}</span></UiButton>
-          </li>
+      <HomeHero :slides="slides">
+        <template #actions="{ slide }">
+          <DiscordJoinButton v-if="!auth.isSignedIn" class="w-full sm:w-auto" />
+          <UiButton v-else :to="slide.member.to" variant="accent" size="lg" class="flex-1 px-3! sm:flex-none sm:px-7!">{{ slide.member.label }}</UiButton>
+          <!-- A button sets its own display, so hiding it on phones takes a wrapper. -->
+          <span v-if="slide.more.to !== slide.member.to || !auth.isSignedIn" :class="auth.isSignedIn ? 'flex flex-1 sm:flex-none' : 'hidden sm:flex'">
+            <UiButton :to="slide.more.to" variant="secondary" size="lg" class="w-full px-3! sm:px-7!" :class="auth.isSignedIn ? '' : 'h-16!'">{{ slide.more.label }}</UiButton>
+          </span>
+        </template>
+        <template v-if="!auth.isSignedIn" #note>
+          <p class="mt-3 text-sm text-muted">{{ c.small }}</p>
+        </template>
+      </HomeHero>
+
+      <!-- The league in numbers. gap-px over the line color draws the rules. -->
+      <dl class="grid grid-cols-2 gap-px border border-line bg-line lg:grid-cols-4">
+        <div v-for="s in stats" :key="s.label" class="bg-surface px-4 py-3.5 sm:px-6 sm:py-5">
+          <dt class="text-sm text-muted">{{ s.label }}</dt>
+          <dd class="mt-1 font-heading text-4xl leading-none sm:text-5xl">{{ s.value.toLocaleString('en-US') }}</dd>
+        </div>
+        <div v-if="milestone" class="bg-surface px-4 py-3.5 sm:px-6 sm:py-5">
+          <dt class="text-sm text-muted">{{ milestone.label }} in</dt>
+          <dd class="mt-2"><UiCountdown :to="milestone.at.toISOString()" precision="minutes" /></dd>
+        </div>
+      </dl>
+
+      <section v-if="nextNight" class="mt-6" aria-labelledby="next-title">
+        <div class="mb-4 flex flex-wrap items-end justify-between gap-x-4 border-b border-line">
+          <h2 id="next-title" class="-mb-px border-b-2 border-accent pb-2.5 font-heading text-2xl leading-none sm:text-3xl">Next matches</h2>
+          <p class="pb-2 text-sm text-muted">{{ formatLeagueTime(nextNight.startsAt, season?.timezone) }}</p>
+        </div>
+        <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <li v-for="m in nextNight.matches" :key="m.id" class="min-w-0"><MatchCard :match="m" /></li>
         </ul>
       </section>
 
-      <!-- Next match night -->
-      <section v-if="nextNight" v-reveal aria-labelledby="next-title">
-        <template v-if="nextNight">
-          <div class="mb-4 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p class="eyebrow-line text-muted">{{ nextNight.isTonight ? "Today's matches" : 'Next matches' }}</p>
-              <h2 id="next-title" class="mt-1 font-heading text-3xl">{{ formatLeagueTime(nextNight.startsAt, season?.timezone) }}</h2>
-            </div>
-            <UiCountdown :to="nextNight.startsAt" ended-label="Matches are on" />
-          </div>
-          <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2" :class="nextNight.matches.length % 4 ? 'lg:grid-cols-3' : 'xl:grid-cols-4'">
-            <li v-for="(m, i) in nextNight.matches" :key="m.id" v-reveal="i * 70" class="min-w-0"><MatchCard :match="m" /></li>
-          </ul>
-        </template>
-      </section>
-
-      <!-- Who's playing -->
-      <section v-if="topTables.length" aria-labelledby="lineup-title">
-        <div class="mb-5 flex items-end justify-between gap-4">
-          <h2 id="lineup-title" class="font-heading text-3xl sm:text-5xl">{{ signups ? "Who's in so far" : 'The lineup' }}</h2>
-          <RouterLink :to="played ? '/standings' : '/teams'" class="shrink-0 text-sm link">{{ played ? 'Standings' : 'All rosters' }}</RouterLink>
-        </div>
-        <div class="flex flex-col gap-8">
-          <div v-for="t in topTables" :key="t.division?.id ?? 'league'">
-            <h3 v-if="t.division" class="mb-2 font-heading text-xl text-muted">{{ t.division.name }}</h3>
-            <TeamLineup :teams="t.rows" :label="t.division ? `${t.division.name} teams` : 'Teams'" :open="signups && !auth.team" />
-          </div>
-        </div>
-      </section>
-
-      <!-- The road ahead, until there are results to show -->
-      <section v-if="activeSeason && !latest.length" aria-labelledby="road-title">
-        <div class="mb-5 flex items-end justify-between gap-4">
-          <h2 id="road-title" class="font-heading text-3xl sm:text-5xl">The road to a title</h2>
-          <RouterLink to="/season" class="shrink-0 text-sm link">Season hub</RouterLink>
-        </div>
-        <SeasonTrack :steps="steps" :current-key="phase" :notes="stepNotes" />
-      </section>
-
-      <!-- Latest results + leaders -->
-      <div v-if="latest.length" class="grid grid-cols-1 gap-10" :class="leaders.length ? 'lg:grid-cols-[1.6fr_1fr]' : ''">
-        <section aria-labelledby="results-title">
-          <div class="mb-4 flex items-end justify-between">
-            <h2 id="results-title" class="font-heading text-3xl">Latest results</h2>
-            <RouterLink to="/matches" class="text-sm link">All matches</RouterLink>
-          </div>
+      <div class="grid grid-cols-1 gap-4 lg:grid-cols-[1.7fr_1fr]">
+        <HomePanel v-if="!auth.isSignedIn" :title="c.join.title" :link="{ label: 'Full guide', to: '/guides/start-here' }">
+          <ol class="flex flex-1 flex-col gap-3">
+            <li v-for="(s, i) in c.join.steps" :key="s.title" class="flex flex-1 items-center gap-4 border border-line border-l-2 border-l-accent bg-bg px-4 py-4 sm:gap-6 sm:px-6">
+              <span class="w-6 shrink-0 text-center font-heading text-4xl leading-none text-accent sm:w-8 sm:text-5xl" aria-hidden="true">{{ i + 1 }}</span>
+              <div class="min-w-0">
+                <h3 class="font-heading text-xl leading-tight">{{ s.title }}</h3>
+                <p class="mt-1 text-sm leading-relaxed text-muted sm:text-base">{{ s.body }}</p>
+              </div>
+            </li>
+          </ol>
+        </HomePanel>
+        <HomePanel v-else-if="latest.length" title="Latest results" :link="{ label: 'All matches', to: '/matches' }">
           <ul class="grid grid-cols-1 gap-2">
             <li v-for="m in latest" :key="m.id" class="min-w-0"><MatchCard :match="m" layout="row" /></li>
           </ul>
-        </section>
-        <section v-if="leaders.length" aria-labelledby="leaders-title">
-          <div class="mb-4 flex items-end justify-between">
-            <h2 id="leaders-title" class="font-heading text-3xl">Season leaders</h2>
-            <RouterLink to="/leaderboard" class="text-sm link">Leaderboard</RouterLink>
-          </div>
-          <dl class="chamfer relative divide-y divide-line border border-line bg-surface">
-            <div v-for="l in leaders" :key="l.label" class="flex items-center justify-between gap-4 px-4 py-3.5">
-              <div class="min-w-0">
-                <dt class="text-sm text-muted">{{ l.label }}</dt>
-                <dd class="truncate font-heading text-xl">
-                  <RouterLink v-if="l.row?.user_id" :to="`/players/${l.row.user_id}`" class="link-hover">{{ l.row.name }}</RouterLink>
-                  <span v-else>{{ l.row?.name }}</span>
-                </dd>
-              </div>
-              <dd class="tnum text-3xl font-bold">{{ l.value }}</dd>
+        </HomePanel>
+        <HomePanel v-else title="New signings" :link="{ label: 'All moves', to: '/transactions' }">
+          <ul class="flex flex-1 flex-col gap-2">
+            <li v-for="t in signings" :key="t.id" class="flex flex-1 items-center gap-3 border border-line bg-bg px-3 py-2.5 sm:px-4">
+              <TeamLogo :tag="t.team.tag" :name="t.team.name" :logo-url="t.team.logoUrl" size="sm" decorative />
+              <UiAvatar v-if="t.player && t.kind !== 'approved'" :src="t.player.avatarUrl" :name="t.player.name" size="sm" decorative />
+              <p class="min-w-0 flex-1 text-sm leading-snug">
+                <template v-for="(p, i) in transactionSentence(t)" :key="i">
+                  <RouterLink v-if="p.kind !== 'text'" :to="`/${p.kind === 'player' ? 'players' : 'teams'}/${p.id}`" class="font-semibold link-hover">{{ p.kind === 'player' ? shortGamertag(p.text) : p.text }}</RouterLink>
+                  <span v-else>{{ p.text }}</span>
+                </template>
+              </p>
+              <span class="shrink-0 text-xs text-muted">{{ timeAgo(t.createdAt, now) }}</span>
+            </li>
+            <li v-if="!signings.length" class="text-muted">Roster moves show up here as they happen.</li>
+          </ul>
+        </HomePanel>
+
+        <HomePanel :title="seasonName ? `${seasonName} at a glance` : 'At a glance'" :link="{ label: 'Season hub', to: '/season' }">
+          <dl class="flex flex-1 flex-col gap-2">
+            <div
+              v-for="f in facts"
+              :key="f.label"
+              class="flex flex-1 flex-wrap items-center justify-between gap-x-4 border border-l-2 border-line bg-bg px-4 py-2.5"
+              :class="f.strong ? 'border-l-accent' : 'border-l-muted'"
+            >
+              <dt class="text-sm text-muted">{{ f.label }}</dt>
+              <dd class="font-semibold" :class="f.strong ? 'text-accent' : ''">{{ f.value }}</dd>
             </div>
           </dl>
-        </section>
+        </HomePanel>
       </div>
 
-      <!-- How the league works (visitors) -->
-      <section v-if="!auth.isSignedIn" aria-labelledby="how-title">
-        <div v-reveal>
-          <h2 id="how-title" class="font-heading text-3xl sm:text-5xl">How the league works</h2>
-          <p v-if="counts" class="mt-2 text-muted">{{ counts.players }} {{ plural(counts.players, 'player', 'players') }}, {{ counts.teams }} {{ plural(counts.teams, 'team', 'teams') }} and {{ counts.matches }} {{ plural(counts.matches, 'match', 'matches') }} played.</p>
+      <HomeRow v-if="lineup.length" class="mt-6" :title="seasonName ? `Teams in ${seasonName}` : 'Teams'" :link="{ label: 'All rosters', to: '/teams' }">
+        <li v-for="t in lineup" :key="t.id">
+          <TeamCard
+            :team="t"
+            :record="hub.records.value.get(t.id) ?? null"
+            :mine="auth.team?.id === t.id"
+            :recruit-post-id="hub.postByTeam.value.get(t.id) ?? null"
+            :caption="multi ? t.division : null"
+          />
+        </li>
+        <li v-if="signups && !auth.team">
+          <RouterLink to="/my-team" class="ring-focus flex h-full flex-col items-center justify-center gap-2 border-2 border-dashed border-line-strong p-4 text-center hover:border-text">
+            <span class="font-heading text-6xl leading-none text-accent" aria-hidden="true">?</span>
+            <span class="font-heading text-xl leading-tight">Your team</span>
+            <span class="text-sm text-muted">Start one while signups are open</span>
+          </RouterLink>
+        </li>
+      </HomeRow>
+
+      <section v-if="toBeat.length" class="mt-6" aria-labelledby="records-title">
+        <div class="mb-4 flex items-end justify-between gap-4 border-b border-line">
+          <h2 id="records-title" class="-mb-px border-b-2 border-accent pb-2.5 font-heading text-2xl leading-none sm:text-3xl">Records to beat</h2>
+          <RouterLink to="/records" class="pb-2 text-sm link">All records</RouterLink>
         </div>
-        <ul class="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          <li v-for="(f, i) in c.features" :key="f.title" v-reveal="(i % 3) * 90">
-            <component
-              :is="'discord' in f ? 'a' : 'RouterLink'"
-              v-bind="'discord' in f ? { href: site.discordInviteUrl, target: '_blank', rel: 'noopener noreferrer' } : { to: f.to }"
-              class="chamfer ring-focus group relative flex h-full flex-col border border-line bg-surface p-6 transition-colors hover:border-line-strong hover:bg-surface-2 hover:[--chamfer-line:var(--color-line-strong)]"
-            >
-              <span class="grid size-11 place-items-center border border-line-strong bg-surface-2 text-text">
-                <component :is="featureIcon(f.icon)" class="size-5" aria-hidden="true" />
-              </span>
-              <h3 class="mt-4 font-heading text-xl">{{ f.title }}</h3>
-              <p class="mt-2 flex-1 text-sm leading-relaxed text-muted">{{ f.body }}</p>
-              <span class="mt-4 inline-flex items-center gap-1 text-sm font-semibold text-text">
-                {{ 'discord' in f ? 'Join the Discord' : 'Learn more' }}
-                <ArrowRight class="size-4 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" aria-hidden="true" />
-              </span>
-            </component>
-          </li>
+        <ul class="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          <li v-for="r in toBeat" :key="r.key" class="min-w-0"><RecordTile :title="r.title" :line="r.line" /></li>
         </ul>
       </section>
 
-      <!-- CTA band -->
-      <section
-        v-if="!auth.isSignedIn"
-        v-reveal
-        aria-labelledby="cta-title"
-        class="texture-crack-ink chamfer relative flex flex-col gap-6 bg-brand p-8 text-on-brand [--chamfer-line:var(--color-brand)] [--cut:20px] sm:flex-row sm:items-center sm:justify-between sm:p-10"
-      >
-        <div>
-          <h2 id="cta-title" class="font-heading text-3xl sm:text-4xl">{{ c.cta.title }}</h2>
-          <p class="mt-2 max-w-lg text-on-brand/85">{{ c.cta.body }}</p>
-        </div>
-        <RouterLink
-          to="/login"
-          class="chamfer chamfer-sm ring-focus relative inline-flex h-12 shrink-0 items-center justify-center bg-bg px-6 font-heading tracking-wide text-text uppercase [--chamfer-line:var(--color-bg)] hover:bg-surface-2"
-        >
-          Join the league
-        </RouterLink>
+      <section v-if="!auth.isSignedIn" class="mt-6" aria-labelledby="answers-title">
+        <h2 id="answers-title" class="sr-only">Before you join</h2>
+        <dl class="grid grid-cols-1 gap-px border border-line bg-line sm:grid-cols-2 lg:grid-cols-4">
+          <div v-for="a in c.answers" :key="a.q" class="flex flex-col bg-surface p-4 sm:p-6">
+            <dt class="font-heading text-xl leading-tight">{{ a.q }}</dt>
+            <dd class="mt-2 flex flex-1 flex-col items-start gap-3 text-sm leading-relaxed text-muted">
+              {{ a.a }}
+              <RouterLink :to="a.link.to" class="mt-auto link">{{ a.link.label }}</RouterLink>
+            </dd>
+          </div>
+        </dl>
       </section>
-      <section v-else v-reveal aria-labelledby="cta-title" class="chamfer texture-crack relative flex flex-col gap-6 border border-line bg-surface p-6 sm:flex-row sm:items-center sm:justify-between sm:p-8">
-        <div>
-          <h2 id="cta-title" class="font-heading text-2xl">Looking for players?</h2>
-          <p class="mt-1 max-w-lg text-sm text-muted">Free agents post on the board and in Discord. Captains can invite them while they have an open spot.</p>
-        </div>
-        <div class="flex flex-wrap gap-3">
-          <UiButton to="/free-agents">Free agents</UiButton>
-          <UiButton :href="site.discordInviteUrl" variant="secondary">Join the Discord</UiButton>
+
+      <!-- Last call -->
+      <section class="relative isolate overflow-hidden border border-line-strong" :class="auth.isSignedIn ? 'mt-6' : ''" aria-labelledby="closing-title">
+        <picture aria-hidden="true">
+          <source :srcset="mask" type="image/avif" />
+          <img :src="maskFallback" alt="" width="2464" height="560" loading="lazy" decoding="async" class="absolute inset-0 -z-10 size-full object-cover object-[78%_50%] max-sm:h-52 max-sm:object-[80%_50%]" />
+        </picture>
+        <div class="absolute inset-0 -z-10 bg-gradient-to-b from-transparent via-bg/80 via-35% to-bg to-55% sm:bg-gradient-to-r sm:from-bg/90 sm:via-bg/60 sm:via-45% sm:to-transparent sm:to-65%" aria-hidden="true" />
+        <div class="flex flex-col items-start px-5 pt-44 pb-6 sm:px-10 sm:py-16 lg:px-12">
+          <h2 id="closing-title" class="max-w-xl font-heading text-4xl leading-[0.95] text-balance sm:text-6xl">{{ auth.isSignedIn ? c.closing.member : c.closing.title }}</h2>
+          <p v-if="auth.isSignedIn" class="mt-3 max-w-md text-pretty">{{ c.closing.memberBody }}</p>
+          <DiscordJoinButton v-if="!auth.isSignedIn" class="mt-6 w-full sm:w-auto" />
+          <UiButton v-else class="mt-6" size="lg" @click="copyInvite">Copy invite link</UiButton>
         </div>
       </section>
     </div>

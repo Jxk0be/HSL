@@ -59,7 +59,7 @@
   --color-rail: #0d0d0f;
   --color-chip: #19191c;
   --color-track: #26262b;
-  /* Discord's brand blurple: only for "Continue with Discord" and the Discord chip. */
+  /* Discord's brand blurple: only for the Discord sign-in buttons and the Discord chip. */
   --color-discord: #5865f2;
   /* Height of the sticky header (sticky page bars sit under it with top-topbar). */
   --spacing-topbar: 60px;

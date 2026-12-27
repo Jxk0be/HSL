@@ -52,8 +52,3 @@ export function slantedPanels(count: number, slant = 8, gap = 0.6): { left: numb
     return { left, width, clip: `polygon(${pct(tl)} 0, ${pct(tr)} 0, ${pct(br)} 100%, ${pct(bl)} 100%)` }
   })
 }
-
-/** Every bundled map image (full size), in name order: the home page backdrop cycles through them. */
-export function bundledMapArt(): string[] {
-  return [...bundled.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, v]) => v.src)
-}

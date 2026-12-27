@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import avif from '@/assets/trophies/season-champion.avif'
 import webp from '@/assets/trophies/season-champion.webp'
 import still from '@/assets/trophies/season-champion-still.webp'
@@ -9,7 +9,9 @@ import still from '@/assets/trophies/season-champion-still.webp'
  * The still is the loop's first frame: it shows until the loop has loaded, and stays under reduced motion.
  * Decorative: the title is always written next to it. The width comes from the parent.
  */
-defineProps<{ plate: string }>()
+const props = defineProps<{ plate: string }>()
+/** "HSL: Season 2" is too long for the plate. */
+const text = computed(() => props.plate.replace(/^HSL:\s*/i, ''))
 const playing = ref(false)
 </script>
 
@@ -23,7 +25,7 @@ const playing = ref(false)
       <img :src="webp" alt="" width="480" height="560" decoding="async" class="absolute inset-0 size-full" @load="playing = true" />
     </picture>
     <span class="absolute top-[89.9%] left-[31.3%] grid h-[7.4%] w-[37.4%] place-items-center overflow-hidden">
-      <span class="trophy-plate truncate font-heading leading-none">{{ plate }}</span>
+      <span class="trophy-plate truncate font-heading leading-none">{{ text }}</span>
     </span>
   </span>
 </template>
