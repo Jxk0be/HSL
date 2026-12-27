@@ -27,8 +27,8 @@ const platformName = (url: string) => {
 
 <template>
   <div>
-    <PageHeader eyebrow="Broadcasts" title="Casters" description="The people who cast HSL matches. Watch them live here, follow their channels, and catch the replays." />
-    <div class="px-4 py-6 sm:px-6">
+    <PageHeader art="booth" eyebrow="Broadcasts" title="Casters" description="The people who cast HSL matches. Watch them live here, follow their channels, and catch the replays." />
+    <div class="mx-auto max-w-7xl px-4 py-6 sm:px-6">
       <UiLoadGate :ready="ready">
         <UiEmptyState v-if="!casters.length" title="No casters yet" description="League casters show up here with their channels and recent casts." />
         <ul v-else class="grid grid-cols-1 gap-6 lg:grid-cols-2">

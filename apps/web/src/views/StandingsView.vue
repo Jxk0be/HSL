@@ -15,7 +15,7 @@ const ready = useReady(() => loading.value)
 
 <template>
   <div>
-    <PageHeader compact :eyebrow="season?.name ?? 'Season'" title="Standings" :description="season ? site.playoffsTbd ? 'Playoffs: TBD.' : `The top ${season.playoff_teams} make the playoffs.` : undefined" :pending="!ready">
+    <PageHeader art="ladder" compact :eyebrow="season?.name ?? 'Season'" title="Standings" :description="season ? site.playoffsTbd ? 'Playoffs: TBD.' : `The top ${season.playoff_teams} make the playoffs.` : undefined" :pending="!ready">
       <template #actions>
         <UiButton to="/season" variant="secondary" size="sm">Season hub</UiButton>
         <UiButton to="/playoffs" variant="secondary" size="sm">Playoff bracket</UiButton>

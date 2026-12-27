@@ -75,6 +75,7 @@ async function send() {
 <template>
   <div>
     <PageHeader
+      art="spotlight"
       :eyebrow="page ? page.season_name : 'League'"
       title="Season awards"
       description="Voted by the players. One ballot each, and never for yourself or a teammate."

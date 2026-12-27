@@ -165,6 +165,7 @@ const SAVE_TEXT = { saved: 'All answers saved', pending: 'Saving…', saving: 'S
 <template>
   <div>
     <PageHeader
+      art="interview"
       :eyebrow="application ? `${application.season} · ${application.team_name}` : 'Captain'"
       title="Team application"
       :pending="!ready"

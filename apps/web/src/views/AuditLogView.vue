@@ -43,6 +43,7 @@ const when = (iso: string | null) =>
 <template>
   <div>
     <PageHeader
+      art="witness"
       eyebrow="Transparency"
       title="Audit Log"
       description="Every action taken by league staff or the league bot, in public. Private details are never shown."

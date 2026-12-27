@@ -4,13 +4,15 @@ import { scene, type SceneName } from './scenes'
 
 /**
  * Soldiers on the right of a header or panel, fading into the ground on the left where the words are; on phones
- * and tablets they stand above the words (leave `pt-36 sm:pt-48` for them). The parent needs `relative isolate
+ * and tablets they stand above the words (leave `pt-36 sm:pt-48` for them, `pt-26 sm:pt-32` when `compact`). The parent needs `relative isolate
  * overflow-hidden`; beside the words the picture is always as tall as it, so nobody loses their head. A background image on purpose: browsers without AVIF just show the plain ground.
  */
 const props = defineProps<{
   name: SceneName
   /** In a box narrower than the page: further to the right, clear of the words. Not on phones. */
   panel?: boolean
+  /** A lower band on phones and tablets, for pages people open for the table under it. */
+  compact?: boolean
 }>()
 const art = computed(() => scene(props.name))
 </script>
@@ -18,7 +20,7 @@ const art = computed(() => scene(props.name))
 <template>
   <div class="pointer-events-none absolute inset-0 -z-10" aria-hidden="true">
     <div class="relative mx-auto h-full max-w-7xl">
-      <div class="scene absolute" :class="{ panel }" :style="{ backgroundImage: `url(${art.src})`, '--ratio': art.ratio }" />
+      <div class="scene absolute" :class="{ panel, compact }" :style="{ backgroundImage: `url(${art.src})`, '--ratio': art.ratio }" />
     </div>
   </div>
 </template>
@@ -34,12 +36,18 @@ const art = computed(() => scene(props.name))
   background-position: right 25%;
   mask-image: linear-gradient(to bottom, #000 55%, transparent);
 }
+.compact {
+  height: 8rem;
+}
 .panel {
   display: none;
 }
 @media (min-width: 40rem) {
   .scene {
     height: 15rem;
+  }
+  .compact {
+    height: 10.5rem;
   }
   .panel {
     display: block;

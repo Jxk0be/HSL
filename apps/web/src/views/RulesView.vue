@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import SceneArt from '@/components/brand/SceneArt.vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiBadge from '@/components/ui/UiBadge.vue'
 import RuleRow from '@/components/rules/RuleRow.vue'
@@ -153,58 +154,60 @@ function mobileJump(number: string) {
 <template>
   <div>
     <!-- Header -->
-    <header class="border-b border-line">
-      <div class="mx-auto max-w-7xl px-4 pt-10 pb-8 sm:px-6 sm:pt-14">
+    <header class="relative isolate overflow-hidden border-b border-line bg-bg">
+      <SceneArt name="judges" class="print:hidden" />
+      <div class="mx-auto flex max-w-7xl flex-col justify-center px-4 pt-36 pb-6 sm:px-6 sm:pt-48 sm:pb-8 lg:min-h-56 lg:py-6 xl:min-h-64 xl:py-8 print:pt-0">
         <p v-if="seasonLoading" class="eyebrow-line text-accent" aria-hidden="true">&nbsp;</p>
         <p v-else class="eyebrow-line text-accent">{{ season?.name ?? site.name }}</p>
-        <h1 class="mt-2 font-heading text-4xl sm:text-6xl">Official Rulebook</h1>
-        <div class="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-muted">
+        <h1 class="mt-2 font-heading text-4xl leading-none sm:text-6xl lg:text-5xl xl:text-6xl">Official Rulebook</h1>
+        <div class="mt-4 flex max-w-md flex-wrap lg:mt-3 xl:mt-4 items-center gap-x-4 gap-y-2 text-sm text-muted lg:text-xs xl:text-sm">
           <span v-if="book.effective">Effective {{ book.effective }}</span>
           <span v-if="updated" class="flex items-center gap-2">
             <span aria-hidden="true" class="hidden h-3 w-px bg-line-strong sm:inline-block" />
             Last updated <time :datetime="commit?.date">{{ updated }}</time>
           </span>
         </div>
-        <div v-for="(p, i) in book.intro" :key="i" class="mt-5 max-w-3xl text-muted">
+        <div v-for="(p, i) in book.intro" :key="i" class="mt-4 max-w-md text-pretty lg:mt-3 xl:mt-4 text-muted lg:max-w-sm xl:max-w-md print:max-w-none">
           <!-- eslint-disable-next-line vue/no-v-html -- sanitized inline fragment -->
           <p v-html="p.html" />
         </div>
-
-        <p class="mt-4 text-sm text-muted print:hidden">
-          Looking for how to do something? The <RouterLink to="/guides" class="link">guides</RouterLink> show it step by step.
-        </p>
-
-        <!-- Recent changes (the "Recent changes:" list at the top of rules/rulebook.md) -->
-        <section
-          v-if="book.changes.length"
-          aria-labelledby="changes-title"
-          class="chamfer card-accent texture-crack relative mt-8 max-w-3xl border border-line bg-surface p-4 [--card-accent:rgb(236_231_222/0.35)] [--chamfer-line:rgb(236_231_222/0.35)] sm:p-5 print:hidden"
-        >
-          <div class="flex items-center justify-between gap-3">
-            <h2 id="changes-title" class="eyebrow-line text-faint">Recent changes</h2>
-            <button
-              v-if="book.changes.length > CHANGES_SHOWN"
-              type="button"
-              class="text-xs font-semibold link"
-              :aria-expanded="showAllChanges"
-              @click="showAllChanges = !showAllChanges"
-            >
-              {{ showAllChanges ? 'Show fewer' : `Show all ${book.changes.length}` }}
-            </button>
-          </div>
-          <ol class="mt-3 flex flex-col divide-y divide-line" @click="onChangeClick">
-            <li v-for="(c, i) in changes" :key="i" class="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:gap-4">
-              <span class="flex shrink-0 items-center gap-2 sm:w-44">
-                <time v-if="c.date" class="tnum font-heading text-sm whitespace-nowrap text-accent">{{ c.date }}</time>
-                <UiBadge v-if="isNew(c.date)" variant="accent">New</UiBadge>
-              </span>
-              <!-- eslint-disable-next-line vue/no-v-html -- sanitized inline fragment; rule numbers are links -->
-              <p class="rule-prose text-sm text-muted [&_a]:font-mono" v-html="c.html" />
-            </li>
-          </ol>
-        </section>
       </div>
     </header>
+
+    <!-- Recent changes (the "Recent changes:" list at the top of rules/rulebook.md) -->
+    <div class="mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-6 sm:px-6 print:hidden">
+      <p class="text-sm text-muted">
+        Looking for how to do something? The <RouterLink to="/guides" class="link">guides</RouterLink> show it step by step.
+      </p>
+      <section
+        v-if="book.changes.length"
+        aria-labelledby="changes-title"
+        class="chamfer card-accent texture-crack relative border border-line bg-surface p-4 [--card-accent:rgb(236_231_222/0.35)] [--chamfer-line:rgb(236_231_222/0.35)] sm:p-5"
+      >
+        <div class="flex items-center justify-between gap-3">
+          <h2 id="changes-title" class="eyebrow-line text-faint">Recent changes</h2>
+          <button
+            v-if="book.changes.length > CHANGES_SHOWN"
+            type="button"
+            class="text-xs font-semibold link"
+            :aria-expanded="showAllChanges"
+            @click="showAllChanges = !showAllChanges"
+          >
+            {{ showAllChanges ? 'Show fewer' : `Show all ${book.changes.length}` }}
+          </button>
+        </div>
+        <ol class="mt-3 flex flex-col divide-y divide-line" @click="onChangeClick">
+          <li v-for="(c, i) in changes" :key="i" class="flex flex-col gap-1 py-2.5 first:pt-0 last:pb-0 sm:flex-row sm:items-baseline sm:gap-4">
+            <span class="flex shrink-0 items-center gap-2 sm:w-44">
+              <time v-if="c.date" class="tnum font-heading text-sm whitespace-nowrap text-accent">{{ c.date }}</time>
+              <UiBadge v-if="isNew(c.date)" variant="accent">New</UiBadge>
+            </span>
+            <!-- eslint-disable-next-line vue/no-v-html -- sanitized inline fragment; rule numbers are links -->
+            <p class="rule-prose max-w-4xl text-sm text-muted [&_a]:font-mono" v-html="c.html" />
+          </li>
+        </ol>
+      </section>
+    </div>
 
     <div class="mx-auto grid grid-cols-1 max-w-7xl gap-10 px-4 py-6 sm:px-6 lg:grid-cols-[15rem_1fr]">
       <!-- Desktop table of contents -->

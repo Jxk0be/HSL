@@ -61,7 +61,7 @@ const detail = (p: DirectoryPlayer) => {
 
 <template>
   <div>
-    <PageHeader compact eyebrow="League" title="Players" :description="`${players.length} players registered for HSL.`" :pending="!ready || !!error" />
+    <PageHeader art="crowd" compact eyebrow="League" title="Players" :description="`${players.length} players registered for HSL.`" :pending="!ready || !!error" />
     <div class="mx-auto max-w-7xl px-4 py-5 sm:px-6">
       <UiLoadGate :ready="ready" label="Loading players…">
         <p v-if="error" role="alert" class="text-loss">{{ error }}</p>

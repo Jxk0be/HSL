@@ -85,7 +85,7 @@ const kdWinner = (a: { kills: number; deaths: number } | null, b: { kills: numbe
 
 <template>
   <div>
-    <PageHeader eyebrow="Players" title="Compare" description="Two players side by side: their numbers, their modes and maps, and every match they've played against each other." />
+    <PageHeader art="twins" eyebrow="Players" title="Compare" description="Two players side by side: their numbers, their modes and maps, and every match they've played against each other." />
 
     <div class="mx-auto flex max-w-7xl flex-col gap-6 px-4 py-6 sm:px-6">
       <!-- The two players -->

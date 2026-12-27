@@ -6,7 +6,7 @@ defineProps<{
   title: string
   eyebrow?: string
   description?: string
-  /** Smaller title for admin and tool pages. */
+  /** Smaller title for admin and tool pages; with `art`, a lower header for pages people open for a table. */
   compact?: boolean
   /** The description depends on data that is still loading: keep its line empty until then. */
   pending?: boolean
@@ -17,11 +17,11 @@ defineProps<{
 
 <template>
   <div class="border-b border-line" :class="art ? 'relative isolate overflow-hidden bg-bg' : 'texture-crack'">
-    <SceneArt v-if="art" :name="art" />
-    <div class="mx-auto max-w-7xl px-4 sm:px-6" :class="art ? 'flex flex-col justify-center pt-36 pb-6 sm:pt-48 sm:pb-8 lg:min-h-56 lg:pt-8 xl:min-h-64' : compact ? 'py-5' : 'py-6 sm:py-8'">
+    <SceneArt v-if="art" :name="art" :compact />
+    <div class="mx-auto max-w-7xl px-4 sm:px-6" :class="art ? ['flex flex-col justify-center', compact ? 'pt-26 pb-5 sm:pt-32 lg:min-h-40 lg:pt-5 xl:min-h-44' : 'pt-36 pb-6 sm:pt-48 sm:pb-8 lg:min-h-56 lg:pt-8 xl:min-h-64'] : compact ? 'py-5' : 'py-6 sm:py-8'">
       <p v-if="eyebrow" class="eyebrow-line text-accent">{{ eyebrow }}</p>
       <div class="mt-2 flex flex-col gap-3" :class="art ? '' : 'md:flex-row md:items-end md:justify-between'">
-        <h1 :class="[compact && !art ? 'font-heading text-3xl leading-none sm:text-4xl' : 'font-heading text-4xl leading-none sm:text-6xl', art ? 'max-w-xl text-balance lg:text-5xl xl:text-6xl' : '']">{{ title }}</h1>
+        <h1 class="font-heading leading-none" :class="[compact ? (art ? 'text-4xl sm:text-5xl' : 'text-3xl sm:text-4xl') : 'text-4xl sm:text-6xl', art ? 'max-w-xl text-balance break-words' : '', art && !compact ? 'lg:text-5xl xl:text-6xl' : '']">{{ title }}</h1>
         <div v-if="$slots.actions && !art" class="flex shrink-0 flex-wrap gap-2">
           <slot name="actions" />
         </div>

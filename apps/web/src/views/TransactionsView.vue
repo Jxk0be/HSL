@@ -60,7 +60,7 @@ const multiSeason = computed(() => !season.value && new Set(rows.value.map((r) =
 
 <template>
   <div>
-    <PageHeader eyebrow="Teams" title="Transactions" description="Signings, departures, captain changes and approvals on approved teams, newest first.">
+    <PageHeader art="trade" eyebrow="Teams" title="Transactions" description="Signings, departures, captain changes and approvals on approved teams, newest first.">
       <template #actions>
         <div class="flex flex-wrap gap-2">
           <div class="w-44"><UiSelect v-model="seasonModel" label="Season" hide-label :options="seasonOptions" /></div>

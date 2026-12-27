@@ -18,7 +18,7 @@ watch(guide, (g) => g && (document.title = `${g.title} · ${site.shortName}`), {
 
 <template>
   <div v-if="guide">
-    <PageHeader :eyebrow="`Guide · ${guide.audience}`" :title="guide.title" :description="guide.summary" compact>
+    <PageHeader art="brief" :eyebrow="`Guide · ${guide.audience}`" :title="guide.title" :description="guide.summary" compact>
       <template #actions><UiButton to="/guides" variant="secondary" size="sm">All guides</UiButton></template>
     </PageHeader>
     <div class="mx-auto grid max-w-7xl grid-cols-1 gap-6 px-4 py-6 sm:px-6 lg:grid-cols-[minmax(0,1fr)_22rem]">

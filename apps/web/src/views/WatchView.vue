@@ -30,7 +30,7 @@ function pick(matchId: string) {
 
 <template>
   <div>
-    <PageHeader eyebrow="Broadcasts" title="Watch" description="League matches, live from our casters. Replays stay here after the match." />
+    <PageHeader art="lookout" eyebrow="Broadcasts" title="Watch" description="League matches, live from our casters. Replays stay here after the match." />
 
     <UiLoadGate :ready="ready" class="mx-auto flex max-w-7xl flex-col gap-8 px-4 py-6 sm:px-6" label="Loading broadcasts…">
       <!-- Live -->

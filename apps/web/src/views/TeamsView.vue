@@ -32,7 +32,7 @@ const shown = computed(() =>
 
 <template>
   <div>
-    <PageHeader compact eyebrow="Rosters" title="Find your squad" :description="`${teams.length} teams in ${season?.name ?? 'this season'}. Pick one to see its roster, matches and stats.`" :pending="!ready">
+    <PageHeader art="squads" compact eyebrow="Rosters" title="Find your squad" :description="`${teams.length} teams in ${season?.name ?? 'this season'}. Pick one to see its roster, matches and stats.`" :pending="!ready">
       <template v-if="auth.team" #actions>
         <UiButton to="/my-team" variant="secondary" size="sm">Manage {{ auth.team.tag }}</UiButton>
       </template>

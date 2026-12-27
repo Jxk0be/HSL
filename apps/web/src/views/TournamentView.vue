@@ -51,7 +51,7 @@ async function run(action: Promise<Result>, done: string) {
 
 <template>
   <div>
-    <PageHeader eyebrow="Tournament" :title="t?.name ?? 'Tournament'">
+    <PageHeader art="formation" eyebrow="Tournament" :title="t?.name ?? 'Tournament'">
       <template v-if="t" #actions>
         <UiButton v-if="auth.isAdmin" variant="secondary" :to="`/admin/tournaments/${t.id}`">Run this tournament</UiButton>
         <UiButton variant="ghost" to="/tournaments">All tournaments</UiButton>

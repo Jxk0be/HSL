@@ -170,7 +170,7 @@ const ready = useReady(() => activeLoading.value || seasonsLoading.value || tabL
 
 <template>
   <div>
-    <PageHeader compact eyebrow="League" title="Leaderboard" :description="`${seasonName ?? 'This season'}, from confirmed results.`" :pending="!ready">
+    <PageHeader art="podium" compact eyebrow="League" title="Leaderboard" :description="`${seasonName ?? 'This season'}, from confirmed results.`" :pending="!ready">
       <template v-if="seasons.length > 1 && tab !== 'champions'" #actions>
         <div class="w-full sm:w-56">
           <UiSelect v-model="seasonId" label="Season" hide-label :options="seasons.map((s) => ({ value: s.id, label: s.name }))" />

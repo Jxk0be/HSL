@@ -25,6 +25,7 @@ const description = computed(() =>
 <template>
   <div>
     <PageHeader
+      art="final"
       eyebrow="Postseason"
       title="Playoffs"
       :description="description"

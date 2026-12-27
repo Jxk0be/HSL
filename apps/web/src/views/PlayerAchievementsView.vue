@@ -105,7 +105,7 @@ async function remove(aid: string, name: string) {
       </UiEmptyState>
     </div>
     <template v-else>
-      <PageHeader eyebrow="Achievements" :title="player.name">
+      <PageHeader art="spotlight" eyebrow="Achievements" :title="player.name">
         <template #actions>
           <UiButton :to="`/players/${player.id}`" variant="secondary">{{ own ? 'My player page' : 'Player page' }}</UiButton>
         </template>

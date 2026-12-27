@@ -42,6 +42,7 @@ const shown = computed(() => (activeMode.value ? pool.value.filter((x) => x.mode
 <template>
   <div>
     <PageHeader
+      art="recon"
       eyebrow="League"
       title="Map pool"
       description="The maps we play and the modes on each. League matches use this pool, and so do 8s: the lobby votes on the mode, then the bot picks a random map from it."

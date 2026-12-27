@@ -37,7 +37,7 @@ const empty = (b: RecordBoard[]) => b.every((x) => !x.lines.length)
 
 <template>
   <div>
-    <PageHeader eyebrow="League" title="Records" description="The best games, seasons and runs in league history, from caster stats and confirmed results.">
+    <PageHeader art="record" eyebrow="League" title="Records" description="The best games, seasons and runs in league history, from caster stats and confirmed results.">
       <template #actions>
         <div class="w-56"><UiSelect v-model="seasonModel" label="Season" hide-label :options="options" /></div>
       </template>
