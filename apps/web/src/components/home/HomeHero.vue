@@ -41,7 +41,6 @@ async function onKey(e: KeyboardEvent) {
 
 <template>
   <section class="hero relative" aria-label="What's going on">
-    <div class="hero-light" aria-hidden="true" />
     <div class="relative overflow-hidden border border-line-strong bg-bg">
       <div class="stage relative isolate grid">
         <template v-for="(s, i) in slides" :key="s.key">
@@ -108,13 +107,6 @@ async function onKey(e: KeyboardEvent) {
 </template>
 
 <style scoped>
-/* Gold light behind the frame. */
-.hero-light {
-  position: absolute;
-  inset: -3rem -4rem 25%;
-  pointer-events: none;
-  background: radial-gradient(60% 70% at 68% 40%, rgb(213 169 69 / 0.2), transparent 75%);
-}
 .stage {
   min-height: 33rem;
 }
@@ -166,11 +158,11 @@ async function onKey(e: KeyboardEvent) {
     background: linear-gradient(to right, rgb(10 10 11 / 0.92), rgb(10 10 11 / 0.72) 32%, transparent 62%);
   }
   .trophy {
-    top: 50%;
+    top: 47%;
     right: 9%;
     left: auto;
     width: auto;
-    height: 98%;
+    height: 92%;
     aspect-ratio: 6 / 7;
     translate: 0 -50%;
   }
