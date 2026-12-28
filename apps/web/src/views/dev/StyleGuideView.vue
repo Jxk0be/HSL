@@ -44,6 +44,8 @@ import type { TeamBan } from '@/lib/teamBans'
 import MapCallingCard from '@/components/maps/MapCallingCard.vue'
 import StandingsTable from '@/components/stats/StandingsTable.vue'
 import PlayoffBracket from '@/components/stats/PlayoffBracket.vue'
+import RosterList from '@/components/team/RosterList.vue'
+import type { RosterPlayer } from '@/lib/teams'
 import FlyerField from '@/components/team/FlyerField.vue'
 import TeamIdentityForm from '@/components/team/TeamIdentityForm.vue'
 import RecruitFlyer from '@/components/team/RecruitFlyer.vue'
@@ -99,6 +101,11 @@ function sendInvite() {
 }
 const tab = ref<'standings' | 'kd' | 'score'>('standings')
 const sgFlyer = ref<File | null>()
+const sgRoster: RosterPlayer[] = [
+  { name: 'huetty', activisionId: 'donk#9426987', role: 'sub' as const, isCaptain: true, isCoCaptain: false, callingCard: 'the-order' },
+  { name: 'A long player name', activisionId: 'LongPlayerName#5165656', role: 'starter' as const, isCaptain: false, isCoCaptain: true, callingCard: null },
+  { name: 'Oliphant', activisionId: 'Oliphant#4316867', role: 'starter' as const, isCaptain: false, isCoCaptain: false, callingCard: null },
+].map((p, i) => ({ ...p, memberId: `m${i}`, userId: `u${i}`, joinedAt: '2026-12-20T00:00:00Z', avatarUrl: null, platform: 'pc' as const }))
 const sgIdentity = { name: 'Seraphim', tag: 'SRPH', logoUrl: null, description: null, roleColor: '#4d9dff' }
 const pill = ref<'all' | 'recruiting' | 'premier'>('all')
 const steps = [
@@ -735,9 +742,17 @@ const sgBan: TeamBan = {
           <RecruitFlyer src="/apple-touch-icon.png" team-name="Grave Shift" class="border border-line" />
           <FlyerField v-model="sgFlyer" current="/og.png" :busy="false" />
         </div>
-        <UiCard title="Team identity" class="mt-6 max-w-xl">
-          <TeamIdentityForm :initial="sgIdentity" submit-label="Save changes" />
-        </UiCard>
+        <!-- My Team's own columns, so the roster can be checked at every width. -->
+        <div class="mt-6 grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
+          <UiCard title="Players">
+            <RosterList :players="sgRoster" caption="Sample roster">
+              <template #actions><UiButton size="sm" variant="ghost">Manage</UiButton></template>
+            </RosterList>
+          </UiCard>
+          <UiCard title="Team identity">
+            <TeamIdentityForm :initial="sgIdentity" submit-label="Save changes" />
+          </UiCard>
+        </div>
         <div class="mt-6"><PlayoffBracket :matches="sgBracket" :seeds="sgSeeds" season-name="Season 1" :loading="false" /></div>
         <div class="mt-6 flex flex-col items-start gap-4 bg-track p-4">
           <CasterNameplate name="cowboy27" :team="{ name: 'Seraphim', tag: 'SRPH', logoUrl: null }" size="full" class="max-w-full" />

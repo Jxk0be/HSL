@@ -353,7 +353,7 @@ const lockDate = computed(() =>
             Adds and drops have no limit until the roster lock. New players can play as soon as they join.
           </p>
 
-          <div class="grid grid-cols-1 gap-6 lg:grid-cols-[1fr_24rem]">
+          <div class="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
             <UiCard eyebrow="Roster" title="Players" :padded="true">
               <RosterList :players="team.roster" :caption="`${team.name} roster`" link-players>
                 <template v-if="canManage" #actions="{ player }">

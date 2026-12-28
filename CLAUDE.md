@@ -289,7 +289,7 @@ Stored `staff_roles` values stay owner / admin / integrity / caster (and `audit_
   - Only the captain picks the co-captains. `transfer_captaincy(team, user)` hands the team to another rostered player; the old captain stays on the roster and can then leave.
   - Logos go to the `team-logos` bucket at `{team_id}/logo-<timestamp>.<ext>` (PNG, JPG or WebP, 1 MB max), with the public URL stored in `teams.logo_url`.
   - Data access lives in `useActiveSeason`, `useTeamList`/`useTeam` (roster mapped to `RosterPlayer`), `useTeamActions` (every captain/player action, errors translated by `dbErrorMessage` in `src/lib/errors.ts`), `useMyInvites`/`useTeamInvites` and `useFreeAgentSearch`. That last one strips PostgREST/LIKE metacharacters before building the `or()` filter.
-  - `RosterList` is a table from 640px up and cards below. `/my-team` is create-or-manage, `/teams` and `/teams/:id` are public, and pending invites sit on `/profile` (`InvitesCard`).
+  - `RosterList` is a table where it has 44rem of its own width (container query) and cards below that. A column that holds a table needs `minmax(0,1fr)`: plain `1fr` grows to the table and overflows the page. `/my-team` is create-or-manage, `/teams` and `/teams/:id` are public, and pending invites sit on `/profile` (`InvitesCard`).
   - Adds and drops never need admin approval. Check-in eligibility doesn't look at when they joined.
 - Tests: `supabase/tests/team_management_test.sql` (captaincy, co-captain, signups-only creation) runs like `rules_test.sql`.
 - Discord names are for signed-in users only (step 7):

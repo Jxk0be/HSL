@@ -5,7 +5,7 @@ import UiBadge from '@/components/ui/UiBadge.vue'
 import PlatformBadge from '@/components/ui/PlatformBadge.vue'
 import { memberRoleLabel, type RosterPlayer } from '@/lib/teams'
 
-/** Roster: a table from 640px up, stacked cards below. The `actions` slot adds a per-player control. */
+/** Roster: a table where it has 44rem of its own width (what the table needs), stacked cards below. The `actions` slot adds a per-player control. */
 defineProps<{
   players: RosterPlayer[]
   caption: string
@@ -15,9 +15,9 @@ defineProps<{
 </script>
 
 <template>
-  <div>
-    <!-- Cards (mobile) -->
-    <ul class="flex flex-col gap-2 sm:hidden" :aria-label="caption">
+  <div class="@container">
+    <!-- Cards (phones and narrow columns) -->
+    <ul class="flex flex-col gap-2 @min-[44rem]:hidden" :aria-label="caption">
       <CardBackdrop
         v-for="p in players"
         :key="p.memberId"
@@ -47,8 +47,8 @@ defineProps<{
       </CardBackdrop>
     </ul>
 
-    <!-- Table (sm and up) -->
-    <div class="chamfer relative hidden overflow-x-auto border border-line bg-surface sm:block">
+    <!-- Table -->
+    <div class="chamfer relative hidden overflow-x-auto border border-line bg-surface @min-[44rem]:block">
       <table class="w-full text-sm">
         <caption class="sr-only">{{ caption }}</caption>
         <thead>
