@@ -7,7 +7,7 @@ import nightVision from '@/assets/home/scout-1400.avif'
 export type SceneName =
   | 'backs' | 'booth' | 'brief' | 'command' | 'crowd' | 'eights' | 'faceoff' | 'final' | 'formation' | 'gap' | 'gate' | 'heads'
   | 'interview' | 'judges' | 'ladder' | 'leader' | 'lineup' | 'lone' | 'lookout' | 'mic' | 'nightVision' | 'podium' | 'recon' | 'record'
-  | 'recruit' | 'spotlight' | 'squads' | 'trade' | 'twins' | 'witness'
+  | 'recruit' | 'scrim' | 'spotlight' | 'squads' | 'trade' | 'twins' | 'witness'
 
 const files = import.meta.glob<string>('../../assets/scenes/*.avif', { eager: true, query: '?url', import: 'default' })
 

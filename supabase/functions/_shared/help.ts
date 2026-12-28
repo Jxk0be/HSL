@@ -66,6 +66,10 @@ function guideParts(kind: ChannelKind, siteUrl: string): { title: string; descri
             name: 'Roster',
             value: `Invites, removals and team settings are on [My team](${siteUrl}/my-team). No limit on adds and drops until rosters lock (3.10).`,
           },
+          {
+            name: 'Scrims',
+            value: `Want to practice? Captains: \`/scrim post\` with a day and time, or accept one in #scrims or on the [Scrims page](${siteUrl}/scrims). Both teams get a private channel. Scrims never count toward the league.`,
+          },
           ANYWHERE,
         ],
       }
@@ -169,6 +173,7 @@ function guideParts(kind: ChannelKind, siteUrl: string): { title: string; descri
           { name: 'Your team channel (captains)', value: '`/report` · `/dispute`' },
           { name: 'Matchup channels', value: '**Check in** button (every player) · Captains: `/schedule` propose a time · `/noshow` the other team is missing · **Accept** / **Decline** buttons' },
           { name: '#free-agents', value: '**Post as free agent** button or `/lfg post` · `/lfg remove` · **Invite to team** button (captains)' },
+          { name: '#scrims', value: '**Post a scrim** and **Accept** buttons (captains), or `/scrim post` · `/scrim list` · `/scrim cancel`' },
           ANYWHERE,
         ],
       }

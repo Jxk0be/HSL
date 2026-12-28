@@ -83,6 +83,7 @@ export function useDiscordSync() {
 export const BOT_CHANNEL_KEYS = [
   'lfg',
   'recruiting',
+  'scrims',
   'disputes',
   'results',
   'announcements',

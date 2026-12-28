@@ -77,6 +77,7 @@ import { announceNoShow, runNoShowPrompts } from '../_shared/no_show_flow.ts'
 import { runPolls } from '../_shared/availability_flow.ts'
 import { runVetoPosts } from '../_shared/veto_flow.ts'
 import { runCasterClaims } from '../_shared/caster_flow.ts'
+import { runScrims } from '../_shared/scrim_flow.ts'
 import { runUnlockPosts } from '../_shared/unlock_flow.ts'
 import { disputeAlert, mismatchAlert, rankExceptionAlert, teamPendingAlert, unreportedAlert, withAdminPing } from '../_shared/admin_alerts.ts'
 
@@ -724,6 +725,13 @@ Deno.serve(async (req) => {
     if (n) ctx.stats.caster_claims = n
   } catch (err) {
     await logError(ctx, 'caster_claims', {}, err)
+  }
+  try {
+    // #scrims and the private channels of set scrims (scrim_flow.ts).
+    const n = await runScrims(ctx.db, ctx.channels, ctx.siteUrl, Date.now(), (scrimId, err) => logError(ctx, 'scrims', { scrim_id: scrimId }, err))
+    if (n) ctx.stats.scrims = n
+  } catch (err) {
+    await logError(ctx, 'scrims', {}, err)
   }
   try {
     // Season awards: voting open, last day, winners (award_messages.ts decides what's due).

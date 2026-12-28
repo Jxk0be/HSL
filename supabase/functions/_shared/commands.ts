@@ -65,6 +65,32 @@ export const COMMANDS: CommandDefinition[] = [
     ],
   },
   {
+    name: 'scrim',
+    description: 'Practice matches between league teams: post one, see open ones, or call yours off',
+    type: 1,
+    dm_permission: false,
+    options: [
+      {
+        type: 1,
+        name: 'post',
+        description: 'Look for a scrim (captains, co-captains and managers)',
+        options: [
+          { type: 3, name: 'day', description: 'Day (Eastern)', required: true, autocomplete: true },
+          { type: 3, name: 'time', description: 'Start time, Eastern: pick one or type it (9pm, 21:30)', required: true, autocomplete: true },
+          { type: 3, name: 'format', description: 'Best of 5 unless you pick another', required: false, choices: [1, 3, 5, 7].map((n) => ({ name: `Best of ${n}`, value: String(n) })) },
+          { type: 3, name: 'note', description: 'Maps, modes, anything the other team should know', required: false, max_length: 200 },
+        ],
+      },
+      { type: 1, name: 'list', description: 'Open scrims you can accept' },
+      {
+        type: 1,
+        name: 'cancel',
+        description: 'Take your post down or call a scrim off',
+        options: [{ type: 3, name: 'scrim', description: 'Which one', required: true, autocomplete: true }],
+      },
+    ],
+  },
+  {
     name: '8s',
     description: '8s pick-up games: queue up, or see the leaderboard',
     type: 1,

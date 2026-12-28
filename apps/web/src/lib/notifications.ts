@@ -14,6 +14,8 @@ export type NoticeKind =
   | 'tournament_invite'
   | 'tournament_match'
   | 'tournament_update'
+  | 'scrim_set'
+  | 'scrim_canceled'
 
 export interface Notice {
   id: string

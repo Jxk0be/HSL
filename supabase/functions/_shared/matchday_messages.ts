@@ -8,6 +8,7 @@ import { halEmbed } from './embeds.ts'
 import { discordTime } from './match_messages.ts'
 import { boldText } from '../discord-sync/plan.ts'
 import { weekLabel } from './match_messages.ts'
+import { SCRIM_CATEGORY } from './scrim_messages.ts'
 
 export const MATCHDAY_CATEGORY = 'Match Day'
 /** Weekly channels for team-scheduled matches (open from Monday of the match's week). */
@@ -99,14 +100,14 @@ export function pickCategory(
 }
 
 /**
- * Season cleanup: the match categories (Match Archive, Match Archive 2, Matchups, Match Day, Playoffs …)
+ * Season cleanup: the match categories (Match Archive, Match Archive 2, Matchups, Match Day, Playoffs, Scrims …)
  * that have no channels left in them, so they can be deleted. The bot recreates them by name
  * when a later season needs them.
  */
 export function emptyMatchCategories(
   channels: { id: string; name: string; type: number; parent_id?: string | null }[],
 ): string[] {
-  const families = [ARCHIVE_CATEGORY, MATCHUP_CATEGORY, MATCHDAY_CATEGORY, PLAYOFF_CATEGORY].map(
+  const families = [ARCHIVE_CATEGORY, MATCHUP_CATEGORY, MATCHDAY_CATEGORY, PLAYOFF_CATEGORY, SCRIM_CATEGORY].map(
     (base) => new RegExp(`^${base.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: \\d+)?$`, 'i'),
   )
   return channels

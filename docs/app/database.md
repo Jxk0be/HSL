@@ -1,0 +1,31 @@
+# Database conventions, recusal, storage, public functions
+
+Moved from `CLAUDE.md` on Dec 28, 2026. Where two notes disagree, the newer date wins.
+
+## Conventions
+
+- Vue: Composition API with `<script setup lang="ts">` only. Type props/emits with `defineProps<...>()` / `defineEmits<...>()`. Small composables per domain (`useTeams`, `useMatches`, and so on) that wrap Supabase queries and return typed refs plus `loading`/`error`. Components never import `supabase` directly. Pinia only for session and user state.
+- No `any` unless justified in a comment.
+- Styling: Tailwind only, using tokens from `@theme` (`bg-bg`, `bg-surface`, `text-muted`, `text-accent`, `bg-brand text-on-brand`, ...). No component libraries; build shared primitives in `src/components/ui`.
+- Supabase types are generated to `apps/web/src/types/database.ts` (`pnpm db:types` or the MCP `generate_typescript_types`). Regenerate after every migration.
+- Times: `timestamptz` in UTC in the database; league scheduling math in America/New_York; display in the viewer's local time with the ET time on hover.
+- Every permission is enforced in Postgres RLS or SECURITY DEFINER functions. UI checks are only for convenience. RLS is enabled on every table.
+- SECURITY DEFINER functions always `set search_path = ''` and fully qualify names.
+- Every staff write goes through the audit log.
+- Migrations are additive and named with timestamps (`supabase/migrations/<version>_<name>.sql`). Never edit an applied migration. Run the Supabase security advisors after DDL changes.
+- Edge Functions are Deno TypeScript. Shared code lives in `supabase/functions/_shared`.
+- Accessible, responsive UI: labels on inputs, visible focus states, keyboard-friendly modals. Mobile matters (players check schedules on phones); every page must work at 375px wide.
+- `localStorage`/`sessionStorage` access is always wrapped in try/catch.
+
+## Database (as built)
+
+- Permission helpers (SECURITY DEFINER, signed-in only; anon can't execute them): `is_owner()`, `is_admin()` (owner or admin), `is_caster()`, `has_role(role)`, `my_team_ids(season)`, `is_captain_of(team)` (captain or co-captain), `is_on_team(team)`, `is_captain_in_match(match, team)`, `match_captain_team(match)`, `is_party_to_match(match)`.
+- **Recusal:** every staff write on a match or its children uses `can_staff_match(match_id)` (= `is_owner() or (is_admin() and not is_party_to_match)`); staff writes on teams/rosters use `can_staff_team(team_id)` (same shape). Admins (owner) are exempt (migration `admins_not_recused`, Dec 5, 2026); Staff and Casters are not. The few places that check membership directly (`can_enter_stats_for`, `caster_save_stats`, `caster_sheet`, `claim_broadcast`, `set_broadcast`, `set_vod`, `scheduling_desk`'s flag, `dispute_thread_people`, the `matches` insert/update policies) exempt Admins too; the site's `useRecusal()` and MatchView's `neutralStaff` mirror it. A rostered Admin can read the opponent's report before settlement (needed to settle mismatches).
+- Policies on anon-readable tables must not call the helpers (anon has no EXECUTE): give anon its own `using (true)` / plain-column policy.
+- Rule triggers (`*_guard`) raise clear errors (errcode P0001 for rule breaks, 42501 for permission). They let the service role through (`auth.uid()` null) and our own functions set the transaction flag `hal.internal` for internal writes (`public.is_internal()`).
+- Disputes: evidence lives in `dispute_evidence` (parties + staff only); the public reads `disputes`/`disputes_public` without it.
+- Private columns are hidden with column privileges, so `select('*')` fails on `profiles` (no `discord_id`) and `disputes` (no `discord_thread_id`). Select explicit columns or use `profiles_public` / `disputes_public`. **A new column on these tables is invisible to the API until you grant it** (`grant select (col) on public.profiles to anon, authenticated;`, plus `update (col)` if users write it); a missing grant makes the whole profile load fail.
+- Casters change matches only through `set_broadcast(match_id, live, url)` and `set_vod(match_id, url)` (audited, https only).
+- Storage: `screenshots` (private) paths are `{matches|disputes}/{match_id}/{team_id}/<file>`; `team-logos` (public) paths are `{team_id}/<file>` (logos and `banner-<ts>.webp` team banners); `season-media` (public, owner writes) paths are `{season_id}/banner-<ts>.webp`; `calling-cards` (public, admin writes) paths are `{card_id}/card-<ts>.webp` and `card-<ts>-sm.webp`.
+  - Old files: Storage only deletes files the caller can also read, so every bucket needs a select policy matching its delete policy (`calling-cards`, `map-media`, `season-media`, `team-logos` got theirs on Dec 12, 2026, migration `public_media_reads`; checks in `uploaded_calling_cards_test`, `team_management_test`, `roles_test`). The site removes the old file itself after the row is saved: `removePublicFiles(bucket, urls)` in `lib/publicFiles.ts` (tested), called by every upload, replace and remove path and by `admin_delete_team` when the row is really deleted. Use it for any new image, and never set `teams.logo_url` / `banner_url` outside `useTeamActions` (`uploadLogo`, `uploadBanner`, `removeBanner`). Known gap: a captain disbanding a pending team leaves its logo and banner behind (they lose access to the folder with the team).
+- Public read functions added with the site refresh (all SECURITY DEFINER, anon + authenticated, tests in `supabase/tests/`): `hall_of_champions()` (each season's champion per division from the highest confirmed playoff round, for completed seasons and, since Dec 10, 2026, a running season as soon as `season_champion()` is decided (the final is settled), so the champion is listed before the season is ended; with the Activision IDs checked in for the final; `hall_of_champions_test.sql`), `site_counts()` (players with a complete profile, approved teams in the active season, confirmed non-preseason matches; `site_counts_test.sql`), `eights_public_state()` (jsonb: queue count, queue names for signed-in callers only, live matches, last 10 results, leaderboard; Activision IDs for anon, never Discord ids; `eights_public_test.sql`, which inserts its match with `overriding system value` so it never burns a real 8s number). `seasons.banner_url` and `teams.banner_url` are https-only text columns.

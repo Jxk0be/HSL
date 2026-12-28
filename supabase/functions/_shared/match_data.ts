@@ -77,6 +77,7 @@ export async function loadMatch(db: SupabaseClient, id: string): Promise<BotMatc
 export const CHANNEL_KEYS = [
   'lfg',
   'recruiting',
+  'scrims',
   'disputes',
   'results',
   'announcements',
@@ -103,6 +104,7 @@ export type ChannelKey = (typeof CHANNEL_KEYS)[number]
 /**
  * Channel ids set in Admin -> Discord. lfg is #free-agents, recruiting is #teams-recruiting; rosters/standings/schedule/subs/potw
  * are the live boards (#team-rosters, #standings, #match-schedule, #sub-board, #player-of-the-week).
+ * scrims is #scrims (scrim_flow.ts), created by the bot next to #teams-recruiting.
  * rules is #rules: the server rules and the short version of the rulebook (rules_summary.ts).
  * rule_updates is #rule-updates (rule changes, pinging everyone; rule_updates.ts); without it they go to #announcements.
  * caster_claims is the private #caster-claims channel (caster_flow.ts), created by the bot under #admin-only's category.

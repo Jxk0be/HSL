@@ -10,7 +10,7 @@ cp apps/web/.env.example apps/web/.env.local   # then fill in VITE_SUPABASE_PUBL
 pnpm dev
 ```
 
-Project spec and conventions: [CLAUDE.md](CLAUDE.md). Rulebook: [rules/rulebook.md](rules/rulebook.md).
+Core rules and conventions: [CLAUDE.md](CLAUDE.md). How each feature works: [docs/app](docs/app/). Rulebook: [rules/rulebook.md](rules/rulebook.md).
 
 ## Discord bot
 

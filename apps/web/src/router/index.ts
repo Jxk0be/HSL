@@ -168,6 +168,12 @@ const routes: RouteRecordRaw[] = [
     meta: { title: 'Teams recruiting', eyebrow: 'Recruiting', description: 'Teams looking for a starter or a sub.' },
   },
   {
+    path: '/scrims',
+    name: 'scrims',
+    component: () => import('@/views/ScrimsView.vue'),
+    meta: { title: 'Scrims', eyebrow: 'Play', description: 'Practice matches between league teams.' },
+  },
+  {
     path: '/tournaments',
     name: 'tournaments',
     component: () => import('@/views/TournamentsView.vue'),

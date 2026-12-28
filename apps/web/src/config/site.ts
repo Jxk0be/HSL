@@ -56,7 +56,7 @@ export type NavIcon =
   | 'records'
   | 'awards'
   | 'transactions'
-  | 'tournaments'
+  | 'tournaments' | 'scrims'
 
 export interface NavLink {
   label: string
@@ -129,6 +129,7 @@ export const navGroups: readonly NavGroup[] = [
     label: 'Play',
     items: [
       { label: 'Tournaments', hint: 'Enter a team and play for the bracket', to: '/tournaments', icon: 'tournaments' },
+      { label: 'Scrims', hint: 'Practice matches between league teams', to: '/scrims', icon: 'scrims' },
       { label: '8s', hint: 'Casual 4v4 pick-ups with ranks', to: '/8s', icon: 'eights' },
       { label: "Pick'em", hint: 'Call the winners, free to enter', to: '/pickem', icon: 'pickem' },
     ],

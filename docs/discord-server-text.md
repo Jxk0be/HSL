@@ -85,6 +85,7 @@ bot makes those in step 8.
 | **COMMUNITY**       | #general                         | everyone                                                                           | —                     |
 |                     | #free-agents 🔒                  | 🤖 free agent cards (posted with the pinned guide's **Post as free agent** button) | #free-agents          |
 |                     | #teams-recruiting 🔒             | 🤖 team recruiting cards (captains post from My team on the site)                  | #teams-recruiting     |
+|                     | #scrims 🔒                       | 🤖 practice matches: **Post a scrim** and **Accept** buttons (made by the bot)     | #scrims               |
 |                     | #sub-board 🔒                    | 🤖 teams short for a match, with an **I'm available** button                       | #sub-board            |
 |                     | #clips                           | everyone                                                                           | —                     |
 |                     | #suggestions                     | everyone                                                                           | —                     |
@@ -176,6 +177,8 @@ Then the restrictions:
 - **#teams-recruiting:** read-only like #free-agents (@everyone → **Send Messages ✗**; the bot needs
   **Send Messages ✓** and **Embed Links ✓**). Captains post from **My team → Looking for players** on the
   site and the bot posts the card here. Set the channel ID in Admin → Discord → Bot channels.
+- **#scrims:** the bot makes it next to #teams-recruiting when no channel is set. Everyone reads, only the bot posts. Each set scrim
+  gets a private channel for both teams in a **Scrims** category, deleted 6 hours after the start.
 - **Matchups / Match Day / Playoffs / Match Archive categories:** created by the bot (it needs **Manage Channels**,
   which it already has for team channels). Every Monday at 12:00 AM ET each of that week's regular-season
   matches gets a channel for both teams in **Matchups**, where they agree on a time with `/schedule` (any
@@ -243,6 +246,7 @@ An NA-only Call of Duty: MW4 league on the CDL ruleset for **Gold to Crimson** p
 
 ## Around the server
 📋 #team-rosters · 🏆 #standings · 📅 #match-schedule · ✅ #results · ⭐ #player-of-the-week
+🤝 #scrims: practice matches between league teams. Captains post or accept one there.
 🆘 #sub-board: teams short for a match. Not on a team? Press **I'm available**.
 ⏰ Match times: every Monday the bot opens a matchup channel for each match. Captains pick a time with `/schedule` or on the match page.
 🎮 #lf-8s: casual 8s. Press **Join queue** and wait in 🔊 8s Waiting Room. At 8 players everyone votes on the mode and how teams are made (balanced by Elo, random or a captains' draft), then the bot moves you into your team's voice channel.
@@ -328,6 +332,7 @@ saved, nothing is posted, and what was unlocked meanwhile is not posted later.
 | #achievements       | Epic and Legendary unlocks and every 10th level, posted by the bot.                                                                    |
 | #free-agents        | Free agents: press Post as free agent on the pinned message (or /lfg post from any channel) · Captains: press Invite to team on a card |
 | #teams-recruiting   | Teams looking for players (posted from My team on the site) · Players: press I'm interested                                            |
+| #scrims             | Practice matches between league teams. Post one or accept one here, or on the site.                                                    |
 | #sub-board          | Teams short for a match. Not on a team? Press I'm available.                                                                           |
 | #clips              | Your best plays. Links or uploads.                                                                                                     |
 | #suggestions        | One idea per message. 👍 / 👎 to vote.                                                                                                 |

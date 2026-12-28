@@ -7305,6 +7305,10 @@ export type Database = {
         Args: { p_id: string; p_reason: string }
         Returns: undefined
       }
+      admin_remove_scrim: {
+        Args: { p_reason: string; p_scrim: string }
+        Returns: undefined
+      }
       admin_restore_match_comment: {
         Args: { p_id: string }
         Returns: undefined
@@ -9295,6 +9299,31 @@ export type Database = {
           winner_team_id: string
         }[]
       }
+      scrim_accept: { Args: { p_scrim: string }; Returns: undefined }
+      scrim_accept_as: {
+        Args: { p_actor: string; p_scrim: string }
+        Returns: undefined
+      }
+      scrim_board: { Args: Record<PropertyKey, never>; Returns: Json }
+      scrim_cancel: { Args: { p_scrim: string }; Returns: undefined }
+      scrim_cancel_as: {
+        Args: { p_actor: string; p_scrim: string }
+        Returns: undefined
+      }
+      scrim_post: {
+        Args: { p_best_of: number; p_note?: string; p_starts_at: string }
+        Returns: string
+      }
+      scrim_post_as: {
+        Args: {
+          p_actor: string
+          p_best_of: number
+          p_note: string
+          p_starts_at: string
+        }
+        Returns: string
+      }
+      scrims_tidy: { Args: Record<PropertyKey, never>; Returns: number }
       season_awards_page: { Args: { p_season_id: string }; Returns: Json }
       season_champion: { Args: { p_season_id: string }; Returns: string }
       season_champion_old_format: {

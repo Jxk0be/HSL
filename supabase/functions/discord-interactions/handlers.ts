@@ -7,6 +7,7 @@ import { vetoButton } from './veto.ts'
 import { castButton } from './cast.ts'
 import { noShowButton, noShowCommand } from './noshow.ts'
 import { recruitButton } from './recruit.ts'
+import { scrimAutocomplete, scrimButton, scrimCommand, scrimModalHandler } from './scrim.ts'
 import { rescheduleAutocomplete, rescheduleButton, rescheduleCommand } from './reschedule.ts'
 import { reportAutocomplete, reportCommand, reportModal } from './report.ts'
 import { disputeAutocomplete, disputeCommand, disputeModal } from './dispute.ts'
@@ -63,6 +64,7 @@ export const registry: Registry = {
     preseason: preseasonCommand,
     schedule: scheduleCommand,
     noshow: noShowCommand,
+    scrim: scrimCommand,
     stats: statsCommand,
     standings: standingsCommand,
     team: teamCommand,
@@ -81,6 +83,7 @@ export const registry: Registry = {
     preseason: preseasonButton,
     mtime: scheduleButton,
     recruit: recruitButton,
+    scrim: scrimButton,
     veto: vetoButton,
     noshow: noShowButton,
     cast: castButton,
@@ -88,6 +91,7 @@ export const registry: Registry = {
   },
   modals: {
     lfg: lfgModalHandler,
+    scrim: scrimModalHandler,
     report: reportModal,
     dispute: disputeModal,
   },
@@ -97,6 +101,7 @@ export const registry: Registry = {
     dispute: disputeAutocomplete,
     preseason: preseasonAutocomplete,
     schedule: scheduleAutocomplete,
+    scrim: scrimAutocomplete,
     team: teamAutocomplete,
     next: teamAutocomplete,
   },

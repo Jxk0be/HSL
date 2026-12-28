@@ -9,6 +9,7 @@ import {
   ClipboardList,
   ListOrdered,
   Repeat2,
+  Handshake,
   House,
   Map,
   Network,
@@ -49,6 +50,7 @@ export const navIcons: Record<NavIcon, Component> = {
   awards: Medal,
   transactions: Repeat2,
   tournaments: Network,
+  scrims: Handshake,
 }
 
 export function isNavActive(to: string, path: string): boolean {
