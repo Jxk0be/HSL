@@ -3,18 +3,20 @@ import { computed, reactive, ref, useId, useTemplateRef, watch } from 'vue'
 import UiInput from '@/components/ui/UiInput.vue'
 import UiButton from '@/components/ui/UiButton.vue'
 import TeamLogo from '@/components/ui/TeamLogo.vue'
+import TeamRoleColorField from './TeamRoleColorField.vue'
+import { roleColorProblem } from '@/lib/teamColors'
 import { TEAM_DESCRIPTION_MAX, validateLogo, validateTag, validateTeamName, type TeamIdentity } from '@/lib/teams'
 
-/** Name, tag, logo and description. Used to create a team and to edit it. Emits the values; the parent saves. */
+/** Name, tag, logo, Discord role color and description. Used to create a team and to edit it. Emits the values; the parent saves. */
 const props = defineProps<{
-  initial?: { name: string; tag: string; logoUrl: string | null; description: string | null }
+  initial?: { name: string; tag: string; logoUrl: string | null; description: string | null; roleColor: string | null }
   submitLabel: string
   busy?: boolean
   serverError?: string | null
 }>()
 const emit = defineEmits<{ submit: [value: TeamIdentity] }>()
 
-const form = reactive({ name: '', tag: '', description: '' })
+const form = reactive({ name: '', tag: '', description: '', roleColor: null as string | null })
 const descriptionId = useId()
 const logo = ref<File | null>(null)
 const preview = ref<string | null>(null)
@@ -28,6 +30,7 @@ watch(
     form.name = v?.name ?? ''
     form.tag = v?.tag ?? ''
     form.description = v?.description ?? ''
+    form.roleColor = v?.roleColor ?? null
     preview.value = v?.logoUrl ?? null
     logo.value = null
   },
@@ -47,11 +50,12 @@ function onFile(e: Event) {
 
 function submit() {
   touched.value = true
-  if (errors.value.name || errors.value.tag || logoError.value) return
+  if (errors.value.name || errors.value.tag || logoError.value || roleColorProblem(form.roleColor)) return
   emit('submit', {
     name: form.name.trim(),
     tag: form.tag.trim(),
     description: form.description.trim() || null,
+    roleColor: form.roleColor,
     logo: logo.value,
   })
 }
@@ -96,6 +100,8 @@ function submit() {
         </p>
       </div>
     </div>
+
+    <TeamRoleColorField v-model="form.roleColor" />
 
     <div class="flex flex-col gap-1.5">
       <label :for="descriptionId" class="eyebrow text-muted">About the team</label>

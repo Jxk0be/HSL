@@ -270,5 +270,26 @@ export function divisionRolePlan<T extends DivisionRow>(divisions: readonly T[],
 /** By tier (1 = top). Only set when the role is made, so a color changed in Discord stays. */
 export const divisionRoleColor = (tier: number) => [0xe8743b, 0x4f9fd1][tier - 1] ?? 0x8a8f98
 
+/** A team role's color until the team picks one on the site. */
 export const TEAM_ROLE_COLOR = 0xc99400
+
+/** teams.role_color ('#rrggbb') as Discord's number; null when the team never picked one. */
+export const teamRoleColor = (color: string | null): number | null =>
+  color && /^#[0-9a-f]{6}$/i.test(color) ? parseInt(color.slice(1), 16) : null
+
+/**
+ * What to change on a team's existing role, or null. Without a picked color the role's color is left alone,
+ * so one set by hand in Discord stays.
+ */
+export function teamRolePatch(
+  role: { name: string; color: number },
+  team: { name: string; role_color: string | null },
+): { name?: string; color?: number } | null {
+  const color = teamRoleColor(team.role_color)
+  const patch = {
+    ...(role.name !== team.name ? { name: team.name } : {}),
+    ...(color !== null && role.color !== color ? { color } : {}),
+  }
+  return Object.keys(patch).length ? patch : null
+}
 export const TEAM_CATEGORY_NAME = 'Team Channels'

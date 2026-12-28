@@ -54,7 +54,7 @@ const editingId = ref<string | null>(null)
 const editing = computed(() => teams.value.find((t) => t.id === editingId.value) ?? null)
 const editInitial = computed(() =>
   editing.value
-    ? { name: editing.value.name, tag: editing.value.tag, logoUrl: editing.value.logoUrl, description: editing.value.description }
+    ? { name: editing.value.name, tag: editing.value.tag, logoUrl: editing.value.logoUrl, description: editing.value.description, roleColor: editing.value.roleColor }
     : undefined,
 )
 const editError = ref<string | null>(null)
@@ -67,8 +67,8 @@ async function saveEdit(v: TeamIdentity) {
   const t = editing.value
   if (!t) return
   editError.value = null
-  if (v.name !== t.name || v.tag !== t.tag || v.description !== t.description) {
-    const r = await c.update(t.id, { name: v.name, tag: v.tag, description: v.description })
+  if (v.name !== t.name || v.tag !== t.tag || v.description !== t.description || v.roleColor !== t.roleColor) {
+    const r = await c.update(t.id, { name: v.name, tag: v.tag, description: v.description, role_color: v.roleColor })
     if (!r.ok) {
       editError.value = r.message
       return

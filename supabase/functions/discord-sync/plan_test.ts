@@ -1,5 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1'
-import { desiredRoles, divisionRolePlan, FIXED_ROLE_SPECS, oldestRoleNamed, roleDiff, teamChannelName, teamChannelOverwrites, teamRolePlacement, teamVoiceChannelName, teamVoiceOverwrites, type FixedRoles, championRoleName, championRolePlacement } from './plan.ts'
+import { desiredRoles, divisionRolePlan, FIXED_ROLE_SPECS, oldestRoleNamed, roleDiff, teamChannelName, teamChannelOverwrites, teamRolePlacement, teamRoleColor, teamRolePatch, teamVoiceChannelName, teamVoiceOverwrites, type FixedRoles, championRoleName, championRolePlacement } from './plan.ts'
 
 // Matches the real server: bot 7, admin 6, caster 5, captain 4, player 3, free agent 2, new team role 1.
 const guildRoles = [
@@ -156,4 +156,15 @@ Deno.test('a champion role goes right above Captain and older champions, and sta
   assertEquals(championRolePlacement(list(['0', '9']), '9', '3', new Set()), [])
   // Roles above the new spot (staff, the bot itself) never move.
   assertEquals(championRolePlacement(list(['0', '9', '2', '3', '5']), '9', '3', new Set()).some((m) => m.id === '5'), false)
+})
+
+Deno.test('a team role follows the color picked on the site, and is left alone without one', () => {
+  assertEquals(teamRoleColor('#4d9dff'), 0x4d9dff)
+  assertEquals(teamRoleColor(null), null)
+  assertEquals(teamRoleColor('blue'), null)
+  const role = { name: 'Seraphs', color: 0x123456 }
+  assertEquals(teamRolePatch(role, { name: 'Seraphs', role_color: null }), null)
+  assertEquals(teamRolePatch(role, { name: 'Seraphs', role_color: '#123456' }), null)
+  assertEquals(teamRolePatch(role, { name: 'Seraphs', role_color: '#4d9dff' }), { color: 0x4d9dff })
+  assertEquals(teamRolePatch(role, { name: 'Night Owls', role_color: '#4d9dff' }), { name: 'Night Owls', color: 0x4d9dff })
 })

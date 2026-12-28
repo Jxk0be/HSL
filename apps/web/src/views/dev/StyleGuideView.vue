@@ -45,6 +45,7 @@ import MapCallingCard from '@/components/maps/MapCallingCard.vue'
 import StandingsTable from '@/components/stats/StandingsTable.vue'
 import PlayoffBracket from '@/components/stats/PlayoffBracket.vue'
 import FlyerField from '@/components/team/FlyerField.vue'
+import TeamIdentityForm from '@/components/team/TeamIdentityForm.vue'
 import RecruitFlyer from '@/components/team/RecruitFlyer.vue'
 import TeamCard from '@/components/team/TeamCard.vue'
 import TeamApplicationCard from '@/components/team/TeamApplicationCard.vue'
@@ -98,6 +99,7 @@ function sendInvite() {
 }
 const tab = ref<'standings' | 'kd' | 'score'>('standings')
 const sgFlyer = ref<File | null>()
+const sgIdentity = { name: 'Seraphim', tag: 'SRPH', logoUrl: null, description: null, roleColor: '#4d9dff' }
 const pill = ref<'all' | 'recruiting' | 'premier'>('all')
 const steps = [
   { key: 'signups', label: 'Signups' },
@@ -733,6 +735,9 @@ const sgBan: TeamBan = {
           <RecruitFlyer src="/apple-touch-icon.png" team-name="Grave Shift" class="border border-line" />
           <FlyerField v-model="sgFlyer" current="/og.png" :busy="false" />
         </div>
+        <UiCard title="Team identity" class="mt-6 max-w-xl">
+          <TeamIdentityForm :initial="sgIdentity" submit-label="Save changes" />
+        </UiCard>
         <div class="mt-6"><PlayoffBracket :matches="sgBracket" :seeds="sgSeeds" season-name="Season 1" :loading="false" /></div>
         <div class="mt-6 flex flex-col items-start gap-4 bg-track p-4">
           <CasterNameplate name="cowboy27" :team="{ name: 'Seraphim', tag: 'SRPH', logoUrl: null }" size="full" class="max-w-full" />

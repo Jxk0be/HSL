@@ -193,6 +193,7 @@ export const updateThread = (threadId: string, patch: { archived?: boolean; lock
 export interface GuildRole {
   id: string
   name: string
+  color: number
   position: number
 }
 export interface GuildChannel {

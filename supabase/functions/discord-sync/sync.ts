@@ -43,6 +43,8 @@ import {
   roleDiff,
   TEAM_CATEGORY_NAME,
   TEAM_ROLE_COLOR,
+  teamRoleColor,
+  teamRolePatch,
   teamChannelName,
   teamChannelOverwrites,
   teamRolePlacement,
@@ -542,7 +544,7 @@ export async function syncTeam(
   const { db, guildId } = env
   const { data: team, error: teamError } = await db
     .from('teams')
-    .select('id, name, tag, status, banned_at, discord_role_id, discord_channel_id, discord_voice_channel_id, season:seasons!inner(status)')
+    .select('id, name, tag, status, banned_at, role_color, discord_role_id, discord_channel_id, discord_voice_channel_id, season:seasons!inner(status)')
     .eq('id', teamId)
     .maybeSingle()
   if (teamError) throw new Error(`team_sync read failed: ${teamError.message}`)
@@ -570,15 +572,16 @@ export async function syncTeam(
     }
   }
 
-  // Role: reuse if it still exists, rename if needed, otherwise create.
+  // Role: reuse if it still exists, rename or recolor if needed, otherwise create.
   const roles = opts.guildRoles ?? (await getGuildRoles(guildId))
   let roleId = team.discord_role_id && roles.some((r) => r.id === team.discord_role_id) ? team.discord_role_id : null
   const created = !roleId
   if (roleId) {
     const role = roles.find((r) => r.id === roleId)
-    if (role && role.name !== team.name) await editRole(guildId, roleId, { name: team.name }, REASON)
+    const patch = role && teamRolePatch(role, team)
+    if (patch) await editRole(guildId, roleId, patch, REASON)
   } else {
-    roleId = (await createRole(guildId, { name: team.name, color: TEAM_ROLE_COLOR, mentionable: true }, REASON)).id
+    roleId = (await createRole(guildId, { name: team.name, color: teamRoleColor(team.role_color) ?? TEAM_ROLE_COLOR, mentionable: true }, REASON)).id
     // Save it straight away so a later failure (e.g. creating the channel) can't orphan the role.
     await db.from('teams').update({ discord_role_id: roleId }).eq('id', teamId)
   }

@@ -27,7 +27,7 @@ export function useTeamActions() {
     return { ok: true }
   }
 
-  async function createTeam(input: { seasonId: string; name: string; tag: string; description?: string | null; divisionId?: string | null; asManager?: boolean }) {
+  async function createTeam(input: { seasonId: string; name: string; tag: string; description?: string | null; roleColor?: string | null; divisionId?: string | null; asManager?: boolean }) {
     const uid = auth.user?.id
     if (!uid) return { ok: false, message: 'Log in first.' } as const
     busy.value = true
@@ -38,6 +38,7 @@ export function useTeamActions() {
         name: input.name.trim(),
         tag: input.tag.trim(),
         description: input.description ?? null,
+        role_color: input.roleColor ?? null,
         captain_id: uid,
         requested_division_id: input.divisionId ?? null,
         created_as_manager: input.asManager ?? false,
@@ -96,7 +97,7 @@ export function useTeamActions() {
 
   const updateTeam = (
     teamId: string,
-    patch: { name?: string; tag?: string; description?: string | null },
+    patch: { name?: string; tag?: string; description?: string | null; role_color?: string | null },
   ) =>
     run(() => supabase.from('teams').update(patch).eq('id', teamId), TAKEN)
 

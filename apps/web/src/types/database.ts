@@ -6546,6 +6546,7 @@ export type Database = {
           previous_team_id: string | null
           requested_division_id: string | null
           review_note: string | null
+          role_color: string | null
           roster_changes_used: number
           season_id: string
           status: Database["public"]["Enums"]["team_status"]
@@ -6576,6 +6577,7 @@ export type Database = {
           previous_team_id?: string | null
           requested_division_id?: string | null
           review_note?: string | null
+          role_color?: string | null
           roster_changes_used?: number
           season_id: string
           status?: Database["public"]["Enums"]["team_status"]
@@ -6605,6 +6607,7 @@ export type Database = {
           previous_team_id?: string | null
           requested_division_id?: string | null
           review_note?: string | null
+          role_color?: string | null
           roster_changes_used?: number
           season_id?: string
           status?: Database["public"]["Enums"]["team_status"]
@@ -9185,6 +9188,7 @@ export type Database = {
           previous_team_id: string | null
           requested_division_id: string | null
           review_note: string | null
+          role_color: string | null
           roster_changes_used: number
           season_id: string
           status: Database["public"]["Enums"]["team_status"]
@@ -9571,6 +9575,7 @@ export type Database = {
           win_pct: number
         }[]
       }
+      team_role_color_ok: { Args: { p_color: string }; Returns: boolean }
       team_transactions_feed: {
         Args: {
           p_before?: number

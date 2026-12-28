@@ -124,6 +124,7 @@ async function create(v: TeamIdentity) {
     name: v.name,
     tag: v.tag,
     description: v.description,
+    roleColor: v.roleColor,
     divisionId: pickDivision.value ? divisionChoice.value : null,
     asManager: createAsManager.value,
   })
@@ -164,8 +165,8 @@ async function saveIdentity(v: TeamIdentity) {
   const t = team.value
   if (!t) return
   settingsError.value = null
-  if (v.name !== t.name || v.tag !== t.tag || v.description !== t.description) {
-    const r = await actions.updateTeam(t.id, { name: v.name, tag: v.tag, description: v.description })
+  if (v.name !== t.name || v.tag !== t.tag || v.description !== t.description || v.roleColor !== t.roleColor) {
+    const r = await actions.updateTeam(t.id, { name: v.name, tag: v.tag, description: v.description, role_color: v.roleColor })
     if (!r.ok) {
       settingsError.value = r.message
       return
@@ -394,7 +395,7 @@ const lockDate = computed(() =>
               </UiCard>
               <UiCard v-if="canManage" eyebrow="Settings" title="Team identity">
                 <TeamIdentityForm
-                  :initial="{ name: team.name, tag: team.tag, logoUrl: team.logoUrl, description: team.description }"
+                  :initial="{ name: team.name, tag: team.tag, logoUrl: team.logoUrl, description: team.description, roleColor: team.roleColor }"
                   submit-label="Save changes"
                   :busy="actions.busy.value"
                   :server-error="settingsError"

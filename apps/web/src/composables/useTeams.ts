@@ -27,20 +27,22 @@ export interface TeamDetail extends TeamSummary {
   forfeitCount: number
   reviewNote: string | null
   description: string | null
+  /** The Discord role color the team picked, or null. */
+  roleColor: string | null
   rules: SeasonRules
   roster: RosterPlayer[]
 }
 
 // Discord usernames are only readable when signed in, so there are two selects.
 const TEAM_DETAIL_SELECT = `
-  id, name, tag, logo_url, banner_url, description, status, season_id, division_id, forfeit_count, captain_id, co_captain_id, co_captain_2_id, review_note,
+  id, name, tag, logo_url, banner_url, role_color, description, status, season_id, division_id, forfeit_count, captain_id, co_captain_id, co_captain_2_id, review_note,
   division:divisions(name),
   season:seasons(name, status, max_roster, max_starters, max_subs, roster_lock_at),
   members:team_members(id, user_id, role, joined_at, left_at, is_emergency,
     profile:profiles(discord_username, avatar_url, activision_id, platform, calling_card))
 `
 const TEAM_DETAIL_SELECT_PUBLIC = `
-  id, name, tag, logo_url, banner_url, description, status, season_id, division_id, forfeit_count, captain_id, co_captain_id, co_captain_2_id, review_note,
+  id, name, tag, logo_url, banner_url, role_color, description, status, season_id, division_id, forfeit_count, captain_id, co_captain_id, co_captain_2_id, review_note,
   division:divisions(name),
   season:seasons(name, status, max_roster, max_starters, max_subs, roster_lock_at),
   members:team_members(id, user_id, role, joined_at, left_at, is_emergency,
@@ -155,6 +157,7 @@ export function useTeam(id: MaybeRefOrGetter<string | null | undefined>) {
       forfeitCount: data.forfeit_count,
       reviewNote: data.review_note,
       description: data.description,
+      roleColor: data.role_color,
       rules: data.season,
       roster: sortRoster(roster),
     }

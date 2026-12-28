@@ -35,7 +35,7 @@ begin
   insert into public.team_members (team_id, season_id, user_id, role) values
     (v_old, v_old_season, v_co, 'starter'), (v_old, v_old_season, v_p1, 'starter'),
     (v_old, v_old_season, v_ban, 'starter'), (v_old, v_old_season, v_p2, 'sub');
-  update public.teams set co_captain_id = v_co, status = 'approved' where id = v_old;
+  update public.teams set co_captain_id = v_co, status = 'approved', role_color = '#4d9dff' where id = v_old;
 
   -- Nothing is offered while that season is still the one in signups.
   perform set_config('request.jwt.claims', json_build_object('sub', v_cap, 'role', 'authenticated')::text, true);
@@ -123,7 +123,7 @@ begin
   v_new := (v_res ->> 'team_id')::uuid;
   if not exists (select 1 from public.teams t where t.id = v_new and t.season_id = v_new_season and t.status = 'pending' and t.name = v_name
                    and t.tag = 'BBXQ' and t.description = 'We are back' and t.captain_id = v_cap and t.previous_team_id = v_old and t.division_id is not null
-                   and t.forfeit_count = 0) then
+                   and t.forfeit_count = 0 and t.role_color = '#4d9dff') then
     raise exception 'FAIL: the new team is wrong';
   end if;
   if (v_res ->> 'invited')::int <> 2 or jsonb_array_length(v_res -> 'failed') <> 1 then raise exception 'FAIL: invites %', v_res; end if;

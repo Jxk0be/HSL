@@ -35,6 +35,8 @@ export interface TeamIdentity {
   name: string
   tag: string
   description: string | null
+  /** '#rrggbb' for the team's Discord role; null = never picked. */
+  roleColor: string | null
   logo: File | null
 }
 
