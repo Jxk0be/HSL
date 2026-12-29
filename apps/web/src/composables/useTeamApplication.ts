@@ -170,3 +170,33 @@ export function useApplicationReviews(seasonId: MaybeRefOrGetter<string | null |
   }
   return { reviews, loading, failed, busy, proofUrls, reload: load, askForMore, approveWithout }
 }
+
+/** Control center → Season → Team approvals: one approved team's application, read when Staff open it. */
+export function useApprovedApplication() {
+  const review = ref<ApplicationReview | null>(null)
+  const loading = ref(false)
+  const error = ref<string | null>(null)
+  const proofUrls = ref<Record<string, string>>({})
+  let latest = 0
+
+  async function load(teamId: string) {
+    const run = ++latest
+    review.value = null
+    error.value = null
+    loading.value = true
+    // Signed links last an hour, so each opening gets new ones.
+    proofUrls.value = {}
+    const { data, error: failed } = await supabase.rpc('admin_approved_application', { p_team_id: teamId })
+    if (run !== latest) return
+    loading.value = false
+    if (failed) {
+      error.value = dbErrorMessage(failed)
+      return
+    }
+    const r = data as unknown as ApplicationReview
+    review.value = r
+    const urls = await signProofs((r.players ?? []).flatMap((p) => p.proof?.path ?? []), {})
+    if (run === latest) proofUrls.value = urls
+  }
+  return { review, loading, error, proofUrls, load }
+}

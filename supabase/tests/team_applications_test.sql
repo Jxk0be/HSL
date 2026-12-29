@@ -288,6 +288,35 @@ begin
   end if;
   v_checks := v_checks + 1;
 
+  -- Staff still read the application and every proof after approval, also of someone who left since.
+  perform set_config('request.jwt.claims', '', true);
+  update public.team_members set left_at = now() where team_id = v_team and user_id = v_p4;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_staff, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  v_json := public.admin_approved_application(v_team);
+  if v_json ->> 'status' <> 'submitted' or v_json -> 'answers' ->> 'why' <> v_long
+     or (select count(*) from jsonb_array_elements(v_json -> 'players') x where x -> 'proof' ->> 'path' is not null) <> 4
+     or (select count(*) from jsonb_array_elements(v_json -> 'players') x where x ->> 'user_id' = v_p4::text and (x ->> 'former')::boolean) <> 1 then
+    raise exception 'FAIL: Staff can''t read an approved application: %', v_json;
+  end if;
+  -- Not the captain, not Staff on the team, and no pending team.
+  perform set_config('request.jwt.claims', json_build_object('sub', v_cap, 'role', 'authenticated')::text, true);
+  v_ok := false;
+  begin perform public.admin_approved_application(v_team); exception when insufficient_privilege then v_ok := true; end;
+  if not v_ok then raise exception 'FAIL: the captain read the Staff view'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  insert into public.team_members (team_id, season_id, user_id, role) values (v_team, v_season, v_staff, 'sub');
+  perform set_config('request.jwt.claims', json_build_object('sub', v_staff, 'role', 'authenticated')::text, true);
+  set local role authenticated;
+  v_ok := false;
+  begin perform public.admin_approved_application(v_team); exception when insufficient_privilege then v_ok := true; end;
+  if not v_ok then raise exception 'FAIL: Staff read their own team''s application'; end if;
+  reset role;
+  perform set_config('request.jwt.claims', '', true);
+  update public.team_members set left_at = now() where team_id = v_team and user_id = v_staff;
+  v_checks := v_checks + 1;
+
   -- Creating a Genesis team above its ranks: refused as a player, fine as its manager.
   perform set_config('request.jwt.claims', json_build_object('sub', v_top, 'role', 'authenticated')::text, true);
   set local role authenticated;
@@ -304,6 +333,10 @@ begin
   if (select role::text from public.team_members where team_id = v_team2 and user_id = v_top) <> 'manager' then
     raise exception 'FAIL: the creator should be the manager';
   end if;
+  perform set_config('request.jwt.claims', json_build_object('sub', v_staff, 'role', 'authenticated')::text, true);
+  v_ok := false;
+  begin perform public.admin_approved_application(v_team2); exception when sqlstate 'P0001' then v_ok := true; end;
+  if not v_ok then raise exception 'FAIL: a pending team read as approved'; end if;
   v_checks := v_checks + 1;
 
   -- An Admin can skip the application with a public reason, but not the 4 players.

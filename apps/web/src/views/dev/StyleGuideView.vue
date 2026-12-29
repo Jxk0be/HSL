@@ -212,6 +212,7 @@ const sgReview: ApplicationReview = {
   players: [
     { user_id: 'a', name: 'Vex#7654321', avatar_url: null, role: 'starter', is_captain: true, rank: 'diamond', confirmed_rank: 'platinum', needs_proof: true, proof: { kind: 'cmg', url: 'https://example.com/profile/vex', path: 'sample' } },
     { user_id: 'b', name: 'Moth#1112223', avatar_url: null, role: 'sub', is_captain: false, rank: 'gold', confirmed_rank: null, needs_proof: true, proof: null },
+    { user_id: 'c', name: 'Rook#3334445', avatar_url: null, role: 'former', is_captain: false, rank: 'gold', confirmed_rank: 'gold', needs_proof: true, former: true, proof: { kind: 'current_cod', url: null, path: 'sample' } },
   ],
 }
 // Uploaded calling card sample (bundled map art stands in for a 1920×512 + 960×256 upload).

@@ -19,14 +19,14 @@ import TeamApplicationPanel from '@/components/admin/TeamApplicationPanel.vue'
 import PublicLogNotice from '@/components/admin/PublicLogNotice.vue'
 import TeamPaymentStatus from '@/components/admin/TeamPaymentStatus.vue'
 import { useTeamPayments } from '@/composables/useTeamPayments'
-import { useApplicationReviews } from '@/composables/useTeamApplication'
+import { useApplicationReviews, useApprovedApplication } from '@/composables/useTeamApplication'
 import { useAuthStore } from '@/stores/auth'
 import { useToast } from '@/composables/useToast'
 import type { ApplicationReview } from '@/lib/teamApplication'
 
 const props = defineProps<{
   pending: AdminTeam[]
-  /** Approved teams, listed below with whether they've paid. */
+  /** Approved teams, listed below with whether they've paid and their application. */
   approved: AdminTeam[]
   divisions: Division[]
   busy: boolean
@@ -110,6 +110,16 @@ async function savePayment(paid: boolean) {
   if (!r.ok) return toast.error(r.message)
   payOpen.value = false
   toast.success(!paid ? `${t.name} is marked as not paid.` : wasPaid ? 'Comment saved.' : `${t.name} is marked as paid.`)
+}
+
+// An approved team's application and rank proof stay readable.
+const approvedApplication = useApprovedApplication()
+const viewing = ref<AdminTeam | null>(null)
+const viewOpen = ref(false)
+function viewApplication(t: AdminTeam) {
+  viewing.value = t
+  viewOpen.value = true
+  void approvedApplication.load(t.id)
 }
 
 const hasApplication = (t: AdminTeam) => !props.applicationsRequired || reviewFor(t.id)?.status === 'submitted'
@@ -267,18 +277,31 @@ const created = (iso: string) => new Date(iso).toLocaleDateString(undefined, { m
       </li>
     </ul>
 
-    <section v-if="approved.length && !fees.loading.value && !fees.failed.value" class="mt-8" aria-labelledby="approved-fees">
-      <h2 id="approved-fees" class="eyebrow-line text-muted">Approved teams · entry fee</h2>
-      <p v-if="unpaidApproved" class="mt-2 text-sm text-muted">
+    <section v-if="approved.length" class="mt-8" aria-labelledby="approved-fees">
+      <h2 id="approved-fees" class="eyebrow-line text-muted">Approved teams · entry fee{{ applicationsRequired ? ' and application' : '' }}</h2>
+      <p v-if="unpaidApproved && !fees.loading.value && !fees.failed.value" class="mt-2 text-sm text-muted">
         <span class="tnum">{{ unpaidApproved }}</span> {{ unpaidApproved === 1 ? "approved team isn't" : "approved teams aren't" }} marked as paid.
       </p>
       <ul class="chamfer relative mt-3 divide-y divide-line border border-line bg-surface">
-        <li v-for="t in approved" :key="t.id" class="grid grid-cols-1 gap-2 px-4 py-3 sm:grid-cols-[14rem_1fr] sm:items-center sm:gap-4">
+        <li v-for="t in approved" :key="t.id" class="grid grid-cols-1 gap-2 px-4 py-3 sm:grid-cols-[14rem_1fr_auto] sm:items-center sm:gap-4">
           <RouterLink :to="`/teams/${t.id}`" class="truncate font-medium link-hover">{{ t.name }}</RouterLink>
-          <TeamPaymentStatus :team-name="t.name" :payment="fees.payments.value.get(t.id)" :can-edit="!isRecused(t.id)" :disabled="fees.busy.value" @edit="editPayment(t)" />
+          <div class="min-w-0">
+            <TeamPaymentStatus v-if="!fees.loading.value && !fees.failed.value" :team-name="t.name" :payment="fees.payments.value.get(t.id)" :can-edit="!isRecused(t.id)" :disabled="fees.busy.value" @edit="editPayment(t)" />
+          </div>
+          <UiButton v-if="applicationsRequired && !isRecused(t.id)" size="sm" variant="secondary" class="justify-self-start" @click="viewApplication(t)">
+            View application<span class="sr-only"> of {{ t.name }}</span>
+          </UiButton>
         </li>
       </ul>
     </section>
+
+    <UiModal v-model="viewOpen" :title="`${viewing?.name ?? 'Team'}'s application`" description="Private to Staff who aren't on the team." size="lg" variant="drawer">
+      <p v-if="approvedApplication.loading.value" role="status" class="text-sm text-muted">Loading…</p>
+      <p v-else-if="approvedApplication.error.value" role="alert" class="text-sm text-loss">
+        {{ approvedApplication.error.value }} <button v-if="viewing" type="button" class="link" @click="approvedApplication.load(viewing.id)">Try again</button>
+      </p>
+      <TeamApplicationPanel v-else-if="approvedApplication.review.value" :review="approvedApplication.review.value" :proof-urls="approvedApplication.proofUrls.value" approved />
+    </UiModal>
 
     <UiModal
       v-model="payOpen"

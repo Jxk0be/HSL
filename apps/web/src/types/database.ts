@@ -7063,6 +7063,7 @@ export type Database = {
         Args: { p_division_id: string; p_reason: string; p_team_id: string }
         Returns: undefined
       }
+      admin_approved_application: { Args: { p_team_id: string }; Returns: Json }
       admin_award_add: {
         Args: {
           p_category: string

@@ -97,6 +97,8 @@ export interface ApplicationPlayer {
   confirmed_rank: CodRank | null
   needs_proof: boolean
   proof: { kind: ProofKind; url: string | null; path: string } | null
+  /** Has proof on file but isn't a player on the team now (approved teams only). */
+  former?: boolean
 }
 
 /** What the page noticed while the answers were typed. Hints for Staff, never a reason to refuse by itself. */
