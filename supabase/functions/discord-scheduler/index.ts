@@ -78,6 +78,7 @@ import { runPolls } from '../_shared/availability_flow.ts'
 import { runVetoPosts } from '../_shared/veto_flow.ts'
 import { runCasterClaims } from '../_shared/caster_flow.ts'
 import { runScrims } from '../_shared/scrim_flow.ts'
+import { runEightsRole } from '../_shared/eights_role.ts'
 import { runUnlockPosts } from '../_shared/unlock_flow.ts'
 import { disputeAlert, mismatchAlert, rankExceptionAlert, teamPendingAlert, unreportedAlert, withAdminPing } from '../_shared/admin_alerts.ts'
 
@@ -792,6 +793,14 @@ Deno.serve(async (req) => {
   }
   // Boards last, so they already reflect results and changes handled above.
   Object.assign(ctx.stats, await syncBoards(ctx.db, ctx.channels, ctx.siteUrl, new Date(), (family, err) => logError(ctx, family, {}, err)))
+  try {
+    // The HSL 8s role for players of 8s matches settled in the last hour (eights_role.ts).
+    const guildId = Deno.env.get('DISCORD_GUILD_ID')
+    const n = guildId ? await runEightsRole(ctx.db, guildId) : 0
+    if (n) ctx.stats.eights_role = n
+  } catch (err) {
+    await logError(ctx, 'eights_role', {}, err)
+  }
   // Profile pictures and names: a small batch per run, oldest first (logins alone left them stale).
   try {
     const n = await refreshDiscordProfiles(ctx.db, 20)

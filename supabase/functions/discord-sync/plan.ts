@@ -4,6 +4,8 @@
  */
 import { perms, PERMISSIONS, type PermissionOverwrite } from '../_shared/discord.ts'
 
+export { oldestRoleNamed } from '../_shared/discord.ts'
+
 export interface FixedRoles {
   captain: string
   free_agent: string
@@ -224,18 +226,6 @@ export function championRoleName(season: string, division: string | null): strin
 /** Flat gold, and the gradient used where the server has it. Only set when a role is made. */
 export const CHAMPION_COLOR = 0xe3b341
 export const CHAMPION_GRADIENT = { primary_color: 0xffe08a, secondary_color: 0xd08f1c, tertiary_color: null }
-
-/**
- * The role to use for a fixed role name when several exist: the oldest (smallest snowflake id).
- * Syncs that run at the same moment can each create the role before any of them saves its id;
- * every one of them then settles on the same, oldest copy and deletes the one it made.
- */
-export function oldestRoleNamed<T extends { id: string; name: string }>(roles: readonly T[], name: string): T | undefined {
-  const n = name.toLowerCase()
-  return roles
-    .filter((r) => r.name.toLowerCase() === n)
-    .sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : BigInt(a.id) > BigInt(b.id) ? 1 : 0))[0]
-}
 
 /** Fixed role names and colors (created on first full_resync if missing). */
 export const FIXED_ROLE_SPECS: Record<keyof FixedRoles, { name: string; color: number }> = {

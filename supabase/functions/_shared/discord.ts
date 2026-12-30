@@ -196,6 +196,18 @@ export interface GuildRole {
   color: number
   position: number
 }
+/**
+ * The role to use for a fixed role name when several exist: the oldest (smallest snowflake id).
+ * Syncs that run at the same moment can each create the role before any of them saves its id;
+ * every one of them then settles on the same, oldest copy and deletes the one it made.
+ */
+export function oldestRoleNamed<T extends { id: string; name: string }>(roles: readonly T[], name: string): T | undefined {
+  const n = name.toLowerCase()
+  return roles
+    .filter((r) => r.name.toLowerCase() === n)
+    .sort((a, b) => (BigInt(a.id) < BigInt(b.id) ? -1 : BigInt(a.id) > BigInt(b.id) ? 1 : 0))[0]
+}
+
 export interface GuildChannel {
   id: string
   name: string

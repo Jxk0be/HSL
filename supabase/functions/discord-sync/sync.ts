@@ -29,6 +29,7 @@ import {
   getUser,
 } from '../_shared/discord.ts'
 import { saveDiscordProfile } from '../_shared/discord_profile.ts'
+import { runEightsRole } from '../_shared/eights_role.ts'
 import { CHAMPION_ICON } from './champion_icon.ts'
 import {
   CHAMPION_COLOR,
@@ -741,6 +742,12 @@ export async function fullResync(env: SyncEnv): Promise<SyncStats> {
       stats.errors++
       await logError(db, 'user_sync', { user_id: u.id }, err)
     }
+  }
+  try {
+    stats.rolesAdded += await runEightsRole(db, guildId, { everyone: true })
+  } catch (err) {
+    stats.errors++
+    await logError(db, 'eights_role', {}, err)
   }
   return stats
 }

@@ -131,7 +131,8 @@ roles **below** its own, so its role must sit above everything it hands out:
 6. _team roles_ (one per approved team; the bot places them here automatically)
 7. **Player**
 8. **Free Agent**
-9. @everyone
+9. **HSL 8s** (the bot makes it and gives it to everyone who has played an 8s match; you can give it to anyone else by hand)
+10. @everyone
 
 Role permissions (Server Settings → Roles → the role → Permissions). The bot uses roles for access
 and labels, so they need very little:
